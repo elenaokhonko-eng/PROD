@@ -61,7 +61,7 @@ test('the screen shows the file, the sentence and then the payments read from th
 
 test('the confirm screen gets the counts, they block nothing, and the loss guard stays', () => {
   const service = readFileSync('lib/server/facts/facts-service.ts', 'utf8')
-  assert.match(service, /statements: statementChecks\(documents, candidates \?\? \[\]\)/)
+  assert.match(service, /statements: statementChecks\(documents, candidates\)/)
   const panel = readFileSync('components/state-machine/facts/confirm-facts-panel.tsx', 'utf8')
   assert.match(panel, /<StatementChecks statements=\{view\.statements\} \/>/)
   assert.match(panel, /const canContinue = view\.openCount === 0 && view\.documentsProcessing === 0 && view\.consistencyIssues\.length === 0\r?\n/)

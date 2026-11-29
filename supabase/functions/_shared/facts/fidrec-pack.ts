@@ -11,6 +11,7 @@ import { formatDate, formatMoney } from "./display.ts";
 import { DOCUMENT_CONFIDENCE_THRESHOLD } from "./extraction.ts";
 import { COMPLAINANT_ITEM_LABELS, DOCUMENT_LABELS, documentsShowing, type EvidenceFinding, evidenceLists, labelInPackVoice } from "./free-sections.ts";
 import type { BankReply, FactKey, Instrument, Money, ReportedEvent, Transaction } from "./keys.ts";
+import { withCapitalComplainant } from "./pack-voice.ts";
 import { appliesToCase, appliesToLabel, instrumentsOf } from "./rules/instrument-scope.ts";
 import { type FidrecPackCheck, fidrecPackCheck, FIDREC_RULES } from "./rules/fidrec.ts";
 import { FINAL_REPLY_EXPIRED_NOTE } from "./recommend.ts";
@@ -141,7 +142,7 @@ export const MAX_DUTIES = 10;
 export function listLengthFailures(prose: FidrecPackProse): OutputFailure[] {
   const failures: OutputFailure[] = [];
   for (const [name, list, max] of [
-    ["points for the complainant", prose.arguments_for_claimant, MAX_ARGUMENTS_PER_SIDE],
+    ["points for the Complainant", prose.arguments_for_claimant, MAX_ARGUMENTS_PER_SIDE],
     ["points for the institution", prose.arguments_for_institution, MAX_ARGUMENTS_PER_SIDE],
     ["institution duties", prose.institution_duties, MAX_DUTIES],
   ] as const) {
@@ -470,27 +471,34 @@ export function buildFidrecPackInput(args: {
 }
 
 // Our own words for what is in the input, which a reader of the pack would not know (staging, 29 and 30 Nov 2026).
-// The prompt asks for them not to be used; where one still appears it is put in ordinary words.
-const PLAIN_WORDS: Array<[RegExp, string]> = [
-  [/\bclaimant[-_]only information\b/gi, "stated by the complainant, with no document"],
-  [/\bclaimant[-_](only|reported)\b/gi, "stated by the complainant"],
-  [/\bpayment document list\b/gi, "evidence index"],
-  [/\bexcerpts?\b/gi, "text"],
-  [/\b(the )?(payment|case) summary records\b/gi, "$1confirmed account shows"],
-  [/\b(payment|case) summary\b/gi, "confirmed account"],
-  [/\bconfirmed (case )?information\b/gi, "confirmed account"],
-];
+// The prompts ask for them not to be used; where one still appears it is put in ordinary words. The FIDReC pack is
+// about the Complainant; the bank letter is written as the person, so it says "me" (Elena, 30 Nov 2026).
+const SUMMARY_WORDS =
+  /(?<!['’]s )\b(?:(?:a|an|the|this|that|its|their) )?(?:(?:payment|case) summary|confirmed (?:case )?(?:information|account))\b( (?:records|shows|states|gives|says|reports|indicates|lists|confirms|does|is|has|was))?/gi;
+const PLURAL: Record<string, string> = { does: "do", is: "are", has: "have", was: "were" };
 
-export function plainWords(text: string): string {
-  return PLAIN_WORDS.reduce((out, [words, plain]) =>
-    out.replace(words, (match: string, ...groups: unknown[]) => {
-      const put = plain.replace("$1", plain.includes("$1") ? String(groups[0] ?? "") : "");
-      return /^[A-Z]/.test(match) ? put[0].toUpperCase() + put.slice(1) : put;
-    }), text);
+const asWritten = (match: string, put: string) => (/^[A-Z]/.test(match) ? put[0].toUpperCase() + put.slice(1) : put);
+
+export function plainWords(text: string, who: "Complainant" | "me" = "Complainant"): string {
+  const by = who === "me" ? "me" : "the Complainant";
+  const words: Array<[RegExp, string]> = [
+    [/\bclaimant[-_]only information\b/gi, `stated by ${by}, with no document`],
+    [/\bclaimant[-_](only|reported)\b/gi, `stated by ${by}`],
+    [/\bpayment document list\b/gi, who === "me" ? "list of documents" : "evidence index"],
+    [/\bexcerpts?\b/gi, "text"],
+  ];
+  const out = words.reduce((done, [from, put]) => done.replace(from, (match) => asWritten(match, put)), text);
+  // "The confirmed facts" is plural, so a verb that follows it as its subject is too.
+  return out.replace(SUMMARY_WORDS, (match: string, verb: string | undefined, offset: number, whole: string) => {
+    const subject = !/\b(of|in|from|on|to|with|by|under|than)\s+$/i.test(whole.slice(0, offset));
+    const said = verb?.trim() ?? "";
+    const after = !verb ? "" : subject ? ` ${PLURAL[said.toLowerCase()] ?? said.slice(0, -1)}` : verb;
+    return `${asWritten(match, "the confirmed facts")}${after}`;
+  });
 }
 
 export function fidrecPackSystem(previousFailures: string | null): string {
-  return `You are preparing a complaint for FIDReC, Singapore's dispute resolution centre for financial services, on behalf of someone who lost money to a scam. The reader is FIDReC's case officer. Write in the third person: "the complainant" and "the institution". Be factual, neutral and precise. It is not legal advice and makes no legal conclusion.
+  return `You are preparing a complaint for FIDReC, Singapore's dispute resolution centre for financial services, on behalf of someone who lost money to a scam. The reader is FIDReC's case officer. Write in the third person: "the Complainant" and "the institution". Be factual, neutral and precise. It is not legal advice and makes no legal conclusion.
 
 GROUND RULES
 Use only facts explicitly present in the provided JSON. Do not infer, assume, invent facts, or introduce external knowledge.
@@ -500,9 +508,9 @@ Outside institution_duties, do not assess or mention the Shared Responsibility F
 
 CONFIRMED FACTS (these override everything else in the input)
 - status "confirmed": state as fact.
-- status "claimant_only": attribute it ("the complainant states that"); there is no document for it.
+- status "claimant_only": attribute it ("the Complainant states that"); there is no document for it.
 - status "not_sure" or "not_known": say it is not confirmed; never state a value for it.
-Never state a date, amount, institution or reference that differs from confirmed_facts. State only dates listed in allowed_dates; describe any other timing without a date (for example "the same evening" or "the next day"). primary_narrative is the complainant's own story: use it only for the order of events and context. If primary_narrative is null, write only from confirmed_facts.
+Never state a date, amount, institution or reference that differs from confirmed_facts. State only dates listed in allowed_dates; describe any other timing without a date (for example "the same evening" or "the next day"). primary_narrative is the Complainant's own story: use it only for the order of events and context. If primary_narrative is null, write only from confirmed_facts.
 final_reply_letter is the institution's own final reply. If it is present, base institution_position on it and quote no more than a short phrase. If it is null, say the institution's written position is not available.
 evidence_index lists the documents, each with an ID (E1, E2, …); documents gives their text. Every argument must cite the IDs of the documents that support it, and only IDs from evidence_index. If evidence_index is empty, cite none. Use what the documents show, including the institution's own records of logins, devices, IP addresses, alerts and limits.
 
@@ -510,14 +518,14 @@ INSTITUTION DUTIES
 regulatory_clauses lists clauses (R1, R2, …) from the SRF Guidelines, the E-Payments User Protection Guidelines, the ABS Code and MAS notices on technology risk and cyber hygiene. In institution_duties, set out each duty these clauses give the institution that is relevant to what happened, and what the evidence shows about it: for example a cooling-off period before high-risk activities after a digital token is activated, alerts, fraud surveillance, transaction limits, blocking, or handling of the report. Each clause's applies_to names the payments it covers: set a clause only against those payments. Cite the clause IDs and the evidence IDs for each. Only use clauses from regulatory_clauses; do not cite any other rule. Describe; do not conclude: never say the institution is liable or must refund. A duty may be met on paper under one framework and not under another: say so where the evidence shows it. For card payments, set out the issuer's duties from the ABS Code of Practice for credit cards where it is in regulatory_clauses. Do not say what card scheme rules (Visa, Mastercard, American Express) allow or require of the issuer: GuideBuoy adds that separately. If regulatory_clauses is empty, return an empty list.
 Never list the payments one by one: payments_summary gives their number, total and dates, and the table shows each. When payments_summary is present, never say that no total is stated.
 Never use the input's field names or internal names; describe the facts in ordinary words.
-Never write "claimant-only", "claimant-reported", "excerpt", "payment summary", "case summary" or "confirmed case information": say "stated by the complainant, with no document", "text" or "the confirmed account".
+Never write "claimant-only", "claimant-reported", "excerpt", "payment summary", "case summary" or "confirmed case information": say "stated by the Complainant, with no document", "text" or "the confirmed facts".
 
 OUTPUT
 Return STRICT JSON only, with exactly these keys:
 {
 "title": "a short, plain title",
-"executive_summary": "what happened and what the complainant asks FIDReC to consider, in order",
-"claimant_position": "the complainant's position",
+"executive_summary": "what happened and what the Complainant asks FIDReC to consider, in order",
+"claimant_position": "the Complainant's position",
 "institution_position": "the institution's position",
 "arguments_for_claimant": [{ "text": "one point", "evidence_ids": ["E1"] }],
 "arguments_for_institution": [{ "text": "one point", "evidence_ids": ["E2"] }],
@@ -539,7 +547,7 @@ export const FIDREC_PACK_FALLBACK_TITLE = "Complaint about disputed payments";
 // The repair that attributes an undocumented sentence turns a title into broken English ("The complainant states that
 // disputed S$1,200 payment after phishing", staging 29 Nov 2026), so such a title gives way to the fixed one.
 export const tidyPackTitle = (title: string) =>
-  /^(The complainant states that|It is not confirmed that|You told us that) /.test(title) ? FIDREC_PACK_FALLBACK_TITLE : title;
+  /^(The [Cc]omplainant states that|It is not confirmed that|You told us that) /.test(title) ? FIDREC_PACK_FALLBACK_TITLE : title;
 
 const CASE_LABELS: Partial<Record<FactKey, string>> = {
   institution_names: "Institution",
@@ -742,7 +750,7 @@ export function assembleFidrecPack(args: {
   });
   const loss = confirmedValue<Money>(facts, "total_loss");
   const srf = assessSrf(srfFactsFromSnapshot(facts));
-  return {
+  return withCapitalComplainant<FidrecPackReport>({
     report_version: FIDREC_PACK_VERSION,
     ...args.prose,
     arguments_for_claimant: args.prose.arguments_for_claimant.map(withoutTrailingCitation),
@@ -762,5 +770,5 @@ export function assembleFidrecPack(args: {
     rules_assessment: srfAssessmentText(srf, "complainant"),
     final_reply_used: args.finalReplyUsed,
     prose_source: args.source,
-  };
+  });
 }

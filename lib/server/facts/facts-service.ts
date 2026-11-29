@@ -21,7 +21,7 @@ import {
   type DateCheck,
 } from "@/lib/facts"
 import { statementChecks, type StatementCheck } from "./document-parts"
-import { methodQuestions, type MethodQuestion, otherPayments, type OtherPayment } from "./statement-payments"
+import { methodQuestions, type MethodQuestion, otherPayments, type OtherPayment, paymentsPreListed } from "./statement-payments"
 import { ensureReconciled, type ExtractJson, FactsUnavailableError } from "./run-reconcile"
 
 export const STAGES: readonly Stage[] = ["free", "bank", "fidrec"]
@@ -65,6 +65,8 @@ export interface FactsView {
   statements: StatementCheck[]
   // Statement payments the reading did not tie to the scam, for the person to tick (12.3).
   otherPayments: OtherPayment[]
+  /** Whether any payment is listed as disputed before the person ticks one. */
+  paymentsPreListed: boolean
   // Statements whose payments need their method asked (12.17 O-7).
   methodQuestions: MethodQuestion[]
 }
@@ -135,12 +137,12 @@ export async function loadFactsView(
   options: { automatic?: boolean } = {},
 ): Promise<FactsView> {
   const { runId, findings, documentsProcessing, documents, ticked, methods } = await ensureReconciled(service, caseId, extractJson, options)
-  const { data: candidates, error: candidatesError } = await service
+  const { data: allCandidates, error: candidatesError } = await service
     .from("case_fact_candidates")
-    .select("fact_key, value, source_ref")
+    .select("fact_key, value, source_type, source_ref")
     .eq("run_id", runId)
-    .eq("source_type", "document")
   if (candidatesError) throw new FactsUnavailableError("Failed to load candidates")
+  const candidates = (allCandidates ?? []).filter((c) => c.source_type === "document")
   const relevant = relevantFindings(findings, stage)
   const latest = await latestSnapshotFor(service, caseId, stage)
   const carried = await carriedTicks(service, caseId)
@@ -176,9 +178,10 @@ export async function loadFactsView(
     difference: snapshot.difference
       ? { ...snapshot.difference, confirmed: !snapshot.blocks.some((b) => b.reason === "total_differs_from_transactions") }
       : null,
-    statements: statementChecks(documents, candidates ?? []),
-    otherPayments: otherPayments(candidates ?? [], ticked),
-    methodQuestions: methodQuestions(candidates ?? [], methods),
+    statements: statementChecks(documents, candidates),
+    otherPayments: otherPayments(candidates, ticked),
+    paymentsPreListed: paymentsPreListed(allCandidates ?? []),
+    methodQuestions: methodQuestions(candidates, methods),
   }
 }
 

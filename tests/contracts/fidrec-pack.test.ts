@@ -170,7 +170,7 @@ test('the model sees the letter only when given, and the evidence index; the pro
   assert.deepEqual(input.evidence_index.map((e) => e.id), ['E1', 'E2'])
   assert.ok(!('fidrec_check' in input))
   assert.equal(buildFidrecPackInput({ facts, findings, storyText: null, finalReplyText: null, evidenceIndex: [] }).final_reply_letter, null)
-  assert.match(fidrecPackSystem(null), /third person: "the complainant" and "the institution"/)
+  assert.match(fidrecPackSystem(null), /third person: "the Complainant" and "the institution"/)
 })
 
 test('every other section is built from the confirmed facts', () => {
@@ -183,9 +183,9 @@ test('every other section is built from the confirmed facts', () => {
   )
   assert.deepEqual(report.timeline.map((t) => t.event), [
     'Payment of S$3,000',
-    'The complainant reported the scam to the institution',
-    'The complainant reported the scam to the police',
-    'The complainant sent a written complaint',
+    'The Complainant reported the scam to the institution',
+    'The Complainant reported the scam to the police',
+    'The Complainant sent a written complaint',
     'The institution gave its final reply',
   ])
   assert.deepEqual(report.evidence_index, [{ id: 'E1', document: 'a letter or email from the bank (uploaded)' }, { id: 'E2', document: 'the bank statement (uploaded)' }])
@@ -371,7 +371,7 @@ test('the filing section counts the deadline from a confirmed final reply, whoev
 
   const noFinalReply: SnapshotFacts = { ...facts, bank_reply: { value: { ...finalReply, status: 'acknowledged', date: null }, label: 'confirmed' } }
   const fourWeeks = assembleFidrecPack({ prose: GOOD, source: 'model', facts: noFinalReply, findings: [], evidenceIndex: index, route: fidrecRouteFromFacts(noFinalReply, '2026-11-25'), finalReplyUsed: false })
-  assert.match(fourWeeks.route, /^The complainant complained in writing more than four weeks ago and the complaint is not resolved\./)
+  assert.match(fourWeeks.route, /^The Complainant complained in writing more than four weeks ago and the complaint is not resolved\./)
 })
 
 // PB-23 (wording chosen by Elena, 25 Nov): a case outside the SRF says so before the SRF duties.

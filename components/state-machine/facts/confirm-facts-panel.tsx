@@ -281,7 +281,7 @@ export function ConfirmFactsPanel({ caseId, stage, onConfirmed, showIntro = true
       )}
 
       <StatementChecks statements={view.statements} />
-      <OtherPayments payments={view.otherPayments} saving={disputed.isPending || refreshing} onChange={(ids) => disputed.mutate({ ids })} />
+      <OtherPayments payments={view.otherPayments} preListed={view.paymentsPreListed} saving={disputed.isPending || refreshing} onChange={(ids) => disputed.mutate({ ids })} />
       <StatementMethods questions={view.methodQuestions} saving={disputed.isPending || refreshing} onChange={(methods) => disputed.mutate({ methods })} />
 
       {agreed.length > 0 && (

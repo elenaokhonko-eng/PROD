@@ -9,6 +9,7 @@ import { differenceNote } from "./difference.ts";
 import { formatDate, formatFactValue, formatMoney, paymentsByDocument, summariseTransactions, transactionRows } from "./display.ts";
 import { type EvidenceFinding, evidenceLists } from "./free-sections.ts";
 import type { BankReply, FactKey, Money, ReportedEvent, Transaction } from "./keys.ts";
+import { withCapitalComplainant } from "./pack-voice.ts";
 import { assessSrf, srfAssessmentText, srfFactsFromSnapshot } from "./rules/srf.ts";
 import { buildTier0Input, SRF_VERDICT, TIER0_EXTRA_DATES, type Tier0Finding } from "./tier0.ts";
 import type { SnapshotFacts, ValidateOptions } from "./validate-output.ts";
@@ -76,6 +77,7 @@ Never state a date, amount, institution or reference that differs from confirmed
 This document is itself the written complaint: never say whether a written complaint has been sent.
 Never list the payments one by one: payments_summary gives their number, total and dates, and the table shows each. When payments_summary is present, never say that no total is stated.
 Never use the input's field names or internal names; describe the facts in ordinary words.
+Never write "claimant-only", "claimant-reported", "excerpt", "payment summary", "case summary" or "confirmed case information": say "stated by me, with no document", "text" or "the confirmed facts".
 
 OUTPUT
 Return STRICT JSON only, with exactly these keys:
@@ -210,7 +212,7 @@ export function assembleBankPack(args: {
   const { facts } = args;
   const { shown, missing } = evidenceLists(facts, args.findings, { voice: "complainant" });
   const loss = confirmedValue<Money>(facts, "total_loss");
-  return {
+  return withCapitalComplainant<BankPackReport>({
     report_version: BANK_PACK_VERSION,
     ...args.prose,
     timeline: withDisplayDates(bankPackTimeline(facts)),
@@ -223,5 +225,5 @@ export function assembleBankPack(args: {
     ],
     rules_assessment: srfAssessmentText(assessSrf(srfFactsFromSnapshot(facts)), "complainant"),
     prose_source: args.source,
-  };
+  });
 }

@@ -86,6 +86,22 @@ test('the other payments are listed for ticking; a ticked one becomes disputed a
   assert.deepEqual(after.otherPayments.map((p) => p.ticked), [true, true, false], 'a ticked row stays in the list, ticked')
 })
 
+// Elena, 30 Nov: which sentence heads the list depends on whether any payment was listed before ticking.
+test('a tick does not count as a payment listed beforehand; one in the story does', async () => {
+  const tables = documentCase()
+  const service = database(tables)
+  const before = await loadFactsView(service, 'case-1', 'free', async () => answer)
+  assert.equal(before.paymentsPreListed, false)
+  tables.case_response_revisions = [{ id: 'r1', case_id: 'case-1', question_key: DISPUTED_PAYMENTS_KEY, response_value: JSON.stringify([before.otherPayments[0].id]) }]
+  assert.equal((await loadFactsView(service, 'case-1', 'free', async () => answer)).paymentsPreListed, false)
+
+  const story = 'I paid S$1,200 to Sample Shop on 1 October 2026.'
+  const both = { ...documentCase(), case_story_revisions: [{ id: 's1', case_id: 'case-1', revision: 1, story_text: story }] }
+  const view = await loadFactsView(database(both), 'case-1', 'free', async (_p: string, schema: string) =>
+    schema === 'facts_document' ? answer : { transactions: [{ date: '2026-10-01', amount: 1200, payee: 'Sample Shop', quote: story }] })
+  assert.equal(view.paymentsPreListed, true)
+})
+
 test('with nothing the AI tied to the scam, every row is still offered', async () => {
   const none = { ...answer, transactions: answer.transactions.map((t) => ({ ...t, confidence: 0.3 })) }
   const view = await loadFactsView(database(documentCase()), 'case-1', 'free', async () => none)
@@ -114,8 +130,9 @@ test('a tick given at one stage carries to the next while the figures are unchan
 test('the screen shows the approved sentence over the other payments', () => {
   const component = readFileSync('components/state-machine/facts/other-payments.tsx', 'utf8')
   assert.ok(component.includes('These payments are also in your statement. Tick any that are part of this dispute.'))
+  assert.ok(component.includes('These payments are in your statement. Tick the ones that are part of this dispute.'))
   const panel = readFileSync('components/state-machine/facts/confirm-facts-panel.tsx', 'utf8')
-  assert.match(panel, /<OtherPayments /)
+  assert.match(panel, /<OtherPayments [^>]*preListed=\{view\.paymentsPreListed\}/)
   assert.match(readFileSync('app/api/cases/[caseId]/facts/payments/route.ts', 'utf8'), /!access\.isOwner/)
   assert.match(readFileSync('lib/server/facts/run-reconcile.ts', 'utf8'), /filter\(\(c\) => c\.factKey === "transactions"\)/)
 })

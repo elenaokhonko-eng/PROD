@@ -70,10 +70,10 @@ export function FidrecPackView({ pack, createdAt, onDownload }: FidrecPackViewPr
         </p>
       </Section>
 
-      {pack.claimant_position ? <Section title="The complainant’s position"><Prose>{pack.claimant_position}</Prose></Section> : null}
+      {pack.claimant_position ? <Section title="The Complainant’s position"><Prose>{pack.claimant_position}</Prose></Section> : null}
       {pack.institution_position ? <Section title="The institution’s position"><Prose>{pack.institution_position}</Prose></Section> : null}
 
-      <Arguments title="Points for the complainant" items={pack.arguments_for_claimant} />
+      <Arguments title="Points for the Complainant" items={pack.arguments_for_claimant} />
       <Arguments title="Points for the institution" items={pack.arguments_for_institution} none={APPROVED.noInstitutionPoint} />
 
         <Section title="The institution’s duties and what the records show">
