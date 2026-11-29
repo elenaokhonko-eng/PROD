@@ -1087,6 +1087,23 @@ Elena to the reviewer: she agrees with option A for the FIDReC pack and the Bank
 
 **One point where two instructions differ.** 12.27 (recorded at 18:21) keeps the 11 rules texts in "you" in the packs. Option A as agreed at 18:22 puts "How the rules may apply" in "the Complainant" in the packs. The agent does not change the rules texts until Elena says which stands.
 
+### 12.29 Agent report: four confirmations given to the agent, the tick list and carried ticks
+
+**Confirmed to the agent:** (1) the evidence checklist in the packs stays as "you", like the rules texts. **This differs from 12.28**, which records the checklist as "the Complainant"; Elena to say which stands, and the checklist has not been changed. (2) Start the tick list, then the code reader and the whole-statement question. (3) "I would accept all eight" approved the date sentences, 2 to 8 included. (4) A date or amount tick carries to the next stage while the figures and dates are unchanged.
+
+**Built (`9d4c69e`, not deployed):**
+- A statement's payments are scored one by one. Those the reading ties to the scam are the disputed ones; every other row is listed under the approved sentence with a tick box. A tick moves the payment into the disputed list, shown by that statement. No AI call. No database change (the ticks are saved as a case answer).
+- Ticks for a difference or for dates carry across stages.
+
+**Limits:**
+- Each tick is saved at once and the screen reloads; ticking many rows is slow (see C-9).
+- Cases read before this build keep their one-score reading: their rows all show for ticking.
+- Where the story lists payments and the ticked list differs from it, both show as differing answers. Choosing both can count a payment twice; the amount check then shows the difference.
+- At the 300-call ceiling, a tick cannot be applied either.
+- Not seen in a browser.
+
+**Not yet built:** the code reader in use, the whole-statement question, the rest of 12.17, adding payments. Section 13 C-1 (protected PDFs cannot be read on this branch) is not yet checked or fixed by the agent.
+
 ## 13. What one real case needs (counts only, 29 Nov)
 
 A former client's document set, used with her consent, was measured by the reviewer outside the repository. Nothing from the documents is recorded here except counts and layout types: no names, file names, amounts, dates or references. The set is the case this release and the update have to be able to process on production.
