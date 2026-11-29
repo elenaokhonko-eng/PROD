@@ -111,8 +111,11 @@ export function buildSnapshot(findings: readonly CurrentFinding[], stage: Stage)
     }
   }
 
-  const total = facts.total_loss?.label === "confirmed" ? (facts.total_loss.value as Money | null) : null;
-  const transactions = facts.transactions?.label === "confirmed" ? (facts.transactions.value as Transaction[] | null) : null;
+  // The amount lost must match the payments disputed (Elena, 29 Nov 2026), also where the person keeps either as their
+  // own account with no document. Only a figure they are not sure of, or do not know, is left uncompared.
+  const stated = (fact: SnapshotFact | undefined) => fact && (fact.label === "confirmed" || fact.label === "claimant_only") ? fact.value : null;
+  const total = stated(facts.total_loss) as Money | null;
+  const transactions = stated(facts.transactions) as Transaction[] | null;
   if (total && transactions?.length) {
     const same = transactions.filter((t) => t.amount.currency === total.currency);
     if (same.length === transactions.length) {
