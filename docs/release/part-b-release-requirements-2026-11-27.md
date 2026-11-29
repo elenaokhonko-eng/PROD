@@ -940,3 +940,16 @@ Under the first heading, after the existing reason, one added paragraph. It foll
 - O-5, an acknowledgement in the timeline: "My bank acknowledged my report." An entry with no date starts "Date not given:".
 - O-6, account names in outputs: "Bank account", "Credit card", "Debit card", "E-wallet or payment app".
 - O-7, asked once for a statement: "How were the payments in this statement paid?" with the five approved choices, and a link "Change one payment".
+
+### 12.20 Agent answers, 29 Nov: the ceiling, further date pairs, rules wording
+
+Nothing in this section is built or approved.
+
+**Ceiling of 300 reading calls (proposed design).** Counted for the life of the case, from the usage records of that case; it does not reset by itself. Unchanged files are not read again, so ordinary use does not add to it. To lift it for a customer who emails: add the case ID to a server setting that allows that case another 300, which restarts the web app. No database change. Lifting it without a restart would need a database change.
+
+**Further date pairs the facts allow (12.19 decision 1), proposed:** a payment dated after the police report; the date found out later than the date the bank was told; a bank reply dated before the bank was told; a written complaint dated before the first payment; a FIDReC filing dated before the written complaint; any date in the future.
+
+**Rules wording for approval (12.19 decision 2).** 11 texts in `rules/srf.ts`, printed in `bank_pack_v1` and `fidrec_pack_v1`; rules carry no version of their own. Today's text and the proposed "the Complainant" text, side by side: https://claude.ai/artifact/JesaCJPBuNpPHb9jLwZERA. In two places the proposal rewords more than the pronoun (card liability; the instruction to ask the card issuer). The final-reply advice in `rules/fidrec.ts` shows on screen only, so it keeps "you".
+
+**Agent's view on two builds.** Agreed. The method question (O-7) belongs in Build 1 with the code reader, because the reader leaves some methods not clear.
+
