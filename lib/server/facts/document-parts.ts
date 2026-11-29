@@ -43,12 +43,16 @@ type Ref = { quotes?: string[]; confidence?: number }
 export function mergeDocumentParts(parts: ReadonlyArray<readonly FactCandidate[]>): FactCandidate[] {
   const out: FactCandidate[] = []
   const seen = new Set<string>()
-  let payments: FactCandidate | null = null
+  // Payments tied to the scam and the rest of a statement's payments stay two lists (12.3).
+  const lists = new Map<boolean, FactCandidate>()
   for (const candidate of parts.flat()) {
     if (candidate.factKey === "transactions") {
+      const rest = candidate.sourceRef.context === true
+      const payments = lists.get(rest)
       if (!payments) {
-        payments = { ...candidate, sourceRef: { ...candidate.sourceRef } } as FactCandidate
-        out.push(payments)
+        const first = { ...candidate, sourceRef: { ...candidate.sourceRef } } as FactCandidate
+        lists.set(rest, first)
+        out.push(first)
         continue
       }
       const into = payments.sourceRef as Ref

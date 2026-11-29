@@ -21,6 +21,7 @@ import {
   type DateCheck,
 } from "@/lib/facts"
 import { statementChecks, type StatementCheck } from "./document-parts"
+import { otherPayments, type OtherPayment } from "./statement-payments"
 import { ensureReconciled, type ExtractJson, FactsUnavailableError } from "./run-reconcile"
 
 export const STAGES: readonly Stage[] = ["free", "bank", "fidrec"]
@@ -60,6 +61,8 @@ export interface FactsView {
   dates: Array<DateCheck & { confirmed: boolean }>
   // Each statement's line count against the payments read from it. For reading only: nothing waits on it.
   statements: StatementCheck[]
+  // Statement payments the reading did not tie to the scam, for the person to tick (12.3).
+  otherPayments: OtherPayment[]
 }
 
 function consistencyMessages(blocks: readonly SnapshotBlock[]): FactsView["consistencyIssues"] {
@@ -94,6 +97,19 @@ const tickedIn = (facts: unknown) =>
 const tickedDatesIn = (facts: unknown) =>
   (facts as Record<string, { value?: string[] } | undefined> | null | undefined)?.[CONFIRMED_DATES]?.value ?? null
 
+/** A tick given at any stage counts at the next while its figures or dates are unchanged (Elena, 29 Nov 2026). */
+async function carriedTicks(service: SupabaseClient, caseId: string) {
+  const { data, error } = await service
+    .from("case_fact_snapshots")
+    .select("facts, created_at")
+    .eq("case_id", caseId)
+    .order("created_at", { ascending: false })
+    .limit(1)
+    .maybeSingle()
+  if (error) throw new FactsUnavailableError("Failed to load snapshots")
+  return (data as { facts?: unknown } | null)?.facts
+}
+
 async function latestSnapshotFor(service: SupabaseClient, caseId: string, stage: Stage) {
   const { data, error } = await service
     .from("case_fact_snapshots")
@@ -114,7 +130,7 @@ export async function loadFactsView(
   extractJson?: ExtractJson,
   options: { automatic?: boolean } = {},
 ): Promise<FactsView> {
-  const { runId, findings, documentsProcessing, documents } = await ensureReconciled(service, caseId, extractJson, options)
+  const { runId, findings, documentsProcessing, documents, ticked } = await ensureReconciled(service, caseId, extractJson, options)
   const { data: candidates, error: candidatesError } = await service
     .from("case_fact_candidates")
     .select("fact_key, value, source_ref")
@@ -123,7 +139,8 @@ export async function loadFactsView(
   if (candidatesError) throw new FactsUnavailableError("Failed to load candidates")
   const relevant = relevantFindings(findings, stage)
   const latest = await latestSnapshotFor(service, caseId, stage)
-  const snapshot = buildSnapshot(findings, stage, tickedIn(latest?.facts), { tickedDates: tickedDatesIn(latest?.facts) })
+  const carried = await carriedTicks(service, caseId)
+  const snapshot = buildSnapshot(findings, stage, tickedIn(carried), { tickedDates: tickedDatesIn(carried) })
   const unchanged = Boolean(latest && !snapshot.blocks.length && (await snapshotHash(snapshot.facts)) === latest.hash)
 
   return {
@@ -155,6 +172,7 @@ export async function loadFactsView(
       ? { ...snapshot.difference, confirmed: !snapshot.blocks.some((b) => b.reason === "total_differs_from_transactions") }
       : null,
     statements: statementChecks(documents, candidates ?? []),
+    otherPayments: otherPayments(candidates ?? [], ticked),
   }
 }
 
@@ -286,7 +304,8 @@ export async function createSnapshot(
   if (documentsProcessing > 0) return { ok: false, reason: "documents_processing", documentsProcessing }
   const latest = await latestSnapshotFor(service, caseId, stage)
   // A tick given now, or the one already saved for these same figures.
-  const snapshot = buildSnapshot(findings, stage, ticked ?? tickedIn(latest?.facts), { tickedDates: tickedDates ?? tickedDatesIn(latest?.facts) })
+  const carried = await carriedTicks(service, caseId)
+  const snapshot = buildSnapshot(findings, stage, ticked ?? tickedIn(carried), { tickedDates: tickedDates ?? tickedDatesIn(carried) })
   if (snapshot.blocks.length) return { ok: false, reason: "facts_unconfirmed", blocks: snapshot.blocks }
 
   const hash = await snapshotHash(snapshot.facts)

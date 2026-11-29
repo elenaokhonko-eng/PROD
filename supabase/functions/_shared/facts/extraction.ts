@@ -271,7 +271,15 @@ export function parseFactExtraction(
     transactionQuotes.push(quote);
     transactionItems.push(t);
   }
-  if (transactions.length) add("transactions", transactions, transactionQuotes, transactionItems);
+  // A statement's payments are scored one by one (12.3): those tied to the scam are compared; the rest are kept apart
+  // for the person to tick, never set aside by one low score. Other documents are judged as a whole, as before.
+  if (documentType === "bank_statement" || documentType === "card_statement") {
+    const tied = transactionItems.map((item) => (confidenceOf(item) ?? 0) >= DOCUMENT_CONFIDENCE_THRESHOLD);
+    for (const wanted of [true, false]) {
+      const of = <T>(list: T[]) => list.filter((_, i) => tied[i] === wanted);
+      if (of(transactions).length) add("transactions", of(transactions), of(transactionQuotes), of(transactionItems));
+    }
+  } else if (transactions.length) add("transactions", transactions, transactionQuotes, transactionItems);
 
   const money = (item: Record<string, unknown> | null) =>
     item ? normaliseMoney(typeof item.amount === "number" ? item.amount : String(item.amount ?? ""), typeof item.currency === "string" ? item.currency.toUpperCase() : "SGD") : null;

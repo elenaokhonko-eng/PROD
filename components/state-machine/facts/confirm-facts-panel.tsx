@@ -10,6 +10,7 @@
 
 import { APPROVED, differenceOnScreen, differenceTick, transactionRows, type Transaction } from '@/lib/facts'
 import { PaymentsTable } from '@/components/state-machine/facts/payments-table'
+import { OtherPayments } from '@/components/state-machine/facts/other-payments'
 import { StatementChecks } from '@/components/state-machine/facts/statement-checks'
 import { useRef, useState } from 'react'
 import { Badge } from '@/components/ui/badge'
@@ -35,6 +36,7 @@ import {
   type ResolutionInput,
   useCaseFacts,
   useConfirmFacts,
+  useDisputedPayments,
   useResolveFinding,
 } from '@/hooks/state-machine/facts/use-case-facts'
 
@@ -64,10 +66,12 @@ export function ConfirmFactsPanel({ caseId, stage, onConfirmed, showIntro = true
   const resolve = useResolveFinding(caseId, stage)
   // The tick for a difference between the amount lost and the payments (12.11). It is held against the two figures, so
   // a change to either leaves the box empty again.
-  const [tickedFigures, setTickedFigures] = useState<string | null>(null)
+  // Untouched (undefined), a tick already saved for these figures counts, from this stage or an earlier one.
+  const [tickedFigures, setTickedFigures] = useState<string | null | undefined>(undefined)
   const ticked = useRef<{ total: number; sum: number } | undefined>(undefined)
   // Date pairs the person ticked as correct (12.24), each held against its own dates.
-  const [dateTicks, setDateTicks] = useState<string[]>([])
+  const [dateTicks, setDateTicks] = useState<Record<string, boolean>>({})
+  const disputed = useDisputedPayments(caseId, stage)
   const tickedDates = useRef<string[] | undefined>(undefined)
   const confirm = useConfirmFacts(caseId, stage, () => ticked.current, () => tickedDates.current)
   const [reviewing, setReviewing] = useState(false)
@@ -145,11 +149,12 @@ export function ConfirmFactsPanel({ caseId, stage, onConfirmed, showIntro = true
   const refreshing = facts.isFetching
 
   const figures = view.difference ? `${view.difference.total}:${view.difference.sum}` : null
-  const tickedNow = figures !== null && tickedFigures === figures
+  const tickedNow = figures !== null && (tickedFigures === undefined ? view.difference!.confirmed : tickedFigures === figures)
+  const dateTicked = (check: { key: string; confirmed: boolean }) => dateTicks[check.key] ?? check.confirmed
   ticked.current = view.difference && tickedNow ? { total: view.difference.total, sum: view.difference.sum } : undefined
   const differenceSettled = !view.difference || tickedNow
-  const datesSettled = view.dates.every((check) => check.confirmable && dateTicks.includes(check.key))
-  tickedDates.current = view.dates.length ? view.dates.filter((check) => check.confirmable && dateTicks.includes(check.key)).map((check) => check.key) : undefined
+  const datesSettled = view.dates.every((check) => check.confirmable && dateTicked(check))
+  tickedDates.current = view.dates.length ? view.dates.filter((check) => check.confirmable && dateTicked(check)).map((check) => check.key) : undefined
 
   async function handleConfirm() {
     if (confirming.current) return
@@ -274,6 +279,7 @@ export function ConfirmFactsPanel({ caseId, stage, onConfirmed, showIntro = true
       )}
 
       <StatementChecks statements={view.statements} />
+      <OtherPayments payments={view.otherPayments} saving={disputed.isPending || refreshing} onChange={(ids) => disputed.mutate(ids)} />
 
       {agreed.length > 0 && (
         <details className="rounded-lg border p-4">
@@ -328,7 +334,7 @@ export function ConfirmFactsPanel({ caseId, stage, onConfirmed, showIntro = true
               <input
                 type="checkbox"
                 className="mt-1 accent-primary"
-                checked={tickedFigures === figures}
+                checked={tickedNow}
                 onChange={(e) => setTickedFigures(e.target.checked ? figures : null)}
               />
               <span>{differenceTick(view.difference)}</span>
@@ -353,8 +359,8 @@ export function ConfirmFactsPanel({ caseId, stage, onConfirmed, showIntro = true
                 <input
                   type="checkbox"
                   className="mt-1 accent-primary"
-                  checked={dateTicks.includes(check.key)}
-                  onChange={(e) => setDateTicks((ticks) => (e.target.checked ? [...ticks, check.key] : ticks.filter((key) => key !== check.key)))}
+                  checked={dateTicked(check)}
+                  onChange={(e) => setDateTicks((ticks) => ({ ...ticks, [check.key]: e.target.checked }))}
                 />
                 <span>These dates are correct.</span>
               </label>

@@ -92,7 +92,10 @@ test('after 300 reading calls a case is not read again, unless its ceiling has b
         insert: (v: any) => ((added = [v].flat().map((r, i) => ({ id: `n${rows.length + i}`, created_at: new Date().toISOString(), ...r }))), rows.push(...added), query),
         single: async () => ({ data: run()[0] ?? null, error: null }),
         maybeSingle: async () => ({ data: name === 'case_story_revisions' ? run()[0] : null, error: null }),
-        then: (resolve: any) => resolve({ data: run(), count: run().length, error: null }),
+        then: (resolve: any) => {
+          const data = added ?? run()
+          return resolve({ data, count: data.length, error: null })
+        },
       }
       return query
     },
