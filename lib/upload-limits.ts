@@ -2,12 +2,17 @@
 // and page count bound the spend per document. Types stay PDF, PNG and JPEG (lib/types/documents.ts).
 export const MAX_UPLOAD_BYTES = 15 * 1024 * 1024
 export const MAX_PDF_PAGES = 30
+// Elena, 29 Nov: and 150 pages in a case, all files together; an image is one page.
+export const MAX_CASE_PAGES = 150
 // Elena, 29 Nov: 15 documents for the free evaluation and for both packs.
 export const MAX_DOCUMENTS = 15
 
 export const UPLOAD_TOO_LARGE_MESSAGE = "This file is larger than 15 MB. Please upload a smaller copy, or the pages that matter."
 // Requirements 8.2 and 8.3 (wording approved by Elena).
 export const UPLOAD_TOO_MANY_PAGES_MESSAGE = `This file has more than ${MAX_PDF_PAGES} pages. Please upload only the pages that matter, as a separate file.`
+
+// Approved by Elena, 29 Nov 2026.
+export const UPLOAD_CASE_PAGES_MESSAGE = `This file would take your case over ${MAX_CASE_PAGES} pages. Please upload only the pages that matter, as a separate file.`
 
 export interface DocumentLimit {
   max: number
@@ -41,11 +46,17 @@ export function sortSelection<T extends { name: string; size: number; pages: num
 ): { send: T[]; refused: RefusedFile[] } {
   const send: T[] = []
   const refused: RefusedFile[] = []
+  // The pages of this selection; the server adds what the case already holds.
+  let pages = 0
   for (const file of files) {
     if (file.size > MAX_UPLOAD_BYTES) refused.push({ name: file.name, fault: null, message: UPLOAD_TOO_LARGE_MESSAGE })
     else if (file.pages !== null && file.pages > MAX_PDF_PAGES) refused.push({ name: file.name, fault: "too_long", message: UPLOAD_TOO_MANY_PAGES_MESSAGE })
     else if (held + send.length >= limit.max) refused.push({ name: file.name, fault: "too_many", message: tooManyDocumentsMessage(limit) })
-    else send.push(file)
+    else if (pages + (file.pages ?? 1) > MAX_CASE_PAGES) refused.push({ name: file.name, fault: "too_long", message: UPLOAD_CASE_PAGES_MESSAGE })
+    else {
+      pages += file.pages ?? 1
+      send.push(file)
+    }
   }
   return { send, refused }
 }

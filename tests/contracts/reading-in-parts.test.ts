@@ -23,7 +23,7 @@ test('an abbreviated or empty part is a failed reading', () => {
 
 test('the reading step asks each part for its text only, checks it, and records the pages read', () => {
   const fn = read('supabase/functions/evidence_processed_v2/index.ts')
-  for (const needed of ['partPageRanges(', 'assertCompleteText(', 'assertReadToTheEnd(', 'pages_read', 'Never abbreviate']) assert.ok(fn.includes(needed), needed)
+  for (const needed of ['cutPdf(PDFDocument, bytes, partPageRanges)', 'assertCompleteText(', 'assertReadToTheEnd(', 'pages_read', 'Never abbreviate']) assert.ok(fn.includes(needed), needed)
   assert.doesNotMatch(fn, /"raw_text": "\.\.\."|If transaction-like entries exist/)
   assert.match(fn, /pipeline_version = "parts_v4/)
 })

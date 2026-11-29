@@ -20,6 +20,10 @@ export const APPROVED = {
   // Payments (requirements 9.3, 9.4; approved 27 and 28 Nov 2026).
   // Approved 29 Nov 2026: a case has had as many reading calls as it may.
   callCeiling: "We couldn't finish checking this case. Your story and documents are saved. Please email info@guidebuoyai.sg and we'll help you with it.",
+  // Approved 29 Nov 2026: the count comes from the story or answers, not from documents.
+  tooManyPaymentsStated: "This case has more than 180 payments. Please email info@guidebuoyai.sg so we can help you with it.",
+  // Approved 29 Nov 2026.
+  otherCurrency: "We couldn't compare the amount you lost with your payments because some are in another currency.",
   tooManyPayments: "Your documents show more than 180 payment lines. Please upload statements for the period of the scam only, or email info@guidebuoyai.sg.",
   notShownMark: "Not shown in a document",
   // Uploads (item 19).
