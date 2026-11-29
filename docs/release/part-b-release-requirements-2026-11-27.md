@@ -782,3 +782,25 @@ Nothing told the person the case was over the limit while this went on.
 **Still possible without the cap:** a reading that outlasts the web connection, and then fails, can be started again by the page.
 
 **Strictness:** every line with a date and an amount counts, including balance lines that carry a date. A file with exactly 150 is read.
+
+
+### 12.15 Agent report, 29 Nov: 12.13 and 12.11 built
+
+**Approved by Elena (29 Nov):** the four 12.11 sentences, including the free evaluation sentence, and the 12.3 tick-list sentence.
+
+**12.13 (`48d3943`, not deployed):**
+- Above 150 payment lines no AI call is made.
+- The upload screen says so, using the sentence already approved in 9.3. The new over-limit wording waits for approval.
+- A failed reading restarts by itself at most twice for the same files and answers; "Try again" is always allowed. A changed file or answer starts afresh.
+- Not built: a ceiling on AI calls per case; the limit stated before upload.
+
+**12.11 (`b40e087`, not deployed):**
+- The confirm screen shows the approved sentence, "Change" links to both figures, and a tick box that starts empty.
+- The tick is saved with the confirmed facts (both figures, the difference; the time is the record's own). No database change. A changed figure no longer matches it.
+- Packs state the approved sentence beside "Amount lost"; the free evaluation under "Facts you confirmed". The saved tick is not sent to the AI as a fact.
+- The old totals message is gone. Two tests that described it were updated.
+- Edge functions to deploy with the web app: `bright-function`, `run_bank_pack_v1`, `run_fidrec_pack_v1`.
+
+**Not yet built for the staging build:** the 12.3 tick list, and the code reader in use. A payment whose method is not clear needs a chooser whose labels are not yet approved.
+
+**Not checked:** nothing here has been seen in a browser.
