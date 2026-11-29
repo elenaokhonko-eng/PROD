@@ -65,7 +65,7 @@ test('10.4: printed dates are Singapore dates', () => {
 
 test('10.5: above 150 payments the person is told, and nothing is generated or cut', () => {
   assert.equal(MAX_PAYMENTS, 150)
-  assert.equal(APPROVED.tooManyPayments, 'This case has more than 150 payments. Please email info@guidebuoyai.sg so we can help you with it.')
+  assert.equal(APPROVED.tooManyPayments, 'Your documents show more than 150 payment lines. Please upload statements for the period of the scam only, or email info@guidebuoyai.sg.')
   const current = (n: number) => buildSnapshot([{ id: 'f', factKey: 'transactions', findingType: 'agreed', values: [{ value: Array.from({ length: n }, () => pay(1, 1)), sources: [] }], status: 'resolved', resolution: null }], 'free')
   assert.ok(!current(150).blocks.some((b) => b.reason === 'too_many_payments'))
   assert.ok(current(151).blocks.some((b) => b.reason === 'too_many_payments'))

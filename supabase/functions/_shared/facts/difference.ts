@@ -5,6 +5,20 @@
 import { formatMoney } from "./display.ts";
 
 export const CONFIRMED_DIFFERENCE = "confirmed_difference";
+/** The two figures differ and the person marked one "I'm not sure": both are stated, and which one was marked. */
+export const UNSURE_DIFFERENCE = "unsure_difference";
+
+export interface UnsureDifference {
+  total: number;
+  sum: number;
+  currency: string;
+  unsure: Array<"total_loss" | "transactions">;
+}
+
+const UNSURE_ENDINGS = {
+  total_loss: "The claimant is not sure of the amount lost.",
+  transactions: "The claimant is not sure of the payments listed.",
+};
 
 export interface LossDifference {
   total: number;
@@ -20,8 +34,16 @@ export const differenceOnScreen = (d: LossDifference) =>
 
 export const differenceTick = (d: LossDifference) => `Both figures are correct. I confirm the difference of ${money(d.difference, d.currency)}.`;
 
-/** The sentence an output carries when the person confirmed a difference; null when there was none. */
+/**
+ * The sentence an output carries where the two figures differ: confirmed by the person, or one of them not sure. The
+ * free evaluation's wording for "not sure" is not yet approved, so it has none.
+ */
 export function differenceNote(facts: object, voice: "you" | "claimant"): string | null {
+  const u = (facts as Record<string, { value?: UnsureDifference } | undefined>)[UNSURE_DIFFERENCE]?.value;
+  if (u && voice === "claimant") {
+    const stated = `The amount stated as lost is ${money(u.total, u.currency)}. The payments listed total ${money(u.sum, u.currency)}.`;
+    return [stated, ...u.unsure.map((key) => UNSURE_ENDINGS[key])].join(" ");
+  }
   const d = (facts as Record<string, { value?: LossDifference } | undefined>)[CONFIRMED_DIFFERENCE]?.value;
   if (!d) return null;
   const total = money(d.total, d.currency);

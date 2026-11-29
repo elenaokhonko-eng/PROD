@@ -72,6 +72,18 @@ const AMOUNT = /\d\.\d{2}(?!\d)/
 const isPaymentRow = (line: string) => DATE.test(line) && AMOUNT.test(line)
 export const paymentRows = (text: string) => text.split("\n").filter(isPaymentRow).length
 
+// What is left of a line once its dates and amounts are taken out, when that is only the name of a balance.
+const BALANCE_LABEL = /^(?:(?:opening|closing|previous|new|ledger|available|outstanding|statement)\s+)?balance(?:\s+(?:b\/?f|c\/?f|brought forward|carried forward))?$/i
+const labelOf = (line: string) =>
+  line
+    .replace(new RegExp(DATE.source, "gi"), " ")
+    .replace(/(?:S\$|SGD)?\s*\d[\d,]*\.\d{2}(?:\s?(?:CR|DR)\b)?/gi, " ")
+    .replace(/\s+/g, " ")
+    .replace(/^[^a-z]+|[^a-z]+$/gi, "")
+
+/** Payment lines as the limit counts them: a line labelled as a balance is not one (Elena, 29 Nov 2026). */
+export const limitLines = (text: string) => text.split("\n").filter((line) => isPaymentRow(line) && !BALANCE_LABEL.test(labelOf(line))).length
+
 /**
  * What stands above the payments: the bank's name and the column titles. It starts the later parts, so it holds no
  * payment line (a payment would be listed twice). The table starts at the first two payment lines in a row, so a single

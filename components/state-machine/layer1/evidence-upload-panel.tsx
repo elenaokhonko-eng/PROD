@@ -190,6 +190,7 @@ export function EvidenceUploadPanel({
           <p className="mt-2 text-xs text-muted-foreground">
             Up to {MAX_DOCUMENTS} files. PDF, PNG or JPEG, up to 15 MB and {MAX_PDF_PAGES} pages each.
           </p>
+          <p className="mt-1 text-xs text-muted-foreground">Upload statements for the period of the scam only.</p>
         </div>
 
         {documents.length > 0 ? (

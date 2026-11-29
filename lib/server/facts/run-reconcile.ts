@@ -24,7 +24,7 @@ import { logger } from "@/lib/logger"
 
 const log = logger.withContext({ module: "facts-reconcile" })
 
-import { inBatches, mergeDocumentParts, paymentRows, PaymentsMissingError, readDocumentParts } from "./document-parts"
+import { inBatches, limitLines, mergeDocumentParts, paymentRows, PaymentsMissingError, readDocumentParts } from "./document-parts"
 
 const STORY_LIMIT = 20_000
 // "All transactions must be pulled" (Elena, 27 Nov 2026): the whole of a long statement is read, and the answer has
@@ -61,7 +61,7 @@ export class FactsInProgressError extends Error {}
 const MAX_AUTOMATIC_READINGS = 3
 
 const paymentLineCount = (sources: readonly Source[]) =>
-  sources.filter((s) => s.sourceType === "document").reduce((sum, s) => sum + paymentRows(s.text), 0)
+  sources.filter((s) => s.sourceType === "document").reduce((sum, s) => sum + limitLines(s.text), 0)
 
 /** Whether the files read so far hold more payment lines than a case may have. No AI call. */
 export async function overPaymentLimit(service: SupabaseClient, caseId: string): Promise<boolean> {

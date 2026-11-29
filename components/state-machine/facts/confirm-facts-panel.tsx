@@ -122,7 +122,10 @@ export function ConfirmFactsPanel({ caseId, stage, onConfirmed, showIntro = true
     }
   }
   const clashing = view.findings.filter((f) => clashes.has(f.factKey))
-  const agreed = view.findings.filter((f) => f.findingType === 'agreed' && !clashes.has(f.factKey))
+  // Where the amount lost and the payments differ, either may need correcting, so both get a card even if their
+  // sources agreed; the "Change" links above Continue jump to it.
+  const toCorrect = view.findings.filter((f) => view.difference && f.findingType === 'agreed' && (f.factKey === 'total_loss' || f.factKey === 'transactions') && !clashes.has(f.factKey))
+  const agreed = view.findings.filter((f) => f.findingType === 'agreed' && !clashes.has(f.factKey) && !toCorrect.includes(f))
   const toCheck = view.findings.filter((f) => f.findingType !== 'agreed')
   const groups: Array<{ type: Finding['findingType']; title: string }> = [
     { type: 'conflict', title: 'Different answers' },
@@ -234,7 +237,7 @@ export function ConfirmFactsPanel({ caseId, stage, onConfirmed, showIntro = true
         </Card>
       )}
 
-      {clashing.length > 0 && (
+      {(clashing.length > 0 || toCorrect.length > 0) && (
         <section aria-labelledby="facts-clashing" className="space-y-4">
           <h2 id="facts-clashing" className="text-lg font-semibold">Answers to check</h2>
           {clashing.map((finding) => (
@@ -243,6 +246,16 @@ export function ConfirmFactsPanel({ caseId, stage, onConfirmed, showIntro = true
               finding={finding}
               stageName={stageName}
               highlight={clashes.get(finding.factKey) ?? null}
+              saving={resolve.isPending && resolve.variables?.findingId === finding.id}
+              error={resolve.isError && resolve.variables?.findingId === finding.id ? errorText(resolve.error) : null}
+              onResolve={(resolution) => resolve.mutate({ findingId: finding.id, resolution })}
+            />
+          ))}
+          {toCorrect.map((finding) => (
+            <FindingCard
+              key={finding.id}
+              finding={finding}
+              stageName={stageName}
               saving={resolve.isPending && resolve.variables?.findingId === finding.id}
               error={resolve.isError && resolve.variables?.findingId === finding.id ? errorText(resolve.error) : null}
               onResolve={(resolution) => resolve.mutate({ findingId: finding.id, resolution })}

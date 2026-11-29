@@ -18,7 +18,7 @@ export const APPROVED = {
   readingTimedOut: "Reading your documents took too long and did not finish. Please try again now.",
   bothTold: "You have told your bank and the police.",
   // Payments (requirements 9.3, 9.4; approved 27 and 28 Nov 2026).
-  tooManyPayments: "This case has more than 150 payments. Please email info@guidebuoyai.sg so we can help you with it.",
+  tooManyPayments: "Your documents show more than 150 payment lines. Please upload statements for the period of the scam only, or email info@guidebuoyai.sg.",
   notShownMark: "Not shown in a document",
   // Uploads (item 19).
   unreadableFile: "We couldn’t read this file, so it is not part of your case. Please upload it again, or upload a different document.",

@@ -1,7 +1,7 @@
 // From stored findings to the confirmed facts a stage is generated from (design 4.2). Nothing is frozen while a
 // finding the stage depends on is open; the server enforces this before any report is generated.
 
-import { CONFIRMED_DIFFERENCE, type LossDifference } from "./difference.ts";
+import { CONFIRMED_DIFFERENCE, type LossDifference, UNSURE_DIFFERENCE } from "./difference.ts";
 import { type FactKey, type Money, requiredFactsFor, type ScamType, type Stage, type Transaction } from "./keys.ts";
 import { combineChoices, type FindingType, type FindingValue } from "./reconcile.ts";
 
@@ -137,6 +137,28 @@ export function buildSnapshot(
         } else {
           blocks.push({ reason: "total_differs_from_transactions", factKey: "total_loss", total: total.amount, sum });
         }
+      }
+    }
+  }
+
+  // One of the two marked "I'm not sure": nothing to tick, but where they differ the packs state both (12.4, 12.11).
+  const marked = (["total_loss", "transactions"] as const).filter((key) => facts[key]?.label === "not_sure");
+  if (marked.length) {
+    // The figure that was marked is the one the sources gave; where they gave several, there is none to state.
+    const figure = (key: "total_loss" | "transactions") => {
+      if (!marked.includes(key)) return stated(facts[key]);
+      const values = findings.find((f) => f.factKey === key)?.values ?? [];
+      return values.length === 1 ? values[0].value : null;
+    };
+    const lost = figure("total_loss") as Money | null;
+    const list = figure("transactions") as Transaction[] | null;
+    if (lost && list?.length && list.every((t) => t.amount.currency === lost.currency)) {
+      const sum = Math.round(list.reduce((s, t) => s + t.amount.amount, 0) * 100) / 100;
+      if (Math.abs(sum - lost.amount) > 1) {
+        (facts as Record<string, SnapshotFact>)[UNSURE_DIFFERENCE] = {
+          value: { total: lost.amount, sum, currency: lost.currency, unsure: marked },
+          label: "not_sure",
+        };
       }
     }
   }
