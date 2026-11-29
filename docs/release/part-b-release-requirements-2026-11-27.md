@@ -808,7 +808,7 @@ Nothing told the person the case was over the limit while this went on.
 
 ### 12.16 Elena's decisions of 29 Nov (after Tests 5 and 6 passed), and what is built
 
-**Test 5 and Test 6 passed** on `c098c51`.
+**Test 5 and Test 6 passed** on `c098c51`, as Elena reported. **Correction (12.17 D):** the usage copied for case `1c3d2f5d` has no `fidrec_pack` call, so the size and time of a FIDReC pack are **not measured**.
 
 **Approved:** the over-limit message; "How was this paid?" with the choices "Bank transfer", "Card", "An e-wallet or payment app (money was taken from it)", "Something else", "I'm not sure", also in the adding-payments form; "Upload statements for the period of the scam only." before upload; the two endings for an "I'm not sure" figure; balance lines left out of the 150 count; a ceiling on AI calls per case (number to be proposed).
 
@@ -869,3 +869,33 @@ Elena generated four free evaluations and one Bank dispute pack on staging `c098
 - O-5: "My bank acknowledged my report."
 
 **D. Test 6.** 12.16 records Test 6 as passed. The usage Elena copied for case `1c3d2f5d` at steps 6.1 and 6.2 has no `fidrec_pack` call, and that purpose is recorded against the case (`run_fidrec_pack_v1`). The free evaluation of that case holds the Test 5 file's payments, so Tests 5 and 6 used one case. Unless a FIDReC pack was written after that query, its time and size are still not measured.
+
+### 12.18 Agent report, 29 Nov: checks on 12.17, before any of it is built
+
+**O-4.** The test file `synthetic-pages-01.pdf` carries October dates only, and they start again at 1 October after the 28th. No other month was misread. The tables still need to be in date order.
+
+**O-9, cause from the code (case labels not read: the database connector refused the agent).** A box kept as found with no document is saved as `claimant_only`. An amount typed or corrected, or chosen between answers that differ, is saved as `confirmed`, document or not. The summary is told "no document" only for `claimant_only`. Proposed fix: decide "no document" from the sources, whatever the label. To confirm the two cases, run in the staging SQL editor (labels only):
+
+```sql
+select left(case_id::text, 8) as case_ref, stage, created_at,
+       facts->'total_loss'->>'label' as amount_label,
+       facts->'reported_to_police'->>'label' as police_label
+from case_fact_snapshots
+where left(case_id::text, 8) in ('96009273', '8a39d3a2')
+order by case_ref, created_at;
+
+select left(case_id::text, 8) as case_ref, fact_key, finding_type, resolution->>'kind' as answered_by
+from case_fact_findings
+where left(case_id::text, 8) in ('96009273', '8a39d3a2')
+  and fact_key in ('total_loss', 'reported_to_police') and invalidated_at is null
+order by case_ref, fact_key;
+```
+
+**O-11.** The one-decimal amount matches the old totals message, which `b40e087` removed. Other amounts use one formatter that prints two decimals or none. A test is still to be added.
+
+**Where the agent disagrees or needs something first:**
+- **O-8:** "no output suggests uploading a kind of document already uploaded" is too wide. With two banks or two cards, a statement for one does not cover the other. Proposed: do not ask again for a document covering the same bank or account.
+- **O-12:** the summary is written by the AI. It can be instructed, and system words replaced, but not guaranteed. A check that rejects the whole evaluation for an unexplained abbreviation would leave people with no evaluation. Proposed: instruct and replace; do not reject.
+- **O-3, O-7:** need the tick list and the method chooser first; O-7 also needs labels for asking once and changing single rows.
+- **O-5:** an undated entry needs words for "no date". **O-6:** needs the plain sentence naming the account. **12.17 A:** the over-limit message needs its own heading. None of these words is approved.
+
