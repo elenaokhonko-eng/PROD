@@ -899,3 +899,44 @@ order by case_ref, fact_key;
 - **O-3, O-7:** need the tick list and the method chooser first; O-7 also needs labels for asking once and changing single rows.
 - **O-5:** an undated entry needs words for "no date". **O-6:** needs the plain sentence naming the account. **12.17 A:** the over-limit message needs its own heading. None of these words is approved.
 
+
+### 12.19 Elena's decisions on 12.17 C, and the reviewer's answers to 12.18 (29 Nov, 17:12)
+
+**Decided by Elena**
+
+1. **Dates that do not fit (12.17 C1): yes.** Where dates do not fit together, the confirm screen shows it in the usual way and the correct dates must be confirmed before the person goes on. First pairs to check: a payment dated after the date the person found out, and a payment dated after the date they told the bank. The agent lists any other pairs the facts allow and proposes them. As in 12.11, the person corrects a date or confirms the dates; the system changes nothing.
+2. **Who the outputs speak to (12.17 C2).** The screens say "you" while the customer fills in the case. A generated pack says "the Complainant". This applies to the parts of the Bank dispute pack and the FIDReC pack that say "you" today: "How the rules may apply" and the evidence checklist.
+
+**Open under decision 2, for Elena:**
+- Whether the letter in the Bank dispute pack stays in "I" (its approved sentences in section 5 use "I" and "my"), with only the rules section and the checklist in "the Complainant".
+- The pack sentences approved in 12.11 and 12.16 say "the claimant". For one term everywhere they would read "the Complainant". They were approved as written, so the change needs her yes.
+- The free evaluation is read by the customer and keeps "you", as approved in 12.11, unless she says otherwise.
+- The rules sentences in `rules/srf.ts` say "you" and "your" throughout. The agent lists each one with its pack version for approval; the meaning does not change.
+
+**Reviewer's answers to 12.18**
+- **O-4:** accepted. The file's dates start again in the same month, so nothing was misread. The requirement is date order only.
+- **O-8:** the agent's narrower rule is accepted: do not ask again for a document that covers the same bank or account.
+- **O-12:** accepted: instruct the AI and replace system words; do not reject an evaluation for an abbreviation.
+- **O-9:** the proposed fix is accepted: "no document" is decided from the sources, whatever the label.
+
+**Wording proposed, awaiting Elena's approval. Not to be built into screens or outputs before approval.**
+
+*"Likely covered by the SRF" (12.17 C3).* The three headings in `rules/srf.ts` become:
+- "The SRF applies to this type of scam" (today "Likely covered by the SRF")
+- "The SRF likely does not apply" (today "Likely not covered by the SRF")
+- "Not clear yet" (unchanged)
+
+Under the first heading, after the existing reason, one added paragraph. It follows the approved statement `srf.fault.allocation`:
+"This does not decide who bears the loss. Under Section 6 of the SRF Guidelines, the bank bears a loss that arises from not meeting one of its duties, or from its own fraud or negligence (paragraphs 6.2 and 6.3). If the bank met its duties and the scam came by SMS, the mobile operator bears a loss that arises from not meeting one of its duties (paragraph 6.4). Otherwise the account holder bears the loss and may seek recourse, such as FIDReC (paragraphs 6.7, 6.8 and 7.11)."
+
+*Dates (decision 1).*
+- On the screen: "Your payments are dated [first date] to [last date]. You told us you found out on [date]. Please check the dates."
+- The tick box: "These dates are correct."
+
+*The words 12.18 says are missing.*
+- Over-limit heading: "Too many payment lines"
+- O-1, checklist label for a difference: "Differs:"
+- O-3, in a pack: "[Document] shows a payment of S$[amount] on [date] that is not among the payments the Complainant disputes."
+- O-5, an acknowledgement in the timeline: "My bank acknowledged my report." An entry with no date starts "Date not given:".
+- O-6, account names in outputs: "Bank account", "Credit card", "Debit card", "E-wallet or payment app".
+- O-7, asked once for a statement: "How were the payments in this statement paid?" with the five approved choices, and a link "Change one payment".
