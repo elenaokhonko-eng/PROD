@@ -685,7 +685,9 @@ This is the requirement. Where 12.4 or 12.10 differ from it, this section applie
 **Test:** with two figures that differ, Continue is not available until a figure is corrected or the box is ticked; after ticking, the pack states both figures; changing a figure afterwards clears the tick.
 
 
-### 12.11 Agent report, 29 Nov: Elena's instruction to act on both review blocks
+### 12.12 Agent report, 29 Nov: Elena's instruction to act on both review blocks
+
+**12.11 is not built.** `a3ad2ff` still stops Continue where the figures differ. It was written before this report had read 12.11; Elena is asked to confirm 12.11 before the code changes.
 
 **Built (`20668e1`, not deployed).**
 - A row reader (`_shared/statement-rows.ts`). **The product does not use it yet.** Money out is taken by column title, or without titles only with a minus sign or DR mark. A card statement's unmarked amounts are charges. Printed totals and running balances are checked. Anything uncertain returns a reason and is left to the AI reading.
