@@ -342,7 +342,8 @@ export function withImpliedCandidates(candidates: readonly FactCandidate[]): Fac
       factKey: "reported_to_bank",
       value: { value: "yes", date: null, reference: null, channel: null },
       sourceType: c.sourceType,
-      sourceRef: { ...c.sourceRef, impliedBy: "bank_reply" },
+      // The reply's words are not shown as if they spoke of the report (Elena, 29 Nov 2026).
+      sourceRef: { ...c.sourceRef, quotes: [], impliedBy: "bank_reply" },
     }));
   const references: FactCandidate[] = [];
   for (const [eventKey, referenceKey] of REFERENCE_FACTS) {

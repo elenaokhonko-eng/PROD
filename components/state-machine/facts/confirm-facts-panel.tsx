@@ -35,6 +35,7 @@ import {
   FactsRequestError,
   type FactsView,
   type ResolutionInput,
+  factsStillChecking,
   useCaseFacts,
   useConfirmFacts,
   useDisputedPayments,
@@ -80,7 +81,7 @@ export function ConfirmFactsPanel({ caseId, stage, onConfirmed, showIntro = true
   // started two generations (hardening item 4, 8 Nov).
   const confirming = useRef(false)
 
-  if (facts.isPending || (facts.data && 'inProgress' in facts.data)) {
+  if (factsStillChecking(facts)) {
     return (
       <StateMachineLoading
         title="Checking your story against your answers and documents"

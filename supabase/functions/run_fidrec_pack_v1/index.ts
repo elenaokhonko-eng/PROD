@@ -37,6 +37,7 @@ import {
   mapFidrecPackProse,
   parseFidrecPackProse,
   produceChecked,
+  tidyPackTitle,
   referenceKinds,
   qualifyingFinalReplyDocumentId,
   type SnapshotFacts,
@@ -283,6 +284,8 @@ ${JSON.stringify(input, null, 2)}`;
           parseFidrecPackProse,
         ),
     });
+
+    result.output.title = tidyPackTitle(result.output.title);
 
     // Review log: IDs, check names and the release only, never the story, the letter or the generated text.
     const review = {

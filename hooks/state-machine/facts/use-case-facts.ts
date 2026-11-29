@@ -41,6 +41,14 @@ export function factsPollInterval(state: { status: string; data?: object }) {
   return state.status !== 'error' && state.data && 'inProgress' in state.data ? FACTS_IN_PROGRESS_POLL_MS : false
 }
 
+/**
+ * Whether to show "Checking your story". After a failure the library keeps the earlier "still checking" answer, so the
+ * failure is looked at first: without it the spinner stayed over the message until a reload (staging, 30 Nov 2026).
+ */
+export function factsStillChecking(query: { isPending: boolean; isError: boolean; data?: object }): boolean {
+  return query.isPending || (!query.isError && Boolean(query.data && 'inProgress' in query.data))
+}
+
 // Findings for one stage. The first load may take a while: the server reads the story, answers and documents.
 // If a check is already running (the user left and came back), the server answers 202 and we ask again shortly.
 export function useCaseFacts(caseId: string, stage: Stage, options: { enabled?: boolean } = {}) {

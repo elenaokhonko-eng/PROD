@@ -97,6 +97,8 @@ export class PdfBuilder {
   }
 
   async addSubHeading(text: string, size = 14) {
+    // Clear of the line above (a bullet list ends without space: staging, 29 Nov 2026).
+    this.y -= 6
     for (const line of await wrapLine(text, this.measure(size, "bold"), TEXT_WIDTH)) {
       this.ensureSpace(size + 6)
       await this.fonts!.draw(this.page, line, { x: MARGIN, y: this.y, size, color: rgb(0.1, 0.1, 0.1), weight: "bold" })

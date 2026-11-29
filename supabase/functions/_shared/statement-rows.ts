@@ -25,6 +25,8 @@ type Column = "out" | "in" | "balance" | "amount";
 type Cell = { str: string; left: number; right: number };
 
 const SAME_LINE = 3;
+// A description runs on to lines printed close under it. A page footer sits far below (staging, 29 Nov 2026).
+const NEXT_LINE = 30;
 const TITLES: Array<[Column, RegExp]> = [
   ["out", /^(withdrawals?|debits?|money out|paid out)\b/i],
   ["in", /^(deposits?|credits?|money in|paid in)\b(?!\s*card)/i],
@@ -54,7 +56,7 @@ function leadingDate(text: string) {
   return null;
 }
 
-function lines(page: readonly Piece[]): Cell[][] {
+function lines(page: readonly Piece[]): Array<Cell[] & { y: number }> {
   const rows: Array<{ y: number; pieces: Piece[] }> = [];
   for (const piece of [...page].filter((p) => p.str.trim()).sort((a, b) => b.y - a.y || a.x - b.x)) {
     const row = rows[rows.length - 1];
@@ -70,7 +72,7 @@ function lines(page: readonly Piece[]): Cell[][] {
       if (/^(CR|DR)$/i.test(str) && before && MONEY.test(before.str)) before.str = `${before.str} ${str}`;
       else cells.push({ str, left: p.x, right: p.x + (p.width ?? str.length * 5) });
     }
-    return cells;
+    return Object.assign(cells, { y: row.y });
   });
 }
 
@@ -113,9 +115,11 @@ export function readStatementRows(pages: ReadonlyArray<readonly Piece[]>): RowRe
   const printedTotals: number[] = [];
 
   const titled = all.some((page) => page.some((cells) => titlesOf(cells)));
+  let lastY = 0;
   for (const page of all) {
     current = null;
     for (const cells of page) {
+      if (current && lastY - cells.y > NEXT_LINE) current = null;
       const header = titlesOf(cells);
       if (header) {
         titles = header;
@@ -143,7 +147,10 @@ export function readStatementRows(pages: ReadonlyArray<readonly Piece[]>): RowRe
       const hasMoney = amounts.length > 0 || ANY_MONEY.test(date ? joined.slice(date.length) : joined);
       const moneyFrom = titles ? Math.min(...[...titles].map(([, title]) => title.left)) : null;
       if (!date && hasMoney && !figures.length && moneyFrom !== null && cells.every((c) => c.right < moneyFrom - 10)) {
-        if (current) current.description = `${current.description} ${joined}`.trim();
+        if (current) {
+          current.description = `${current.description} ${joined}`.trim();
+          lastY = cells.y;
+        }
         continue;
       }
       if (!date) {
@@ -151,7 +158,10 @@ export function readStatementRows(pages: ReadonlyArray<readonly Piece[]>): RowRe
         const balanceOnly = titles !== null && figures.length > 0 && figures.every((c) => columnOf(c, titles!) === "balance");
         if (hasMoney && !balanceOnly && (titles || !card)) return { unread: "amount_without_date" };
         // A description may run on to the next line.
-        if (current && !hasMoney) current.description = `${current.description} ${joined}`.trim();
+        if (current && !hasMoney) {
+          current.description = `${current.description} ${joined}`.trim();
+          lastY = cells.y;
+        }
         continue;
       }
       current = null;
@@ -203,6 +213,7 @@ export function readStatementRows(pages: ReadonlyArray<readonly Piece[]>): RowRe
         description: words.replace(/\s+/g, " ").trim(),
       };
       found.push(current);
+      lastY = cells.y;
     }
   }
 

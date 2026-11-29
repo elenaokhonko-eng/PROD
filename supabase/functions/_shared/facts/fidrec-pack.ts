@@ -515,6 +515,11 @@ Fix these points and keep everything else faithful to the confirmed facts.` : ""
 
 export const FIDREC_PACK_FALLBACK_TITLE = "Complaint about disputed payments";
 
+// The repair that attributes an undocumented sentence turns a title into broken English ("The complainant states that
+// disputed S$1,200 payment after phishing", staging 29 Nov 2026), so such a title gives way to the fixed one.
+export const tidyPackTitle = (title: string) =>
+  /^(The complainant states that|It is not confirmed that|You told us that) /.test(title) ? FIDREC_PACK_FALLBACK_TITLE : title;
+
 const CASE_LABELS: Partial<Record<FactKey, string>> = {
   institution_names: "Institution",
   scam_type: "Type of scam",
