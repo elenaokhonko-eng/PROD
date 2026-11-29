@@ -595,3 +595,48 @@ Decided by Elena on 29 Nov. This replaces the "exactly one case" row of section 
 ### 12.8 Effect on the release
 
 The build on staging is not ready for the gate runs. 12.2 and 12.3 come first: they decide whether the product reads a statement at all. Timing from this case: the longest single AI call was 26 seconds, and the whole case cost about 4 US cents across 27 calls.
+
+
+### 12.9 Agent report, 29 Nov: log lines, two explanations, what is built, and the proposal for 12.2 item 2
+
+**12.2 item 1. Staging web log, case `93dc9fc6`.** Each part is lines with a date and an amount, then payments listed. Every failed run logged `Fact reconciliation failed` with the error `Payments missing from a part of a document`.
+
+| Run | Part 1 (60) | Part 2 (60) | Part 3 (30) | Result |
+|---|---|---|---|---|
+| `ddf7ac2c` | 60 | 60 | 0 | failed |
+| `54af3dc1` | 60 | 0 | not logged | failed |
+| `45a3a195` | 60 | 60 | 0 | failed |
+| `4873acb3` | 60 | 60 | 0 | failed |
+| `afc25f35` | 60 | 60 | 0 | failed |
+| `27ba143e` | 60 | 60 | 0 | failed |
+| `5a150c71` | 60 | 60 | 0 | failed |
+| eighth | 60 | 60 | 30 | completed |
+
+In every case the number the AI answered equals the number listed: the AI returned no payments, and nothing was removed afterwards.
+
+**Cause.** The failure is established: the AI sometimes returns no payments for a later part. Why it does so is not established. The suspicion is that a part with nothing tying it to the scam is treated as having nothing to list (12.3). No test call was made: reading the local key files was refused.
+
+**The stated loss was not compared (12.4).** Two separate reasons:
+1. The payments were marked as background (confidence 0.3), and background values are left out of reconciliation.
+2. The comparison in `snapshot.ts` runs only when the amount lost is labelled `confirmed`. An amount the person keeps as their own account, with no document, is labelled `claimant_only`, so it is skipped even when the payments are confirmed. **Fixing 12.3 alone does not fix 12.4.**
+
+**"No document supports a confirmed fact yet" (12.5).** With the payments left out, no finding had a document behind it. The statement names no bank, so it supported no other fact either.
+
+**Built (`41bc363`, not deployed):**
+- 12.2 item 3: a part that comes back without its payments is asked again once, on its own, with the reason.
+- 12.2 item 4: a failed run saves the answers that passed, with that run; the next attempt asks only for what is missing. No database change.
+- 12.7: the upload box, in the approved wording, shown once.
+
+**Not built:** 12.2 item 2 (below), 12.2 item 5 (the ten-times test), 12.3 (its sentence awaits approval), 12.4, 12.5, 12.6. The re-read has not been tried against the AI.
+
+**Proposal for 12.2 item 2.** The app already records whether a document's text came from the PDF itself (`text_source`). That text has one space between columns, so for a statement with money-out, money-in and balance columns, code cannot tell which amount is which. A reader working from that text would pass the test file and be wrong or unusable on many real statements. Proposed instead:
+1. When the PDF is processed, keep each row's cells with their positions.
+2. Code finds the column titles and takes amounts by column. Money in and balances are not payments.
+3. Where there are no recognised titles, code reads only rows with exactly one amount. Anything else goes to the AI reading, as now.
+4. The AI is sent the heading and first rows to name the kind of document, and the text that is not a table.
+5. Cases processed earlier have no positions stored: they need the file uploaded again.
+
+**Decisions needed before building it:**
+- "Paid to" would show the row's whole description as printed, not a shop name picked out of it.
+- Payment method affects the rules assessment. Proposed: a card statement gives card payments; on a bank statement, the words PayNow, FAST or transfer give a bank transfer, an e-wallet name gives e-wallet, and anything else is "other".
+- Samples of the column layouts that matter (made-up values only), so the titles are recognised.
