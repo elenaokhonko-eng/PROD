@@ -53,7 +53,20 @@ export class FactsPausedError extends FactsUnavailableError {}
 export class FactsTimedOutError extends FactsUnavailableError {}
 /** The files hold more payment lines than a case may have: nothing is read (requirements 12.13). */
 export class FactsTooManyPaymentsError extends FactsUnavailableError {}
+/** It has failed as often as it may restart by itself; reading again is the person's choice (12.13). */
+export class FactsRestartLimitError extends FactsUnavailableError {}
 export class FactsInProgressError extends Error {}
+
+/** The first reading, and two restarts the person did not ask for (Elena, 29 Nov 2026). */
+const MAX_AUTOMATIC_READINGS = 3
+
+const paymentLineCount = (sources: readonly Source[]) =>
+  sources.filter((s) => s.sourceType === "document").reduce((sum, s) => sum + paymentRows(s.text), 0)
+
+/** Whether the files read so far hold more payment lines than a case may have. No AI call. */
+export async function overPaymentLimit(service: SupabaseClient, caseId: string): Promise<boolean> {
+  return paymentLineCount((await loadSources(service, caseId)).sources) > MAX_PAYMENTS
+}
 
 interface Source {
   sourceKey: string
@@ -257,6 +270,8 @@ export async function ensureReconciled(
       maxRetries: MODEL_RETRIES,
       usage: { purpose: "fact_extraction", caseId, maxOutputTokens: schemaName === "facts_document" ? DOCUMENT_OUTPUT_CAP : OUTPUT_CAPS.fact_extraction },
     }),
+  // automatic: the page asked by itself, not the person.
+  options: { automatic?: boolean } = {},
 ): Promise<ReconcileResult> {
   await assertNoRunningRun(service, caseId)
   const { sources, answerFacts, inputHash, storyRevision, documentsProcessing } = await loadSources(service, caseId)
@@ -283,8 +298,22 @@ export async function ensureReconciled(
   }
 
   // Payment lines are counted without the AI, so a case over the limit is stopped before anything is read (12.13).
-  const paymentLines = documents.reduce((sum, d) => sum + paymentRows(d.text), 0)
+  const paymentLines = paymentLineCount(sources)
   if (paymentLines > MAX_PAYMENTS) throw new FactsTooManyPaymentsError(`${paymentLines} payment lines`)
+
+  if (options.automatic) {
+    // Readings of these same files and answers that did not finish, a crashed one included.
+    const { data: earlier, error } = await service
+      .from("case_fact_reconcile_runs")
+      .select("id, status, error_code")
+      .eq("case_id", caseId)
+      .eq("input_hash", inputHash)
+      .in("status", ["failed", "running"])
+    if (error) throw new FactsUnavailableError("Failed to load reconcile runs")
+    if ((earlier ?? []).filter((r) => r.error_code !== "superseded").length >= MAX_AUTOMATIC_READINGS) {
+      throw new FactsRestartLimitError("Reading has failed too often to restart by itself")
+    }
+  }
 
   const model = getOpenAiModel()
   const { data: run, error: runError } = await service

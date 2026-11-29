@@ -22,6 +22,8 @@ import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
 import type { CaseDocumentRow, DocumentProcessingStatus } from '@/lib/types/documents'
 import { MAX_DOCUMENTS, MAX_PDF_PAGES } from '@/lib/upload-limits'
+import { usePaymentLimit } from '@/hooks/state-machine/facts/use-case-facts'
+import { useParams } from 'next/navigation'
 import { cn } from '@/lib/utils'
 
 export interface EvidenceUploadPanelProps {
@@ -80,6 +82,11 @@ export function EvidenceUploadPanel({
     handleFiles(e.target.files)
   }
 
+  // Over the payment limit (12.13): said here, as soon as the files are read.
+  const params = useParams<{ id?: string }>()
+  const readyKey = documents.filter((d) => d.processing_status === 'ready').map((d) => d.id).sort().join(',')
+  const overLimit = usePaymentLimit(params?.id ?? '', readyKey).data?.over === true
+
   const batchCount = isUploading ? Math.max(1, activeBatchFileCount) : 0
   const allListedProcessedSuccess =
     documents.length > 0 &&
@@ -121,7 +128,11 @@ export function EvidenceUploadPanel({
           </div>
         ) : null}
 
-        {allListedProcessedSuccess ? (
+        {overLimit ? (
+          <div role="alert" className="rounded-md border border-amber-500 bg-amber-50 p-4 text-sm dark:bg-amber-950/30">
+            {APPROVED.tooManyPayments}
+          </div>
+        ) : allListedProcessedSuccess ? (
           <div
             className="flex items-start gap-3 rounded-lg border border-harbor-success/30 bg-harbor-success-tint px-4 py-3 text-sm"
             role="status"

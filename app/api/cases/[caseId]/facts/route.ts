@@ -2,7 +2,7 @@ import { NextResponse } from "next/server"
 
 import { factsCaseAccess } from "@/lib/server/facts/case-access"
 import { loadFactsView, parseStage } from "@/lib/server/facts/facts-service"
-import { FactsInProgressError, FactsPausedError, FactsTimedOutError, FactsTooManyPaymentsError, FactsUnavailableError } from "@/lib/server/facts/run-reconcile"
+import { FactsInProgressError, FactsPausedError, FactsRestartLimitError, FactsTimedOutError, FactsTooManyPaymentsError, FactsUnavailableError } from "@/lib/server/facts/run-reconcile"
 import { recordFault } from "@/lib/server/fault-log"
 import { createServiceClient } from "@/lib/supabase/service"
 
@@ -19,7 +19,10 @@ export async function GET(request: Request, { params }: { params: Promise<{ case
   if (access instanceof NextResponse) return access
 
   try {
-    const view = await loadFactsView(createServiceClient(), caseId, stage)
+    // Only "Try again" marks a request as the person's own (12.13: a failed reading restarts by itself at most twice).
+    const view = await loadFactsView(createServiceClient(), caseId, stage, undefined, {
+      automatic: !new URL(request.url).searchParams.has("retry"),
+    })
     return NextResponse.json(view, { headers: { "Cache-Control": "no-store" } })
   } catch (error) {
     if (error instanceof FactsInProgressError) {
@@ -28,6 +31,10 @@ export async function GET(request: Request, { params }: { params: Promise<{ case
     // Checked before the general fault below: nothing went wrong, the files are over the limit.
     if (error instanceof FactsTooManyPaymentsError) {
       return NextResponse.json({ error: "More payments than a case may have", reason: "too_many_payments" }, { status: 422 })
+    }
+    // Nothing new happened, so no fault is recorded.
+    if (error instanceof FactsRestartLimitError) {
+      return NextResponse.json({ error: "Facts are not available right now", reason: "facts_unavailable" }, { status: 503 })
     }
     if (error instanceof FactsPausedError) {
       await recordFault(createServiceClient(), "cap", caseId)

@@ -99,7 +99,7 @@ export function ConfirmFactsPanel({ caseId, stage, onConfirmed, showIntro = true
           </CardDescription>
         </CardHeader>
         <CardContent>
-          {!tooMany && <Button onClick={() => facts.refetch()}>Try again</Button>}
+          {!tooMany && <Button onClick={() => facts.tryAgain()}>Try again</Button>}
         </CardContent>
       </Card>
     )

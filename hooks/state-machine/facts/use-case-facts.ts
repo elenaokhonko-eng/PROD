@@ -1,6 +1,7 @@
 'use client'
 
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import { useRef } from 'react'
 import { qk } from '@/hooks/state-machine/query-keys'
 import type { Stage } from '@/lib/facts'
 import type { FactsView, ResolutionInput } from '@/lib/server/facts/facts-service'
@@ -43,17 +44,36 @@ export function factsPollInterval(state: { status: string; data?: object }) {
 // Findings for one stage. The first load may take a while: the server reads the story, answers and documents.
 // If a check is already running (the user left and came back), the server answers 202 and we ask again shortly.
 export function useCaseFacts(caseId: string, stage: Stage, options: { enabled?: boolean } = {}) {
-  return useQuery({
+  // Set for the one request the person asks for; every other request counts as the page's own.
+  const personAsked = useRef(false)
+  const query = useQuery({
     enabled: options.enabled ?? true,
     queryKey: qk.case.facts(caseId, stage),
     queryFn: async (): Promise<FactsView | { inProgress: true }> => {
-      const response = await fetch(`/api/cases/${caseId}/facts?stage=${stage}`, { cache: 'no-store' })
+      const retry = personAsked.current ? '&retry=person' : ''
+      personAsked.current = false
+      const response = await fetch(`/api/cases/${caseId}/facts?stage=${stage}${retry}`, { cache: 'no-store' })
       if (response.status === 202) return { inProgress: true }
       return readJson<FactsView>(response)
     },
     refetchInterval: (query) => factsPollInterval(query.state),
     staleTime: 0,
     retry: 1,
+  })
+  return Object.assign(query, {
+    tryAgain: () => {
+      personAsked.current = true
+      return query.refetch()
+    },
+  })
+}
+
+/** Whether the files read so far hold more payment lines than a case may have; asked again when the files change. */
+export function usePaymentLimit(caseId: string, readyDocumentsKey: string) {
+  return useQuery({
+    enabled: Boolean(caseId && readyDocumentsKey),
+    queryKey: ['payment-limit', caseId, readyDocumentsKey],
+    queryFn: async () => readJson<{ over: boolean }>(await fetch(`/api/cases/${caseId}/facts/payment-limit`, { cache: 'no-store' })),
   })
 }
 

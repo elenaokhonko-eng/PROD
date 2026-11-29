@@ -2,7 +2,7 @@ import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import test from 'node:test'
 import { factsPollInterval } from '../../hooks/state-machine/facts/use-case-facts'
-import { ensureReconciled, FactsTooManyPaymentsError } from '../../lib/server/facts/run-reconcile'
+import { ensureReconciled, FactsRestartLimitError, FactsTooManyPaymentsError, overPaymentLimit } from '../../lib/server/facts/run-reconcile'
 
 // Requirements 12.13 (Elena's Test 2, 29 Nov 2026): a case over the payment limit was read 25 times, 379 AI calls,
 // and never told. Synthetic values only.
@@ -88,4 +88,49 @@ test('the page stops asking by itself once a request has failed', () => {
   assert.equal(factsPollInterval({ status: 'error', data: { inProgress: true } }), false)
   assert.equal(factsPollInterval({ status: 'success', data: { findings: [] } }), false)
   assert.equal(factsPollInterval({ status: 'pending', data: undefined }), false)
+})
+
+// Elena, 29 Nov: "a failed reading restarts by itself at most twice".
+const failing = () => {
+  const tables = caseWith(lines(5))
+  let calls = 0
+  const read = (automatic: boolean) => ensureReconciled(database(tables), 'case-1', async () => {
+    calls++
+    throw new Error('synthetic fault')
+  }, { automatic })
+  return { tables, read, calls: () => calls }
+}
+
+test('a failed reading is started by itself at most twice more, then only when the person asks', async () => {
+  const { tables, read, calls } = failing()
+  for (let i = 0; i < 3; i++) await assert.rejects(read(true), (error) => !(error instanceof FactsRestartLimitError))
+  assert.equal(tables.case_fact_reconcile_runs.length, 3)
+  const before = calls()
+  await assert.rejects(read(true), FactsRestartLimitError)
+  assert.equal(calls(), before, 'no AI call once the limit is reached')
+  assert.equal(tables.case_fact_reconcile_runs.length, 3)
+  await assert.rejects(read(false), (error) => !(error instanceof FactsRestartLimitError))
+  assert.equal(tables.case_fact_reconcile_runs.length, 4)
+})
+
+test('a changed file starts afresh, and only the page marks a request as the person asking', async () => {
+  const { tables, read } = failing()
+  for (let i = 0; i < 3; i++) await assert.rejects(read(true))
+  tables.case_documents_content[0].text_content = lines(6)
+  tables.case_documents[0].content_latest_id = 'content-new'
+  tables.case_documents_content.push({ id: 'content-new', text_content: lines(6) })
+  await assert.rejects(read(true), (error) => !(error instanceof FactsRestartLimitError))
+  const route = readFileSync('app/api/cases/[caseId]/facts/route.ts', 'utf8')
+  assert.match(route, /automatic: !new URL\(request\.url\)\.searchParams\.has\("retry"\)/)
+  const panel = readFileSync('components/state-machine/facts/confirm-facts-panel.tsx', 'utf8')
+  assert.match(panel, /facts\.tryAgain\(\)/)
+})
+
+// Requirements 12.13 item 2: the person is told on the upload screen.
+test('the upload screen is told when the files are over the limit, without any AI call', async () => {
+  assert.equal(await overPaymentLimit(database(caseWith(lines(100), lines(51, 101))), 'case-1'), true)
+  assert.equal(await overPaymentLimit(database(caseWith(lines(150))), 'case-1'), false)
+  const panel = readFileSync('components/state-machine/layer1/evidence-upload-panel.tsx', 'utf8')
+  assert.match(panel, /usePaymentLimit\(/)
+  assert.match(panel, /APPROVED\.tooManyPayments/)
 })

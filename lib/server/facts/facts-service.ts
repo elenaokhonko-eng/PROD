@@ -103,8 +103,9 @@ export async function loadFactsView(
   caseId: string,
   stage: Stage,
   extractJson?: ExtractJson,
+  options: { automatic?: boolean } = {},
 ): Promise<FactsView> {
-  const { runId, findings, documentsProcessing, documents } = await ensureReconciled(service, caseId, extractJson)
+  const { runId, findings, documentsProcessing, documents } = await ensureReconciled(service, caseId, extractJson, options)
   const { data: candidates, error: candidatesError } = await service
     .from("case_fact_candidates")
     .select("fact_key, value, source_ref")
