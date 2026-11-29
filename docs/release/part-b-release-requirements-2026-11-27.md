@@ -1159,6 +1159,17 @@ Build 2 is on `fix/part-b-build2`, from `34b2cec`, so that fixes still owed to B
 
 **Build 1 still owes:** protected PDFs (C-1, waiting for permission to add the library) and the 150-page case rule (sentence not approved).
 
+### 12.35 Agent report, 29 Nov: the 150-page limit; where C-1 will run
+
+**Approved by Elena:** "This file would take your case over 150 pages. Please upload only the pages that matter, as a separate file." Tick all per statement is enough for now. Browser check and the full run of the made-up set come on her staging go. No deploy yet.
+
+**Built (`c1c91c7`, not deployed):** the 150-page limit, checked in one selection on the screen, and on the server before storing and again after saving. An image counts as one page. No database change.
+
+**C-1, confirmations asked for:**
+- `C:\Users\dance\gb-trial` is a linked worktree of the project repository, on `fix/part-b-retest`, with the same GitHub remote. `C:\dev\guidebuoy` is a separate clone on another branch.
+- The library will run in the Supabase function `evidence_processed_v2`, which names its libraries with `npm:` lines. It will be pinned there as `npm:@cantoo/pdf-lib@2.11.1`, used only to cut a customer's PDF into parts. `pnpm add -D` pins it for the tests only; the code that writes pack PDFs keeps `pdf-lib`.
+- Waiting for Elena to run the command. Build 1 is not ready until C-1 is in.
+
 ## 13. What one real case needs (counts only, 29 Nov)
 
 A former client's document set, used with her consent, was measured by the reviewer outside the repository. Nothing from the documents is recorded here except counts and layout types: no names, file names, amounts, dates or references. The set is the case this release and the update have to be able to process on production.
