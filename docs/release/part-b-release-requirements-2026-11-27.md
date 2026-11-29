@@ -1075,3 +1075,61 @@ Elena, replying to the explanation of the 11 rules texts: "keep current versions
 **Agent's reading:** the 11 texts keep today's "you" wording everywhere, the two packs included. This replaces item 4 of 12.26, and the rules section part of items 1 and 2. No code change: the texts were not altered.
 
 **To be confirmed:** whether the evidence checklist in the packs still changes to "the Complainant" (12.26 items 1 and 2), and whether the tick list, code reader and statement question are to be started.
+
+### 12.28 Option A confirmed for both packs (Elena, 29 Nov, 18:22)
+
+Elena to the reviewer: she agrees with option A for the FIDReC pack and the Bank dispute pack, to be used across all reports.
+
+**Settled**
+- Bank dispute pack: the letter stays in "I".
+- Both packs: the evidence checklist says "the Complainant". This answers the open point of 12.27.
+- Free evaluation: "you" everywhere.
+
+**One point where two instructions differ.** 12.27 (recorded at 18:21) keeps the 11 rules texts in "you" in the packs. Option A as agreed at 18:22 puts "How the rules may apply" in "the Complainant" in the packs. The agent does not change the rules texts until Elena says which stands.
+
+## 13. What one real case needs (counts only, 29 Nov)
+
+A former client's document set, used with her consent, was measured by the reviewer outside the repository. Nothing from the documents is recorded here except counts and layout types: no names, file names, amounts, dates or references. The set is the case this release and the update have to be able to process on production.
+
+### 13.1 The set
+
+| Measure | Count |
+|---|---|
+| Files | 11, all PDF, 6.3 MB together; the largest is 4.6 MB |
+| Pages | 63 |
+| Files with their own text | 4: an account statement (17 pages), a card statement (4 pages), a police report (3 pages), a device and login log (1 page) |
+| Files that are images only | 7, 38 pages together; one of them is 29 pages of payment alerts |
+| Files protected by the bank (the PDF opens with no password but is marked encrypted) | 2: both statements |
+| Lines with a date and an amount, by the product's rule (`paymentRows`) | 171: account statement 146, card statement 8, device and login log 17 |
+| Payment alerts in the 29-page image file (reviewer's OCR estimate) | about 143, five to a page |
+| Text in the four text files, as the product's library reads it | about 48,000 characters |
+
+All 146 account rows fall in one month. The account statement has titled columns for money out, money in and balance. The card statement's rows carry a day and month with no year.
+
+### 13.2 What stops this set today (fix branch at `063c597`)
+
+| No. | Fault or limit | Evidence | Needed |
+|---|---|---|---|
+| C-1 | **Both statements cannot be read.** `filesOfParts` in `evidence_processed_v2` opens every PDF with `PDFDocument.load(bytes)`. For a protected PDF that call throws, and nothing catches it there | Run with the same library version (`pdf-lib` 1.17.1): both statements throw "is encrypted"; the other nine open. With `ignoreEncryption: true` the file opens, but a part cut from it holds no readable text. `unpdf` reads the text of both. Main and `release/part-b-fixes` do not cut PDFs into parts, so this arrives with the fix branch | A protected PDF that opens with no password is read like any other. The protection has to be removed before the file is cut, not ignored. A made-up protected PDF is added to the tests. **This belongs to #121**, because bank e-statements are commonly protected |
+| C-2 | Two files are over 15 pages (17 and 29) | Upload limit `MAX_PDF_PAGES = 15` | Elena decides: a higher page limit, or a way to add a long file in pieces. A customer cannot easily split a protected statement |
+| C-3 | 11 files against a limit of 10 | `MAX_DOCUMENTS = 10` | Elena decides the limit for packs |
+| C-4 | The set is over the 150-line limit before any reading starts: 171 lines counted | 12.13 | The code reader in use, so rows it reads do not count (12.16) |
+| C-5 | 17 of the 171 lines are not payments. A login log line with a date and an IP address is counted, because part of an IP address matches the amount pattern (`\d\.\d{2}`) | `paymentRows` on the log file gives 17 | The count does not take an IP address for an amount |
+| C-6 | Even counted correctly, the two statements hold 154 rows, and the person may dispute about 143 to 146 of them | 13.1 | Elena decides whether 150 disputed payments is enough headroom |
+| C-7 | The same payments appear twice: as rows in the account statement and as about 143 alerts in the image file | 13.1 | A payment shown by a statement and by an alert appears once, with both documents named as showing it (9.3). This is what the tick list of 12.3 has to handle at this size |
+| C-8 | About 143 payments sit in images, where the code reader cannot work and the AI reading has the empty-part fault (12.2) | 13.1 | Reading of image files is proven at this size, or the alerts serve as supporting documents for statement rows and are not a second list |
+| C-9 | The tick list would hold about 150 rows | 13.1 | A way to tick all rows of a statement, or all rows in a date range, in one action |
+| C-10 | Two files are named as one kind of statement and hold the other | Headings of the two statements | The kind is taken from the content. Where the person's mark and the content differ, the confirm screen asks (PB-22 reads a marked document as marked) |
+| C-11 | Card rows have no year | 13.1 | The year comes from the statement date, with a test for a statement that runs across a year end |
+| C-12 | A FIDReC pack has never been timed at this size | Test 6 was not measured (12.17 D) | A made-up set of the same shape (13.1) is run through every step, a FIDReC pack included, before the real set is used |
+
+### 13.3 For the update (`feat/fidrec-update`)
+
+- Document kinds beyond statements, bank letters and police reports: a bank alert or notification, a device or login log, the scam message. In this set seven of the 11 files are of these kinds, and they are the records that bear on a bank's duties.
+- C-2, C-3, C-6 to C-12 where Elena does not move them into #121.
+
+### 13.4 Rules for using the real set
+
+- The files stay outside the repository and outside OneDrive. Reports give IDs, counts and timings only.
+- Consent is held in writing before any run. The case is deleted from staging afterwards.
+- Runs are by hand or from Elena's machine, never through the public gate.
