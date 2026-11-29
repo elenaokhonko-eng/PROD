@@ -804,3 +804,25 @@ Nothing told the person the case was over the limit while this went on.
 **Not yet built for the staging build:** the 12.3 tick list, and the code reader in use. A payment whose method is not clear needs a chooser whose labels are not yet approved.
 
 **Not checked:** nothing here has been seen in a browser.
+
+
+### 12.16 Elena's decisions of 29 Nov (after Tests 5 and 6 passed), and what is built
+
+**Test 5 and Test 6 passed** on `c098c51`.
+
+**Approved:** the over-limit message; "How was this paid?" with the choices "Bank transfer", "Card", "An e-wallet or payment app (money was taken from it)", "Something else", "I'm not sure", also in the adding-payments form; "Upload statements for the period of the scam only." before upload; the two endings for an "I'm not sure" figure; balance lines left out of the 150 count; a ceiling on AI calls per case (number to be proposed).
+
+**Built (`f955c3a`, not deployed):**
+- The over-limit message replaces the 9.3 sentence everywhere it showed.
+- The line before upload, in the upload box.
+- Lines labelled as a balance are not counted towards 150.
+- Where one figure is marked "I'm not sure" and the two differ, both packs state both figures and the approved ending. The free evaluation has no such sentence: its wording is not approved.
+- Fault in `b40e087` fixed: where a figure's sources agreed, its "Change" link led nowhere. Both figures now have a card while they differ.
+
+**Rows read by code and the 150 limit.** Confirmed as the rule (12.13 item 3), not yet true: the code reader is not in use. Once it is, rows it reads do not count and the limit applies to the payments ticked; rows still read by the AI (scans, layouts the code cannot be sure of) still count.
+
+**The "Change" link for the payments** leads to the payments card on the confirm screen. There the person can press Change, untick a list of payments or choose "I'm not sure". Payments cannot be added or edited there yet.
+
+**Proposed, awaiting Elena:** 300 fact-reading calls per case. No approved message fits; proposed: "We couldn't finish checking this case. Your story and documents are saved. Please email info@guidebuoyai.sg and we'll help you with it."
+
+**Not yet built:** the 12.3 tick list, the code reader in use, adding and editing payments, the ceiling. Nothing has been checked in a browser.
