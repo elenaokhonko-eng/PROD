@@ -7,6 +7,7 @@ import {
   carryOverStatus,
   type CurrentFinding,
   FACT_EXTRACTION_PROMPT_VERSION,
+  MAX_PAYMENTS,
   type FactCandidate,
   type FactKey,
   type FindingStatus,
@@ -50,6 +51,8 @@ export class FactsUnavailableError extends Error {}
 export class FactsPausedError extends FactsUnavailableError {}
 /** A reading did not finish in time (requirements 8.3). */
 export class FactsTimedOutError extends FactsUnavailableError {}
+/** The files hold more payment lines than a case may have: nothing is read (requirements 12.13). */
+export class FactsTooManyPaymentsError extends FactsUnavailableError {}
 export class FactsInProgressError extends Error {}
 
 interface Source {
@@ -278,6 +281,10 @@ export async function ensureReconciled(
     const rows = await loadCurrentFindings(service, caseId, lastRun.id as string)
     return { runId: lastRun.id as string, findings: rows.map(toCurrent), documentsProcessing, documents }
   }
+
+  // Payment lines are counted without the AI, so a case over the limit is stopped before anything is read (12.13).
+  const paymentLines = documents.reduce((sum, d) => sum + paymentRows(d.text), 0)
+  if (paymentLines > MAX_PAYMENTS) throw new FactsTooManyPaymentsError(`${paymentLines} payment lines`)
 
   const model = getOpenAiModel()
   const { data: run, error: runError } = await service

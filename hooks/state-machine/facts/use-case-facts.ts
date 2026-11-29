@@ -31,6 +31,15 @@ async function readJson<T>(response: Response): Promise<T> {
 
 export const FACTS_IN_PROGRESS_POLL_MS = 5_000
 
+/**
+ * Ask again only while the last request said a check is running. After a failure the library keeps that answer, so the
+ * failure is looked at first: without it the page started the reading again every five seconds, under its own error
+ * message (one case was read 25 times, 29 Nov 2026).
+ */
+export function factsPollInterval(state: { status: string; data?: object }) {
+  return state.status !== 'error' && state.data && 'inProgress' in state.data ? FACTS_IN_PROGRESS_POLL_MS : false
+}
+
 // Findings for one stage. The first load may take a while: the server reads the story, answers and documents.
 // If a check is already running (the user left and came back), the server answers 202 and we ask again shortly.
 export function useCaseFacts(caseId: string, stage: Stage, options: { enabled?: boolean } = {}) {
@@ -42,7 +51,7 @@ export function useCaseFacts(caseId: string, stage: Stage, options: { enabled?: 
       if (response.status === 202) return { inProgress: true }
       return readJson<FactsView>(response)
     },
-    refetchInterval: (query) => (query.state.data && 'inProgress' in query.state.data ? FACTS_IN_PROGRESS_POLL_MS : false),
+    refetchInterval: (query) => factsPollInterval(query.state),
     staleTime: 0,
     retry: 1,
   })

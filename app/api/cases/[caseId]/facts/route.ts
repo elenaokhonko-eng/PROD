@@ -2,7 +2,7 @@ import { NextResponse } from "next/server"
 
 import { factsCaseAccess } from "@/lib/server/facts/case-access"
 import { loadFactsView, parseStage } from "@/lib/server/facts/facts-service"
-import { FactsInProgressError, FactsPausedError, FactsTimedOutError, FactsUnavailableError } from "@/lib/server/facts/run-reconcile"
+import { FactsInProgressError, FactsPausedError, FactsTimedOutError, FactsTooManyPaymentsError, FactsUnavailableError } from "@/lib/server/facts/run-reconcile"
 import { recordFault } from "@/lib/server/fault-log"
 import { createServiceClient } from "@/lib/supabase/service"
 
@@ -24,6 +24,10 @@ export async function GET(request: Request, { params }: { params: Promise<{ case
   } catch (error) {
     if (error instanceof FactsInProgressError) {
       return NextResponse.json({ reason: "facts_in_progress" }, { status: 202, headers: { "Cache-Control": "no-store" } })
+    }
+    // Checked before the general fault below: nothing went wrong, the files are over the limit.
+    if (error instanceof FactsTooManyPaymentsError) {
+      return NextResponse.json({ error: "More payments than a case may have", reason: "too_many_payments" }, { status: 422 })
     }
     if (error instanceof FactsPausedError) {
       await recordFault(createServiceClient(), "cap", caseId)

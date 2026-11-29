@@ -80,12 +80,16 @@ export function ConfirmFactsPanel({ caseId, stage, onConfirmed, showIntro = true
     // The daily model budget is used up (cost-controls spec §5 B4): say so calmly; nothing is lost.
     const paused = facts.error instanceof FactsRequestError && facts.error.reason === 'daily_limit'
     const timedOut = facts.error instanceof FactsRequestError && facts.error.reason === 'reading_timed_out'
+    // Over the payment limit (12.13): trying again would change nothing.
+    const tooMany = facts.error instanceof FactsRequestError && facts.error.reason === 'too_many_payments'
     return (
       <Card role="alert">
         <CardHeader>
           <CardTitle>{paused ? 'We’ve paused new checks for today' : 'We couldn’t check your facts just now'}</CardTitle>
           <CardDescription>
-            {paused
+            {tooMany
+              ? APPROVED.tooManyPayments
+              : paused
               ? stage === 'free'
                 ? APPROVED.evaluationCap
                 : 'Your story and documents are saved. Please come back tomorrow, or email info@guidebuoyai.sg and we’ll let you know when it’s ready.'
@@ -95,7 +99,7 @@ export function ConfirmFactsPanel({ caseId, stage, onConfirmed, showIntro = true
           </CardDescription>
         </CardHeader>
         <CardContent>
-          <Button onClick={() => facts.refetch()}>Try again</Button>
+          {!tooMany && <Button onClick={() => facts.refetch()}>Try again</Button>}
         </CardContent>
       </Card>
     )
