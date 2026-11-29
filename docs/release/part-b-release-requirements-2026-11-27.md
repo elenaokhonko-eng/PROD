@@ -1291,6 +1291,33 @@ Build 2 is on `fix/part-b-build2`, from `34b2cec`, so that fixes still owed to B
 
 **To add to the run after the deploy:** a made-up statement whose rows name no method (A5); what the confirm screen shows when no payment is ticked.
 
+### 12.43 Agent report, 30 Nov, night: run on staging `06ff102`; Build 1 did not pass
+
+**Deployed** on Elena's go: web, worker, `evidence_processed_v2`, `bright-function`, `run_bank_pack_v1`, `run_fidrec_pack_v1`. Production not touched. New cases only; files removed in the F3 case only. Run 01:11 to 02:31 Singapore time.
+
+**Passed** (case IDs, first eight characters): A1 to A4, A6, A7, B1 to B3 (`c6db8326`, version 2: 146, S$36,255.58; also version 1, `6b7f6bc3`); C1 (`fe6ca467`, 11 files, 146); D1, D2 (`fabeb85d`); E1 to E3 (`0c020c51`, `f67a5e53`, `107b8f0c`); F1 to F3 (`0de67548`); G1 to G4 (`b66792a3`, `f275c2e2`, `3319cb4e`); H1, H2 (`3727cd20`, one run); J1 23 s (`a02fd2f6`); J2 29 s (`f3b3747c`); A5 (`c14c9f53`).
+
+**Failed: I1** (`06255370`). Part 7 of 8 read both payments; they were then neither listed nor offered, with no message. Cause: a document read in parts took its kind from part one alone, and part one held only notes. Probably also the cause of "150 read, none shown" on `7335f26` (not proved).
+
+**Also found:** the v2 bank letter said "The confirmed payment information records".
+
+**Observed, not changed:**
+- With no payment ticked, the confirm screen says "Everything is confirmed." and Continue is on; it says nothing about payments.
+- "Amount lost": the confirmed figure stays ticked when the card is reopened, so "Something else" adds to it.
+- After the method question is answered, the statement table keeps "Not known"; the disputed table is right.
+
+**Fixed in `aa73215` on `fix/part-b-round3`, not deployed**, failing tests first: a later part that names a statement, or the file's heading over payment lines, decides the kind; "confirmed payment information" reads "the confirmed facts". 801 of 802 tests pass, 1 skipped; type check, project checks, build and bundles pass. To deploy: web, worker, `bright-function`, `run_bank_pack_v1`, `run_fidrec_pack_v1`.
+
+**Build 2 not started** (Build 1 did not pass).
+
+**The update branch** (`feat/fidrec-update` at `f87abd8`, assessed in a throwaway copy with no remote; nothing pushed):
+- As it stands: 988 tests, 980 pass, 8 skipped, 0 fail; type check, project checks and build pass. No gate run and no staging run.
+- Trial merge of `fix/part-b-round3`: 12 files conflict, 34 blocks. Facts functions 6 (`bank-pack`, `extraction`, `fidrec-pack`, `free-sections`, `index`, `reconcile`), `lib/server/facts` 4 (`run-reconcile`, `facts-service`, both pack PDFs), the two pack functions 2. Tests of the merged result not run.
+- `main` is not in the update branch (34 commits). Migrations: 7 on the update, 2 on Build 1, no file in common; order against production not checked.
+- Section 6: CR-1 is merged there (#123), behind `FIDREC_UPDATE_SECTIONS_ENABLED`. Not verified or open: verified sources and the Sources line (R-10, PB-7); R-8 and PB-8; the new citations in the clause-key lists (after `main` is merged); the standards confirmations that wait for the section 3.2 wording. Whole-document reading arrives with the merge.
+- 13.3: more document kinds (bank alert, device or login log) are not in the reading; C-7, C-8, C-10 (asking on the confirm screen) open. C-2, C-3, C-6, C-9, C-12 are covered by Build 1.
+- Section 14 (L-1 to L-3): after both releases.
+
 ## 13. What one real case needs (counts only, 29 Nov)
 
 A former client's document set, used with her consent, was measured by the reviewer outside the repository. Nothing from the documents is recorded here except counts and layout types: no names, file names, amounts, dates or references. The set is the case this release and the update have to be able to process on production.
