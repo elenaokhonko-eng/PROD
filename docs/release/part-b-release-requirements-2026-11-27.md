@@ -1034,3 +1034,19 @@ All five names in the 12.21 table are approved and built (`5c00838`, not deploye
 
 Not built.
 
+### 12.25 Date check accepted and built (Elena, 29 Nov)
+
+**Accepted:** all eight pairs. Condition: pairs 1 to 3 are often true, so the screen only asks the person to confirm and never suggests the dates are wrong. Pair 8: correction only, no tick box.
+
+**Built (`063c597`, not deployed).**
+- Pairs 1, 2, 3 and 6: the sentence, "Change" links and the box "These dates are correct." Pairs 4, 5, 7 and 8: no box; a date has to be corrected.
+- A tick is saved with the confirmed facts and no longer counts once its dates change. It is not sent to the AI. No database change.
+- Sentences 1 to 3 end "Please confirm the dates." (12.24 proposed "Please check the dates.", changed to meet the condition). A pair that can be true has no warning colour.
+- One payment date reads "Your payments are dated [date]." without "to".
+
+**Limits.**
+- Payment dates cannot be edited on the screen. A future payment date can only be left out or marked "I'm not sure", or the file replaced.
+- Each stage (free, bank, FIDReC) asks for its own tick.
+- A case already confirmed with such dates is sent back to the confirm step when a pack is generated.
+- Not seen in a browser.
+
