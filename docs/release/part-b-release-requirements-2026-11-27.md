@@ -1000,3 +1000,10 @@ Columns, everywhere: Date, Amount, Paid to, Method, then the mark for a payment 
 Of the 11 texts listed in 12.20, **1 to 10 keep today's "you" wording**, in the packs as elsewhere. This replaces 12.19 decision 2 for those texts. No code change: they were not altered.
 
 **Open:** text 11 (the opening line of "How the rules may apply") has no answer. Whether the evidence checklist in a generated pack still says "the Complainant" (12.19 decision 2) is to be confirmed.
+
+### 12.23 Method names approved and built (Elena, 29 Nov)
+
+All five names in the 12.21 table are approved and built (`5c00838`, not deployed): "Bank transfer", "Card", "E-wallet or payment app", "Something else", "Not sure".
+
+- "Something else" also shows where the reading itself found no better method, before anyone is asked.
+- "Not sure" is not shown yet: it is for a person who chooses "I'm not sure", and the question is not built. A payment with no method still reads "Not known".
