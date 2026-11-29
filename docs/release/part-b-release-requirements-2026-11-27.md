@@ -994,3 +994,9 @@ Nothing in this section is built or approved.
 
 Columns, everywhere: Date, Amount, Paid to, Method, then the mark for a payment no document shows.
 
+
+### 12.22 Rules wording in the packs (Elena, 29 Nov)
+
+Of the 11 texts listed in 12.20, **1 to 10 keep today's "you" wording**, in the packs as elsewhere. This replaces 12.19 decision 2 for those texts. No code change: they were not altered.
+
+**Open:** text 11 (the opening line of "How the rules may apply") has no answer. Whether the evidence checklist in a generated pack still says "the Complainant" (12.19 decision 2) is to be confirmed.
