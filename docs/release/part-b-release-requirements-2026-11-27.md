@@ -1220,6 +1220,22 @@ Build 2 is on `fix/part-b-build2`, from `34b2cec`, so that fixes still owed to B
 
 **Not checked:** PDF downloads; test sheet A4, A5, D to J. The set had no bank reply letter; a made-up one was added outside the repository.
 
+### 12.39 Decisions and agent report, 29 Nov: browser check faults fixed on a branch
+
+**Elena's decisions:** fix faults 1 and 2 of 12.38, with fault 3 (a one-day difference in dates shows as a difference), fault 5 (payments from two statements add together) and "your bank" in the FIDReC evidence list. Fault 4: propose before building. Fault 6, the pre-ticked "Debit card" and the double upload message go to Build 2. No deploy.
+
+**Built:** `e6ca815` on `fix/part-b-browser-faults`, from `7335f26`. **Not deployed.** Each fix had a failing test first. 780 of 781 tests pass, 1 skipped; type check, project checks, build and function bundles pass.
+
+- **1.** A payment pairs with the same amount and day before a close one.
+- **2.** The case analysis no longer makes the model repeat the file names; its cap is 800; a cut-off reply says so; errors name the step that failed. The cause is inferred from the code, not read from a log. Only the 11-file run on staging proves it.
+- **3.** Told the bank, told the police, written complaint and bank reply: dates must be the same day. This replaces the plus or minus one day of the design (2.2). Payment matching keeps one day, because statements carry posting dates.
+- **5.** Two statements make one list. A row that both carry counts once.
+- **Evidence list:** "the bank statement", "a letter or email from the bank", and so on, as in the checklist.
+
+**Not changed:** after the case analysis fails for any reason, a reload still shows the opening questions again.
+
+**To deploy:** web and worker; `bright-function`, `run_bank_pack_v1`, `run_fidrec_pack_v1`, `run_case_extract_v4`. No database or settings change.
+
 ## 13. What one real case needs (counts only, 29 Nov)
 
 A former client's document set, used with her consent, was measured by the reviewer outside the repository. Nothing from the documents is recorded here except counts and layout types: no names, file names, amounts, dates or references. The set is the case this release and the update have to be able to process on production.
