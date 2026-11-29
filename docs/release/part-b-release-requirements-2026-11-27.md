@@ -640,3 +640,17 @@ In every case the number the AI answered equals the number listed: the AI return
 - "Paid to" would show the row's whole description as printed, not a shop name picked out of it.
 - Payment method affects the rules assessment. Proposed: a card statement gives card payments; on a bank statement, the words PayNow, FAST or transfer give a bank transfer, an e-wallet name gives e-wallet, and anything else is "other".
 - Samples of the column layouts that matter (made-up values only), so the titles are recognised.
+
+
+### 12.10 The amount lost must match the payments disputed (Elena, 29 Nov, after Test 1)
+
+"There should be a check between amount lost and payments you dispute: total must match up." Seen: S$12,900 lost and one payment of S$1,200, neither with a document, both accepted.
+
+This changes 12.4, which allowed a difference to stand after asking.
+
+**Built (`a3ad2ff`, not deployed):** the existing comparison (tolerance S$1) now also runs when either figure is kept with no supporting document, and stops Continue with the existing message. A figure marked "I'm not sure" or not known is not compared.
+
+**Limits:**
+- The disputed payments cannot be added or edited on the confirm screen. A person whose story names only some payments can change the amount lost, mark the payments "I'm not sure", or upload a statement.
+- The rule is checked again at generation. A case already confirmed with two different figures is sent back to the confirm step. Before this reaches production, count such cases.
+- The Edge functions that share this file need deploying with the web app.
