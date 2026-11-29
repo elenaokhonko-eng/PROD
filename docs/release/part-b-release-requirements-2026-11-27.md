@@ -1186,6 +1186,18 @@ Build 2 is on `fix/part-b-build2`, from `34b2cec`, so that fixes still owed to B
 
 **Build 2:** Build 1 is merged into `fix/part-b-build2` (`c0fd822`). Still to build there: O-3, O-6, O-8, adding payments, 12.5, 12.6.
 
+### 12.37 Agent report, 29 Nov: Build 1 deployed to staging; what was not done
+
+**Elena's go:** staging updated to `7335f26`, and the staging limits raised to 30 cases and 100 uploads a day.
+
+**Done:** web and worker live on `7335f26`; `evidence_processed_v2` v26, `bright-function` v49, `run_bank_pack_v1` v12, `run_fidrec_pack_v1` v13. No database change. Home and pricing pages load; the web log shows a clean start; each function starts and refuses unsigned calls. Production not touched. To go back: `c098c51`.
+
+**Not done:**
+- **The limits.** Render refused both writes (403). Staging still allows 5 new cases and 20 uploads a day.
+- **The browser check and the run of the made-up set,** including the FIDReC pack. The permission check refused the agent creating a test account. Build 1 has not been seen in a browser; no counts or timings exist.
+
+**Also to know:** a limit of 30 model requests per address per hour is separate and unchanged.
+
 ## 13. What one real case needs (counts only, 29 Nov)
 
 A former client's document set, used with her consent, was measured by the reviewer outside the repository. Nothing from the documents is recorded here except counts and layout types: no names, file names, amounts, dates or references. The set is the case this release and the update have to be able to process on production.
