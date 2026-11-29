@@ -1116,9 +1116,17 @@ Elena to the reviewer: she agrees with option A for the FIDReC pack and the Bank
 **Limits**
 - **Payment lines: 180, everywhere the limit is 150 today** (the count before reading, the payments confirmed, the tests and the approved sentences that state the number). A case with 180 payments goes through every step, as 9.3 required for 150.
 - **Files: 15.**
-- **Pages:** Elena can ask a client to split a long file, so C-2 does not block. She asked whether two long files could be allowed (one of 20 pages and one of 30) with the other 13 files at 10 pages each: 180 pages at most. The reviewer's alternative, for her choice: up to 15 files, up to 30 pages in a file, and 150 pages in a case, which is today's total and needs no special cases. Not decided. The upload box sentence changes with either and needs her approval.
+- **Pages (decided in 12.31):** Elena can ask a client to split a long file, so C-2 does not block. She asked whether two long files could be allowed (one of 20 pages and one of 30) with the other 13 files at 10 pages each: 180 pages at most. The reviewer's alternative, for her choice: up to 15 files, up to 30 pages in a file, and 150 pages in a case, which is today's total and needs no special cases. Not decided. The upload box sentence changes with either and needs her approval.
 
 **Later, not now (section 14):** C-7, C-8 and C-10. For her client's case Elena will ask for the statements only, without the file of payment alerts.
+
+### 12.31 Elena's decisions of 29 Nov, 19:01: the page rule, option A, the made-up set
+
+- **Upload limits (replaces `MAX_DOCUMENTS = 10` and `MAX_PDF_PAGES = 15`):** up to 15 files in a case, up to 30 pages in a file, and up to 150 pages in a case. The page total is new: it is checked at upload like the other limits, and a file that would take the case over 150 pages is refused by name.
+- **Upload box, approved by Elena:** "Up to 15 files and 150 pages in total. PDF, PNG or JPEG, up to 15 MB and 30 pages each." The refusal sentences of 8.2 that state 15 pages change their number to 30. A sentence for the 150-page total is still to be proposed and approved.
+- **Option A confirmed again, in full** (12.30). It is final.
+- **C-5, in plain words.** The product's line count wrongly takes an IP address for an amount, so sign-in lines are counted as payment lines. Elena's decision is that this fault is fixed in #121. She did not decide that an IP address counts as an amount.
+- **The made-up set (13.5) is on Elena's machine** at `C:\guidebuoy-backups\page-limit-test\real-shape\` (11 PDFs, `README.txt`, `expected-values.json`), for the agent to test with now.
 
 ## 13. What one real case needs (counts only, 29 Nov)
 
