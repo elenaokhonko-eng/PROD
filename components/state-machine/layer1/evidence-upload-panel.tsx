@@ -21,7 +21,6 @@ import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
 import type { CaseDocumentRow, DocumentProcessingStatus } from '@/lib/types/documents'
-import { MAX_DOCUMENTS, MAX_PDF_PAGES } from '@/lib/upload-limits'
 import { usePaymentLimit } from '@/hooks/state-machine/facts/use-case-facts'
 import { useParams } from 'next/navigation'
 import { cn } from '@/lib/utils'
@@ -188,7 +187,7 @@ export function EvidenceUploadPanel({
             disabled={isUploading}
           />
           <p className="mt-2 text-xs text-muted-foreground">
-            Up to {MAX_DOCUMENTS} files. PDF, PNG or JPEG, up to 15 MB and {MAX_PDF_PAGES} pages each.
+            Up to 15 files and 150 pages in total. PDF, PNG or JPEG, up to 15 MB and 30 pages each.
           </p>
           <p className="mt-1 text-xs text-muted-foreground">Upload statements for the period of the scam only.</p>
         </div>

@@ -71,17 +71,17 @@ test('choosing a case: a FIDReC case is never asked to pay; a bank pack case can
   assert.match(read('app/(case)/app/case/[id]/dashboard/_components/dashboard-client.tsx'), /'S1-Tier0DraftPending', 'L2-ConfirmBankFacts'\]/)
 })
 
-test('10 documents of 15 pages for the evaluation and both packs', () => {
-  assert.equal(MAX_PDF_PAGES, 15)
-  assert.deepEqual(documentLimit({}), { max: 10, of: 'evaluation' })
-  assert.deepEqual(documentLimit({ allow_self_serve_report: true }), { max: 10, of: 'pack' })
-  assert.deepEqual(documentLimit({ allow_escalation_pack: true }), { max: 10, of: 'pack' })
+test('15 documents of 30 pages for the evaluation and both packs', () => {
+  assert.equal(MAX_PDF_PAGES, 30)
+  assert.deepEqual(documentLimit({}), { max: 15, of: 'evaluation' })
+  assert.deepEqual(documentLimit({ allow_self_serve_report: true }), { max: 15, of: 'pack' })
+  assert.deepEqual(documentLimit({ allow_escalation_pack: true }), { max: 15, of: 'pack' })
 })
 
 test('the screen checks a selection before sending it, and one refused file does not stop the rest', () => {
   const file = (name: string, pages: number | null = 1, size = 1000) => ({ name, pages, size })
   const sorted = sortSelection(
-    [file('a.pdf'), file('long.pdf', 16), file('big.pdf', 1, 16 * 1024 * 1024), file('b.pdf'), file('c.pdf')],
+    [file('a.pdf'), file('long.pdf', 31), file('big.pdf', 1, 16 * 1024 * 1024), file('b.pdf'), file('c.pdf')],
     8,
     { max: 10, of: 'evaluation' },
   )

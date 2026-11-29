@@ -42,7 +42,7 @@ export type SnapshotBlock =
   | { reason: "dates_to_check"; factKey: FactKey };
 
 // Requirements 9.3: up to this many go through every step; above it the person is told and nothing is cut.
-export const MAX_PAYMENTS = 150;
+export const MAX_PAYMENTS = 180;
 
 export interface SnapshotResult {
   facts: Partial<Record<FactKey, SnapshotFact>>;

@@ -1,9 +1,9 @@
 // Upload limits, used by the screen and the server. Elena, 9 Nov: every page of an upload is read by a model, so size
 // and page count bound the spend per document. Types stay PDF, PNG and JPEG (lib/types/documents.ts).
 export const MAX_UPLOAD_BYTES = 15 * 1024 * 1024
-export const MAX_PDF_PAGES = 15
-// Elena, 28 Nov: 10 documents for the free evaluation and for both packs, until a higher number is proven.
-export const MAX_DOCUMENTS = 10
+export const MAX_PDF_PAGES = 30
+// Elena, 29 Nov: 15 documents for the free evaluation and for both packs.
+export const MAX_DOCUMENTS = 15
 
 export const UPLOAD_TOO_LARGE_MESSAGE = "This file is larger than 15 MB. Please upload a smaller copy, or the pages that matter."
 // Requirements 8.2 and 8.3 (wording approved by Elena).

@@ -45,7 +45,7 @@ test('10.3 and 9.4: documents are counted together, and the two lines never disa
   assert.deepEqual(none.shown, [])
   assert.match(none.missing[0], /^The payments you dispute: 5 payments.*No document yet/)
   const fidrec = evidenceLists({ transactions: confirmed(five) }, finding([{ value: five, sources: [story] }, { value: five.slice(0, 2), sources: [doc('a')] }]), { voice: 'complainant', evidenceId: () => 'E1' })
-  assert.deepEqual(fidrec.shown, ['The complainant states 5 payments. The bank statement (E1) shows 2 of them.'])
+  assert.deepEqual(fidrec.shown, ['The Complainant states 5 payments. The bank statement (E1) shows 2 of them.'])
 })
 
 test('9.4: the table marks the rows no document shows', () => {
@@ -63,12 +63,12 @@ test('10.4: printed dates are Singapore dates', () => {
   for (const file of ['components/state-machine/layer2/report-view.tsx', 'components/state-machine/layer3/fidrec-pack-view.tsx', 'components/state-machine/facts/confirm-facts-panel.tsx']) assert.match(read(file), /timeZone: 'Asia\/Singapore'/, file)
 })
 
-test('10.5: above 150 payments the person is told, and nothing is generated or cut', () => {
-  assert.equal(MAX_PAYMENTS, 150)
-  assert.equal(APPROVED.tooManyPayments, 'Your documents show more than 150 payment lines. Please upload statements for the period of the scam only, or email info@guidebuoyai.sg.')
+test('10.5: above 180 payments the person is told, and nothing is generated or cut', () => {
+  assert.equal(MAX_PAYMENTS, 180)
+  assert.equal(APPROVED.tooManyPayments, 'Your documents show more than 180 payment lines. Please upload statements for the period of the scam only, or email info@guidebuoyai.sg.')
   const current = (n: number) => buildSnapshot([{ id: 'f', factKey: 'transactions', findingType: 'agreed', values: [{ value: Array.from({ length: n }, () => pay(1, 1)), sources: [] }], status: 'resolved', resolution: null }], 'free')
-  assert.ok(!current(150).blocks.some((b) => b.reason === 'too_many_payments'))
-  assert.ok(current(151).blocks.some((b) => b.reason === 'too_many_payments'))
-  assert.equal((current(151).facts.transactions!.value as unknown[]).length, 151, 'nothing is cut')
+  assert.ok(!current(180).blocks.some((b) => b.reason === 'too_many_payments'))
+  assert.ok(current(181).blocks.some((b) => b.reason === 'too_many_payments'))
+  assert.equal((current(181).facts.transactions!.value as unknown[]).length, 181, 'nothing is cut')
   assert.match(read('lib/server/facts/facts-service.ts'), /APPROVED\.tooManyPayments/)
 })

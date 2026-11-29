@@ -72,7 +72,7 @@ export function mergeDocumentParts(parts: ReadonlyArray<readonly FactCandidate[]
 
 // A line holding both a date and a money amount: what a statement's payment line looks like.
 const DATE = /\b(?:\d{4}-\d{2}-\d{2}|\d{1,2}[\/.-]\d{1,2}[\/.-]\d{2,4}|\d{1,2}\s+(?:jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)[a-z]*)\b/i
-const AMOUNT = /\d\.\d{2}(?!\d)/
+const AMOUNT = /(?<![\d.])(?<!\d,)(?:\d{1,3}(?:,\d{3})+|\d+)\.\d{2}(?!\d|\.\d)/
 const isPaymentRow = (line: string) => DATE.test(line) && AMOUNT.test(line)
 export const paymentRows = (text: string) => text.split("\n").filter(isPaymentRow).length
 

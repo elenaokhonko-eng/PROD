@@ -736,7 +736,7 @@ export function assembleFidrecPack(args: {
     evidence_checklist: [...shown.map((label) => ({ label, present: true })), ...missing.map((label) => ({ label, present: false }))],
     duties_note: args.clauses && !args.clauses.length ? NO_CLAUSE_MATCHED_NOTE : srfDutiesNote(srf),
     route: fidrecRouteText(args.route, finalReplyBasis(facts, args.findings, args.evidenceIndex), args.today),
-    rules_assessment: srfAssessmentText(srf),
+    rules_assessment: srfAssessmentText(srf, "complainant"),
     final_reply_used: args.finalReplyUsed,
     prose_source: args.source,
   };

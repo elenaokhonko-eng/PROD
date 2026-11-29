@@ -20,6 +20,7 @@ import {
   type Transaction,
 } from "../keys.ts";
 import { formatMoney } from "../display.ts";
+import { rulesInPackVoice } from "../pack-voice.ts";
 import type { BankReply } from "../keys.ts";
 import { finalReplyWindowClosed } from "./fidrec.ts";
 
@@ -310,7 +311,12 @@ const CITED_WHEN_NAMED: Array<[RegExp, string]> = [
 
 // The free evaluation's "How the rules may apply" section, written by the server (never by the model): each part of
 // the loss under the framework that applies to it (finding C3).
-export function srfAssessmentText(assessment: SrfAssessment): string {
+export function srfAssessmentText(assessment: SrfAssessment, voice: "you" | "complainant" = "you"): string {
+  const text = screenAssessmentText(assessment);
+  return voice === "you" ? text : rulesInPackVoice(text);
+}
+
+function screenAssessmentText(assessment: SrfAssessment): string {
   const lines: string[] = [
     "This is based only on the facts you confirmed. It is not a decision; your bank assesses which rules apply.",
   ];

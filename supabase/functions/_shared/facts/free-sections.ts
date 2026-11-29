@@ -3,6 +3,7 @@
 
 import type { FactKey, ReportedEvent, Transaction } from "./keys.ts";
 import { FACT_LABELS } from "./keys.ts";
+import { PACK_FACT_LABELS, PACK_PROOF } from "./pack-voice.ts";
 import { displayFactValue, documentedPayments, paymentsByDocument } from "./display.ts";
 import { matchTransactions } from "./reconcile.ts";
 import type { FindingValue } from "./reconcile.ts";
@@ -160,7 +161,7 @@ function paymentLines(
   evidenceId: (documentId: string) => string | null,
 ): { shown: string[]; missing: string[] } {
   const list = confirmed ?? [];
-  const label = FACT_LABELS.transactions;
+  const label = (voice === "complainant" ? PACK_FACT_LABELS.transactions : null) ?? FACT_LABELS.transactions;
   if (!list.length) return { shown: [], missing: [] };
   const value = displayFactValue("transactions", list);
   const byDocument = paymentsByDocument(findings);
@@ -177,6 +178,14 @@ function paymentLines(
   return { shown: [first, ...extra], missing: [] };
 }
 
+// A pack names documents without "your" (option A).
+const documentsInPackVoice = (line: string) =>
+  line
+    .replace(/\bYour (police report|bank statement|card statement)/g, "The $1")
+    .replace(/\byour (police report|bank statement|card statement)/g, "the $1")
+    .replace(/from your bank/g, "from the bank")
+    .replace(/by the complainant/g, "by the Complainant");
+
 // The same two lists as items, for the paid packs' evidence checklist.
 export function evidenceLists(
   facts: Facts,
@@ -189,9 +198,11 @@ export function evidenceLists(
   for (const key of Object.keys(FACT_LABELS) as FactKey[]) {
     const fact = facts[key];
     if (!fact) continue;
-    const label = FACT_LABELS[key];
+    // A pack's checklist speaks about the Complainant; the free evaluation speaks to "you" (option A).
+    const label = (voice === "complainant" ? PACK_FACT_LABELS[key] : null) ?? FACT_LABELS[key];
+    const proof = (voice === "complainant" ? PACK_PROOF[key] : null) ?? PROOF[key];
     if (fact.label === "not_sure" || fact.label === "not_known") {
-      if (PROOF[key]) missing.push(`${label}: not confirmed yet. This could be shown by ${PROOF[key]}.`);
+      if (proof) missing.push(`${label}: not confirmed yet. This could be shown by ${proof}.`);
       continue;
     }
     const finding = findings.find((f) => f.factKey === key);
@@ -212,11 +223,12 @@ export function evidenceLists(
     const value = displayFactValue(key, fact.value);
     if (documents.length) shown.push(`${label}: ${value}. Shown by ${documents.join(", ")}.`);
     else if (claimsSomething(key, fact.value)) {
-      missing.push(PROOF[key] ? `${label}: ${value}. No document yet; for example ${PROOF[key]}.` : noDocumentSentence(label, value));
+      missing.push(proof ? `${label}: ${value}. No document yet; for example ${proof}.` : noDocumentSentence(label, value));
     }
     if (finding) shown.push(...contradictions(finding, key, value, voice, evidenceId));
   }
-  return { shown, missing };
+  if (voice === "you") return { shown, missing };
+  return { shown: shown.map(documentsInPackVoice), missing: missing.map(documentsInPackVoice) };
 }
 
 // "Report it now" (C4): shown when the bank or the police have not been told. Generic and sourced; no bank's phone

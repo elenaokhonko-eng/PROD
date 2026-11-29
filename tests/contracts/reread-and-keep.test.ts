@@ -115,7 +115,7 @@ test('one call that errors does not lose the parts that were still being read', 
 
 test('the upload box states the file limit, and states the limits once', () => {
   const panel = readFileSync('components/state-machine/layer1/evidence-upload-panel.tsx', 'utf8').replace(/\s+/g, ' ')
-  assert.ok(panel.includes('Up to {MAX_DOCUMENTS} files. PDF, PNG or JPEG, up to 15 MB and {MAX_PDF_PAGES} pages each.'))
+  assert.ok(panel.includes('Up to 15 files and 150 pages in total. PDF, PNG or JPEG, up to 15 MB and 30 pages each.'))
   assert.equal(panel.match(/PNG or JPEG/g)?.length, 1)
-  assert.match(readFileSync('lib/upload-limits.ts', 'utf8'), /MAX_DOCUMENTS = 10\b/)
+  assert.match(readFileSync('lib/upload-limits.ts', 'utf8'), /MAX_DOCUMENTS = 15\b/)
 })

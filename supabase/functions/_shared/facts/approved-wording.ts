@@ -20,7 +20,7 @@ export const APPROVED = {
   // Payments (requirements 9.3, 9.4; approved 27 and 28 Nov 2026).
   // Approved 29 Nov 2026: a case has had as many reading calls as it may.
   callCeiling: "We couldn't finish checking this case. Your story and documents are saved. Please email info@guidebuoyai.sg and we'll help you with it.",
-  tooManyPayments: "Your documents show more than 150 payment lines. Please upload statements for the period of the scam only, or email info@guidebuoyai.sg.",
+  tooManyPayments: "Your documents show more than 180 payment lines. Please upload statements for the period of the scam only, or email info@guidebuoyai.sg.",
   notShownMark: "Not shown in a document",
   // Uploads (item 19).
   unreadableFile: "We couldn’t read this file, so it is not part of your case. Please upload it again, or upload a different document.",
@@ -28,7 +28,7 @@ export const APPROVED = {
 
 // Item 6: a fact the person confirmed that a document shows differently.
 export const contradictionSentence = (voice: "you" | "complainant", confirmed: string, document: string, other: string) =>
-  `${voice === "you" ? "You confirmed" : "The complainant states"} ${confirmed}. ${document} shows ${other}.`;
+  `${voice === "you" ? "You confirmed" : "The Complainant states"} ${confirmed}. ${document} shows ${other}.`;
 
 // Item 7.
 export const noDocumentSentence = (fact: string, value: string) => `${fact}: ${value}. No document yet.`;
@@ -42,7 +42,7 @@ export const bankReplySentence = (final: boolean, date: string | null) =>
 const many = (n: number, word: string) => `${n} ${word}${n === 1 ? "" : "s"}`;
 
 export const shownSomeSentence = (voice: "you" | "complainant", confirmed: number, documents: string, plural: boolean, matched: number) =>
-  `${voice === "you" ? "You confirmed" : "The complainant states"} ${many(confirmed, "payment")}. ${documents} ${plural ? "show" : "shows"} ${matched} of them.`;
+  `${voice === "you" ? "You confirmed" : "The Complainant states"} ${many(confirmed, "payment")}. ${documents} ${plural ? "show" : "shows"} ${matched} of them.`;
 
 export const notConfirmedSentence = (voice: "you" | "complainant", documents: string, plural: boolean, count: number) =>
   `${documents} ${plural ? "show" : "shows"} ${many(count, "payment")} that ${count === 1 ? "is" : "are"} not in ${voice === "you" ? "your" : "the"} confirmed facts.`;

@@ -28,7 +28,7 @@ test('item 6: a document that shows another value is described beside the confir
   const typed = findings as never
   assert.ok(evidenceLists(facts, typed).shown.includes('You confirmed S$900. Your bank statement (uploaded) shows S$700.'))
   const forFidrec = evidenceLists(facts, typed, { voice: 'complainant', evidenceId: (id) => (id === 'doc-1' ? 'E2' : null) })
-  assert.ok(forFidrec.shown.includes('The complainant states S$900. Your bank statement (uploaded) (E2) shows S$700.'), forFidrec.shown.join(' | '))
+  assert.ok(forFidrec.shown.includes('The Complainant states S$900. The bank statement (uploaded) (E2) shows S$700.'), forFidrec.shown.join(' | '))
 })
 
 test('item 7: a fact with no document and no example of proof is still listed as missing one', () => {

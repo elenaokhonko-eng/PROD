@@ -55,22 +55,22 @@ function caseWith(...texts: string[]) {
   } as Record<string, Row[]>
 }
 
-test('more than 150 payment lines across the files: no AI call and no reading is started', async () => {
-  const tables = caseWith(lines(100), lines(51, 101))
+test('more than 180 payment lines across the files: no AI call and no reading is started', async () => {
+  const tables = caseWith(lines(130), lines(51, 131))
   let calls = 0
   await assert.rejects(ensureReconciled(database(tables), 'case-1', async () => (calls++, {})), FactsTooManyPaymentsError)
   assert.equal(calls, 0)
   assert.equal((tables.case_fact_reconcile_runs ?? []).length, 0)
 })
 
-test('150 payment lines are still read', async () => {
+test('180 payment lines are still read', async () => {
   let calls = 0
   const extract = async (prompt: string) => {
     calls++
     const sent = prompt.split('\n').filter((text) => /^2026-10-01 /.test(text))
     return { document_type: 'bank_statement', transactions: sent.map((quote) => ({ date: '2026-10-01', amount: 10.25, quote, confidence: 0.9 })) }
   }
-  await ensureReconciled(database(caseWith(lines(100), lines(50, 101))), 'case-1', extract)
+  await ensureReconciled(database(caseWith(lines(130), lines(50, 131))), 'case-1', extract)
   assert.ok(calls > 0)
 })
 
@@ -128,8 +128,8 @@ test('a changed file starts afresh, and only the page marks a request as the per
 
 // Requirements 12.13 item 2: the person is told on the upload screen.
 test('the upload screen is told when the files are over the limit, without any AI call', async () => {
-  assert.equal(await overPaymentLimit(database(caseWith(lines(100), lines(51, 101))), 'case-1'), true)
-  assert.equal(await overPaymentLimit(database(caseWith(lines(150))), 'case-1'), false)
+  assert.equal(await overPaymentLimit(database(caseWith(lines(130), lines(51, 131))), 'case-1'), true)
+  assert.equal(await overPaymentLimit(database(caseWith(lines(180))), 'case-1'), false)
   const panel = readFileSync('components/state-machine/layer1/evidence-upload-panel.tsx', 'utf8')
   assert.match(panel, /usePaymentLimit\(/)
   assert.match(panel, /APPROVED\.tooManyPayments/)

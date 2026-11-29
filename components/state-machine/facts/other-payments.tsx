@@ -1,29 +1,50 @@
 import type { OtherPayment } from '@/lib/server/facts/statement-payments'
 
-// The statement's other payments, for the person to tick (12.3). Wording approved by Elena on 29 Nov 2026. Each tick is
-// saved at once.
+// The statement's other payments, for the person to tick (12.3). Sentence approved by Elena on 29 Nov 2026. One action
+// ticks or unticks every row of a statement and saves once (13, C-9).
 export function OtherPayments({ payments, saving, onChange }: { payments: OtherPayment[]; saving: boolean; onChange: (ticked: string[]) => void }) {
   if (!payments.length) return null
   const ticked = payments.filter((p) => p.ticked).map((p) => p.id)
+  const documents = [...new Set(payments.map((p) => p.document))]
   return (
-    <div className="space-y-2 rounded-lg border p-4 text-sm" data-other-payments>
+    <div className="space-y-3 rounded-lg border p-4 text-sm" data-other-payments>
       <p className="font-medium">These payments are also in your statement. Tick any that are part of this dispute.</p>
-      <ul className="max-h-96 space-y-1 overflow-auto">
-        {payments.map((p) => (
-          <li key={p.id}>
-            <label className="flex items-start gap-2">
+      {documents.map((document) => {
+        const rows = payments.filter((p) => p.document === document)
+        const own = new Set(rows.map((p) => p.id))
+        const elsewhere = ticked.filter((id) => !own.has(id))
+        return (
+          <fieldset key={document} className="space-y-1">
+            <legend className="break-words text-muted-foreground">{document}</legend>
+            <label className="flex items-start gap-2 font-medium">
               <input
                 type="checkbox"
                 className="mt-1 accent-primary"
-                checked={p.ticked}
+                checked={rows.every((p) => p.ticked)}
                 disabled={saving}
-                onChange={(e) => onChange(e.target.checked ? [...ticked, p.id] : ticked.filter((id) => id !== p.id))}
+                onChange={(e) => onChange(e.target.checked ? [...elsewhere, ...rows.map((p) => p.id)] : elsewhere)}
               />
-              <span className="min-w-0 break-words">{p.date} · {p.amount} · {p.payee} <span className="text-muted-foreground">({p.document})</span></span>
+              <span>Tick all</span>
             </label>
-          </li>
-        ))}
-      </ul>
+            <ul className="max-h-96 space-y-1 overflow-auto">
+              {rows.map((p) => (
+                <li key={p.id}>
+                  <label className="flex items-start gap-2">
+                    <input
+                      type="checkbox"
+                      className="mt-1 accent-primary"
+                      checked={p.ticked}
+                      disabled={saving}
+                      onChange={(e) => onChange(e.target.checked ? [...ticked, p.id] : ticked.filter((id) => id !== p.id))}
+                    />
+                    <span className="min-w-0 break-words">{p.date} · {p.amount} · {p.payee}</span>
+                  </label>
+                </li>
+              ))}
+            </ul>
+          </fieldset>
+        )
+      })}
     </div>
   )
 }

@@ -208,7 +208,7 @@ export function assembleBankPack(args: {
   findings: readonly EvidenceFinding[];
 }): BankPackReport {
   const { facts } = args;
-  const { shown, missing } = evidenceLists(facts, args.findings);
+  const { shown, missing } = evidenceLists(facts, args.findings, { voice: "complainant" });
   const loss = confirmedValue<Money>(facts, "total_loss");
   return {
     report_version: BANK_PACK_VERSION,
@@ -221,7 +221,7 @@ export function assembleBankPack(args: {
       ...shown.map((label) => ({ label, present: true })),
       ...missing.map((label) => ({ label, present: false })),
     ],
-    rules_assessment: srfAssessmentText(assessSrf(srfFactsFromSnapshot(facts))),
+    rules_assessment: srfAssessmentText(assessSrf(srfFactsFromSnapshot(facts)), "complainant"),
     prose_source: args.source,
   };
 }

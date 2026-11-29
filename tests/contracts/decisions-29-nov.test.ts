@@ -8,7 +8,7 @@ import { limitLines } from '../../lib/server/facts/document-parts'
 const read = (file: string) => readFileSync(file, 'utf8')
 
 test('the over-limit message and the line shown before upload are the approved ones', () => {
-  assert.equal(APPROVED.tooManyPayments, 'Your documents show more than 150 payment lines. Please upload statements for the period of the scam only, or email info@guidebuoyai.sg.')
+  assert.equal(APPROVED.tooManyPayments, 'Your documents show more than 180 payment lines. Please upload statements for the period of the scam only, or email info@guidebuoyai.sg.')
   const panel = read('components/state-machine/layer1/evidence-upload-panel.tsx')
   assert.ok(panel.includes('Upload statements for the period of the scam only.'))
 })
