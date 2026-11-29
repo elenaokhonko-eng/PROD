@@ -6,7 +6,8 @@ import { getCurrentUser } from "@/lib/auth"
 import { getProfileCaseEditAccess } from "@/lib/case-documents/register-from-evidence-v1"
 import { createServiceClient } from "@/lib/supabase/service"
 import { isAllowedMime } from "@/lib/types/documents"
-import { documentLimit, MAX_PDF_PAGES, MAX_UPLOAD_BYTES, pdfPageCount, tooManyDocumentsMessage, UPLOAD_TOO_LARGE_MESSAGE, UPLOAD_TOO_MANY_PAGES_MESSAGE } from "@/lib/upload-limits"
+import { pagesHeld } from "@/lib/server/upload-pages"
+import { documentLimit, MAX_CASE_PAGES, MAX_PDF_PAGES, UPLOAD_CASE_PAGES_MESSAGE, MAX_UPLOAD_BYTES, pdfPageCount, tooManyDocumentsMessage, UPLOAD_TOO_LARGE_MESSAGE, UPLOAD_TOO_MANY_PAGES_MESSAGE } from "@/lib/upload-limits"
 import { recordFault } from "@/lib/server/fault-log"
 import { safeErrorText } from "@/lib/server/safe-error"
 import { HOURLY_LIMIT_MESSAGE, limitResponse, overIpModelLimit, overUploadLimit } from "@/lib/server/usage-limits"
@@ -200,6 +201,13 @@ export async function POST(request: Request) {
       return NextResponse.json({ error: tooManyDocumentsMessage(limit) }, { status: 409 })
     }
 
+    // 12.31: 150 pages in a case. An image, or a PDF whose pages cannot be counted, is taken as one.
+    const newPages = file.type === "application/pdf" ? (await pdfPageCount(new Uint8Array(await file.arrayBuffer()))) ?? 1 : 1
+    if ((await pagesHeld(supabaseService, caseId)) + newPages > MAX_CASE_PAGES) {
+      await recordFault(supabaseService, "too_long", caseId)
+      return NextResponse.json({ error: UPLOAD_CASE_PAGES_MESSAGE }, { status: 413 })
+    }
+
     // Before the usage limits: a refused repeat is not read by a model, so it does not count.
     const existing = await duplicateOf(supabaseService, caseId, file)
     if (existing) return NextResponse.json({ error: DUPLICATE_UPLOAD_MESSAGE }, { status: 409 })
@@ -255,6 +263,14 @@ export async function POST(request: Request) {
     // Two uploads at once can both pass the count above, so it is taken again once this one is saved. The one that
     // finds too many is removed again: the case never holds more than the limit.
     const heldAfterSaving = await documentsHeld(supabaseService, caseId)
+    // The page total is taken again for the same reason; the new file is among those counted.
+    if (heldAfterSaving <= limit.max && (await pagesHeld(supabaseService, caseId)) > MAX_CASE_PAGES) {
+      const { error: undoError } = await supabaseService.from("evidence").delete().eq("id", (evidence as { id: string }).id)
+      if (undoError) console.error("[evidence/upload] Over-limit upload not removed:", safeErrorText(undoError))
+      else await supabaseService.storage.from(STORAGE_BUCKET).remove([filePath])
+      await recordFault(supabaseService, "too_long", caseId)
+      return NextResponse.json({ error: UPLOAD_CASE_PAGES_MESSAGE }, { status: 413 })
+    }
     if (heldAfterSaving > limit.max) {
       const { error: undoError } = await supabaseService.from("evidence").delete().eq("id", (evidence as { id: string }).id)
       if (undoError) console.error("[evidence/upload] Over-limit upload not removed:", safeErrorText(undoError))
