@@ -594,9 +594,11 @@ export function fidrecChronology(facts: SnapshotFacts): Array<{ date?: string; e
     items.push({ ...(reply.date ? { date: reply.date } : {}), event: reply.status === "final_reply" ? "The institution gave its final reply" : "The institution replied" });
   }
   items.sort((a, b) => (a.date && b.date ? a.date.localeCompare(b.date) : a.date ? -1 : b.date ? 1 : 0));
+  // An entry with no date says so (12.17 O-5); the summed payments state their own dates.
+  const dated = items.map((item) => (item === payments?.summed ? { event: item.event } : item.date ? item : { event: `Date not given: ${item.event}` }));
   // Item 21.
-  if (reply && (reply.status === "none" || reply.status === "not_final")) items.push({ event: APPROVED.noFinalReply });
-  return items.map((item) => (item === payments?.summed ? { event: item.event } : item));
+  if (reply && (reply.status === "none" || reply.status === "not_final")) dated.push({ event: APPROVED.noFinalReply });
+  return dated;
 }
 
 /** The confirmed final reply the FIDReC deadline counts from, and the bank letter that states it, by evidence ID. */
@@ -679,7 +681,7 @@ export interface FidrecPackReport {
   disputed_transactions: Array<Record<string, string>>;
   total_loss: string | null;
   evidence_index: Array<{ id: string; document: string }>;
-  evidence_checklist: Array<{ label: string; present: boolean }>;
+  evidence_checklist: Array<{ label: string; present: boolean; differs?: boolean }>;
   route: string;
   rules_assessment: string;
   /** Whether the institution's position was written from its final-reply letter. */
@@ -713,7 +715,7 @@ export function assembleFidrecPack(args: {
 }): FidrecPackReport {
   const { facts } = args;
   // Item 6 in the third person, with the evidence number.
-  const { shown, missing } = evidenceLists(facts, args.findings, {
+  const { shown, missing, differs } = evidenceLists(facts, args.findings, {
     voice: "complainant",
     evidenceId: (documentId) => args.evidenceIndex.find((e) => e.documentId === documentId)?.id ?? null,
   });
@@ -733,7 +735,7 @@ export function assembleFidrecPack(args: {
     // A difference the person confirmed is stated beside the amount (12.11).
     total_loss: [loss ? formatMoney(loss) : null, differenceNote(facts, "claimant")].filter(Boolean).join(". ") || null,
     evidence_index: args.evidenceIndex.map((e) => ({ id: e.id, document: e.label })),
-    evidence_checklist: [...shown.map((label) => ({ label, present: true })), ...missing.map((label) => ({ label, present: false }))],
+    evidence_checklist: [...shown.map((label) => ({ label, present: true, ...(differs.includes(label) ? { differs: true } : {}) })), ...missing.map((label) => ({ label, present: false }))],
     duties_note: args.clauses && !args.clauses.length ? NO_CLAUSE_MATCHED_NOTE : srfDutiesNote(srf),
     route: fidrecRouteText(args.route, finalReplyBasis(facts, args.findings, args.evidenceIndex), args.today),
     rules_assessment: srfAssessmentText(srf, "complainant"),

@@ -157,12 +157,12 @@ export function ReportView({ report, onDownload, actionsSlot }: ReportViewProps)
           <ul className="space-y-1.5">
             {json.evidence_checklist.map((item, i) => (
               <li key={i} className="flex items-center gap-2 text-sm">
-                {item.present ? (
+                {item.present && !item.differs ? (
                   <Check className="h-4 w-4 text-harbor-sage" aria-hidden />
                 ) : (
                   <X className="h-4 w-4 text-muted-foreground" aria-hidden />
                 )}
-                <span className={item.present ? '' : 'text-muted-foreground'}>{item.label}</span>
+                <span className={item.present ? '' : 'text-muted-foreground'}>{item.differs ? 'Differs: ' : ''}{item.label}</span>
               </li>
             ))}
           </ul>

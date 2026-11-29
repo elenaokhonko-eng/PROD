@@ -191,8 +191,10 @@ export function evidenceLists(
   facts: Facts,
   findings: readonly EvidenceFinding[],
   options: { voice?: "you" | "complainant"; evidenceId?: (documentId: string) => string | null } = {},
-): { shown: string[]; missing: string[] } {
+): { shown: string[]; missing: string[]; differs: string[] } {
   const { voice = "you", evidenceId = () => null } = options;
+  // The entries of `shown` where a document says something else than the person confirmed (12.17 O-1).
+  const differs: string[] = [];
   const shown: string[] = [];
   const missing: string[] = [];
   for (const key of Object.keys(FACT_LABELS) as FactKey[]) {
@@ -225,10 +227,14 @@ export function evidenceLists(
     else if (claimsSomething(key, fact.value)) {
       missing.push(proof ? `${label}: ${value}. No document yet; for example ${proof}.` : noDocumentSentence(label, value));
     }
-    if (finding) shown.push(...contradictions(finding, key, value, voice, evidenceId));
+    if (finding) {
+      const other = contradictions(finding, key, value, voice, evidenceId);
+      shown.push(...other);
+      differs.push(...other);
+    }
   }
-  if (voice === "you") return { shown, missing };
-  return { shown: shown.map(documentsInPackVoice), missing: missing.map(documentsInPackVoice) };
+  if (voice === "you") return { shown, missing, differs };
+  return { shown: shown.map(documentsInPackVoice), missing: missing.map(documentsInPackVoice), differs: differs.map(documentsInPackVoice) };
 }
 
 // "Report it now" (C4): shown when the bank or the police have not been told. Generic and sourced; no bank's phone

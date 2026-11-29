@@ -41,7 +41,7 @@ export async function buildBankPackPdf(report: ReportJson, createdAt: string | n
   await builder.addSubHeading("Evidence checklist")
   if (!report.evidence_checklist?.length) await builder.addParagraph(APPROVED.noDocuments)
   else {
-    for (const item of report.evidence_checklist) await builder.addBullet(`${item.present ? "Shown" : "Missing"}: ${item.label}`)
+    for (const item of report.evidence_checklist) await builder.addBullet(`${item.differs ? "Differs" : item.present ? "Shown" : "Missing"}: ${item.label}`)
   }
   return builder.bytes()
 }

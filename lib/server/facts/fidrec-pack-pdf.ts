@@ -56,6 +56,6 @@ export async function buildFidrecPackPdf(pack: FidrecPackJson, createdAt: string
   await section("How the rules may apply", pack.rules_assessment)
   await builder.addSubHeading("Evidence checklist")
   if (!pack.evidence_checklist?.length) await builder.addParagraph(APPROVED.noDocuments)
-  for (const item of pack.evidence_checklist ?? []) await builder.addBullet(`${item.present ? "Shown" : "Missing"}: ${item.label}`)
+  for (const item of pack.evidence_checklist ?? []) await builder.addBullet(`${item.differs ? "Differs" : item.present ? "Shown" : "Missing"}: ${item.label}`)
   return builder.bytes()
 }
