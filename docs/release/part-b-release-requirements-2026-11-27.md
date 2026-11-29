@@ -1198,6 +1198,28 @@ Build 2 is on `fix/part-b-build2`, from `34b2cec`, so that fixes still owed to B
 
 **Also to know:** a limit of 30 model requests per address per hour is separate and unchanged.
 
+### 12.38 Agent report, 29 Nov: Build 1 browser check on staging, made-up files only
+
+**State:** web and worker on `7335f26`, redeployed after Elena saved the limits. An upload past 20 in the day was accepted, so the higher upload limit works. Render does not let the agent's key read or write these settings. Signed in by Elena; no account created. Production not touched. No code change.
+
+**Counts:** card statement 6 payments (S$9,669.49); account statement 146 lines, 140 payments (S$22,168.31); together 146, S$31,837.80, 3 to 28 Aug 2026. These match the set's expected values. Alerts file: 143 payments read (log).
+
+**Timings:** 3 files ready in about 2 min 25 s; free evaluation about 30 s; bank pack under 1 min; bank reply letter read in under 30 s; FIDReC pack 24 s; all 11 files (63 pages) ready in 4 min 9 s; free evaluation on them 19 s.
+
+**Passed:** upload box wording; tick lists; date checks; "you" in the free evaluation; "I" in the bank letter; "the Complainant" in both packs' rules section and checklist; payment table.
+
+**Faults:**
+1. 14 of 146 payments marked "Not shown in a document"; checklist says 132 shown and 14 not confirmed. Free evaluation and both packs. Likely cause, from reading the code and not yet reproduced: `matchTransactions` pairs within 1% on the first candidate, not the exact one first.
+2. 11 files: `extract` answers 500 ("malformed JSON"), 2 of 2 tries on that case (`4e23cbfc`). After a reload the opening questions return. The free evaluation was still made. Likely cause, not proven: reply cap of 400 tokens (`case_extraction`). The same cap is on `origin/main`; production not checked. The reported stage "00_init" is wrong for every error, because the stage is read once.
+3. A one-day difference (told bank 14 or 15 Aug) is merged; both packs say 15 although the police report says 14.
+4. Answers attributed to sentences that do not say them; the complaint date in the bank's letter offered as "told your bank", shown as a difference in the FIDReC checklist.
+5. Two statements' payments shown as "Different answers".
+6. The 3 alert-only payments are not shown.
+
+**Smaller:** FIDReC evidence index says "your"; its duties section says no duty could be set out; "Debit card" pre-ticked from a savings statement; a partly refused upload shows both "could not be uploaded" and "All files uploaded successfully".
+
+**Not checked:** PDF downloads; test sheet A4, A5, D to J. The set had no bank reply letter; a made-up one was added outside the repository.
+
 ## 13. What one real case needs (counts only, 29 Nov)
 
 A former client's document set, used with her consent, was measured by the reviewer outside the repository. Nothing from the documents is recorded here except counts and layout types: no names, file names, amounts, dates or references. The set is the case this release and the update have to be able to process on production.
