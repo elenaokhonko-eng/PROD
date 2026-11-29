@@ -92,7 +92,7 @@ export function useResolveFinding(caseId: string, stage: Stage) {
   })
 }
 
-export function useConfirmFacts(caseId: string, stage: Stage) {
+export function useConfirmFacts(caseId: string, stage: Stage, ticked: () => { total: number; sum: number } | undefined = () => undefined) {
   const queryClient = useQueryClient()
   return useMutation({
     mutationFn: async () =>
@@ -100,7 +100,7 @@ export function useConfirmFacts(caseId: string, stage: Stage) {
         await fetch(`/api/cases/${caseId}/facts/snapshot`, {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ stage }),
+          body: JSON.stringify({ stage, confirmedDifference: ticked() }),
         }),
       ),
     onSettled: () => queryClient.invalidateQueries({ queryKey: qk.case.facts(caseId, stage) }),

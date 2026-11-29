@@ -6,6 +6,7 @@
 
 import { EVIDENCE_RULES, type EvidenceItem, isEvidenceItem } from "../evidence-minimums.ts";
 import { APPROVED } from "./approved-wording.ts";
+import { differenceNote } from "./difference.ts";
 import { formatDate, formatMoney } from "./display.ts";
 import { DOCUMENT_CONFIDENCE_THRESHOLD } from "./extraction.ts";
 import { COMPLAINANT_ITEM_LABELS, DOCUMENT_LABELS, documentsShowing, type EvidenceFinding, evidenceLists } from "./free-sections.ts";
@@ -729,7 +730,8 @@ export function assembleFidrecPack(args: {
       .map((c) => ({ id: c.id, source: c.source, clause_ref: c.clause_ref, title: c.title })),
     timeline: withDisplayDates(fidrecChronology(facts)),
     disputed_transactions: bankPackTransactions(facts, args.findings),
-    total_loss: loss ? formatMoney(loss) : null,
+    // A difference the person confirmed is stated beside the amount (12.11).
+    total_loss: [loss ? formatMoney(loss) : null, differenceNote(facts, "claimant")].filter(Boolean).join(". ") || null,
     evidence_index: args.evidenceIndex.map((e) => ({ id: e.id, document: e.label })),
     evidence_checklist: [...shown.map((label) => ({ label, present: true })), ...missing.map((label) => ({ label, present: false }))],
     duties_note: args.clauses && !args.clauses.length ? NO_CLAUSE_MATCHED_NOTE : srfDutiesNote(srf),

@@ -1,6 +1,7 @@
 // The free-evaluation summary's input, prompt and checks, shared by bright-function and the corpus
 // (scripts/tier0-corpus) so the corpus measures exactly what production runs (hardening item 2, 8 Nov).
 
+import { CONFIRMED_DIFFERENCE } from "./difference.ts";
 import { formatFactValue, summariseTransactions } from "./display.ts";
 import type { FactKey, Institution, Money, Transaction } from "./keys.ts";
 import type { SnapshotFacts, ValidateOptions } from "./validate-output.ts";
@@ -68,6 +69,8 @@ export function buildTier0Input(args: {
   });
 
   const institutions = (facts.institution_names?.value as Institution[] | null) ?? [];
+  // The saved tick on a difference is not a fact to write about.
+  const factEntries = Object.entries(facts).filter(([key]) => key !== CONFIRMED_DIFFERENCE);
   const loss = (facts.total_loss?.value as Money | null) ?? null;
   const transactions = (facts.transactions?.value as Transaction[] | null) ?? [];
   const firstDate = transactions.map((t) => t.date).filter((d): d is string => Boolean(d)).sort()[0] ?? null;
@@ -81,7 +84,7 @@ export function buildTier0Input(args: {
       incident_datetime: null,
     },
     confirmed_facts: Object.fromEntries(
-      Object.entries(facts).map(([key, fact]) => [
+      factEntries.map(([key, fact]) => [
         key,
         {
           status: fact!.label,
@@ -90,10 +93,10 @@ export function buildTier0Input(args: {
       ]),
     ),
     // Spelled out per fact: the model does not reliably apply the status rule to facts it also reads in the story.
-    facts_without_document: Object.entries(facts)
+    facts_without_document: factEntries
       .filter(([, fact]) => fact!.label === "claimant_only")
       .map(([key, fact]) => `${key}: ${formatFactValue(key as FactKey, fact!.value)}`),
-    facts_not_confirmed: Object.entries(facts)
+    facts_not_confirmed: factEntries
       .filter(([, fact]) => fact!.label === "not_sure" || fact!.label === "not_known")
       .map(([key]) => key),
     // The calculated number, total and dates of the confirmed payments.

@@ -1,6 +1,7 @@
 // From stored findings to the confirmed facts a stage is generated from (design 4.2). Nothing is frozen while a
 // finding the stage depends on is open; the server enforces this before any report is generated.
 
+import { CONFIRMED_DIFFERENCE, type LossDifference } from "./difference.ts";
 import { type FactKey, type Money, requiredFactsFor, type ScamType, type Stage, type Transaction } from "./keys.ts";
 import { combineChoices, type FindingType, type FindingValue } from "./reconcile.ts";
 
@@ -44,6 +45,8 @@ export const MAX_PAYMENTS = 150;
 export interface SnapshotResult {
   facts: Partial<Record<FactKey, SnapshotFact>>;
   blocks: SnapshotBlock[];
+  /** The amount lost against the payments disputed, where they differ, ticked or not. */
+  difference: LossDifference | null;
 }
 
 function effective(finding: CurrentFinding): SnapshotFact | null {
@@ -99,7 +102,12 @@ export function relevantFindings(findings: readonly CurrentFinding[], stage: Sta
   return findings.filter((f) => f.findingType !== "missing" || required.has(f.factKey));
 }
 
-export function buildSnapshot(findings: readonly CurrentFinding[], stage: Stage): SnapshotResult {
+export function buildSnapshot(
+  findings: readonly CurrentFinding[],
+  stage: Stage,
+  /** The two figures the person ticked as both correct (12.11). Figures that have changed since do not match. */
+  ticked?: { total: number; sum: number } | null,
+): SnapshotResult {
   const facts: SnapshotResult["facts"] = {};
   const blocks: SnapshotBlock[] = [];
 
@@ -111,9 +119,11 @@ export function buildSnapshot(findings: readonly CurrentFinding[], stage: Stage)
     }
   }
 
-  // The amount lost must match the payments disputed (Elena, 29 Nov 2026), also where the person keeps either as their
-  // own account with no document. Only a figure they are not sure of, or do not know, is left uncompared.
+  // The amount lost is compared with the payments disputed, also where the person keeps either as their own account with
+  // no document. A difference stands once the person ticks both figures as correct (12.11, Elena, 29 Nov 2026). A figure
+  // they are not sure of, or do not know, is not compared.
   const stated = (fact: SnapshotFact | undefined) => fact && (fact.label === "confirmed" || fact.label === "claimant_only") ? fact.value : null;
+  let difference: LossDifference | null = null;
   const total = stated(facts.total_loss) as Money | null;
   const transactions = stated(facts.transactions) as Transaction[] | null;
   if (total && transactions?.length) {
@@ -121,7 +131,12 @@ export function buildSnapshot(findings: readonly CurrentFinding[], stage: Stage)
     if (same.length === transactions.length) {
       const sum = Math.round(same.reduce((s, t) => s + t.amount.amount, 0) * 100) / 100;
       if (Math.abs(sum - total.amount) > 1) {
-        blocks.push({ reason: "total_differs_from_transactions", factKey: "total_loss", total: total.amount, sum });
+        difference = { total: total.amount, sum, difference: Math.round(Math.abs(total.amount - sum) * 100) / 100, currency: total.currency };
+        if (ticked?.total === total.amount && ticked.sum === sum) {
+          (facts as Record<string, SnapshotFact>)[CONFIRMED_DIFFERENCE] = { value: difference, label: "confirmed" };
+        } else {
+          blocks.push({ reason: "total_differs_from_transactions", factKey: "total_loss", total: total.amount, sum });
+        }
       }
     }
   }
@@ -139,7 +154,7 @@ export function buildSnapshot(findings: readonly CurrentFinding[], stage: Stage)
   const paid = facts.transactions?.value as Transaction[] | null | undefined;
   if (paid && paid.length > MAX_PAYMENTS) blocks.push({ reason: "too_many_payments", factKey: "transactions" });
 
-  return { facts, blocks };
+  return { facts, blocks, difference };
 }
 
 export function openCount(findings: readonly CurrentFinding[], stage: Stage): number {

@@ -15,6 +15,8 @@ import {
   type SnapshotBlock,
   type Stage,
   validateFactValue,
+  CONFIRMED_DIFFERENCE,
+  type LossDifference,
 } from "@/lib/facts"
 import { statementChecks, type StatementCheck } from "./document-parts"
 import { ensureReconciled, type ExtractJson, FactsUnavailableError } from "./run-reconcile"
@@ -50,6 +52,8 @@ export interface FactsView {
   // Answers that cannot all be true together, with the facts involved so the page can point at them; the facts
   // cannot be confirmed until one is changed (walkthrough 7 Nov).
   consistencyIssues: Array<{ message: string; factKeys: FactKey[] }>
+  // The amount lost against the payments disputed, where they differ (12.11).
+  difference: (LossDifference & { confirmed: boolean }) | null
   // Each statement's line count against the payments read from it. For reading only: nothing waits on it.
   statements: StatementCheck[]
 }
@@ -60,12 +64,6 @@ function consistencyMessages(blocks: readonly SnapshotBlock[]): FactsView["consi
       return [{
         message: "You told us you haven’t contacted your bank, but also that your bank has replied. Please change one of these answers.",
         factKeys: [block.factKey, block.relatedFactKey],
-      }]
-    }
-    if (block.reason === "total_differs_from_transactions") {
-      return [{
-        message: `The amount you lost (S$${block.total.toLocaleString("en-SG")}) doesn’t match the payments you confirmed (S$${block.sum.toLocaleString("en-SG")} in total). Please check one of them.`,
-        factKeys: ["total_loss", "transactions"],
       }]
     }
     if (block.reason === "too_many_payments") {
@@ -84,6 +82,10 @@ async function snapshotHash(facts: unknown): Promise<string> {
         : JSON.stringify(v ?? null)
   return sha256Hex(stable(facts))
 }
+
+/** The figures a saved snapshot records as ticked, if any. */
+const tickedIn = (facts: unknown) =>
+  (facts as Record<string, { value?: LossDifference } | undefined> | null | undefined)?.[CONFIRMED_DIFFERENCE]?.value ?? null
 
 async function latestSnapshotFor(service: SupabaseClient, caseId: string, stage: Stage) {
   const { data, error } = await service
@@ -114,7 +116,7 @@ export async function loadFactsView(
   if (candidatesError) throw new FactsUnavailableError("Failed to load candidates")
   const relevant = relevantFindings(findings, stage)
   const latest = await latestSnapshotFor(service, caseId, stage)
-  const snapshot = buildSnapshot(findings, stage)
+  const snapshot = buildSnapshot(findings, stage, tickedIn(latest?.facts))
   const unchanged = Boolean(latest && !snapshot.blocks.length && (await snapshotHash(snapshot.facts)) === latest.hash)
 
   return {
@@ -141,6 +143,9 @@ export async function loadFactsView(
     })),
     latestSnapshot: latest ? { id: latest.id, createdAt: latest.created_at, unchanged } : null,
     consistencyIssues: consistencyMessages(snapshot.blocks),
+    difference: snapshot.difference
+      ? { ...snapshot.difference, confirmed: !snapshot.blocks.some((b) => b.reason === "total_differs_from_transactions") }
+      : null,
     statements: statementChecks(documents, candidates ?? []),
   }
 }
@@ -266,14 +271,16 @@ export async function createSnapshot(
   stage: Stage,
   actorProfileId: string,
   extractJson?: ExtractJson,
+  ticked?: { total: number; sum: number } | null,
 ): Promise<SnapshotOutcome> {
   const { runId, findings, documentsProcessing } = await ensureReconciled(service, caseId, extractJson)
   if (documentsProcessing > 0) return { ok: false, reason: "documents_processing", documentsProcessing }
-  const snapshot = buildSnapshot(findings, stage)
+  const latest = await latestSnapshotFor(service, caseId, stage)
+  // A tick given now, or the one already saved for these same figures.
+  const snapshot = buildSnapshot(findings, stage, ticked ?? tickedIn(latest?.facts))
   if (snapshot.blocks.length) return { ok: false, reason: "facts_unconfirmed", blocks: snapshot.blocks }
 
   const hash = await snapshotHash(snapshot.facts)
-  const latest = await latestSnapshotFor(service, caseId, stage)
   if (latest?.hash === hash) return { ok: true, snapshotId: latest.id, unchanged: true }
 
   const { data, error } = await service
@@ -304,7 +311,7 @@ export async function loadCurrentSnapshot(
   const latest = await latestSnapshotFor(service, caseId, stage)
   if (!latest || latest.id !== snapshotId) return null
   const { findings } = await ensureReconciled(service, caseId, extractJson)
-  const current = buildSnapshot(findings, stage)
+  const current = buildSnapshot(findings, stage, tickedIn(latest.facts))
   if (current.blocks.length || (await snapshotHash(current.facts)) !== latest.hash) return null
   return { id: latest.id, facts: latest.facts as Record<string, unknown> }
 }

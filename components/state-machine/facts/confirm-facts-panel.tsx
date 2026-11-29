@@ -8,7 +8,7 @@
  * answered; the server enforces the same rule when the facts are frozen.
  */
 
-import { APPROVED, transactionRows, type Transaction } from '@/lib/facts'
+import { APPROVED, differenceOnScreen, differenceTick, transactionRows, type Transaction } from '@/lib/facts'
 import { PaymentsTable } from '@/components/state-machine/facts/payments-table'
 import { StatementChecks } from '@/components/state-machine/facts/statement-checks'
 import { useRef, useState } from 'react'
@@ -62,7 +62,11 @@ export interface ConfirmFactsPanelProps {
 export function ConfirmFactsPanel({ caseId, stage, onConfirmed, showIntro = true }: ConfirmFactsPanelProps) {
   const facts = useCaseFacts(caseId, stage)
   const resolve = useResolveFinding(caseId, stage)
-  const confirm = useConfirmFacts(caseId, stage)
+  // The tick for a difference between the amount lost and the payments (12.11). It is held against the two figures, so
+  // a change to either leaves the box empty again.
+  const [tickedFigures, setTickedFigures] = useState<string | null>(null)
+  const ticked = useRef<{ total: number; sum: number } | undefined>(undefined)
+  const confirm = useConfirmFacts(caseId, stage, () => ticked.current)
   const [reviewing, setReviewing] = useState(false)
   // A double-click lands before the button re-renders as disabled; without this guard it froze the facts twice and
   // started two generations (hardening item 4, 8 Nov).
@@ -129,6 +133,11 @@ export function ConfirmFactsPanel({ caseId, stage, onConfirmed, showIntro = true
   // While the facts reload in the background (a document just finished, an answer was saved) the list on screen may be
   // out of date, and the server refuses a confirmation made then (facts_in_progress; 24 Nov 2026 gate run).
   const refreshing = facts.isFetching
+
+  const figures = view.difference ? `${view.difference.total}:${view.difference.sum}` : null
+  const tickedNow = figures !== null && tickedFigures === figures
+  ticked.current = view.difference && tickedNow ? { total: view.difference.total, sum: view.difference.sum } : undefined
+  const differenceSettled = !view.difference || tickedNow
 
   async function handleConfirm() {
     if (confirming.current) return
@@ -283,9 +292,32 @@ export function ConfirmFactsPanel({ caseId, stage, onConfirmed, showIntro = true
         )
       })}
 
+      {view.difference && (
+        <Card role="group" aria-label="Amount lost and payments" className="border-2 border-amber-500">
+          <CardContent className="space-y-3 pt-6 text-sm">
+            <p className="font-medium">{differenceOnScreen(view.difference)}</p>
+            <p className="flex flex-wrap gap-x-4 gap-y-1">
+              {(['total_loss', 'transactions'] as const).map((key) => {
+                const target = view.findings.find((f) => f.factKey === key)
+                return target ? <a key={key} href={`#finding-${target.id}`} className="font-medium underline">Change: {target.label}</a> : null
+              })}
+            </p>
+            <label className="flex items-start gap-2">
+              <input
+                type="checkbox"
+                className="mt-1 accent-primary"
+                checked={tickedFigures === figures}
+                onChange={(e) => setTickedFigures(e.target.checked ? figures : null)}
+              />
+              <span>{differenceTick(view.difference)}</span>
+            </label>
+          </CardContent>
+        </Card>
+      )}
+
       <div className="flex flex-col gap-2">
         {confirm.isError && <p role="alert" className="text-sm text-destructive">{errorText(confirm.error)}</p>}
-        <Button size="lg" onClick={handleConfirm} disabled={!canContinue || confirm.isPending || refreshing}>
+        <Button size="lg" onClick={handleConfirm} disabled={!canContinue || !differenceSettled || confirm.isPending || refreshing}>
           {confirm.isPending ? 'Saving…' : `Confirm and continue to your ${stageName}`}
         </Button>
         {!canContinue ? (

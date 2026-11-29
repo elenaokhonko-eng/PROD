@@ -5,6 +5,7 @@
 // regenerated once, and otherwise replaced by fixed wording, never "failed". Shared by run_bank_pack_v1 and its tests.
 
 import { bankReplySentence } from "./approved-wording.ts";
+import { differenceNote } from "./difference.ts";
 import { formatDate, formatFactValue, formatMoney, paymentsByDocument, summariseTransactions, transactionRows } from "./display.ts";
 import { type EvidenceFinding, evidenceLists } from "./free-sections.ts";
 import type { BankReply, FactKey, Money, ReportedEvent, Transaction } from "./keys.ts";
@@ -214,7 +215,8 @@ export function assembleBankPack(args: {
     ...args.prose,
     timeline: withDisplayDates(bankPackTimeline(facts)),
     disputed_transactions: bankPackTransactions(facts, args.findings),
-    total_loss: loss ? formatMoney(loss) : null,
+    // A difference the person confirmed is stated beside the amount (12.11).
+    total_loss: [loss ? formatMoney(loss) : null, differenceNote(facts, "claimant")].filter(Boolean).join(". ") || null,
     evidence_checklist: [
       ...shown.map((label) => ({ label, present: true })),
       ...missing.map((label) => ({ label, present: false })),
