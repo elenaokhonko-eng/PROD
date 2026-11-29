@@ -24,7 +24,7 @@ Updated 29 Nov, 17:40, by the reviewer. Sections 8 to 12 hold the detail.
 In order. Each step needs the one before it. Every deploy and every migration needs Elena's go in her own words.
 
 1. **Elena's decisions still open** (most were given on 29 Nov, 12.21): who the Bank dispute pack speaks to (12.19); the method names for the tables (12.21); the further date pairs and the 11 rules texts (12.20).
-2. **Build 1 (the agent).** Already built and not deployed: the second reading of a part and keeping what was read (12.9), the confirmed difference (12.11), the early limit and restart cap (12.13), the approved wording of 12.16, the ceiling and the items listed in 12.21. Still to build: the tick list (12.3), the code reader in use (12.12), the method question asked once per statement (12.17 O-7). Proof before deploy: the 150-row file read ten times with the same result.
+2. **Build 1 (the agent).** Already built and not deployed: the second reading of a part and keeping what was read (12.9), the confirmed difference (12.11), the early limit and restart cap (12.13), the approved wording of 12.16, the ceiling and the items listed in 12.21. Still to build: the code reader in use (12.12), the method question asked once per statement (12.17 O-7), protected PDFs (13.2 C-1), the count that takes an IP address for an amount (C-5), tick all (C-9), and the limits of 12.30. The tick list is built (12.29). Proof before deploy: the 150-row file read ten times with the same result.
 3. **Staging go for Build 1**, with the Edge functions and the two raised staging limits in the same restart. The agent checks the build in a browser before Elena tests.
 4. **Elena re-tests Build 1:** Tests 2, 4 and 6 again; Test 5 again, because the reading changed; the amount difference with its tick box; the over-limit message at upload. A FIDReC pack is generated and read in full: none has been seen on this batch since `b6be3f3`.
 5. **Build 2 (the agent).** Adding and editing payments; the output faults of 12.17 not yet built (12.21 lists them); the dates check and the rules text in "the Complainant" (12.19); 12.5 and 12.6. Then a staging go, a browser check, and Elena regenerates a free evaluation, a Bank dispute pack and a FIDReC pack and reads them against 12.17.
@@ -1104,6 +1104,22 @@ Elena to the reviewer: she agrees with option A for the FIDReC pack and the Bank
 
 **Not yet built:** the code reader in use, the whole-statement question, the rest of 12.17, adding payments. Section 13 C-1 (protected PDFs cannot be read on this branch) is not yet checked or fixed by the agent.
 
+### 12.30 Elena's decisions of 29 Nov, 18:52: option A in full, limits, and what moves into #121
+
+**Option A is adopted in full.** In the Bank dispute pack and the FIDReC pack, "How the rules may apply" and the evidence checklist say "the Complainant". The Bank dispute pack's letter stays in "I". The free evaluation keeps "you". The 11 rules texts use their pack versions from the page in 12.20 inside the two packs, and today's versions in the free evaluation and on screen. This settles the difference between 12.26 and 12.27, and item 1 of 12.29.
+
+**Into #121 (section 13):**
+- **C-1, protected statements.** Elena can open both files with no password, and so can any reader. The fault is in the code: the library that cuts a PDF into parts refuses a protected file. Fixed in #121.
+- **C-5, the count.** An IP address is not an amount. Recorded as a fix.
+- **C-9, tick all.** Needed with the tick list. 12.29 notes that each tick reloads the screen, so one action must tick every row of a statement, or of a date range, and save once.
+
+**Limits**
+- **Payment lines: 180, everywhere the limit is 150 today** (the count before reading, the payments confirmed, the tests and the approved sentences that state the number). A case with 180 payments goes through every step, as 9.3 required for 150.
+- **Files: 15.**
+- **Pages:** Elena can ask a client to split a long file, so C-2 does not block. She asked whether two long files could be allowed (one of 20 pages and one of 30) with the other 13 files at 10 pages each: 180 pages at most. The reviewer's alternative, for her choice: up to 15 files, up to 30 pages in a file, and 150 pages in a case, which is today's total and needs no special cases. Not decided. The upload box sentence changes with either and needs her approval.
+
+**Later, not now (section 14):** C-7, C-8 and C-10. For her client's case Elena will ask for the statements only, without the file of payment alerts.
+
 ## 13. What one real case needs (counts only, 29 Nov)
 
 A former client's document set, used with her consent, was measured by the reviewer outside the repository. Nothing from the documents is recorded here except counts and layout types: no names, file names, amounts, dates or references. The set is the case this release and the update have to be able to process on production.
@@ -1150,3 +1166,29 @@ All 146 account rows fall in one month. The account statement has titled columns
 - The files stay outside the repository and outside OneDrive. Reports give IDs, counts and timings only.
 - Consent is held in writing before any run. The case is deleted from staging afterwards.
 - Runs are by hand or from Elena's machine, never through the public gate.
+
+### 13.5 A made-up set of the same shape (reviewer, 29 Nov)
+
+Built for C-12 and for testing C-1, C-5 and the limits without real documents. Every name, number, date and amount is invented; the bank does not exist; none of its values comes from the real set. It was handed to Elena as `synthetic-real-shape-set.zip` to keep with the other test files outside the repository.
+
+| File | What it is | Expected |
+|---|---|---|
+| `01-payment-alerts-screenshots.pdf` | 29 pages, images only | 143 payment alerts: 140 match money-out rows of the account statement, 3 match none |
+| `02-device-and-login-log.pdf` | 1 page of text | 17 sign-in lines with a date and an IP address; no payments |
+| `03-device-id-screenshot.pdf` | 1 page, image only | |
+| `04-police-report.pdf` | 3 pages of text | Report number `TEST-0000-2026` |
+| `05-savings-account-statement.pdf` | Protected, 4 pages; holds the card statement | 8 rows with no year: 6 charges, 2 credits, 5 in a foreign currency |
+| `06-credit-card-statement.pdf` | Protected, 17 pages; holds the account statement | 146 rows in one month: 140 money out, 6 money in, 133 on one day |
+| `07` to `11` | Image-only emails and notices | 1 or 2 pages each |
+
+Totals and the other expected values are in `expected-values.json` inside the zip. The two statements are named as one kind and hold the other, on purpose. Checked with the product's library versions: `pdf-lib` 1.17.1 refuses both protected files and opens the other nine; `unpdf` reads the text of both. By the line rule the set has 172 lines with a date and an amount (146, 9 and 17).
+
+## 14. Later: after #121 and the update (Elena, 29 Nov)
+
+Requirements recorded now and built after both releases. Not to be built in #121 or `feat/fidrec-update` unless Elena moves them.
+
+| No. | Requirement | From |
+|---|---|---|
+| L-1 | **One source for each payment.** Where a bank statement and payment alerts (SMS or screenshots) show the same payments, the two are compared with each other. The bank statement is the primary source. An alert is used as the source only where the statement is missing. A payment is listed once, and the outputs name the documents that show it | 13.2 C-7 |
+| L-2 | **Payments read from images at scale.** A file of alerts holding over 100 payments is read reliably by the AI, with the same proof as a statement (12.2), or serves only as a supporting document for statement rows | 13.2 C-8 |
+| L-3 | **A file whose name or mark does not match its content.** The kind is taken from the content. Where the person's mark or the file name says another kind, the person is told and asked on the confirm screen | 13.2 C-10 |
