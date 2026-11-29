@@ -1217,3 +1217,17 @@ Requirements recorded now and built after both releases. Not to be built in #121
 | L-1 | **One source for each payment.** Where a bank statement and payment alerts (SMS or screenshots) show the same payments, the two are compared with each other. The bank statement is the primary source. An alert is used as the source only where the statement is missing. A payment is listed once, and the outputs name the documents that show it | 13.2 C-7 |
 | L-2 | **Payments read from images at scale.** A file of alerts holding over 100 payments is read reliably by the AI, with the same proof as a statement (12.2), or serves only as a supporting document for statement rows | 13.2 C-8 |
 | L-3 | **A file whose name or mark does not match its content.** The kind is taken from the content. Where the person's mark or the file name says another kind, the person is told and asked on the confirm screen | 13.2 C-10 |
+
+### 12.33 Reviewer's check of the proposed fix for protected PDFs (29 Nov, 19:25)
+
+The agent proposes `@cantoo/pdf-lib` 2.11.1 for C-1 (12.32). Checked outside the repository, on the made-up set and on the real set:
+
+- Opened with no option, it refuses both protected statements, as `pdf-lib` 1.17.1 does. Opened with `{ password: "" }`, it opens both, in both sets.
+- A three-page part cut from the account statement that way is not encrypted and holds its text: 30 dated rows, ten to a page, in both sets. With `ignoreEncryption` on the old library the same part held no text (13.2).
+- Registry facts: MIT licence; source `cantoo-scribe/pdf-lib` on GitHub; first published March 2021; 122 versions; 2.11.1 published 15 Sep 2026. Four dependencies with open version ranges (`tslib`, `culori`, `fflate`, `node-html-better-parser`), so they are fixed only by a lock file.
+
+**Conditions the reviewer suggests, for Elena's decision:**
+1. The exact version is pinned wherever it is imported. The document reading runs in the Edge function `evidence_processed_v2`, which names its libraries itself (`npm:` lines); a development dependency of the web project does not reach it.
+2. It is used only where a customer's PDF is opened to be cut into parts. The code that writes pack PDFs keeps the present library.
+3. A test with a made-up protected PDF checks that each part holds the same text as the same pages of the original.
+4. A PDF that needs a real password is still refused, with the approved "We couldn't read this file" sentence.
