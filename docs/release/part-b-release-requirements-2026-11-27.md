@@ -1236,6 +1236,25 @@ Build 2 is on `fix/part-b-build2`, from `34b2cec`, so that fixes still owed to B
 
 **To deploy:** web and worker; `bright-function`, `run_bank_pack_v1`, `run_fidrec_pack_v1`, `run_case_extract_v4`. No database or settings change.
 
+### 12.40 Agent report, 29 to 30 Nov: staging runs on `7335f26` and `e6ca815`, and a second round of fixes
+
+**Deployed:** `e6ca815` to staging on Elena's go (web, worker, `bright-function`, `run_bank_pack_v1`, `run_fidrec_pack_v1`, `run_case_extract_v4`); web and worker redeployed twice at the same commit for the raised limits. Production not touched. New cases only; nothing deleted.
+
+**On `e6ca815`, made-up files:**
+- Passed: A1 to A4, A6, A7, B1 to B3, C1, D, E1 to E3, G1 to G4, I1, J2 (pack in 31 s).
+- H1, five runs: all 150 listed each time. Parts of 60, 60 and 30 lines; in four runs the second part first came back empty and was read again. Pre-listed as disputed: 90, 90, 90, 120, 150. H2 passed.
+- J1: the pack failed once (`citation_missing`); "Try again" made it in 24 s.
+- 11-file case: the case analysis completes. 146 payments, S$31,837.80.
+- Version 2 set (13.6): confirm screen card 6, S$9,669.49, account 140, S$26,586.09; free evaluation, bank pack and FIDReC pack each 146, S$36,255.58, no "Not shown" mark.
+- Failed: **F1**, the spinner stayed until a reload (the earlier "still checking" answer was shown ahead of the error). **F2**, four readings before the total passed 180 (reading starts when any file is ready).
+- Not run: F3 (needs deleting). A5: its question did not appear.
+
+**Fault 5, "the same row" in `e6ca815`:** same date, amount, currency, card digits and description (kept to 120 characters) in two different documents; within one document nothing is merged. Matching payments to documents uses date (one day), amount (1%) and card digits only. The cross-document merge does not meet 13.6 C-13 as written; Elena to decide.
+
+**Second round, `14f2cd1` on `fix/part-b-round2`, not deployed:** fault 4 (all three parts); F1; the bank pack's column order on screen; page footer joined to a payee; PDF heading overlap; FIDReC title turned into a sentence. 790 of 791 tests pass, 1 skipped; type check, project checks, build and function bundles pass. To deploy: web, worker, `evidence_processed_v2`, `bright-function`, `run_bank_pack_v1`, `run_fidrec_pack_v1`.
+
+**Open:** F2 (a change to when reading starts); "You told us" in the FIDReC pack (new sentence needs approval); internal words such as "claimant-only information" in the FIDReC text; the loss called not documented although the statements total it; the intermittent pack failure; 13.6 C-13; Build 2 items (alert-only payments, "Debit card" pre-ticked, the double upload message).
+
 ## 13. What one real case needs (counts only, 29 Nov)
 
 A former client's document set, used with her consent, was measured by the reviewer outside the repository. Nothing from the documents is recorded here except counts and layout types: no names, file names, amounts, dates or references. The set is the case this release and the update have to be able to process on production.
