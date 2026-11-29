@@ -826,3 +826,46 @@ Nothing told the person the case was over the limit while this went on.
 **Proposed, awaiting Elena:** 300 fact-reading calls per case. No approved message fits; proposed: "We couldn't finish checking this case. Your story and documents are saved. Please email info@guidebuoyai.sg and we'll help you with it."
 
 **Not yet built:** the 12.3 tick list, the code reader in use, adding and editing payments, the ceiling. Nothing has been checked in a browser.
+
+### 12.17 Faults in the five outputs of the smoke test (reviewer, 29 Nov)
+
+Elena generated four free evaluations and one Bank dispute pack on staging `c098c51`, all from made-up test data, and asked for every fault to be listed with its fix. Cases are named by the first part of their ID. Sentences written by the AI and figures from the outputs are described here, not copied.
+
+**A. Already known; the fix is built or planned.** No new requirement.
+
+| Seen in | Fault | Covered by |
+|---|---|---|
+| Evaluation `93dc9fc6` | The statement's payments are absent, the amount lost is not compared, and "No document supports a confirmed fact yet" is printed | 12.3, 12.5, 12.11 |
+| Bank pack `53ac970e` | The amount lost reads as not confirmed beside a table of payments | The "I'm not sure" sentences approved in 12.16 |
+| Confirm screen, Test 2 | The over-limit sentence shown under "Two answers don't fit together", twice | 12.13; give it its own heading |
+
+**B. New requirements.** Each fault makes an output wrong or contradicts itself.
+
+| No. | Seen in | Fault | Requirement |
+|---|---|---|---|
+| O-1 | Bank pack `53ac970e`, evidence checklist | A difference between the person's answer and a document is printed under the label "Shown:". The code has two labels only (`present ? "Shown" : "Missing"` in `bank-pack-pdf.ts` and `fidrec-pack-pdf.ts`) | A difference has its own label in both packs. It is never printed as shown |
+| O-2 | Bank pack `53ac970e` | The pack cites the number of an uploaded police report, lists reporting to the police as missing, suggests a police report as the document that could show it, and carries a sentence that says both things at once | An uploaded police report with a report number supports "reported to the police". No output says a fact is unconfirmed while citing the document that shows it. R-8 covered the FIDReC pack and was left for the update; this is the Bank dispute pack of this release |
+| O-3 | Bank pack `53ac970e`, evidence checklist | "Your documents (uploaded) show 1 payment that is not in your confirmed facts" does not say which payment or which document | The line gives the date, the amount and the document. On the confirm screen the person can add it to the payments disputed or leave it out |
+| O-4 | Bank pack `53ac970e`, payments table | The rows are not in date order: the dates run to the end of the month and then start again at the first | The agent checks the test file: if the later rows carry another month, the month was misread and that is a reading fault. In every output the table is in date order |
+| O-5 | Bank pack `53ac970e`, timeline | "My bank replied." is printed where the bank only acknowledged the report. The entry has no date and the entries are not in date order | An acknowledgement is stated as an acknowledgement. "My bank replied." is used only for an interim or final reply. Entries are in date order; an entry with no date says so |
+| O-6 | Bank pack `53ac970e`, opening sentence | The account choice is pasted into the sentence as a menu label, next to the bank's name, and reads as an e-wallet held with a bank | The sentence names the account in plain words. The label in outputs matches the approved choice on the screen |
+| O-7 | Bank pack `53ac970e` | Every payment has the method "Other payment" although the person confirmed one account type only, so "How the rules may apply" says "Not clear yet" and no rule is set out | The approved question "How was this paid?" is asked once for all the payments of a statement whose method is not clear, with the option to change single rows. It is not asked row by row |
+| O-8 | Evaluations `1c3d2f5d`, `93dc9fc6`; bank pack `53ac970e` | "What's still missing" asks for a statement as proof of the amount lost, or of the account, when a statement was uploaded and read. In `1c3d2f5d` the amount lost equals the total of the payments the statement shows | Extends 12.5. Where the amount lost equals the total of payments shown by a document, it is shown by that document. No output suggests uploading a kind of document that is already uploaded and read |
+| O-9 | Evaluations `96009273` and `8a39d3a2` | The same situation is written two ways. Both have an amount lost and a police report date with no document. One marks them "(no supporting document provided)" and says so in the summary; the other does not | The same facts give the same wording. The agent finds which label each case holds and why they differ |
+| O-10 | All five outputs | The "Sources" line names two documents. The text also cites the Response to Consultation, and in two evaluations the ABS code and the MAS written reply | Every document cited in the text is on the "Sources" line of that output. R-10 left this for the update; the sentences that cite them are in this release, so the line is corrected in this release |
+| O-11 | Confirm screen, Test 2 | An amount was shown with one decimal place | Amounts show two decimal places, or none for whole dollars |
+| O-12 | Evaluation `93dc9fc6`, summary | The summary uses system words ("classified as", "recorded as") and an abbreviation that "Terms used" does not explain | The summary uses the person's own answers in plain words. An abbreviation is explained or not used |
+| O-13 | Evaluation and bank pack | The payments tables have different column orders, and the method names differ from the choices of "How was this paid?" | One column order and one set of method names in the screen and all three outputs |
+
+**C. For Elena's decision.**
+
+1. **Dates that do not fit together.** In `1c3d2f5d` and `53ac970e` the payments are dated months after the date the person found out and told the bank. Nothing asked about it and the outputs state both. Proposed: the confirm screen shows such a difference and asks the person to correct a date or confirm, as 12.11 does for amounts.
+2. **Who each part of the Bank dispute pack speaks to.** The letter is written as "I" to the bank. "How the rules may apply" and the evidence checklist speak to the customer as "you". If the customer sends the whole PDF to the bank, those parts read wrongly.
+3. **"Likely covered by the SRF".** It is printed from the type of scam alone, including where the payments are "Not sure" and where the dates do not fit. A reader may take "covered" to mean the loss will be paid back.
+
+**Wording proposed for B, awaiting Elena's approval. Not to be built into outputs before approval.**
+- O-1, the label: "Differs:"
+- O-3: "[Document] shows a payment of S$[amount] on [date] that is not among the payments you dispute."
+- O-5: "My bank acknowledged my report."
+
+**D. Test 6.** 12.16 records Test 6 as passed. The usage Elena copied for case `1c3d2f5d` at steps 6.1 and 6.2 has no `fidrec_pack` call, and that purpose is recorded against the case (`run_fidrec_pack_v1`). The free evaluation of that case holds the Test 5 file's payments, so Tests 5 and 6 used one case. Unless a FIDReC pack was written after that query, its time and size are still not measured.
