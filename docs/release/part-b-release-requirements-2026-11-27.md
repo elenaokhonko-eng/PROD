@@ -1067,3 +1067,11 @@ Not built.
 4. The 11 rules texts of 12.20 use their pack versions in the two packs and today's versions in the free evaluation and on screen. Texts 5 and 6 change more than the pronoun; Elena has seen both changes. Her approval of the 11 pack versions is still to be given.
 
 **Still for Elena's approval:** the sentences for date pairs 2 to 8 in 12.24, which 12.25 built before approval, with "Please confirm the dates." for pairs 1 to 3.
+
+### 12.27 Rules texts: keep the current versions (Elena, 29 Nov, after 12.26)
+
+Elena, replying to the explanation of the 11 rules texts: "keep current versions only. no need to change anything."
+
+**Agent's reading:** the 11 texts keep today's "you" wording everywhere, the two packs included. This replaces item 4 of 12.26, and the rules section part of items 1 and 2. No code change: the texts were not altered.
+
+**To be confirmed:** whether the evidence checklist in the packs still changes to "the Complainant" (12.26 items 1 and 2), and whether the tick list, code reader and statement question are to be started.
