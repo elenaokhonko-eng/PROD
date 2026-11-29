@@ -1007,3 +1007,30 @@ All five names in the 12.21 table are approved and built (`5c00838`, not deploye
 
 - "Something else" also shows where the reading itself found no better method, before anyone is asked.
 - "Not sure" is not shown yet: it is for a person who chooses "I'm not sure", and the question is not built. A payment with no method still reads "Not known".
+
+### 12.24 Date pairs: which can be true (Elena, 29 Nov)
+
+| No. | The screen asks when | Elena's answer |
+|---|---|---|
+| 1 | a payment is dated after the date the person found out | Possible. Approved: the bank may not stop an already reported scam |
+| 2 | a payment is dated after the date the bank was told | Possible |
+| 3 | a payment is dated after the police report | Possible, unlikely |
+| 4 | the person found out later than they told the bank | Not possible |
+| 5 | the bank's reply is dated before the bank was told | Impossible |
+| 6 | the written complaint is dated before the first payment | Possible, very rare |
+| 7 | the FIDReC filing is dated before the written complaint | Not possible |
+| 8 | any date is in the future | Not possible (the table's "No") |
+
+**Agent's reading, to be confirmed.** A possible pair (1, 2, 3, 6): the person corrects a date or ticks "These dates are correct." An impossible pair (4, 5, 7, 8): no tick; a date must be corrected before Continue. A same-day date does not count as before or after.
+
+**Wording.** Only pair 1's sentence and the tick box are approved (12.19). Proposed, not approved:
+- 2: "Your payments are dated [first date] to [last date]. You told us you told your bank on [date]. Please check the dates."
+- 3: "Your payments are dated [first date] to [last date]. You told us you reported to the police on [date]. Please check the dates."
+- 4: "You told us you found out on [date], but told your bank on [earlier date]. Please correct one of these dates."
+- 5: "Your bank's reply is dated [date], before you told your bank on [date]. Please correct one of these dates."
+- 6: "You told us you sent a written complaint on [date]. Your first payment is dated [date]. Please check the dates."
+- 7: "Your FIDReC filing is dated [date], before your written complaint on [date]. Please correct one of these dates."
+- 8: "[Date] is in the future. Please correct it."
+
+Not built.
+
