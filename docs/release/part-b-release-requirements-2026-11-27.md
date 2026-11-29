@@ -1255,6 +1255,25 @@ Build 2 is on `fix/part-b-build2`, from `34b2cec`, so that fixes still owed to B
 
 **Open:** F2 (a change to when reading starts); "You told us" in the FIDReC pack (new sentence needs approval); internal words such as "claimant-only information" in the FIDReC text; the loss called not documented although the statements total it; the intermittent pack failure; 13.6 C-13; Build 2 items (alert-only payments, "Debit card" pre-ticked, the double upload message).
 
+### 12.41 Elena's decisions of 30 Nov on the staging run, built in `d7cb098` (not deployed)
+
+**Decisions:**
+- F2: reading stays as it is. The test is "no reading starts after the total passes the limit".
+- Identical rows in two documents: keep counting once, as built. The reviewer will correct 13.6.
+- "The Complainant states the final reply is dated [date]." is approved. It is used before and after the six months end, in place of both "You told us" sentences.
+- "claimant-only information" and the other internal words are replaced in the FIDReC text: "stated by the complainant, with no document", "stated by the complainant", "text", "evidence index", "confirmed account". The new sentences were sent to Elena to see.
+- AI-read statements: nothing is pre-listed as disputed. The person ticks, with "Tick all". This replaces the row-by-row score of 12.3.
+- A pack that fails its check is tried once more before a failure is shown. Not for documents that are too long.
+- F3 may remove files in that test case only.
+
+**H1, from the function log** (cases `26536c1c`, `1a66fd89`, `4b124678`, `06d91840`, part 2 of 3, 60 payment lines): each first answer ended with status "completed" and no stop reason; 195, 334, 316 and 334 output tokens (785, 1176, 1158 and 1176 characters). Each second reading returned 60. So the answers were not cut off: the model returned a complete answer that listed no payments. Why it did so is not established. The earlier "150 read, none shown" (case `a03899a4`) did not recur and its cause is not established.
+
+**A5:** the method question is asked only for statement payments with no clear method. Every row of the made-up set names its method, so it was not due.
+
+**Checks on `d7cb098`:** 794 of 795 tests pass, 1 skipped; type check, project checks, build and function bundles pass.
+
+**Open:** the loss called not documented although the statements total it; Build 2 items. The whole sheet runs again after Elena's staging go.
+
 ## 13. What one real case needs (counts only, 29 Nov)
 
 A former client's document set, used with her consent, was measured by the reviewer outside the repository. Nothing from the documents is recorded here except counts and layout types: no names, file names, amounts, dates or references. The set is the case this release and the update have to be able to process on production.
