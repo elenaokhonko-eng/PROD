@@ -1128,6 +1128,23 @@ Elena to the reviewer: she agrees with option A for the FIDReC pack and the Bank
 - **C-5, in plain words.** The product's line count wrongly takes an IP address for an amount, so sign-in lines are counted as payment lines. Elena's decision is that this fault is fixed in #121. She did not decide that an IP address counts as an amount.
 - **The made-up set (13.5) is on Elena's machine** at `C:\guidebuoy-backups\page-limit-test\real-shape\` (11 PDFs, `README.txt`, `expected-values.json`), for the agent to test with now.
 
+### 12.32 Agent report, 29 Nov (evening): Build 1 items
+
+**Built, not deployed** (`60cd35e`, `34b2cec`):
+- Option A: both packs' rules section (the 11 pack versions) and evidence checklist say "the Complainant"; the bank letter stays in "I"; the free evaluation keeps "you". The checklist's labels and examples were reworded to match and have not been seen by Elena.
+- C-5: an IP address is not an amount. The made-up sign-in log now counts 0.
+- Limits: 180 payment lines (sentences included), 15 files, 30 pages a file; the approved upload box.
+- C-9: "Tick all" for each statement, saved once. By date range: not built.
+- The code reader is connected: the processing step keeps the rows it can read; they are not sent to the AI, do not count towards 180, and all wait for a tick (none is chosen for the person).
+- The statement question, with the approved words and choices.
+- On the made-up set, the code reader matches the expected values on both statements: 140 money-out rows, 22,168.31; 6 card charges, 9,669.49.
+
+**Not built:**
+- **C-1.** A fork of the PDF library that removes the protection (`@cantoo/pdf-lib` 2.11.1, MIT) was tried outside the repository: both protected statements open and their cut parts hold the same text. Adding it to the project was refused by the permission check; it waits for Elena. **Until then the two protected statements still fail at processing.**
+- The 150-page case total: no refusal sentence is approved. Proposed: "This file would take your case over 150 pages. Please upload only the pages that matter, as a separate file." **The upload box already states the total, which is not yet enforced.**
+- The full run of the made-up set, a FIDReC pack included: it needs a deployed build.
+- Browser check; adding payments; O-1, O-3, O-5, O-6, O-8, O-12.
+
 ## 13. What one real case needs (counts only, 29 Nov)
 
 A former client's document set, used with her consent, was measured by the reviewer outside the repository. Nothing from the documents is recorded here except counts and layout types: no names, file names, amounts, dates or references. The set is the case this release and the update have to be able to process on production.
