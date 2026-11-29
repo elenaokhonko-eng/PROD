@@ -101,7 +101,9 @@ export function readStatementRows(pages: ReadonlyArray<readonly Piece[]>): RowRe
 
   // The statement's own date, for rows that print no year.
   const dated = text.map((t) => /statement|period|as at/i.test(t) ? new RegExp(`(\\d{1,2})\\s+${MONTH}\\s+(\\d{4})(?!.*\\d{1,2}\\s+${MONTH}\\s+\\d{4})`, "i").exec(t) : null).find(Boolean);
-  const end = dated ? { m: MONTHS.indexOf(dated[2].toLowerCase()) + 1, y: +dated[3] } : null;
+  const under = text.findIndex((t) => /statement date/i.test(t));
+  const stated = dated ?? (under >= 0 ? new RegExp(`(\\d{1,2})\\s+${MONTH}\\s+(\\d{4})`, "i").exec(text[under + 1] ?? "") : null);
+  const end = stated ? { m: MONTHS.indexOf(stated[2].toLowerCase()) + 1, y: +stated[3] } : null;
 
   const found: Array<RowPayment & { cents: number }> = [];
   let titles: Map<Column, Cell> | null = null;
@@ -110,6 +112,7 @@ export function readStatementRows(pages: ReadonlyArray<readonly Piece[]>): RowRe
   let movement = 0;
   const printedTotals: number[] = [];
 
+  const titled = all.some((page) => page.some((cells) => titlesOf(cells)));
   for (const page of all) {
     current = null;
     for (const cells of page) {
@@ -119,6 +122,7 @@ export function readStatementRows(pages: ReadonlyArray<readonly Piece[]>): RowRe
         current = null;
         continue;
       }
+      if (titled && !titles) continue;
       const joined = cells.map((c) => c.str).join(" ");
       const date = leadingDate(joined);
       const figures = cells.filter((c) => MONEY.test(c.str));
@@ -137,6 +141,11 @@ export function readStatementRows(pages: ReadonlyArray<readonly Piece[]>): RowRe
       }
 
       const hasMoney = amounts.length > 0 || ANY_MONEY.test(date ? joined.slice(date.length) : joined);
+      const moneyFrom = titles ? Math.min(...[...titles].map(([, title]) => title.left)) : null;
+      if (!date && hasMoney && !figures.length && moneyFrom !== null && cells.every((c) => c.right < moneyFrom - 10)) {
+        if (current) current.description = `${current.description} ${joined}`.trim();
+        continue;
+      }
       if (!date) {
         // Before the titles a page may print summaries; after them, or with no titles, money needs its date.
         const balanceOnly = titles !== null && figures.length > 0 && figures.every((c) => columnOf(c, titles!) === "balance");

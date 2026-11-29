@@ -11,6 +11,7 @@
 import { APPROVED, differenceOnScreen, differenceTick, transactionRows, type Transaction } from '@/lib/facts'
 import { PaymentsTable } from '@/components/state-machine/facts/payments-table'
 import { OtherPayments } from '@/components/state-machine/facts/other-payments'
+import { StatementMethods } from '@/components/state-machine/facts/statement-method'
 import { StatementChecks } from '@/components/state-machine/facts/statement-checks'
 import { useRef, useState } from 'react'
 import { Badge } from '@/components/ui/badge'
@@ -279,7 +280,8 @@ export function ConfirmFactsPanel({ caseId, stage, onConfirmed, showIntro = true
       )}
 
       <StatementChecks statements={view.statements} />
-      <OtherPayments payments={view.otherPayments} saving={disputed.isPending || refreshing} onChange={(ids) => disputed.mutate(ids)} />
+      <OtherPayments payments={view.otherPayments} saving={disputed.isPending || refreshing} onChange={(ids) => disputed.mutate({ ids })} />
+      <StatementMethods questions={view.methodQuestions} saving={disputed.isPending || refreshing} onChange={(methods) => disputed.mutate({ methods })} />
 
       {agreed.length > 0 && (
         <details className="rounded-lg border p-4">

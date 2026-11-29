@@ -24,7 +24,8 @@ import { logger } from "@/lib/logger"
 
 const log = logger.withContext({ module: "facts-reconcile" })
 
-import { DISPUTED_PAYMENTS_KEY, tickedPayments, withTickedPayments } from "./statement-payments"
+import { DISPUTED_PAYMENTS_KEY, METHOD_ANSWER_KEY, type MethodAnswers, methodAnswers, rowCandidate, textWithoutRows, tickedPayments, withMethods, withTickedPayments } from "./statement-payments"
+import type { RowPayment } from "../../../supabase/functions/_shared/statement-rows"
 import { inBatches, limitLines, mergeDocumentParts, paymentRows, PaymentsMissingError, readDocumentParts } from "./document-parts"
 
 const STORY_LIMIT = 20_000
@@ -65,8 +66,9 @@ const MAX_AUTOMATIC_READINGS = 3
 // For the life of the case. A case ID listed in FACT_CALL_CEILING_RAISED_CASE_IDS is allowed as many again.
 const FACT_CALL_CEILING = 300
 
+// Rows the code reads cost no AI call and do not count; the limit then applies to the payments ticked (12.16).
 const paymentLineCount = (sources: readonly Source[]) =>
-  sources.filter((s) => s.sourceType === "document").reduce((sum, s) => sum + limitLines(s.text), 0)
+  sources.filter((s) => s.sourceType === "document" && !s.rows).reduce((sum, s) => sum + limitLines(s.text), 0)
 
 /** Whether the files read so far hold more payment lines than a case may have. No AI call. */
 export async function overPaymentLimit(service: SupabaseClient, caseId: string): Promise<boolean> {
@@ -78,6 +80,8 @@ interface Source {
   sourceType: SourceType
   text: string
   sourceRef: Record<string, unknown>
+  // Payment rows ordinary code read from the file's own columns, when it could.
+  rows?: RowPayment[]
 }
 
 interface StoredFindingRow {
@@ -98,6 +102,8 @@ export interface ReconcileResult {
   documents: Array<{ sourceKey: string; name: string; text: string }>
   // The ids of the statement payments the person ticked as part of the dispute.
   ticked: string[]
+  // How the person said each statement's payments were paid.
+  methods: MethodAnswers
 }
 
 function toCurrent(row: StoredFindingRow): CurrentFinding {
@@ -129,10 +135,11 @@ async function loadSources(service: SupabaseClient, caseId: string) {
   // structured extractions have no text, so they lose the document's actual words.
   const contentIds = (documents.data ?? []).map((d) => d.content_latest_id as string | null).filter((id): id is string => Boolean(id))
   const contents = contentIds.length
-    ? await service.from("case_documents_content").select("id, text_content").in("id", contentIds)
-    : { data: [] as Array<{ id: string; text_content: string | null }>, error: null }
+    ? await service.from("case_documents_content").select("id, text_content, content_json").in("id", contentIds)
+    : { data: [] as Array<{ id: string; text_content: string | null; content_json: unknown }>, error: null }
   if (contents.error) throw new FactsUnavailableError("Failed to load document text")
   const contentText = new Map((contents.data ?? []).map((c) => [c.id as string, (c.text_content as string | null) ?? ""]))
+  const contentRows = new Map((contents.data ?? []).map((c) => [c.id as string, (c.content_json as { statement_rows?: RowPayment[] } | null)?.statement_rows]))
 
   const answers: AnswerRow[] = (responses.data ?? []).map((r) => ({
     questionKey: r.question_key as string,
@@ -172,10 +179,12 @@ async function loadSources(service: SupabaseClient, caseId: string) {
     // kind of document. The mark is part of the source key, so marking it reads it again and the facts are checked.
     const complainantItem = isEvidenceItem(doc.complainant_item) ? doc.complainant_item : null
     const sourceKey = `${parsed ? `document:content:${contentId}` : `document:${extraction!.id}`}${complainantItem ? `:marked:${complainantItem}` : ""}`
+    const rows = parsed && contentId ? contentRows.get(contentId) : null
     sources.push({
       sourceKey,
       sourceType: "document",
       text,
+      ...(rows?.length ? { rows } : {}),
       sourceRef: {
         sourceKey,
         documentId: doc.id,
@@ -207,6 +216,7 @@ async function loadSources(service: SupabaseClient, caseId: string) {
     sources,
     answerFacts,
     ticked: tickedPayments(latestAnswers.get(DISPUTED_PAYMENTS_KEY)?.value),
+    methods: methodAnswers(latestAnswers.get(METHOD_ANSWER_KEY)?.value),
     inputHash,
     storyRevision: (story.data?.revision as number | undefined) ?? null,
     documentsProcessing,
@@ -282,7 +292,7 @@ export async function ensureReconciled(
   options: { automatic?: boolean } = {},
 ): Promise<ReconcileResult> {
   await assertNoRunningRun(service, caseId)
-  const { sources, answerFacts, inputHash, storyRevision, documentsProcessing, ticked } = await loadSources(service, caseId)
+  const { sources, answerFacts, inputHash, storyRevision, documentsProcessing, ticked, methods } = await loadSources(service, caseId)
   const documents = sources
     .filter((s) => s.sourceType === "document")
     .map((s) => ({ sourceKey: s.sourceKey, name: String(s.sourceRef.documentName ?? ""), text: s.text }))
@@ -302,7 +312,7 @@ export async function ensureReconciled(
   const sameExtraction = lastRun?.prompt_version === FACT_EXTRACTION_PROMPT_VERSION
   if (lastRun && sameExtraction && lastRun.input_hash === inputHash) {
     const rows = await loadCurrentFindings(service, caseId, lastRun.id as string)
-    return { runId: lastRun.id as string, findings: rows.map(toCurrent), documentsProcessing, documents, ticked }
+    return { runId: lastRun.id as string, findings: rows.map(toCurrent), documentsProcessing, documents, ticked, methods }
   }
 
   // Payment lines are counted without the AI, so a case over the limit is stopped before anything is read (12.13).
@@ -398,6 +408,16 @@ export async function ensureReconciled(
         console.log(`[facts] case ${caseId} part ${index + 1} of ${total}: ${paymentRows(part)} payment lines, ${count} payments, ${((answer.transactions ?? []) as unknown[]).length} answered`)
         return count
       }
+      // Where the code read the rows, the AI is sent everything else (and a few rows, to name the kind of document).
+      if (source.sourceType === "document" && source.rows) {
+        const head = await readDocumentParts(textWithoutRows(source.text), DOCUMENT_PART_CHARS, MODEL_CONCURRENCY, read, { keep })
+        const kind = head.answers[0]?.document_type
+        if (kind === "bank_statement" || kind === "card_statement") {
+          const others = mergeDocumentParts(head.answers.map((raw, i) =>
+            parseFactExtraction({ ...raw, transactions: [], document_type: kind }, head.parts[i], { sourceType: source.sourceType, sourceRef: source.sourceRef })))
+          return [...others, rowCandidate(source, kind, source.rows)]
+        }
+      }
       let parts: string[]
       let answers: Array<Record<string, unknown>>
       if (source.sourceType === "document") {
@@ -441,7 +461,7 @@ export async function ensureReconciled(
       resolution: r.resolution,
     }))
     // The candidates are stored as read; what the person ticked is applied only to what is compared.
-    const reconciled = await reconcile(withTickedPayments(candidates, ticked))
+    const reconciled = await reconcile(withTickedPayments(withMethods(candidates, methods), ticked))
     const now = new Date().toISOString()
     const rows = reconciled.map((finding) => {
       const carried = carryOverStatus(finding, previous)
@@ -485,7 +505,7 @@ export async function ensureReconciled(
     }
 
     await service.from("case_fact_reconcile_runs").update({ status: "completed", completed_at: now }).eq("id", runId)
-    return { runId, findings: (inserted as StoredFindingRow[]).map(toCurrent), documentsProcessing, documents, ticked }
+    return { runId, findings: (inserted as StoredFindingRow[]).map(toCurrent), documentsProcessing, documents, ticked, methods }
   } catch (error) {
     log.error("Fact reconciliation failed", { caseId, runId, error: error instanceof Error ? error.message : String(error) })
     if (answered.length) {

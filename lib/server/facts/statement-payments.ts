@@ -3,6 +3,8 @@
 // belong, and a ticked payment counts as shown by that statement.
 
 import { formatDate, formatMoney, type FactCandidate, type Transaction } from "@/lib/facts"
+import { paymentMethod, type RowPayment } from "../../../supabase/functions/_shared/statement-rows"
+import { paymentRows } from "./document-parts"
 
 /** The answer that holds the ids of the ticked payments, as a JSON list. */
 export const DISPUTED_PAYMENTS_KEY = "disputed_statement_payments"
@@ -92,4 +94,100 @@ export function otherPayments(
       ticked: chosen.has(id),
     }))
   })
+}
+
+/** The lines that are not payment rows, with the first few rows left in so the kind of document can be named. */
+export function textWithoutRows(text: string): string {
+  let rows = 0
+  return text.split("\n").filter((line) => !paymentRows(line) || ++rows <= 5).join("\n")
+}
+
+/** The rows ordinary code read, as one document's payments: none is chosen for the person (12.3). */
+export function rowCandidate(source: { sourceType: FactCandidate["sourceType"]; sourceRef: Ref; text: string }, kind: string, rows: readonly RowPayment[]): FactCandidate {
+  const wallet = /e-?wallet|grabpay|paylah/i.test(source.text.split("\n").slice(0, 5).join(" "))
+  const statement = wallet ? "ewallet" : kind === "card_statement" ? "card" : "bank"
+  const value: Transaction[] = rows.map((row) => ({
+    date: row.date,
+    amount: { amount: row.amount, currency: "SGD", amountSgd: row.amount },
+    channel: null,
+    payee: row.description.slice(0, 120) || null,
+    last4: null,
+    instrument: paymentMethod(statement, row.description),
+  }))
+  return {
+    factKey: "transactions",
+    value,
+    sourceType: source.sourceType,
+    sourceRef: { ...source.sourceRef, quotes: [], documentType: kind, confidence: null, context: true, readByCode: true },
+  } as FactCandidate
+}
+
+/** The answer that holds how each statement's payments were paid. */
+export const METHOD_ANSWER_KEY = "statement_payment_methods"
+
+export type MethodChoice = "bank" | "card" | "ewallet" | "other" | "unsure"
+export type MethodAnswers = Record<string, { all?: MethodChoice | null; rows?: Record<string, MethodChoice> }>
+
+const AS_METHOD: Record<MethodChoice, Pick<Transaction, "instrument" | "channel">> = {
+  bank: { instrument: "account_transfer", channel: null },
+  card: { instrument: "sg_card", channel: null },
+  ewallet: { instrument: "ewallet", channel: null },
+  other: { instrument: "other", channel: null },
+  unsure: { instrument: null, channel: "Not sure" },
+}
+
+export function methodAnswers(value: unknown): MethodAnswers {
+  try {
+    const answers: unknown = JSON.parse(String(value ?? "{}"))
+    return answers && typeof answers === "object" && !Array.isArray(answers) ? (answers as MethodAnswers) : {}
+  } catch {
+    return {}
+  }
+}
+
+/** A statement's payments with no clear method take the answer for the whole statement; a single row's own answer wins. */
+export function withMethods(candidates: readonly FactCandidate[], answers: MethodAnswers): FactCandidate[] {
+  return candidates.map((candidate) => {
+    const key = String((candidate.sourceRef as Ref).documentId ?? "")
+    const answer = candidate.factKey === "transactions" ? answers[key] : undefined
+    if (!answer) return candidate
+    const value = withIds(candidate.sourceRef.sourceKey, candidate.value as Transaction[]).map(({ id, payment }) => {
+      const choice = answer.rows?.[id] ?? (payment.instrument ? null : answer.all)
+      return choice && AS_METHOD[choice] ? { ...payment, ...AS_METHOD[choice] } : payment
+    })
+    return { ...candidate, value } as FactCandidate
+  })
+}
+
+export interface MethodQuestion {
+  key: string
+  document: string
+  answer: MethodChoice | null
+  rows: Array<{ id: string; date: string; amount: string; payee: string; own: MethodChoice | null }>
+}
+
+/** One question for each statement that has payments whose method is not clear. */
+export function methodQuestions(
+  candidates: ReadonlyArray<{ fact_key: string; value: unknown; source_ref: unknown }>,
+  answers: MethodAnswers,
+): MethodQuestion[] {
+  const questions = new Map<string, MethodQuestion>()
+  for (const candidate of candidates) {
+    const ref = (candidate.source_ref ?? {}) as Ref
+    if (candidate.fact_key !== "transactions" || !STATEMENTS.has(String(ref.documentType))) continue
+    const key = String(ref.documentId ?? "")
+    for (const { id, payment } of withIds(ref.sourceKey, candidate.value as Transaction[])) {
+      if (payment.instrument && payment.instrument !== "other") continue
+      const question = questions.get(key) ?? { key, document: String(ref.documentName ?? ""), answer: answers[key]?.all ?? null, rows: [] }
+      question.rows.push({
+        id,
+        date: formatDate(payment.date) ?? "Not known",
+        amount: formatMoney(payment.amount),
+        payee: payment.payee ?? "Not known",
+        own: answers[key]?.rows?.[id] ?? null,
+      })
+      questions.set(key, question)
+    }
+  }
+  return [...questions.values()]
 }

@@ -21,7 +21,7 @@ import {
   type DateCheck,
 } from "@/lib/facts"
 import { statementChecks, type StatementCheck } from "./document-parts"
-import { otherPayments, type OtherPayment } from "./statement-payments"
+import { methodQuestions, type MethodQuestion, otherPayments, type OtherPayment } from "./statement-payments"
 import { ensureReconciled, type ExtractJson, FactsUnavailableError } from "./run-reconcile"
 
 export const STAGES: readonly Stage[] = ["free", "bank", "fidrec"]
@@ -63,6 +63,8 @@ export interface FactsView {
   statements: StatementCheck[]
   // Statement payments the reading did not tie to the scam, for the person to tick (12.3).
   otherPayments: OtherPayment[]
+  // Statements whose payments need their method asked (12.17 O-7).
+  methodQuestions: MethodQuestion[]
 }
 
 function consistencyMessages(blocks: readonly SnapshotBlock[]): FactsView["consistencyIssues"] {
@@ -130,7 +132,7 @@ export async function loadFactsView(
   extractJson?: ExtractJson,
   options: { automatic?: boolean } = {},
 ): Promise<FactsView> {
-  const { runId, findings, documentsProcessing, documents, ticked } = await ensureReconciled(service, caseId, extractJson, options)
+  const { runId, findings, documentsProcessing, documents, ticked, methods } = await ensureReconciled(service, caseId, extractJson, options)
   const { data: candidates, error: candidatesError } = await service
     .from("case_fact_candidates")
     .select("fact_key, value, source_ref")
@@ -173,6 +175,7 @@ export async function loadFactsView(
       : null,
     statements: statementChecks(documents, candidates ?? []),
     otherPayments: otherPayments(candidates ?? [], ticked),
+    methodQuestions: methodQuestions(candidates ?? [], methods),
   }
 }
 

@@ -120,3 +120,20 @@ test('no line with money is passed over: one the code cannot place sends the who
   assert.equal(unread(page(marked, row([40, 'Sample second payment'], [400, '-5.00']))), 'amount_without_date')
   assert.equal(unread(page(marked, row([40, 'Sample second payment of S$5.00 yesterday']))), 'amount_without_date')
 })
+
+test('summaries above the table and amounts inside a description are not payment rows', () => {
+  const statement = page(
+    row([40, 'SYNTHETIC Credit Card Statement']),
+    row([40, 'STATEMENT DATE'], [170, 'CREDIT LIMIT']),
+    row([40, '31 Aug 2026'], [170, '$9,000.00']),
+    row([40, 'DATE'], [105, 'DESCRIPTION'], [484, 'AMOUNT (S$)']),
+    row([70, '03 AUG'], [105, 'SAMPLE MERCHANT BANGKOK'], money(540, '1,912.40')),
+    row([105, 'FOREIGN CURRENCY THB 50,200.00']),
+    row([70, '07 AUG'], [105, 'PAYMENT RECEIVED'], money(540, '300.00 CR')),
+  )
+  assert.deepEqual(read(statement), [['2026-08-03', 1912.4, 'SAMPLE MERCHANT BANGKOK FOREIGN CURRENCY THB 50,200.00']])
+  // An undated figure that reaches a money column is still not passed over.
+  const titles = row([40, 'Date'], [120, 'Description'], [330, 'Withdrawal'], [440, 'Deposit'], [540, 'Balance'])
+  const stray = page(row([40, 'Account summary'], [380, '15,290.81']), titles, row([40, '01 Oct 2026'], [120, 'Sample'], money(390, '10.00')), row([120, 'Sample second payment'], money(390, '5.00')))
+  assert.equal(unread(stray), 'amount_without_date')
+})

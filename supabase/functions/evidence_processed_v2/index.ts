@@ -5,6 +5,7 @@ import { assertCompleteText, partPageRanges } from "../_shared/read-parts.ts";
 import { PDFDocument } from "npm:pdf-lib@1.17.1";
 import { getDocumentProxy } from "npm:unpdf@1.9.1";
 import { amountMismatch, linesFromPieces, ownTextCoversPages } from "../_shared/pdf-text.ts";
+import { type Piece, readStatementRows, type RowPayment } from "../_shared/statement-rows.ts";
 import {
   backoffMs,
   dailyBreaker,
@@ -392,18 +393,23 @@ async function filesOfParts(bytes: Uint8Array, mime_type: string) {
 }
 
 /** The PDF's own text, or null for a scan, an unreadable file or a library failure (the AI reading then stands alone). */
-async function textFromPdf(bytes: Uint8Array): Promise<string | null> {
+async function textFromPdf(bytes: Uint8Array): Promise<{ text: string; rows: RowPayment[] | null } | null> {
   try {
     const pdf = await getDocumentProxy(bytes.slice());
     const pages: string[] = [];
+    const cells: Piece[][] = [];
     for (let n = 1; n <= pdf.numPages; n++) {
       const content = await (await pdf.getPage(n)).getTextContent();
-      const pieces = (content.items as Array<{ str?: string; transform?: number[] }>)
+      const pieces = (content.items as Array<{ str?: string; transform?: number[]; width?: number }>)
         .filter((item) => typeof item.str === "string" && item.transform)
-        .map((item) => ({ str: item.str!, x: item.transform![4], y: item.transform![5] }));
+        .map((item) => ({ str: item.str!, x: item.transform![4], y: item.transform![5], width: item.width }));
       pages.push(linesFromPieces(pieces));
+      cells.push(pieces);
     }
-    return ownTextCoversPages(pages) ? pages.join("\n") : null;
+    if (!ownTextCoversPages(pages)) return null;
+    // Payment rows read by ordinary code, by where each cell sits (requirements 12.2); null leaves them to the AI.
+    const reading = readStatementRows(cells);
+    return { text: pages.join("\n"), rows: "payments" in reading ? reading.payments : null };
   } catch (error) {
     console.warn(`[evidence_processed_v2] direct text not available: ${safeErrorText(error)}`);
     return null;
@@ -458,7 +464,8 @@ Return STRICT JSON only: {"raw_text": "<every line of these pages>"}`;
   if (pagesRead !== pageCount) throw new Error("document_pages_missing");
   const aiText = results.map((r) => r.text).join("\n");
   // Where the PDF holds its text, that text is what is stored, and the AI reading must hold the same amounts.
-  const direct = mime_type === "application/pdf" ? await textFromPdf(bytes) : null;
+  const own = mime_type === "application/pdf" ? await textFromPdf(bytes) : null;
+  const direct = own?.text ?? null;
   if (direct) {
     const differs = amountMismatch(direct, aiText);
     if (differs.missing || differs.added) {
@@ -467,7 +474,7 @@ Return STRICT JSON only: {"raw_text": "<every line of these pages>"}`;
     }
   }
   const rawText = direct ?? aiText;
-  const parsed = { ...results[0].parsed, raw_text: rawText, page_count: pageCount, pages_read: pagesRead, text_source: direct ? "pdf" : "model" };
+  const parsed = { ...results[0].parsed, raw_text: rawText, page_count: pageCount, pages_read: pagesRead, text_source: direct ? "pdf" : "model", statement_rows: own?.rows ?? null };
   return { parsed, rawText, rawOutput: rawText };
 }
 // -------------------- Core Worker --------------------

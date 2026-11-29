@@ -95,12 +95,12 @@ export function useResolveFinding(caseId: string, stage: Stage) {
 export function useDisputedPayments(caseId: string, stage: Stage) {
   const queryClient = useQueryClient()
   return useMutation({
-    mutationFn: async (ids: string[]) =>
+    mutationFn: async (change: { ids: string[] } | { methods: object }) =>
       readJson<{ ok: true }>(
         await fetch(`/api/cases/${caseId}/facts/payments`, {
           method: 'PUT',
           headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ ids }),
+          body: JSON.stringify(change),
         }),
       ),
     onSettled: () => queryClient.invalidateQueries({ queryKey: qk.case.facts(caseId, stage) }),
