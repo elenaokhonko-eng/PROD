@@ -683,3 +683,52 @@ This is the requirement. Where 12.4 or 12.10 differ from it, this section applie
 **Open questions for the agent** (from the reviewer's reply of 29 Nov): which sentence shows in which case, including the sentence approved in 12.4; how money the bank has already returned and payments in a foreign currency are treated in the total.
 
 **Test:** with two figures that differ, Continue is not available until a figure is corrected or the box is ticked; after ticking, the pack states both figures; changing a figure afterwards clears the tick.
+
+
+### 12.11 Agent report, 29 Nov: Elena's instruction to act on both review blocks
+
+**Built (`20668e1`, not deployed).**
+- A row reader (`_shared/statement-rows.ts`). **The product does not use it yet.** Money out is taken by column title, or without titles only with a minus sign or DR mark. A card statement's unmarked amounts are charges. Printed totals and running balances are checked. Anything uncertain returns a reason and is left to the AI reading.
+- The approved payment-method table, including "not clear". FAST counts only in capitals.
+- For a document answer with no payments: a log line with status, stop reason, output tokens and size only.
+
+**Proof so far.** Made-up layouts resembling DBS/POSB, OCBC, UOB and a card statement are read in tests; they are not copies of real layouts. 150 rows give the same result ten times. On the synthetic PDFs: column files A and B give 69 payments, S$15,223.75 each. Column file C goes to the AI (no year printed). **The 150-payment file goes to the AI** because it has no column titles and no minus or DR marks, as condition (a) requires, so the ten-times proof on it needs a version with column titles.
+
+**What wiring it needs.** The processing function must keep each cell's position; the person must be able to choose the disputed rows (12.3 sentence, still awaiting approval) and a method where it is not clear. Without the tick list, every ordinary row on a statement would be treated as disputed.
+
+**Original files** are kept: they are removed only when the document is deleted. Earlier cases can be re-processed without a new upload.
+
+**Comparison of lost amount and payments.** Money the bank has returned is not subtracted. Where any payment is in another currency, no comparison is made and nothing says so.
+
+**Sentences.** Only the existing block message shows today, in every case. The approved 12.4 sentence is not yet shown anywhere.
+
+**Not done.** Adding and editing payments (wording first); neutral wording for "not sure" figures; counting mismatched cases on staging (the database connector refused the query); the browser check (needs a signed-in case with a database: not deployed, no local stack set up).
+
+**Faults seen once.** The test file `confirm-double-click.test.ts` failed as a whole once; eight further full runs passed and the original output was not saved. One build stopped with a locked file in the `caniuse-lite` package. **Neither cause is known**; both are open before a gate series.
+
+**5-case limit.** The sentence shown is "You've reached today's limit. Please try again tomorrow, or email info@guidebuoyai.sg." under "We couldn't start your case. Your saved draft is still here." The limit is the last 24 hours, not a calendar day.
+
+**Count of confirmed cases whose figures differ** (run in the SQL editor of each environment):
+
+```sql
+with latest as (
+  select distinct on (case_id, stage) case_id, stage, facts
+  from case_fact_snapshots
+  order by case_id, stage, created_at desc
+), figures as (
+  select l.case_id, l.stage, (l.facts->'total_loss'->'value'->>'amount')::numeric as lost, t.paid, t.n, t.same
+  from latest l
+  cross join lateral (
+    select sum((x->'amount'->>'amount')::numeric) as paid, count(*) as n,
+           bool_and(x->'amount'->>'currency' = l.facts->'total_loss'->'value'->>'currency') as same
+    from jsonb_array_elements(case when jsonb_typeof(l.facts->'transactions'->'value') = 'array'
+                                   then l.facts->'transactions'->'value' else '[]'::jsonb end) x
+  ) t
+  where l.facts->'total_loss'->>'label' in ('confirmed', 'claimant_only')
+    and l.facts->'transactions'->>'label' in ('confirmed', 'claimant_only')
+)
+select stage, count(*) as with_both_figures,
+       count(*) filter (where abs(paid - lost) > 1) as figures_differ
+from figures where n > 0 and same
+group by stage;
+```
