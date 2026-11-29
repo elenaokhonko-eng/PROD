@@ -2,7 +2,9 @@ import { createClient } from "npm:@supabase/supabase-js@2.49.1";
 import { safeErrorText } from "../_shared/safe-error.ts";
 import { assertReadToTheEnd } from "../_shared/gemini-finish.ts";
 import { assertCompleteText, partPageRanges } from "../_shared/read-parts.ts";
-import { PDFDocument } from "npm:pdf-lib@1.17.1";
+// Only to cut a customer's PDF into parts: it opens files a bank protected without a password (requirements 13, C-1).
+import { PDFDocument } from "npm:@cantoo/pdf-lib@2.11.1";
+import { cutPdf } from "../_shared/pdf-parts.ts";
 import { getDocumentProxy } from "npm:unpdf@1.9.1";
 import { amountMismatch, linesFromPieces, ownTextCoversPages } from "../_shared/pdf-text.ts";
 import { type Piece, readStatementRows, type RowPayment } from "../_shared/statement-rows.ts";
@@ -381,15 +383,7 @@ async function readPart(args: ReadArgs, endpoint: string, prompt: string, base64
 // A PDF cut into files of up to three pages; an image is one page.
 async function filesOfParts(bytes: Uint8Array, mime_type: string) {
   if (mime_type !== "application/pdf") return { pageCount: 1, parts: [{ pages: 1, bytes }] };
-  const source = await PDFDocument.load(bytes);
-  const pageCount = source.getPageCount();
-  const parts: Array<{ pages: number; bytes: Uint8Array }> = [];
-  for (const pages of partPageRanges(pageCount)) {
-    const part = await PDFDocument.create();
-    for (const page of await part.copyPages(source, pages)) part.addPage(page);
-    parts.push({ pages: pages.length, bytes: await part.save() });
-  }
-  return { pageCount, parts };
+  return cutPdf(PDFDocument, bytes, partPageRanges);
 }
 
 /** The PDF's own text, or null for a scan, an unreadable file or a library failure (the AI reading then stands alone). */

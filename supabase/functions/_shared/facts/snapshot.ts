@@ -38,7 +38,7 @@ export type SnapshotBlock =
   | { reason: "open_finding"; factKey: FactKey; findingId: string }
   | { reason: "total_differs_from_transactions"; factKey: "total_loss"; total: number; sum: number }
   | { reason: "inconsistent_facts"; factKey: FactKey; relatedFactKey: FactKey }
-  | { reason: "too_many_payments"; factKey: "transactions" }
+  | { reason: "too_many_payments"; factKey: "transactions"; fromDocuments: boolean }
   | { reason: "dates_to_check"; factKey: FactKey };
 
 // Requirements 9.3: up to this many go through every step; above it the person is told and nothing is cut.
@@ -49,6 +49,8 @@ export interface SnapshotResult {
   blocks: SnapshotBlock[];
   /** The amount lost against the payments disputed, where they differ, ticked or not. */
   difference: LossDifference | null;
+  /** Both figures are there, but a payment is in another currency, so they were not compared. */
+  notCompared: boolean;
   /** Dates that may not fit together, ticked or not (12.24). */
   dates: Array<DateCheck & { confirmed: boolean }>;
 }
@@ -132,6 +134,7 @@ export function buildSnapshot(
   let difference: LossDifference | null = null;
   const total = stated(facts.total_loss) as Money | null;
   const transactions = stated(facts.transactions) as Transaction[] | null;
+  const notCompared = Boolean(total && transactions?.some((t) => t.amount.currency !== total.currency));
   if (total && transactions?.length) {
     const same = transactions.filter((t) => t.amount.currency === total.currency);
     if (same.length === transactions.length) {
@@ -180,7 +183,11 @@ export function buildSnapshot(
   }
 
   const paid = facts.transactions?.value as Transaction[] | null | undefined;
-  if (paid && paid.length > MAX_PAYMENTS) blocks.push({ reason: "too_many_payments", factKey: "transactions" });
+  if (paid && paid.length > MAX_PAYMENTS) {
+    const stated = findings.find((f) => f.factKey === "transactions")?.values ?? [];
+    const fromDocuments = stated.some((v) => v.sources.some((s) => s.sourceType === "document"));
+    blocks.push({ reason: "too_many_payments", factKey: "transactions", fromDocuments });
+  }
 
   const today = options.today ?? new Date(Date.now() + 8 * 60 * 60_000).toISOString().slice(0, 10);
   const dates = dateChecks(facts, today).map((check) => ({ ...check, confirmed: check.confirmable && Boolean(options.tickedDates?.includes(check.key)) }));
@@ -188,7 +195,7 @@ export function buildSnapshot(
   const confirmedDates = dates.filter((c) => c.confirmed).map((c) => c.key);
   if (confirmedDates.length) (facts as Record<string, SnapshotFact>)[CONFIRMED_DATES] = { value: confirmedDates, label: "confirmed" };
 
-  return { facts, blocks, difference, dates };
+  return { facts, blocks, difference, notCompared, dates };
 }
 
 export function openCount(findings: readonly CurrentFinding[], stage: Stage): number {

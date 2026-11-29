@@ -232,7 +232,7 @@ export function ConfirmFactsPanel({ caseId, stage, onConfirmed, showIntro = true
       {view.consistencyIssues.length > 0 && (
         <Card role="alert">
           <CardHeader>
-            <CardTitle>{view.consistencyIssues.every((i) => i.message === APPROVED.tooManyPayments) ? 'Too many payment lines' : 'Two answers don’t fit together'}</CardTitle>
+            <CardTitle>{view.consistencyIssues.every((i) => i.message === APPROVED.tooManyPayments || i.message === APPROVED.tooManyPaymentsStated) ? 'Too many payment lines' : 'Two answers don’t fit together'}</CardTitle>
           </CardHeader>
           <CardContent className="space-y-3 text-sm">
             {view.consistencyIssues.map((issue) => (
@@ -344,6 +344,8 @@ export function ConfirmFactsPanel({ caseId, stage, onConfirmed, showIntro = true
           </CardContent>
         </Card>
       )}
+
+      {view.notCompared ? <p className="rounded-lg border p-4 text-sm">{APPROVED.otherCurrency}</p> : null}
 
       {view.dates.map((check) => (
         // A pair that can be true is only put to the person: no warning colour (Elena, 29 Nov 2026).

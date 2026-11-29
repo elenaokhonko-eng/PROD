@@ -57,6 +57,8 @@ export interface FactsView {
   consistencyIssues: Array<{ message: string; factKeys: FactKey[] }>
   // The amount lost against the payments disputed, where they differ (12.11).
   difference: (LossDifference & { confirmed: boolean }) | null
+  // A payment in another currency than the amount lost: the two were not compared.
+  notCompared: boolean
   // Dates to confirm or correct (12.24).
   dates: Array<DateCheck & { confirmed: boolean }>
   // Each statement's line count against the payments read from it. For reading only: nothing waits on it.
@@ -76,7 +78,7 @@ function consistencyMessages(blocks: readonly SnapshotBlock[]): FactsView["consi
       }]
     }
     if (block.reason === "too_many_payments") {
-      return [{ message: APPROVED.tooManyPayments, factKeys: ["transactions"] }]
+      return [{ message: block.fromDocuments ? APPROVED.tooManyPayments : APPROVED.tooManyPaymentsStated, factKeys: ["transactions"] }]
     }
     return []
   })
@@ -170,6 +172,7 @@ export async function loadFactsView(
     latestSnapshot: latest ? { id: latest.id, createdAt: latest.created_at, unchanged } : null,
     consistencyIssues: consistencyMessages(snapshot.blocks),
     dates: snapshot.dates,
+    notCompared: snapshot.notCompared,
     difference: snapshot.difference
       ? { ...snapshot.difference, confirmed: !snapshot.blocks.some((b) => b.reason === "total_differs_from_transactions") }
       : null,
