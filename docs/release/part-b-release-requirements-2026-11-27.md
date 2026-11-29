@@ -1145,6 +1145,20 @@ Elena to the reviewer: she agrees with option A for the FIDReC pack and the Bank
 - The full run of the made-up set, a FIDReC pack included: it needs a deployed build.
 - Browser check; adding payments; O-1, O-3, O-5, O-6, O-8, O-12.
 
+### 12.34 Agent report, 29 Nov: Build 2 started on its own branch
+
+Build 2 is on `fix/part-b-build2`, from `34b2cec`, so that fixes still owed to Build 1 do not land on top of it. `fix/part-b-retest` is unchanged and staging can run exactly Build 1. When Build 1 is finished, its commits are merged into the Build 2 branch.
+
+**Built (`8eb1a74`, not deployed):** O-1 ("Differs:" in both packs, PDF and screen); O-5 (an acknowledgement stated as one, "Date not given:" on an undated entry, in both timelines); O-11 (test); O-12 (the instruction to the AI; system words are not replaced after the fact).
+
+**Not built:** O-3, O-6, O-8, adding and editing payments, 12.5, 12.6.
+
+**The two sentences asked about.**
+- Foreign currency ("We couldn't compare the amount you lost with your payments because some are in another currency."): **not built**, and the agent has no approval of it on record. A mixed-currency case is still compared silently with nothing said.
+- The older over-limit sentence for counts from the story or answers: **not built**, no approval on record. Every over-limit case shows the documents sentence, now saying 180.
+
+**Build 1 still owes:** protected PDFs (C-1, waiting for permission to add the library) and the 150-page case rule (sentence not approved).
+
 ## 13. What one real case needs (counts only, 29 Nov)
 
 A former client's document set, used with her consent, was measured by the reviewer outside the repository. Nothing from the documents is recorded here except counts and layout types: no names, file names, amounts, dates or references. The set is the case this release and the update have to be able to process on production.
