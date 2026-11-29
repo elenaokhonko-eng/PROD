@@ -953,3 +953,36 @@ Nothing in this section is built or approved.
 
 **Agent's view on two builds.** Agreed. The method question (O-7) belongs in Build 1 with the code reader, because the reader leaves some methods not clear.
 
+### 12.21 Elena's approvals of 29 Nov (evening), and what is built
+
+**Approved:** the narrower O-8 and O-12; "Differs:", "My bank acknowledged my report.", "Date not given", "Too many payment lines"; the unlisted-payment sentence ending "the Complainant disputes"; "The money was taken from [account]." for every account type; "How were the payments in this statement paid?" with "Change for one payment"; the dates check and its wording; "the Complainant" in the pack sentences, "you" in the free evaluation; the SRF headings and added paragraph; the 300-call ceiling and its message; the free evaluation's "not sure" sentence.
+
+**Open:** who the Bank dispute pack speaks to (the option was left blank).
+
+**Built (`bcf03ac`, not deployed):**
+- O-2: an uploaded police report carrying the report number shows that the police were told. The cause on case `53ac970e` itself was not checked.
+- O-4: every payments table is in date order, undated rows last.
+- O-9: "no document" is decided from the sources, for the payments, the amount lost, the police report and the bank's reply.
+- O-10: the "Sources" line names every document the rules text cites.
+- O-13, column order only: one order everywhere. Likely cause: a saved pack does not keep the order of its keys. The method names wait for approval.
+- "the Complainant" in the 12.11 and 12.16 pack sentences; the free evaluation's "not sure" sentence.
+- SRF headings and the added paragraph, said once.
+- "Too many payment lines" over the over-limit message.
+- The ceiling: 300 reading calls per case and the approved message.
+
+**The ceiling's count** is for the life of the case and does not reset. To lift it for a customer: add the case ID to `FACT_CALL_CEILING_RAISED_CASE_IDS` on the web service (it allows another 300 and restarts the web app).
+
+**Not built yet:** O-1, O-3, O-5, O-6, O-7, O-8, O-11's test, O-12, the dates check, the rules text in "the Complainant", the 12.3 tick list, the code reader in use, adding payments. Nothing has been seen in a browser.
+
+**Method names proposed for the tables (O-13), awaiting approval:**
+
+| Choice in "How was this paid?" | In tables today | Proposed in tables |
+|---|---|---|
+| Bank transfer | Bank account payment | Bank transfer |
+| Card | Card payment | Card |
+| An e-wallet or payment app (money was taken from it) | E-wallet payment | E-wallet or payment app |
+| Something else | Other payment | Something else |
+| I'm not sure | Not known | Not sure |
+
+Columns, everywhere: Date, Amount, Paid to, Method, then the mark for a payment no document shows.
+
