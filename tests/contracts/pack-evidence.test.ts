@@ -68,8 +68,8 @@ test('the FIDReC pack describes a marked document as identified by the complaina
     { id: 'd-police', evidenceType: 'POLICE_REPORT_OF_FRAUD_SCAM', complainantItem: 'police_report', text: null },
   ])
   assert.deepEqual(index.map((e) => e.label), [
-    'a document identified by the complainant as a police report',
-    'your police report (uploaded)',
+    'a document identified by the Complainant as a police report',
+    'the police report (uploaded)',
   ])
 })
 

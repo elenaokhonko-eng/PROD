@@ -49,9 +49,9 @@ test('police report "yes" with no document -> unsupported; with a police documen
   assert.equal(unsupported.findingType, 'unsupported')
   const agreed = await findingFor('reported_to_police', [
     candidate('reported_to_police', event('yes', '2026-10-04'), story),
-    candidate('reported_to_police', event('yes', '2026-10-05'), doc('police-report')),
+    candidate('reported_to_police', event('yes', '2026-10-04'), doc('police-report')),
   ])
-  assert.equal(agreed.findingType, 'agreed', 'dates within one day agree')
+  assert.equal(agreed.findingType, 'agreed', 'the same day agrees; a day apart does not (browser-check-faults)')
 })
 
 test('amount lost: story vs statement beyond S$1 -> conflict; within S$1 -> agreed', async () => {

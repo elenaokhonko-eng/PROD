@@ -9,7 +9,7 @@ import { APPROVED } from "./approved-wording.ts";
 import { differenceNote } from "./difference.ts";
 import { formatDate, formatMoney } from "./display.ts";
 import { DOCUMENT_CONFIDENCE_THRESHOLD } from "./extraction.ts";
-import { COMPLAINANT_ITEM_LABELS, DOCUMENT_LABELS, documentsShowing, type EvidenceFinding, evidenceLists } from "./free-sections.ts";
+import { COMPLAINANT_ITEM_LABELS, DOCUMENT_LABELS, documentsShowing, type EvidenceFinding, evidenceLists, labelInPackVoice } from "./free-sections.ts";
 import type { BankReply, FactKey, Instrument, Money, ReportedEvent, Transaction } from "./keys.ts";
 import { appliesToCase, appliesToLabel, instrumentsOf } from "./rules/instrument-scope.ts";
 import { type FidrecPackCheck, fidrecPackCheck, FIDREC_RULES } from "./rules/fidrec.ts";
@@ -364,7 +364,7 @@ export function buildEvidenceIndex(findings: readonly Tier0Finding[], documents:
     const entry = byDocument.get(document.id);
     if (label && entry) entry.label = label;
   }
-  return [...byDocument.values()];
+  return [...byDocument.values()].map((entry) => ({ ...entry, label: labelInPackVoice(entry.label) }));
 }
 
 // Requirements 8.1: every document is read in full. This is the most all of them together may hold; beyond it the pack
