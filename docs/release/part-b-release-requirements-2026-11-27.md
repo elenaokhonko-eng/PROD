@@ -764,3 +764,21 @@ Nothing told the person the case was over the limit while this went on.
 - The message gives a way forward. Proposed wording, not approved: "Your documents show more than 150 payment lines. Please upload statements for the period of the scam only, or email info@guidebuoyai.sg." It would replace the sentence in 9.3, which offers the email address only.
 
 **Test:** uploading the same four files makes no fact reading call and shows the message once the files are read; a case whose reading fails is read at most three times without the person asking.
+
+
+### 12.14 Agent report, 29 Nov: what restarted the reading, and what is built for 12.13
+
+**Staging log (counts).** The Test 2 case failed 27 times in the log window, every time with `Payments missing from a part of a document`. These were not time-outs. The last AI call was at 16:17 Singapore time.
+
+**What restarted it.** The page asks again every 5 seconds while its last good answer says a reading is in progress. When a later request fails, the page library keeps that answer, so the timer went on under the failure message.
+
+**Built (`b83fbfe`, not deployed):**
+- 12.13 items 1 and 3: payment lines are added up across the files; above 150 no AI call is made and no reading is started.
+- The existing sentence from 9.3 is shown, with no "Try again". The proposed new sentence is not used.
+- The page stops asking by itself once a request has failed.
+
+**Not built:** 12.13 item 2 as written. The message shows at the facts step that follows the upload, not on the upload screen itself. Also not built: the restart cap and call ceiling (awaiting decision), and the limit stated before upload.
+
+**Still possible without the cap:** a reading that outlasts the web connection, and then fails, can be started again by the page.
+
+**Strictness:** every line with a date and an amount counts, including balance lines that carry a date. A file with exactly 150 is read.
