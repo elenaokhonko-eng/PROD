@@ -117,3 +117,11 @@ test('the payments table has one column order, however its rows were stored', ()
     assert.match(readFileSync(file, 'utf8'), /paymentColumns\(rows\[0\]\)/, file)
   }
 })
+
+// O-13: method names approved by Elena, 29 Nov 2026, each the same as the choice a person makes.
+test('the tables use the approved method names', () => {
+  const method = (instrument: string | null) => transactionRows([{ ...txn('2026-10-01', 1), instrument: instrument as 'other' | null }])[0].Method
+  assert.deepEqual(['account_transfer', 'sg_card', 'ewallet', 'other'].map(method), ['Bank transfer', 'Card', 'E-wallet or payment app', 'Something else'])
+  // Nobody has been asked about this one yet, so it does not say they were not sure.
+  assert.equal(method(null), 'Not known')
+})

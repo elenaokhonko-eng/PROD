@@ -168,7 +168,7 @@ test('the payments table names how each payment was made in words', () => {
     },
   } as typeof facts
   const rows = assembleBankPack({ prose: GOOD, source: 'model', facts: withMethods, findings: [] }).disputed_transactions
-  assert.deepEqual(rows.map((r) => r.Method), ['Card payment', 'Bank account payment', 'FAST transfer'])
+  assert.deepEqual(rows.map((r) => r.Method), ['Card', 'Bank transfer', 'FAST transfer'])
   assert.deepEqual(rows.map((r) => r.Date), ['12 Oct 2026', '12 Oct 2026', 'Not known'])
   assert.equal(rows[0]['Paid to'], 'ONLINE MERCHANT ONE')
 })

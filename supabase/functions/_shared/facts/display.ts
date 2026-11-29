@@ -151,11 +151,12 @@ export function displayFactValue(key: FactKey, value: unknown): string {
     : formatFactValue(key, value);
 }
 
+// Approved by Elena, 29 Nov 2026: each is the name of the choice a person makes (12.17 O-13).
 const METHOD_LABELS: Record<Instrument, string> = {
-  account_transfer: "Bank account payment",
-  sg_card: "Card payment",
-  ewallet: "E-wallet payment",
-  other: "Other payment",
+  account_transfer: "Bank transfer",
+  sg_card: "Card",
+  ewallet: "E-wallet or payment app",
+  other: "Something else",
 };
 
 /** The documents' payments together: one that two documents both show is one payment. */
