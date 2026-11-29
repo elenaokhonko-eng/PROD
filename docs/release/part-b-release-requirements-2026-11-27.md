@@ -1322,3 +1322,28 @@ The agent proposes `@cantoo/pdf-lib` 2.11.1 for C-1 (12.32). Checked outside the
 2. It is used only where a customer's PDF is opened to be cut into parts. The code that writes pack PDFs keeps the present library.
 3. A test with a made-up protected PDF checks that each part holds the same text as the same pages of the original.
 4. A PDF that needs a real password is still refused, with the approved "We couldn't read this file" sentence.
+
+### 13.6 Rows that repeat: what the first made-up set did not test (reviewer, 29 Nov, 21:45)
+
+**Found by counting in the real account statement** (counts only). Of its 146 rows:
+
+| Measure | Count |
+|---|---|
+| Rows that share their date and amount with another row | 131 |
+| Largest group with one date and one amount | 116 |
+| Distinct pairs of date and amount | 20 |
+| Rows in that largest group with the same first description line | 116, all the same |
+| Rows in that largest group told apart by the lines under the row | 116: two reference lines differ in every row |
+
+Each of the 146 rows is a separate payment. The first made-up set (13.5) had 144 distinct pairs of date and amount, so it could not show a fault here.
+
+**C-13, requirement.** Rows with the same date and amount are separate payments unless they are the same row of the same document.
+1. The code reader keeps the reference lines under a row as part of that row, so the rows stay distinct.
+2. No step merges or drops payments because their date, amount and first description line are equal: not the joining of a document's parts, not the adding together of two statements (12.39, fault 5), not the confirm screen.
+3. Matching a payment to the document that shows it is one to one: a document row supports one payment, and 116 equal rows support 116 payments (12.39, fault 1).
+4. The tick list shows enough of each row, the reference included, for a person to tell equal rows apart.
+5. Every output lists all 146 rows and the total is their sum.
+
+**Version 2 of the made-up set** has this shape and is on Elena's machine at `C:\guidebuoy-backups\page-limit-test\real-shape-v2\`, with a README and `expected-values.json`: 116 rows of one date and one amount, groups of 9 and 6, 131 rows sharing date and amount, each row with two reference lines of its own; 140 money out and 6 money in; the alerts file mirrors the 140 with a time of its own on each alert. Version 1 stays in `real-shape` for the results already recorded.
+
+**Asked of the agent:** run version 2 through every step and report, for each step, how many payments are listed and their total. State what makes two rows "the same row" in the fix for fault 5, and whether any step compares payments by date and amount alone.
