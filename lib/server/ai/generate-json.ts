@@ -3,6 +3,7 @@ import OpenAI from "openai"
 import { logger } from "@/lib/logger"
 import { currentBreaker, ModelBudgetExceeded, openAiUsage, recordUsage } from "@/lib/server/model-usage"
 import { safeErrorText } from "@/lib/server/safe-error"
+import { emptyAnswerShape } from "./answer-shape"
 import { DEFAULT_OPENAI_MODEL, responsesParams, type ReasoningEffort } from "../../../supabase/functions/_shared/openai-params"
 
 const APP_DEFAULT_EFFORT: ReasoningEffort = "none"
@@ -137,7 +138,10 @@ export async function generateJson<T = unknown>(input: GenerateJsonInput): Promi
   const rawText = extractResponseText(response, schemaName)
 
   try {
-    return JSON.parse(normalizeJsonText(rawText)) as T
+    const parsed = JSON.parse(normalizeJsonText(rawText)) as T
+    const empty = emptyAnswerShape(schemaName, parsed, response, rawText)
+    if (empty) log.warn("Document answer with no payments", { schemaName, ...empty })
+    return parsed
   } catch (error) {
     throw new Error(
       `Model output is not valid JSON for ${schemaName}: ${
