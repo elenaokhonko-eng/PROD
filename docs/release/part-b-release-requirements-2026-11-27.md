@@ -530,3 +530,68 @@ Staging counts only. Part 1 of the statement: 3,035 tokens in, 6,022 out, 31 sec
 - The 150-payment test file has no column titles. Its later parts gain its one heading line and the kind.
 - The e-wallet answer shows as an account the money was taken from. The SRF line about e-wallets still appears only when a payment or an amount lost is itself marked as e-wallet.
 - Existing cases are not read again: the prompt version was not changed.
+
+## 12. From Elena's smoke test of staging `c098c51` (29 Nov)
+
+Case `93dc9fc6` on staging, the synthetic 150-payment statement, a story that names no bank. Counts and statuses only.
+
+### 12.1 What happened
+
+| Finding | Evidence |
+|---|---|
+| The facts step failed seven times, then completed | `case_fact_reconcile_runs`: 7 rows `failed` / `reconcile_failed` with 0 facts saved, each after 20 to 26 seconds; the 8th `completed` with 52 facts and 150 document payments. Same file every time |
+| On the completed run the statement's payments were set aside | `case_fact_candidates`: 150 payments, kind `bank_statement`, `context` true, confidence 0.3. The threshold is 0.7 |
+| The stated loss was never compared with the statement | Elena entered S$20,000. The 150 payments add up to S$7,372.50. Nothing was asked. S$20,000 was used throughout |
+| The free evaluation said "No document supports a confirmed fact yet" | With the statement uploaded and read |
+| A pack button led to an unfinished case | With a free evaluation stuck at the upload step, pressing the FIDReC pack on the home page did not open "My cases". It opened a case showing the bank pack card, with the unfinished evaluation's screen under it |
+| The upload box does not say how many files | And its sentence appears twice |
+
+### 12.2 Requirement: reading payments must give the same result every time
+
+One success in eight attempts on the same file is not usable.
+
+1. **First, the cause.** From the staging web log, the agent reports for each failed run the `[facts] … part N of 3` lines and the logged error. No code change before that.
+2. **Where a PDF has its own text, payment rows are read by ordinary code,** not by the AI. The AI names the kind of document and reads what is not a table. The same file gives the same payments on every attempt.
+3. **Where the AI must read rows** (scans, photos), a part that fails its check is read again once on its own, with the reason given. The other parts are kept. Only then does the reading fail, with the approved message.
+4. **A facts run that fails saves what it read,** so "Try again" does not start from nothing and pay for every call again.
+5. **Test:** the 150-payment file read ten times in a row gives 150 payments each time.
+
+### 12.3 Requirement: a statement's payments are never set aside by one low score
+
+**Cause.** A document's payments carry one confidence figure, the lowest of all its payments, for "is this about this scam". One doubtful row marks all 150 as background. A general story gives the AI little to tie a statement to, so the figure is low.
+
+1. **Confidence is kept per payment,** never as the lowest for the whole list.
+2. **No payment read from a statement is hidden.** Payments the AI ties to the scam are listed as the payments disputed. The others are shown on the confirm screen in the same table, for the person to include or leave out. The person decides which payments are disputed; the product does not decide for them and does not drop any.
+3. **A payment the person confirms that appears in a statement is shown by that statement,** in the evidence list of every output.
+4. **Wording for Elena's approval:** above the rows the AI did not tie to the scam: "These payments are also in your statement. Tick any that are part of this dispute."
+
+### 12.4 Requirement: the amount lost is compared with the payments
+
+When the amount the person gave differs from the sum of the payments in their documents, the confirm screen shows both and asks. It does not choose. The difference may be real, such as payments with no document yet.
+
+**Wording approved by Elena on 29 Nov:** "You told us you lost S$[amount]. The payments in your documents add up to S$[amount]."
+
+The outputs then state what the person confirmed, and where the two still differ, both figures, following section 4.5.
+
+### 12.5 Requirement: "What you've shown us" reflects the documents read
+
+"No document supports a confirmed fact yet" is printed only when no document was read, or none of them bears on any confirmed fact. A statement whose payments were read is listed. Fixing 12.3 should fix this; a test checks it on its own.
+
+### 12.6 Requirement: a pack button with cases always opens "My cases"
+
+Decided by Elena on 29 Nov. This replaces the "exactly one case" row of section 4.2.
+
+1. A signed-in person who has any case and presses a pack button, anywhere, lands on "My cases", to choose a case or add a new one. They are never taken straight into a case.
+2. A person with no case goes to the pack-first flow, as before.
+3. **Each case is its own space.** Nothing from one case's free evaluation, including an unfinished upload or a facts check still running, appears on any screen but that case's own.
+4. **Choosing a case whose free evaluation is unfinished** returns the person to the step they left, such as the upload. They finish it, and the pack's payment step follows on that same case.
+5. Choosing a case whose evaluation is finished, or "Add a new case", is as in section 10.1.
+6. **Test:** with one unfinished case, pressing each pack button opens "My cases"; choosing that case opens its unfinished step and nothing of it shows elsewhere.
+
+### 12.7 The upload box
+
+**Wording approved by Elena on 29 Nov,** shown once: "Up to 10 files. PDF, PNG or JPEG, up to 15 MB and 15 pages each."
+
+### 12.8 Effect on the release
+
+The build on staging is not ready for the gate runs. 12.2 and 12.3 come first: they decide whether the product reads a statement at all. Timing from this case: the longest single AI call was 26 seconds, and the whole case cost about 4 US cents across 27 calls.
