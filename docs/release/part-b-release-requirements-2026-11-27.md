@@ -11,7 +11,7 @@ Updated 29 Nov, 17:40, by the reviewer. Sections 8 to 12 hold the detail.
 | Item | State |
 |---|---|
 | Release branch and PR | `release/part-b-fixes`, draft PR #121 into `main`, head `b6be3f3`, no conflicts with main. It has not passed a gate series |
-| Fix branch | `fix/part-b-retest`, head `bcf03ac`: 25 commits ahead of the release branch and 3 behind. Not merged into it |
+| Fix branch | `fix/part-b-retest`, head `063c597` at 18:10 on 29 Nov, ahead of the release branch and 3 commits behind it. Not merged into it |
 | Staging | Web app, worker and Edge functions on `c098c51`, an earlier commit of the fix branch. Nothing built on 29 Nov is deployed |
 | Database | Two new migrations applied to staging only |
 | Gate | No series has passed on this batch since `9b8a813`. None has been started on the fix branch |
@@ -1050,3 +1050,20 @@ Not built.
 - A case already confirmed with such dates is sent back to the confirm step when a pack is generated.
 - Not seen in a browser.
 
+
+### 12.26 Who each generated document speaks to: option A (Elena, 29 Nov, 18:08)
+
+**Elena's rule.** If the letter, the rules and the checklist all appear in a single generated document, option A applies. If they were separate documents, today's wording would stay.
+
+**The fact, from the code.** Each output is one PDF.
+- Bank dispute pack (`bank-pack-pdf.ts`), in this order: Executive summary, Timeline, Disputed transactions, How the rules may apply, Requested resolution, Evidence checklist. The summary and the requested resolution are written as "I". The rules section and the checklist sit in the same PDF and say "you".
+- FIDReC pack (`fidrec-pack-pdf.ts`): written in the third person throughout, with "How the rules may apply" and "Evidence checklist" as its last two sections, which say "you".
+- Free evaluation: one PDF addressed to the customer. It has no letter.
+
+**So option A applies. This replaces 12.22.**
+1. Bank dispute pack: the letter parts stay in "I" and "my". "How the rules may apply" and the evidence checklist say "the Complainant".
+2. FIDReC pack: "How the rules may apply" and the evidence checklist say "the Complainant", like the rest of the pack. Its headings write "complainant" in lower case; one spelling is used throughout.
+3. Free evaluation: "you" everywhere, as approved in 12.11.
+4. The 11 rules texts of 12.20 use their pack versions in the two packs and today's versions in the free evaluation and on screen. Texts 5 and 6 change more than the pronoun; Elena has seen both changes. Her approval of the 11 pack versions is still to be given.
+
+**Still for Elena's approval:** the sentences for date pairs 2 to 8 in 12.24, which 12.25 built before approval, with "Please confirm the dates." for pairs 1 to 3.
