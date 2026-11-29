@@ -654,3 +654,32 @@ This changes 12.4, which allowed a difference to stand after asking.
 - The disputed payments cannot be added or edited on the confirm screen. A person whose story names only some payments can change the amount lost, mark the payments "I'm not sure", or upload a statement.
 - The rule is checked again at generation. A case already confirmed with two different figures is sent back to the confirm step. Before this reaches production, count such cases.
 - The Edge functions that share this file need deploying with the web app.
+
+### 12.11 A difference is shown and confirmed by the person; it does not block (Elena, 29 Nov, 16:00)
+
+This is the requirement. Where 12.4 or 12.10 differ from it, this section applies.
+
+**Elena's rule.** The payments disputed, added up, are expected to equal the amount lost. Where the two answers differ, for whatever reason, the system highlights the difference and asks the person to confirm it explicitly. The decision is the person's.
+
+**Requirements**
+1. On the confirm screen, when the amount lost and the total of the payments disputed differ by more than S$1, the screen shows both figures and the difference between them.
+2. The person can then correct either figure, or confirm the difference with a separate, deliberate action (a tick box that starts empty). Continue is available once the figures agree or the difference is confirmed.
+3. The system never chooses a figure, never changes one, and does not ask for a reason.
+4. The comparison runs with or without supporting documents (kept from 12.10). A figure marked "I'm not sure" or not known is not compared.
+5. If either figure changes after the difference was confirmed, the confirmation is cleared and asked again.
+6. The confirmation is stored with the case: both figures, the difference and the time.
+7. The outputs state both figures and that the person confirmed them, in neutral wording, following section 4.5. Nothing is left out.
+8. At generation, a case with a confirmed difference goes ahead. Only a case whose figures differ with no confirmation is sent back to the confirm step. The count of such cases before production (12.10) still applies.
+
+**This changes `a3ad2ff`,** where a difference stops Continue with no way forward except changing a figure.
+
+**Adding and editing the payments disputed on the confirm screen** (the agent's suggestion in 12.10) is still wanted, because it lets a person correct the list. It is no longer a condition for production, since a difference can now be confirmed.
+
+**Wording proposed, awaiting Elena's approval. Not to be built into customer screens or outputs before approval.**
+- On the screen: "The amount you lost (S$[amount]) and the payments you dispute (S$[total]) differ by S$[difference]. Please check both."
+- The tick box: "Both figures are correct. I confirm the difference of S$[difference]."
+- In the outputs: "The claimant states a total loss of S$[amount]. The payments disputed add up to S$[total]. The claimant has confirmed both figures."
+
+**Open questions for the agent** (from the reviewer's reply of 29 Nov): which sentence shows in which case, including the sentence approved in 12.4; how money the bank has already returned and payments in a foreign currency are treated in the total.
+
+**Test:** with two figures that differ, Continue is not available until a figure is corrected or the box is ticked; after ticking, the pack states both figures; changing a figure afterwards clears the tick.
