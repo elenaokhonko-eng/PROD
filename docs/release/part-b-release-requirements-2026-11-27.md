@@ -734,3 +734,33 @@ select stage, count(*) as with_both_figures,
 from figures where n > 0 and same
 group by stage;
 ```
+
+### 12.13 Too many payment lines: stop before the AI reads, and never restart without limit (Elena's Test 2, 29 Nov)
+
+**Seen on staging (`c098c51`).** Four made-up documents with more than 1,000 payment lines between them. Counts only:
+
+| What | Count |
+|---|---|
+| Fact reading calls to the AI | 379, over about 53 minutes from first to last |
+| Tokens in / out for those calls | about 889,000 / 1,107,000 |
+| Readings of the case (`case_fact_reconcile_runs`) | 25 `failed` / `reconcile_failed`, 2 `failed` / `superseded`, 1 `completed`, 1 still `running` when counted |
+
+Nothing told the person the case was over the limit while this went on.
+
+**Cause, from the code.**
+1. The 150 limit (`MAX_PAYMENTS` in `snapshot.ts`) is applied when the confirmed facts are built, after every line has been read by the AI.
+2. The number of payment lines is known earlier with no AI call: `paymentRows` in `document-parts.ts` counts them as soon as a file's text exists.
+3. A reading that fails saves nothing on this build, and the next request for the facts starts a new reading from the beginning. The page asks every 5 seconds. Nothing limits how many times this happens.
+
+**Requirement (Elena, 29 Nov):** as soon as the files are read and the system finds more than 150 payment records across them, processing stops. The person is told then, not after the AI has read every line.
+
+1. When the text of every uploaded file exists, code adds up the payment lines across the files. Above the limit, no fact reading starts.
+2. The person is told on the upload screen, as soon as the count is known.
+3. Until rows are read by code (12.12), the limit counts payment lines, because every line goes to the AI. Once rows are read by code, the limit applies to the payments the person marks as disputed, and rows read by code cost no AI call.
+
+**Proposed by the reviewer, awaiting Elena's decision:**
+- A case's reading is not restarted automatically more than twice after it fails. After that the failure message shows and reading again is the person's choice. Each case also has a ceiling on AI calls.
+- The limit is stated before upload, next to the upload box wording in 12.7. A person who bought a pack first otherwise learns it after paying.
+- The message gives a way forward. Proposed wording, not approved: "Your documents show more than 150 payment lines. Please upload statements for the period of the scam only, or email info@guidebuoyai.sg." It would replace the sentence in 9.3, which offers the email address only.
+
+**Test:** uploading the same four files makes no fact reading call and shows the message once the files are read; a case whose reading fails is read at most three times without the person asking.
