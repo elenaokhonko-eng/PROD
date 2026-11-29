@@ -1274,6 +1274,23 @@ Build 2 is on `fix/part-b-build2`, from `34b2cec`, so that fixes still owed to B
 
 **Open:** the loss called not documented although the statements total it; Build 2 items. The whole sheet runs again after Elena's staging go.
 
+### 12.42 Elena's second decisions of 30 Nov, built in `06ff102` (not deployed)
+
+**Decisions:**
+- "the confirmed facts", not "the confirmed account", everywhere.
+- Both packs write "the Complainant" with a capital C, headings included.
+- With nothing pre-listed, the tick list says "These payments are in your statement. Tick the ones that are part of this dispute." Where a payment is already listed from the story or another document, the earlier "also" sentence stays.
+- The internal-words instruction applies to the bank pack too. The bank pack is a first-person letter that refuses "the complainant", so it says "stated by me, with no document" and "stated by me". Elena to see these.
+- Both time-limit sentences approved.
+
+**Found while building:** a document counted only on the person's word was described in the FIDReC text by its kind ("the police report"), because the label already had the capital C. Fixed.
+
+**The four empty H1 answers:** their text cannot be read from our side. The log keeps only status, stop reason and size, and a failed first answer is not saved. The web app does not set `store` on its OpenAI calls, so OpenAI's default applies and the answers are likely in the OpenAI project's Logs. The same default means document text from real cases is likely kept there too; the privacy policy does not say so. Elena to decide.
+
+**Checks on `06ff102`:** 798 of 799 tests pass, 1 skipped; type check, project checks, build and function bundles pass. To deploy: web, worker, `evidence_processed_v2`, `bright-function`, `run_bank_pack_v1`, `run_fidrec_pack_v1`. No database or settings change.
+
+**To add to the run after the deploy:** a made-up statement whose rows name no method (A5); what the confirm screen shows when no payment is ticked.
+
 ## 13. What one real case needs (counts only, 29 Nov)
 
 A former client's document set, used with her consent, was measured by the reviewer outside the repository. Nothing from the documents is recorded here except counts and layout types: no names, file names, amounts, dates or references. The set is the case this release and the update have to be able to process on production.
