@@ -65,5 +65,5 @@ test('the confirm screen gets the counts, they block nothing, and the loss guard
   const panel = readFileSync('components/state-machine/facts/confirm-facts-panel.tsx', 'utf8')
   assert.match(panel, /<StatementChecks statements=\{view\.statements\} \/>/)
   assert.match(panel, /const canContinue = view\.openCount === 0 && view\.documentsProcessing === 0 && view\.consistencyIssues\.length === 0\r?\n/)
-  assert.match(readFileSync('lib/server/facts/run-reconcile.ts', 'utf8'), /if \(paymentsLost\(parts\[i\], listed\)\) throw/)
+  assert.match(readFileSync('lib/server/facts/document-parts.ts', 'utf8'), /if \(paymentsLost\([^\n]*\) throw new PaymentsMissingError\(\)/)
 })

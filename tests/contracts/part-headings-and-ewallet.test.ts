@@ -75,7 +75,7 @@ test('the reading uses the parts reader and still checks each part against its o
   const runner = readFileSync('lib/server/facts/run-reconcile.ts', 'utf8')
   assert.match(runner, /readDocumentParts\(source\.text, DOCUMENT_PART_CHARS, MODEL_CONCURRENCY/)
   assert.match(runner, /parseFactExtraction\(\{ \.\.\.raw, document_type: kind \}, parts\[i\]/)
-  assert.match(runner, /if \(paymentsLost\(parts\[i\], listed\)\) throw/)
+  assert.match(runner, /readDocumentParts\([^\n]*\{ listed, keep \}\)/)
 })
 
 // E-wallet wording approved by Elena, 28 Nov 2026. The old choice only said an e-wallet was involved, so an old tick

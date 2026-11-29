@@ -101,25 +101,57 @@ export function documentKind(heading: string): string {
 export async function inBatches<T, R>(items: T[], size: number, fn: (item: T, index: number) => Promise<R>): Promise<R[]> {
   const results: R[] = []
   for (let i = 0; i < items.length; i += size) {
-    results.push(...(await Promise.all(items.slice(i, i + size).map((item, j) => fn(item, i + j)))))
+    // Every call in a batch finishes before a fault is raised, so what the others read can be kept (12.2).
+    const settled = await Promise.allSettled(items.slice(i, i + size).map((item, j) => fn(item, i + j)))
+    for (const one of settled) {
+      if (one.status === "rejected") throw one.reason
+      results.push(one.value)
+    }
   }
   return results
 }
+
+/** Told to the model, never shown to the person. */
+const readAgain = (listed: number, rows: number) =>
+  `Your earlier answer for this part listed ${listed} payments, but this part has ${rows} lines with a date and an amount. ` +
+  "Read it again and list every payment line in transactions, whether or not it looks connected to a scam; " +
+  "use confidence to say how sure you are of that."
 
 /**
  * Reads a document in parts, at the same time. Every part says which part it is; each later part also says what kind of
  * document it comes from and repeats its heading lines (requirements 11.9). `parts` are the document's own text,
  * without those additions.
+ *
+ * A part that comes back without its payments is read again once, on its own, with the reason; only then does the
+ * reading fail (12.2). `keep` is told each answer that passed, under what was first asked.
  */
 export async function readDocumentParts<T>(
   text: string,
   size: number,
   concurrency: number,
   read: (partText: string) => Promise<T>,
+  checks: {
+    listed?: (answer: T, part: string, index: number, total: number) => number
+    keep?: (asked: string, answer: T) => void
+  } = {},
 ): Promise<{ parts: string[]; answers: T[] }> {
   const parts = splitIntoParts(text, size, PART_PAYMENT_LINES)
-  if (parts.length === 1) return { parts, answers: [await read(parts[0])] }
   const total = parts.length
+  const readPart = async (asked: string, index: number): Promise<T> => {
+    const part = parts[index]
+    let answer = await read(asked)
+    const { listed } = checks
+    if (listed) {
+      const first = listed(answer, part, index, total)
+      if (paymentsLost(part, first)) {
+        answer = await read([readAgain(first, paymentRows(part)), asked].join("\n"))
+        if (paymentsLost(part, listed(answer, part, index, total))) throw new PaymentsMissingError()
+      }
+    }
+    checks.keep?.(asked, answer)
+    return answer
+  }
+  if (total === 1) return { parts, answers: [await readPart(parts[0], 0)] }
   const heading = headingLines(text)
   // Only a file with payment lines is named as a statement: a letter may mention one.
   const kind = paymentRows(text) ? documentKind(heading) : "a document"
@@ -133,7 +165,7 @@ export async function readDocumentParts<T>(
             : []),
           part,
         ].join("\n")
-  const answers = await inBatches(parts, concurrency, (part, i) => read(asSent(part, i)))
+  const answers = await inBatches(parts, concurrency, (part, i) => readPart(asSent(part, i), i))
   return { parts, answers }
 }
 
@@ -144,6 +176,12 @@ export async function readDocumentParts<T>(
 export const paymentsLost = (text: string, listed: number) => {
   const rows = paymentRows(text)
   return rows >= 10 && listed < rows / 4
+}
+
+export class PaymentsMissingError extends Error {
+  constructor() {
+    super("Payments missing from a part of a document")
+  }
 }
 
 export interface StatementCheck {

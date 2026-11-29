@@ -21,7 +21,7 @@ import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
 import type { CaseDocumentRow, DocumentProcessingStatus } from '@/lib/types/documents'
-import { MAX_PDF_PAGES } from '@/lib/upload-limits'
+import { MAX_DOCUMENTS, MAX_PDF_PAGES } from '@/lib/upload-limits'
 import { cn } from '@/lib/utils'
 
 export interface EvidenceUploadPanelProps {
@@ -91,8 +91,7 @@ export function EvidenceUploadPanel({
       <CardHeader>
         <CardTitle>Upload supporting evidence</CardTitle>
         <CardDescription>
-          Bank or card statements, letters from your bank, a police report, or screenshots of the scam messages. PDF,
-          PNG or JPEG, up to 15 MB and {MAX_PDF_PAGES} pages each.
+          Bank or card statements, letters from your bank, a police report, or screenshots of the scam messages.
         </CardDescription>
       </CardHeader>
       <CardContent className="space-y-4">
@@ -177,7 +176,9 @@ export function EvidenceUploadPanel({
             onChange={handleChange}
             disabled={isUploading}
           />
-          <p className="mt-2 text-xs text-muted-foreground">PDF, PNG or JPEG, up to 15 MB and {MAX_PDF_PAGES} pages each.</p>
+          <p className="mt-2 text-xs text-muted-foreground">
+            Up to {MAX_DOCUMENTS} files. PDF, PNG or JPEG, up to 15 MB and {MAX_PDF_PAGES} pages each.
+          </p>
         </div>
 
         {documents.length > 0 ? (

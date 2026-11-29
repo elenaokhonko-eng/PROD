@@ -23,7 +23,7 @@ import { logger } from "@/lib/logger"
 
 const log = logger.withContext({ module: "facts-reconcile" })
 
-import { inBatches, mergeDocumentParts, paymentRows, paymentsLost, readDocumentParts } from "./document-parts"
+import { inBatches, mergeDocumentParts, paymentRows, PaymentsMissingError, readDocumentParts } from "./document-parts"
 
 const STORY_LIMIT = 20_000
 // "All transactions must be pulled" (Elena, 27 Nov 2026): the whole of a long statement is read, and the answer has
@@ -39,6 +39,9 @@ const MODEL_TIMEOUT_MS = 30_000
 const MODEL_RETRIES = 1
 const RUNNING_STALE_MS = 5 * 60_000
 const SCANNED_MARKER = "_source_scanned"
+// What a failed run had already read, so "Try again" does not start from nothing (requirements 12.2, 29 Nov 2026).
+// Held with that run's candidates; no fact comes from these rows directly.
+const SAVED_ANSWER = "_read_answer"
 
 export type ExtractJson = (prompt: string, schemaName: string) => Promise<unknown>
 
@@ -286,6 +289,9 @@ export async function ensureReconciled(
   const runId = run.id as string
   await standDownUnlessFirst(service, caseId, runId)
 
+  // The model's answers of this run, by what was asked.
+  const answered: Array<{ key: string; answer: unknown; source: Source }> = []
+
   try {
     const reusable = new Map<string, FactCandidate[]>()
     if (lastRun && sameExtraction) {
@@ -303,27 +309,52 @@ export async function ensureReconciled(
       }
     }
 
+    const { data: savedRows, error: savedError } = await service
+      .from("case_fact_candidates")
+      .select("value")
+      .eq("case_id", caseId)
+      .eq("fact_key", SAVED_ANSWER)
+      .eq("prompt_version", FACT_EXTRACTION_PROMPT_VERSION)
+    if (savedError) throw new FactsUnavailableError("Failed to load saved answers")
+    const saved = new Map((savedRows ?? []).map((r) => {
+      const value = r.value as { key: string; answer: Record<string, unknown> }
+      return [value.key, value.answer]
+    }))
+
     const extracted = await inBatches(sources, MODEL_CONCURRENCY, async (source) => {
       const cached = reusable.get(source.sourceKey)
       if (cached) return cached
-      const read = async (text: string) =>
-        (await extractJson(buildFactExtractionPrompt(source.sourceType, text), `facts_${source.sourceType}`)) as Record<string, unknown>
-      const { parts, answers } =
-        source.sourceType === "document"
-          ? await readDocumentParts(source.text, DOCUMENT_PART_CHARS, MODEL_CONCURRENCY, read)
-          : { parts: [source.text], answers: [await read(source.text)] }
+      const keys = new Map<string, string>()
+      const read = async (text: string) => {
+        const prompt = buildFactExtractionPrompt(source.sourceType, text)
+        const key = await sha256Hex(`${model}\n${prompt}`)
+        keys.set(text, key)
+        return saved.get(key) ?? ((await extractJson(prompt, `facts_${source.sourceType}`)) as Record<string, unknown>)
+      }
+      const keep = (asked: string, answer: Record<string, unknown>) => {
+        const key = keys.get(asked)!
+        if (!saved.has(key)) answered.push({ key, answer, source })
+      }
+      const listed = (answer: Record<string, unknown>, part: string, index: number, total: number) => {
+        const candidates = parseFactExtraction(answer, part, { sourceType: source.sourceType, sourceRef: source.sourceRef })
+        const count = (candidates.find((c) => c.factKey === "transactions")?.value as unknown[] | undefined)?.length ?? 0
+        // Counts only: enough to see where payments went missing, with nothing from the document.
+        console.log(`[facts] case ${caseId} part ${index + 1} of ${total}: ${paymentRows(part)} payment lines, ${count} payments, ${((answer.transactions ?? []) as unknown[]).length} answered`)
+        return count
+      }
+      let parts: string[]
+      let answers: Array<Record<string, unknown>>
+      if (source.sourceType === "document") {
+        ;({ parts, answers } = await readDocumentParts(source.text, DOCUMENT_PART_CHARS, MODEL_CONCURRENCY, read, { listed, keep }))
+      } else {
+        parts = [source.text]
+        answers = [await read(source.text)]
+        keep(source.text, answers[0])
+      }
       // The first part says what kind of document it is; later pages are read as that kind.
       const kind = answers[0]?.document_type
-      const parsed = mergeDocumentParts(answers.map((raw, i) => {
-        const candidates = parseFactExtraction({ ...raw, document_type: kind }, parts[i], { sourceType: source.sourceType, sourceRef: source.sourceRef })
-        if (source.sourceType === "document") {
-          const listed = (candidates.find((c) => c.factKey === "transactions")?.value as unknown[] | undefined)?.length ?? 0
-          // Counts only: enough to see where payments went missing, with nothing from the document.
-          console.log(`[facts] case ${caseId} part ${i + 1} of ${parts.length}: ${paymentRows(parts[i])} payment lines, ${listed} payments, ${((raw.transactions ?? []) as unknown[]).length} answered`)
-          if (paymentsLost(parts[i], listed)) throw new FactsUnavailableError("Payments missing from a part of a document")
-        }
-        return candidates
-      }))
+      const parsed = mergeDocumentParts(answers.map((raw, i) =>
+        parseFactExtraction({ ...raw, document_type: kind }, parts[i], { sourceType: source.sourceType, sourceRef: source.sourceRef })))
       // A source with no facts records a marker so it is not sent to the model again.
       return parsed.length ? parsed : [{ factKey: SCANNED_MARKER, value: {}, sourceType: source.sourceType, sourceRef: source.sourceRef } as unknown as FactCandidate]
     })
@@ -400,12 +431,28 @@ export async function ensureReconciled(
     return { runId, findings: (inserted as StoredFindingRow[]).map(toCurrent), documentsProcessing, documents }
   } catch (error) {
     log.error("Fact reconciliation failed", { caseId, runId, error: error instanceof Error ? error.message : String(error) })
+    if (answered.length) {
+      const { error: keepError } = await service.from("case_fact_candidates").insert(
+        answered.map(({ key, answer, source }) => ({
+          case_id: caseId,
+          run_id: runId,
+          fact_key: SAVED_ANSWER,
+          value: { key, answer },
+          source_type: source.sourceType,
+          source_ref: { sourceKey: source.sourceKey },
+          model,
+          prompt_version: FACT_EXTRACTION_PROMPT_VERSION,
+        })),
+      )
+      if (keepError) log.error("Could not keep what a failed run read", { caseId, runId })
+    }
     await service
       .from("case_fact_reconcile_runs")
       .update({ status: "failed", error_code: "reconcile_failed", completed_at: new Date().toISOString() })
       .eq("id", runId)
     if (error instanceof ModelBudgetExceeded) throw new FactsPausedError("Daily model budget reached")
     if (error instanceof Error && /timed out|timeout/i.test(error.message)) throw new FactsTimedOutError("Fact reading timed out")
+    if (error instanceof PaymentsMissingError) throw new FactsUnavailableError(error.message)
     throw error instanceof FactsUnavailableError ? error : new FactsUnavailableError("Fact reconciliation failed")
   }
 }
