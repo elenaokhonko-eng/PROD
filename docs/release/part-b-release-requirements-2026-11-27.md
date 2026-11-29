@@ -1170,6 +1170,22 @@ Build 2 is on `fix/part-b-build2`, from `34b2cec`, so that fixes still owed to B
 - The library will run in the Supabase function `evidence_processed_v2`, which names its libraries with `npm:` lines. It will be pinned there as `npm:@cantoo/pdf-lib@2.11.1`, used only to cut a customer's PDF into parts. `pnpm add -D` pins it for the tests only; the code that writes pack PDFs keeps `pdf-lib`.
 - Waiting for Elena to run the command. Build 1 is not ready until C-1 is in.
 
+### 12.36 Agent report, 29 Nov: Build 1 is ready for Elena's staging go
+
+**Build 1: `7335f26` on `fix/part-b-retest`. Not deployed.**
+
+**C-1 under the four conditions of 12.33:** `@cantoo/pdf-lib` pinned at 2.11.1 in `evidence_processed_v2` and in the project (added by Elena); used only to cut a customer's PDF; a made-up protected file is tested (each part holds the same pages, unprotected); a file needing a real password is refused and shows the approved "We couldn't read this file" sentence. All 11 files of the made-up set cut with the same text; the two protected statements also cut under Deno 2.1.4. The Edge function has no lock file, so the library's own four dependencies are not fixed there.
+
+**Also built:** the foreign currency sentence on the confirm screen; the older over-limit sentence, with 180, where the count comes from the story or answers.
+
+**To deploy:** web and worker; Edge functions `evidence_processed_v2`, `bright-function`, `run_bank_pack_v1`, `run_fidrec_pack_v1`. No database or settings change since `c098c51`.
+
+**Not proven until staging:** nothing has been seen in a browser; the made-up set has not been run through every step; no FIDReC pack has been timed.
+
+**Re-test notes:** use new cases. Cases processed earlier have no stored rows and are read by the AI as before.
+
+**Build 2:** Build 1 is merged into `fix/part-b-build2` (`c0fd822`). Still to build there: O-3, O-6, O-8, adding payments, 12.5, 12.6.
+
 ## 13. What one real case needs (counts only, 29 Nov)
 
 A former client's document set, used with her consent, was measured by the reviewer outside the repository. Nothing from the documents is recorded here except counts and layout types: no names, file names, amounts, dates or references. The set is the case this release and the update have to be able to process on production.
