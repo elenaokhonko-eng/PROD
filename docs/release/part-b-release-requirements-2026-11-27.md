@@ -11,7 +11,7 @@ Updated 29 Nov, 17:40, by the reviewer. Sections 8 to 12 hold the detail.
 | Item | State |
 |---|---|
 | Release branch and PR | `release/part-b-fixes`, draft PR #121 into `main`, head `b6be3f3`, no conflicts with main. It has not passed a gate series |
-| Fix branch | `fix/part-b-retest`, head `f955c3a`: 24 commits ahead of the release branch and 3 behind. Not merged into it |
+| Fix branch | `fix/part-b-retest`, head `bcf03ac`: 25 commits ahead of the release branch and 3 behind. Not merged into it |
 | Staging | Web app, worker and Edge functions on `c098c51`, an earlier commit of the fix branch. Nothing built on 29 Nov is deployed |
 | Database | Two new migrations applied to staging only |
 | Gate | No series has passed on this batch since `9b8a813`. None has been started on the fix branch |
@@ -23,11 +23,11 @@ Updated 29 Nov, 17:40, by the reviewer. Sections 8 to 12 hold the detail.
 
 In order. Each step needs the one before it. Every deploy and every migration needs Elena's go in her own words.
 
-1. **Elena's decisions.** Who the Bank dispute pack speaks to (12.19), the wording in 12.19, and the three items of 12.20: the ceiling design, the further date pairs, and the 11 rules texts.
-2. **Build 1 (the agent).** Already built and not deployed: the second reading of a part and keeping what was read (12.9), the confirmed difference (12.11), the early limit and restart cap (12.13), the approved wording of 12.16. Still to build: the tick list (12.3), the code reader in use (12.12), the method question asked once per statement (12.17 O-7), the ceiling (12.20). Proof before deploy: the 150-row file read ten times with the same result.
+1. **Elena's decisions still open** (most were given on 29 Nov, 12.21): who the Bank dispute pack speaks to (12.19); the method names for the tables (12.21); the further date pairs and the 11 rules texts (12.20).
+2. **Build 1 (the agent).** Already built and not deployed: the second reading of a part and keeping what was read (12.9), the confirmed difference (12.11), the early limit and restart cap (12.13), the approved wording of 12.16, the ceiling and the items listed in 12.21. Still to build: the tick list (12.3), the code reader in use (12.12), the method question asked once per statement (12.17 O-7). Proof before deploy: the 150-row file read ten times with the same result.
 3. **Staging go for Build 1**, with the Edge functions and the two raised staging limits in the same restart. The agent checks the build in a browser before Elena tests.
 4. **Elena re-tests Build 1:** Tests 2, 4 and 6 again; Test 5 again, because the reading changed; the amount difference with its tick box; the over-limit message at upload. A FIDReC pack is generated and read in full: none has been seen on this batch since `b6be3f3`.
-5. **Build 2 (the agent).** Adding and editing payments; the output faults of 12.17; the dates check and "the Complainant" (12.19); the SRF headings if approved; 12.5 and 12.6. Then a staging go, a browser check, and Elena regenerates a free evaluation, a Bank dispute pack and a FIDReC pack and reads them against 12.17.
+5. **Build 2 (the agent).** Adding and editing payments; the output faults of 12.17 not yet built (12.21 lists them); the dates check and the rules text in "the Complainant" (12.19); 12.5 and 12.6. Then a staging go, a browser check, and Elena regenerates a free evaluation, a Bank dispute pack and a FIDReC pack and reads them against 12.17.
 6. **The fix branch is merged into `release/part-b-fixes`** and staging runs that exact commit.
 7. **Three gate runs in a row pass on that commit.** No test gets a retry. Open before the series: the cause of the test file that failed once and of the locked build file (12.9); the unexplained "Save answer" failure of scout run 46021403378; the gate fixtures that live in the staging database; KI-1, waived once.
 8. **Elena's re-test on the shorter sheet.** Step D.8 by hand whatever the gate says.
