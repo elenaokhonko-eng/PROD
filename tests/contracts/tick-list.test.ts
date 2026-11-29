@@ -19,11 +19,11 @@ const source = { sourceType: 'document' as const, sourceRef: { sourceKey: 'docum
 const payments = (candidates: FactCandidate[]) =>
   candidates.filter((c) => c.factKey === 'transactions').map((c) => [(c.value as unknown[]).length, c.sourceRef.context])
 
-test('one unsure row no longer sets the others aside; every row is kept', () => {
+// Elena, 30 Nov 2026: nothing from an AI-read statement is pre-listed, however sure the reading is.
+test('no row of an AI-read statement is pre-listed; every row is kept for ticking', () => {
   const parsed = parseFactExtraction(answer, text, source)
-  assert.deepEqual(payments(parsed), [[1, false], [2, true]])
-  // Across parts, the two kinds stay apart.
-  assert.deepEqual(payments(mergeDocumentParts([parsed, parsed])), [[2, false], [4, true]])
+  assert.deepEqual(payments(parsed), [[3, true]])
+  assert.deepEqual(payments(mergeDocumentParts([parsed, parsed])), [[6, true]])
 })
 
 type Row = Record<string, any>
@@ -74,16 +74,16 @@ test('the other payments are listed for ticking; a ticked one becomes disputed a
   const extract = async () => (calls++, answer)
   const before = await loadFactsView(service, 'case-1', 'free', extract)
   const disputed = () => tables.case_fact_findings.filter((f) => f.fact_key === 'transactions' && !f.invalidated_at).at(-1)!
-  assert.equal(disputed().values[0].value.length, 1)
-  assert.deepEqual(before.otherPayments.map((p) => [p.payee, p.amount, p.ticked]), [['Sample Grocer', 'S$20', false], ['Sample Cafe', 'S$5', false]])
+  assert.equal(disputed().values.length, 0)
+  assert.deepEqual(before.otherPayments.map((p) => [p.payee, p.amount, p.ticked]), [['Sample Scam Payee', 'S$100', false], ['Sample Grocer', 'S$20', false], ['Sample Cafe', 'S$5', false]])
 
-  tables.case_response_revisions = [{ id: 'r1', case_id: 'case-1', question_key: DISPUTED_PAYMENTS_KEY, response_value: JSON.stringify([before.otherPayments[0].id]) }]
+  tables.case_response_revisions = [{ id: 'r1', case_id: 'case-1', question_key: DISPUTED_PAYMENTS_KEY, response_value: JSON.stringify([before.otherPayments[0].id, before.otherPayments[1].id]) }]
   const after = await loadFactsView(service, 'case-1', 'free', extract)
   assert.equal(calls, 1, 'ticking reads nothing again')
   assert.deepEqual(disputed().values[0].value.map((t: any) => t.payee), ['Sample Scam Payee', 'Sample Grocer'])
   assert.equal(disputed().values.length, 1)
   assert.equal(disputed().values[0].sources[0].sourceType, 'document')
-  assert.deepEqual(after.otherPayments.map((p) => p.ticked), [true, false], 'a ticked row stays in the list, ticked')
+  assert.deepEqual(after.otherPayments.map((p) => p.ticked), [true, true, false], 'a ticked row stays in the list, ticked')
 })
 
 test('with nothing the AI tied to the scam, every row is still offered', async () => {

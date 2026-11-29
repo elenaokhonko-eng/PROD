@@ -179,7 +179,7 @@ test('every other section is built from the confirmed facts', () => {
   // PB-13 (wording chosen by Elena, 25 Nov) and PB-10's date form: whose date it is and how the deadline was counted.
   assert.equal(
     report.route,
-    'You told us the final reply is dated 1 Sep 2026. Counted from that date, FIDReC must receive the complaint by 1 Mar 2027 (six months after the final reply). If the case goes to adjudication, FIDReC charges individuals a S$50 case fee.',
+    'The Complainant states the final reply is dated 1 Sep 2026. Counted from that date, FIDReC must receive the complaint by 1 Mar 2027 (six months after the final reply). If the case goes to adjudication, FIDReC charges individuals a S$50 case fee.',
   )
   assert.deepEqual(report.timeline.map((t) => t.event), [
     'Payment of S$3,000',

@@ -107,7 +107,7 @@ test('an old final reply is generated, and the pack states both dates, the rules
     prose: fidrecPackFallback(facts), source: 'model', facts, findings: [], evidenceIndex: [],
     route: fidrecRouteFromFacts(facts, today), finalReplyUsed: false, today,
   })
-  assert.ok(pack.route.startsWith('The final reply you told us about is dated 1 Apr 2026. Six months from that date ended on 1 Oct 2026 (Rule 13(1)(ii); Rule 5(vi)). '), pack.route)
+  assert.ok(pack.route.startsWith('The Complainant states the final reply is dated 1 Apr 2026. Six months from that date ended on 1 Oct 2026 (Rule 13(1)(ii); Rule 5(vi)). '), pack.route)
   assert.equal(pack.route.split(FINAL_REPLY_EXPIRED_NOTE).length, 2, 'the passage, once')
   assert.equal(pack.route.split('1 Apr 2026').length, 2, 'the date, once')
 })

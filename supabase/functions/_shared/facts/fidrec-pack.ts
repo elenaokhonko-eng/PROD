@@ -469,6 +469,26 @@ export function buildFidrecPackInput(args: {
   };
 }
 
+// Our own words for what is in the input, which a reader of the pack would not know (staging, 29 and 30 Nov 2026).
+// The prompt asks for them not to be used; where one still appears it is put in ordinary words.
+const PLAIN_WORDS: Array<[RegExp, string]> = [
+  [/\bclaimant[-_]only information\b/gi, "stated by the complainant, with no document"],
+  [/\bclaimant[-_](only|reported)\b/gi, "stated by the complainant"],
+  [/\bpayment document list\b/gi, "evidence index"],
+  [/\bexcerpts?\b/gi, "text"],
+  [/\b(the )?(payment|case) summary records\b/gi, "$1confirmed account shows"],
+  [/\b(payment|case) summary\b/gi, "confirmed account"],
+  [/\bconfirmed (case )?information\b/gi, "confirmed account"],
+];
+
+export function plainWords(text: string): string {
+  return PLAIN_WORDS.reduce((out, [words, plain]) =>
+    out.replace(words, (match: string, ...groups: unknown[]) => {
+      const put = plain.replace("$1", plain.includes("$1") ? String(groups[0] ?? "") : "");
+      return /^[A-Z]/.test(match) ? put[0].toUpperCase() + put.slice(1) : put;
+    }), text);
+}
+
 export function fidrecPackSystem(previousFailures: string | null): string {
   return `You are preparing a complaint for FIDReC, Singapore's dispute resolution centre for financial services, on behalf of someone who lost money to a scam. The reader is FIDReC's case officer. Write in the third person: "the complainant" and "the institution". Be factual, neutral and precise. It is not legal advice and makes no legal conclusion.
 
@@ -490,6 +510,7 @@ INSTITUTION DUTIES
 regulatory_clauses lists clauses (R1, R2, …) from the SRF Guidelines, the E-Payments User Protection Guidelines, the ABS Code and MAS notices on technology risk and cyber hygiene. In institution_duties, set out each duty these clauses give the institution that is relevant to what happened, and what the evidence shows about it: for example a cooling-off period before high-risk activities after a digital token is activated, alerts, fraud surveillance, transaction limits, blocking, or handling of the report. Each clause's applies_to names the payments it covers: set a clause only against those payments. Cite the clause IDs and the evidence IDs for each. Only use clauses from regulatory_clauses; do not cite any other rule. Describe; do not conclude: never say the institution is liable or must refund. A duty may be met on paper under one framework and not under another: say so where the evidence shows it. For card payments, set out the issuer's duties from the ABS Code of Practice for credit cards where it is in regulatory_clauses. Do not say what card scheme rules (Visa, Mastercard, American Express) allow or require of the issuer: GuideBuoy adds that separately. If regulatory_clauses is empty, return an empty list.
 Never list the payments one by one: payments_summary gives their number, total and dates, and the table shows each. When payments_summary is present, never say that no total is stated.
 Never use the input's field names or internal names; describe the facts in ordinary words.
+Never write "claimant-only", "claimant-reported", "excerpt", "payment summary", "case summary" or "confirmed case information": say "stated by the complainant, with no document", "text" or "the confirmed account".
 
 OUTPUT
 Return STRICT JSON only, with exactly these keys:
@@ -635,13 +656,10 @@ export function fidrecRouteText(route: FidrecPackCheck, finalReply: FinalReplyBa
     // The pack does not decide whether the reply "qualifies" under FIDReC's rules; it says whose date it is.
     const dated = finalReply.letterEvidenceId
       ? `The institution's letter dated ${formatDate(finalReply.date)} says it is its final reply (${finalReply.letterEvidenceId}).`
-      : `You told us the final reply is dated ${formatDate(finalReply.date)}.`;
+      : `The Complainant states the final reply is dated ${formatDate(finalReply.date)}.`;
     // CR-2 (27 Nov): after the six months, both dates, the rules and the passage on what a final reply is, each once.
     if (today && deadline < today) {
-      const first = finalReply.letterEvidenceId
-        ? dated
-        : `The final reply you told us about is dated ${formatDate(finalReply.date)}.`;
-      return `${first} Six months from that date ended on ${formatDate(deadline)} (Rule 13(1)(ii); Rule 5(vi)). ${FINAL_REPLY_EXPIRED_NOTE} ${fee}`;
+      return `${dated} Six months from that date ended on ${formatDate(deadline)} (Rule 13(1)(ii); Rule 5(vi)). ${FINAL_REPLY_EXPIRED_NOTE} ${fee}`;
     }
     return `${dated} Counted from that date, FIDReC must receive the complaint by ${formatDate(deadline)} (six months after the final reply). ${fee}`;
   }

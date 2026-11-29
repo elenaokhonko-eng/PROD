@@ -227,11 +227,11 @@ export function parseFactExtraction(
   const documentType: DocumentType | null = typeFromMark ? markedTypes![0] : readType;
   // A document value outside what that kind of document can state, or below the confidence threshold, is kept as
   // context: stored for the record, never compared (finding A7).
-  const add = (factKey: FactCandidate["factKey"], value: unknown, quotes: string[], items: unknown[] = []) => {
+  const add = (factKey: FactCandidate["factKey"], value: unknown, quotes: string[], items: unknown[] = [], offered = false) => {
     const confidences = items.map(confidenceOf).filter((c): c is number => c !== null);
     const confidence = confidences.length ? Math.min(...confidences) : null;
     const document = documentType
-      ? { documentType, confidence, context: !documentCanContradict(documentType, factKey, confidence), ...(typeFromMark ? { typeFromMark: true } : {}) }
+      ? { documentType, confidence, context: offered || !documentCanContradict(documentType, factKey, confidence), ...(typeFromMark ? { typeFromMark: true } : {}) }
       : {};
     candidates.push({
       factKey,
@@ -294,15 +294,11 @@ export function parseFactExtraction(
     transactionQuotes.push(quote);
     transactionItems.push(t);
   }
-  // A statement's payments are scored one by one (12.3): those tied to the scam are compared; the rest are kept apart
-  // for the person to tick, never set aside by one low score. Other documents are judged as a whole, as before.
-  if (documentType === "bank_statement" || documentType === "card_statement") {
-    const tied = transactionItems.map((item) => (confidenceOf(item) ?? 0) >= DOCUMENT_CONFIDENCE_THRESHOLD);
-    for (const wanted of [true, false]) {
-      const of = <T>(list: T[]) => list.filter((_, i) => tied[i] === wanted);
-      if (of(transactions).length) add("transactions", of(transactions), of(transactionQuotes), of(transactionItems));
-    }
-  } else if (transactions.length) add("transactions", transactions, transactionQuotes, transactionItems);
+  // Nothing from a statement is pre-listed as disputed (Elena, 30 Nov 2026; it replaces the row-by-row score of 12.3):
+  // which rows the AI chose changed from run to run. The person ticks, with "Tick all". Other documents are judged as
+  // a whole, as before.
+  const isStatement = documentType === "bank_statement" || documentType === "card_statement";
+  if (transactions.length) add("transactions", transactions, transactionQuotes, transactionItems, isStatement);
 
   const money = (item: Record<string, unknown> | null) =>
     item ? normaliseMoney(typeof item.amount === "number" ? item.amount : String(item.amount ?? ""), typeof item.currency === "string" ? item.currency.toUpperCase() : "SGD") : null;
