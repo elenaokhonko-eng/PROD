@@ -12,7 +12,7 @@ export const maxDuration = 120
 // or a document is still processing.
 export async function POST(request: Request, { params }: { params: Promise<{ caseId: string }> }) {
   const { caseId } = await params
-  const body = (await request.json().catch(() => null)) as { stage?: unknown; confirmedDifference?: { total?: unknown; sum?: unknown } } | null
+  const body = (await request.json().catch(() => null)) as { stage?: unknown; confirmedDifference?: { total?: unknown; sum?: unknown }; confirmedDates?: unknown } | null
   const stage = parseStage(body?.stage)
   if (!stage) return NextResponse.json({ error: "stage must be free, bank or fidrec" }, { status: 400 })
 
@@ -24,7 +24,8 @@ export async function POST(request: Request, { params }: { params: Promise<{ cas
     // The two figures the person ticked as correct (12.11); they count only if they are still the case's figures.
     const { total, sum } = body?.confirmedDifference ?? {}
     const ticked = typeof total === "number" && typeof sum === "number" ? { total, sum } : null
-    const outcome = await createSnapshot(createServiceClient(), caseId, stage, access.profileId, undefined, ticked)
+    const dates = Array.isArray(body?.confirmedDates) ? body.confirmedDates.filter((d): d is string => typeof d === "string") : null
+    const outcome = await createSnapshot(createServiceClient(), caseId, stage, access.profileId, undefined, ticked, dates)
     if (!outcome.ok) {
       return NextResponse.json({ error: "Facts need confirming first", ...outcome }, { status: 409 })
     }

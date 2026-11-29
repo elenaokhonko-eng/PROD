@@ -17,6 +17,8 @@ import {
   validateFactValue,
   CONFIRMED_DIFFERENCE,
   type LossDifference,
+  CONFIRMED_DATES,
+  type DateCheck,
 } from "@/lib/facts"
 import { statementChecks, type StatementCheck } from "./document-parts"
 import { ensureReconciled, type ExtractJson, FactsUnavailableError } from "./run-reconcile"
@@ -54,6 +56,8 @@ export interface FactsView {
   consistencyIssues: Array<{ message: string; factKeys: FactKey[] }>
   // The amount lost against the payments disputed, where they differ (12.11).
   difference: (LossDifference & { confirmed: boolean }) | null
+  // Dates to confirm or correct (12.24).
+  dates: Array<DateCheck & { confirmed: boolean }>
   // Each statement's line count against the payments read from it. For reading only: nothing waits on it.
   statements: StatementCheck[]
 }
@@ -87,6 +91,9 @@ async function snapshotHash(facts: unknown): Promise<string> {
 const tickedIn = (facts: unknown) =>
   (facts as Record<string, { value?: LossDifference } | undefined> | null | undefined)?.[CONFIRMED_DIFFERENCE]?.value ?? null
 
+const tickedDatesIn = (facts: unknown) =>
+  (facts as Record<string, { value?: string[] } | undefined> | null | undefined)?.[CONFIRMED_DATES]?.value ?? null
+
 async function latestSnapshotFor(service: SupabaseClient, caseId: string, stage: Stage) {
   const { data, error } = await service
     .from("case_fact_snapshots")
@@ -116,7 +123,7 @@ export async function loadFactsView(
   if (candidatesError) throw new FactsUnavailableError("Failed to load candidates")
   const relevant = relevantFindings(findings, stage)
   const latest = await latestSnapshotFor(service, caseId, stage)
-  const snapshot = buildSnapshot(findings, stage, tickedIn(latest?.facts))
+  const snapshot = buildSnapshot(findings, stage, tickedIn(latest?.facts), { tickedDates: tickedDatesIn(latest?.facts) })
   const unchanged = Boolean(latest && !snapshot.blocks.length && (await snapshotHash(snapshot.facts)) === latest.hash)
 
   return {
@@ -143,6 +150,7 @@ export async function loadFactsView(
     })),
     latestSnapshot: latest ? { id: latest.id, createdAt: latest.created_at, unchanged } : null,
     consistencyIssues: consistencyMessages(snapshot.blocks),
+    dates: snapshot.dates,
     difference: snapshot.difference
       ? { ...snapshot.difference, confirmed: !snapshot.blocks.some((b) => b.reason === "total_differs_from_transactions") }
       : null,
@@ -272,12 +280,13 @@ export async function createSnapshot(
   actorProfileId: string,
   extractJson?: ExtractJson,
   ticked?: { total: number; sum: number } | null,
+  tickedDates?: readonly string[] | null,
 ): Promise<SnapshotOutcome> {
   const { runId, findings, documentsProcessing } = await ensureReconciled(service, caseId, extractJson)
   if (documentsProcessing > 0) return { ok: false, reason: "documents_processing", documentsProcessing }
   const latest = await latestSnapshotFor(service, caseId, stage)
   // A tick given now, or the one already saved for these same figures.
-  const snapshot = buildSnapshot(findings, stage, ticked ?? tickedIn(latest?.facts))
+  const snapshot = buildSnapshot(findings, stage, ticked ?? tickedIn(latest?.facts), { tickedDates: tickedDates ?? tickedDatesIn(latest?.facts) })
   if (snapshot.blocks.length) return { ok: false, reason: "facts_unconfirmed", blocks: snapshot.blocks }
 
   const hash = await snapshotHash(snapshot.facts)
@@ -311,7 +320,7 @@ export async function loadCurrentSnapshot(
   const latest = await latestSnapshotFor(service, caseId, stage)
   if (!latest || latest.id !== snapshotId) return null
   const { findings } = await ensureReconciled(service, caseId, extractJson)
-  const current = buildSnapshot(findings, stage, tickedIn(latest.facts))
+  const current = buildSnapshot(findings, stage, tickedIn(latest.facts), { tickedDates: tickedDatesIn(latest.facts) })
   if (current.blocks.length || (await snapshotHash(current.facts)) !== latest.hash) return null
   return { id: latest.id, facts: latest.facts as Record<string, unknown> }
 }

@@ -4,6 +4,7 @@
 import { CONFIRMED_DIFFERENCE, UNSURE_DIFFERENCE } from "./difference.ts";
 import { formatFactValue, summariseTransactions } from "./display.ts";
 import { documentedFacts } from "./snapshot.ts";
+import { CONFIRMED_DATES } from "./dates.ts";
 import type { FactKey, Institution, Money, Transaction } from "./keys.ts";
 import type { SnapshotFacts, ValidateOptions } from "./validate-output.ts";
 
@@ -83,7 +84,7 @@ export function buildTier0Input(args: {
     return DOCUMENT_EXPECTED_FACTS.includes(key);
   };
   const factEntries = Object.entries(facts)
-    .filter(([key]) => key !== CONFIRMED_DIFFERENCE && key !== UNSURE_DIFFERENCE)
+    .filter(([key]) => key !== CONFIRMED_DIFFERENCE && key !== UNSURE_DIFFERENCE && key !== CONFIRMED_DATES)
     .map(([key, fact]) =>
       fact!.label === "confirmed" && DOCUMENT_EXPECTED_FACTS.includes(key) && claims(key, fact!.value) && !documented.has(key)
         ? [key, { ...fact!, label: "claimant_only" as const }] as const

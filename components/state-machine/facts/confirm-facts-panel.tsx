@@ -66,7 +66,10 @@ export function ConfirmFactsPanel({ caseId, stage, onConfirmed, showIntro = true
   // a change to either leaves the box empty again.
   const [tickedFigures, setTickedFigures] = useState<string | null>(null)
   const ticked = useRef<{ total: number; sum: number } | undefined>(undefined)
-  const confirm = useConfirmFacts(caseId, stage, () => ticked.current)
+  // Date pairs the person ticked as correct (12.24), each held against its own dates.
+  const [dateTicks, setDateTicks] = useState<string[]>([])
+  const tickedDates = useRef<string[] | undefined>(undefined)
+  const confirm = useConfirmFacts(caseId, stage, () => ticked.current, () => tickedDates.current)
   const [reviewing, setReviewing] = useState(false)
   // A double-click lands before the button re-renders as disabled; without this guard it froze the facts twice and
   // started two generations (hardening item 4, 8 Nov).
@@ -127,7 +130,8 @@ export function ConfirmFactsPanel({ caseId, stage, onConfirmed, showIntro = true
   const clashing = view.findings.filter((f) => clashes.has(f.factKey))
   // Where the amount lost and the payments differ, either may need correcting, so both get a card even if their
   // sources agreed; the "Change" links above Continue jump to it.
-  const toCorrect = view.findings.filter((f) => view.difference && f.findingType === 'agreed' && (f.factKey === 'total_loss' || f.factKey === 'transactions') && !clashes.has(f.factKey))
+  const inDates = new Set(view.dates.flatMap((check) => check.factKeys))
+  const toCorrect = view.findings.filter((f) => f.findingType === 'agreed' && !clashes.has(f.factKey) && ((view.difference && (f.factKey === 'total_loss' || f.factKey === 'transactions')) || inDates.has(f.factKey)))
   const agreed = view.findings.filter((f) => f.findingType === 'agreed' && !clashes.has(f.factKey) && !toCorrect.includes(f))
   const toCheck = view.findings.filter((f) => f.findingType !== 'agreed')
   const groups: Array<{ type: Finding['findingType']; title: string }> = [
@@ -144,6 +148,8 @@ export function ConfirmFactsPanel({ caseId, stage, onConfirmed, showIntro = true
   const tickedNow = figures !== null && tickedFigures === figures
   ticked.current = view.difference && tickedNow ? { total: view.difference.total, sum: view.difference.sum } : undefined
   const differenceSettled = !view.difference || tickedNow
+  const datesSettled = view.dates.every((check) => check.confirmable && dateTicks.includes(check.key))
+  tickedDates.current = view.dates.length ? view.dates.filter((check) => check.confirmable && dateTicks.includes(check.key)).map((check) => check.key) : undefined
 
   async function handleConfirm() {
     if (confirming.current) return
@@ -331,9 +337,35 @@ export function ConfirmFactsPanel({ caseId, stage, onConfirmed, showIntro = true
         </Card>
       )}
 
+      {view.dates.map((check) => (
+        // A pair that can be true is only put to the person: no warning colour (Elena, 29 Nov 2026).
+        <Card key={check.key} role="group" aria-label="Dates" className={check.confirmable ? '' : 'border-2 border-amber-500'}>
+          <CardContent className="space-y-3 pt-6 text-sm">
+            <p className="font-medium">{check.sentence}</p>
+            <p className="flex flex-wrap gap-x-4 gap-y-1">
+              {check.factKeys.map((key) => {
+                const target = view.findings.find((f) => f.factKey === key)
+                return target ? <a key={key} href={`#finding-${target.id}`} className="font-medium underline">Change: {target.label}</a> : null
+              })}
+            </p>
+            {check.confirmable ? (
+              <label className="flex items-start gap-2">
+                <input
+                  type="checkbox"
+                  className="mt-1 accent-primary"
+                  checked={dateTicks.includes(check.key)}
+                  onChange={(e) => setDateTicks((ticks) => (e.target.checked ? [...ticks, check.key] : ticks.filter((key) => key !== check.key)))}
+                />
+                <span>These dates are correct.</span>
+              </label>
+            ) : null}
+          </CardContent>
+        </Card>
+      ))}
+
       <div className="flex flex-col gap-2">
         {confirm.isError && <p role="alert" className="text-sm text-destructive">{errorText(confirm.error)}</p>}
-        <Button size="lg" onClick={handleConfirm} disabled={!canContinue || !differenceSettled || confirm.isPending || refreshing}>
+        <Button size="lg" onClick={handleConfirm} disabled={!canContinue || !differenceSettled || !datesSettled || confirm.isPending || refreshing}>
           {confirm.isPending ? 'Saving…' : `Confirm and continue to your ${stageName}`}
         </Button>
         {!canContinue ? (

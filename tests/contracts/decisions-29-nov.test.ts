@@ -56,7 +56,7 @@ test('a figure marked "I\'m not sure" is stated with both figures, naming the on
 
 test('both figures of a difference have a card to jump to, even when their sources agreed', () => {
   const panel = read('components/state-machine/facts/confirm-facts-panel.tsx')
-  assert.match(panel, /const toCorrect = view\.findings\.filter\(\(f\) => view\.difference && f\.findingType === 'agreed'/)
+  assert.match(panel, /const toCorrect = view\.findings\.filter\(\(f\) => f\.findingType === 'agreed'/)
   assert.match(panel, /!clashes\.has\(f\.factKey\) && !toCorrect\.includes\(f\)/)
   assert.match(panel, /toCorrect\.map\(\(finding\) => \(\s*<FindingCard/)
 })

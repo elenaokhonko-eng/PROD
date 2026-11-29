@@ -2,6 +2,7 @@
 // finding the stage depends on is open; the server enforces this before any report is generated.
 
 import { CONFIRMED_DIFFERENCE, type LossDifference, UNSURE_DIFFERENCE } from "./difference.ts";
+import { CONFIRMED_DATES, type DateCheck, dateChecks } from "./dates.ts";
 import { type FactKey, type Money, requiredFactsFor, type ScamType, type Stage, type Transaction } from "./keys.ts";
 import { combineChoices, type FindingType, type FindingValue } from "./reconcile.ts";
 
@@ -37,7 +38,8 @@ export type SnapshotBlock =
   | { reason: "open_finding"; factKey: FactKey; findingId: string }
   | { reason: "total_differs_from_transactions"; factKey: "total_loss"; total: number; sum: number }
   | { reason: "inconsistent_facts"; factKey: FactKey; relatedFactKey: FactKey }
-  | { reason: "too_many_payments"; factKey: "transactions" };
+  | { reason: "too_many_payments"; factKey: "transactions" }
+  | { reason: "dates_to_check"; factKey: FactKey };
 
 // Requirements 9.3: up to this many go through every step; above it the person is told and nothing is cut.
 export const MAX_PAYMENTS = 150;
@@ -47,6 +49,8 @@ export interface SnapshotResult {
   blocks: SnapshotBlock[];
   /** The amount lost against the payments disputed, where they differ, ticked or not. */
   difference: LossDifference | null;
+  /** Dates that may not fit together, ticked or not (12.24). */
+  dates: Array<DateCheck & { confirmed: boolean }>;
 }
 
 function effective(finding: CurrentFinding): SnapshotFact | null {
@@ -107,6 +111,8 @@ export function buildSnapshot(
   stage: Stage,
   /** The two figures the person ticked as both correct (12.11). Figures that have changed since do not match. */
   ticked?: { total: number; sum: number } | null,
+  // The date pairs the person ticked, and today in Singapore.
+  options: { tickedDates?: readonly string[] | null; today?: string } = {},
 ): SnapshotResult {
   const facts: SnapshotResult["facts"] = {};
   const blocks: SnapshotBlock[] = [];
@@ -176,7 +182,13 @@ export function buildSnapshot(
   const paid = facts.transactions?.value as Transaction[] | null | undefined;
   if (paid && paid.length > MAX_PAYMENTS) blocks.push({ reason: "too_many_payments", factKey: "transactions" });
 
-  return { facts, blocks, difference };
+  const today = options.today ?? new Date(Date.now() + 8 * 60 * 60_000).toISOString().slice(0, 10);
+  const dates = dateChecks(facts, today).map((check) => ({ ...check, confirmed: check.confirmable && Boolean(options.tickedDates?.includes(check.key)) }));
+  for (const check of dates.filter((c) => !c.confirmed)) blocks.push({ reason: "dates_to_check", factKey: check.factKeys[0] });
+  const confirmedDates = dates.filter((c) => c.confirmed).map((c) => c.key);
+  if (confirmedDates.length) (facts as Record<string, SnapshotFact>)[CONFIRMED_DATES] = { value: confirmedDates, label: "confirmed" };
+
+  return { facts, blocks, difference, dates };
 }
 
 export function openCount(findings: readonly CurrentFinding[], stage: Stage): number {
