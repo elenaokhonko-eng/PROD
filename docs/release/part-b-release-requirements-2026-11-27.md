@@ -6,28 +6,36 @@ No case data: IDs, counts and synthetic test names only.
 
 ## 1. Where the release stands
 
+Updated 29 Nov, 17:40, by the reviewer. Sections 8 to 12 hold the detail.
+
 | Item | State |
 |---|---|
-| Branch and PR | `release/part-b-fixes`, draft PR #121 into `main`, head `b6be3f3`, no conflicts with main |
-| Size | 60 commits and 105 files ahead of main |
-| Staging | Web app, worker and three Edge functions on `b6be3f3` |
+| Release branch and PR | `release/part-b-fixes`, draft PR #121 into `main`, head `b6be3f3`, no conflicts with main. It has not passed a gate series |
+| Fix branch | `fix/part-b-retest`, head `f955c3a`: 24 commits ahead of the release branch and 3 behind. Not merged into it |
+| Staging | Web app, worker and Edge functions on `c098c51`, an earlier commit of the fix branch. Nothing built on 29 Nov is deployed |
 | Database | Two new migrations applied to staging only |
-| Gate | Run 1 of 3 in progress on `b6be3f3` (run 45997584720): six jobs passed, signed-in job running |
+| Gate | No series has passed on this batch since `9b8a813`. None has been started on the fix branch |
+| Smoke test of `c098c51` | Tests 1, 3 and 5 passed. Tests 2 and 4 failed (12.2, 12.13). Test 6 did not measure a FIDReC pack (12.17 D) |
+| Seen in a browser | Nothing built after `c098c51` |
 | Production | Untouched. Still on main at `0994bc5`. FIDReC packs are not on sale there |
-
-Gate history on this batch: nine manual runs since 25 Nov. Two passed in full (both on `9b8a813`). The others stopped on one machine fault, three test faults, two app faults in the FIDReC route question, one unexplained mobile Safari failure (KI-1, waived once), and one app fault in the FIDReC pack (section 3, G-3).
 
 ## 2. What is left before production
 
-In order. Each step needs the one before it.
+In order. Each step needs the one before it. Every deploy and every migration needs Elena's go in her own words.
 
-1. Three gate runs in a row pass on one commit.
-2. Elena's re-test on the shorter sheet, starting with the long-document check (step 3.1). Check step D.8 by hand whatever the gate says.
-3. Elena merges #121 into main. The 12 separate draft PRs are closed unmerged.
-4. Before production, four open questions are answered (section 7).
-5. Elena approves both migrations for production. They are applied before the production deploy.
-6. Production deploy: web app, worker and the changed Edge functions.
-7. The free evaluation test set is re-run, because its checks changed.
+1. **Elena's decisions.** Who the Bank dispute pack speaks to (12.19), the wording in 12.19, and the three items of 12.20: the ceiling design, the further date pairs, and the 11 rules texts.
+2. **Build 1 (the agent).** Already built and not deployed: the second reading of a part and keeping what was read (12.9), the confirmed difference (12.11), the early limit and restart cap (12.13), the approved wording of 12.16. Still to build: the tick list (12.3), the code reader in use (12.12), the method question asked once per statement (12.17 O-7), the ceiling (12.20). Proof before deploy: the 150-row file read ten times with the same result.
+3. **Staging go for Build 1**, with the Edge functions and the two raised staging limits in the same restart. The agent checks the build in a browser before Elena tests.
+4. **Elena re-tests Build 1:** Tests 2, 4 and 6 again; Test 5 again, because the reading changed; the amount difference with its tick box; the over-limit message at upload. A FIDReC pack is generated and read in full: none has been seen on this batch since `b6be3f3`.
+5. **Build 2 (the agent).** Adding and editing payments; the output faults of 12.17; the dates check and "the Complainant" (12.19); the SRF headings if approved; 12.5 and 12.6. Then a staging go, a browser check, and Elena regenerates a free evaluation, a Bank dispute pack and a FIDReC pack and reads them against 12.17.
+6. **The fix branch is merged into `release/part-b-fixes`** and staging runs that exact commit.
+7. **Three gate runs in a row pass on that commit.** No test gets a retry. Open before the series: the cause of the test file that failed once and of the locked build file (12.9); the unexplained "Save answer" failure of scout run 46021403378; the gate fixtures that live in the staging database; KI-1, waived once.
+8. **Elena's re-test on the shorter sheet.** Step D.8 by hand whatever the gate says.
+9. **Elena merges #121 into main.** The separate draft PRs it replaces are closed unmerged.
+10. **Counts before production (counts only):** documents whose stored text is far shorter than their page count suggests, and their cases (section 9); how often the summary version of the free evaluation was used in 30 days (section 7); cases whose two figures differ with no confirmation (12.11). The agent reads production's limit settings. Section 7 item 4 is answered.
+11. **Elena approves both migrations for production.** They are applied before the production deploy.
+12. **Production deploy:** web app, worker and the changed Edge functions. Earlier cases are processed again from their stored files so the code reader has their rows (12.12).
+13. **The free evaluation test set is re-run,** because its checks changed.
 
 Production is a separate decision by Elena. Nothing in this file is that decision.
 
