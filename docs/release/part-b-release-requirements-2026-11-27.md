@@ -1375,9 +1375,9 @@ The agent proposes `@cantoo/pdf-lib` 2.11.1 for C-1 (12.32). Checked outside the
 
 Each of the 146 rows is a separate payment. The first made-up set (13.5) had 144 distinct pairs of date and amount, so it could not show a fault here.
 
-**C-13, requirement.** Rows with the same date and amount are separate payments unless they are the same row of the same document.
+**C-13, requirement (wording corrected 30 Nov, after 12.40).** Rows with the same date and amount are separate payments. Within one document nothing is ever merged. Across two documents a row counts once only where everything that identifies it is the same: date, amount, currency, card digits and the description with its reference lines. That is one transaction seen in two documents, such as a monthly statement and a transaction history, and counting it twice would overstate the loss. Rows that agree on date and amount but differ in any of the rest stay separate. This is what `e6ca815` does; the earlier wording, "unless they are the same row of the same document", was too narrow.
 1. The code reader keeps the reference lines under a row as part of that row, so the rows stay distinct.
-2. No step merges or drops payments because their date, amount and first description line are equal: not the joining of a document's parts, not the adding together of two statements (12.39, fault 5), not the confirm screen.
+2. No step merges or drops payments because their date, amount and first description line are equal: not the joining of a document's parts, not the adding together of two statements (12.39, fault 5), not the confirm screen. The comparison across documents uses the whole description with its references; if it is shortened for comparing, the shortened text must still hold the references.
 3. Matching a payment to the document that shows it is one to one: a document row supports one payment, and 116 equal rows support 116 payments (12.39, fault 1).
 4. The tick list shows enough of each row, the reference included, for a person to tell equal rows apart.
 5. Every output lists all 146 rows and the total is their sum.
