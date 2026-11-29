@@ -172,13 +172,30 @@ export function documentedPayments(lists: ReadonlyArray<readonly Transaction[]>)
 export function transactionRows(list: readonly Transaction[], documents: ReadonlyArray<readonly Transaction[]> = []): Array<Record<string, string>> {
   const shown = documentedPayments(documents);
   const unshown = new Set(shown.length ? matchTransactions(list, shown).unmatchedA : []);
-  return list.map((t, i) => ({
+  // In date order, rows with no date last (12.17 O-4).
+  const order = list.map((_, i) => i).sort((a, b) => {
+    const x = list[a].date;
+    const y = list[b].date;
+    return x && y ? x.localeCompare(y) : x ? -1 : y ? 1 : 0;
+  });
+  return order.map((i) => [list[i], i] as const).map(([t, i]) => ({
     Date: formatDate(t.date) ?? "Not known",
     Amount: formatMoney(t.amount),
     "Paid to": t.payee ?? "Not known",
     Method: t.channel ?? (t.instrument ? METHOD_LABELS[t.instrument] : null) ?? "Not known",
     ...(unshown.size ? { [APPROVED.notShownMark]: unshown.has(i) ? "✓" : "" } : {}),
   }));
+}
+
+const PAYMENT_COLUMNS = ["Date", "Amount", "Paid to", "Method"];
+
+/**
+ * The table's columns in one order everywhere (12.17 O-13). A saved pack does not keep the order its rows were built
+ * in. Any other column, such as the mark for a payment no document shows, follows.
+ */
+export function paymentColumns(row: Record<string, string>): string[] {
+  const place = (column: string) => (PAYMENT_COLUMNS.includes(column) ? PAYMENT_COLUMNS.indexOf(column) : PAYMENT_COLUMNS.length);
+  return Object.keys(row).sort((a, b) => place(a) - place(b));
 }
 
 type PaymentFinding = {

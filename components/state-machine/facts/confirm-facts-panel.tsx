@@ -86,12 +86,15 @@ export function ConfirmFactsPanel({ caseId, stage, onConfirmed, showIntro = true
     const timedOut = facts.error instanceof FactsRequestError && facts.error.reason === 'reading_timed_out'
     // Over the payment limit (12.13): trying again would change nothing.
     const tooMany = facts.error instanceof FactsRequestError && facts.error.reason === 'too_many_payments'
+    const ceiling = facts.error instanceof FactsRequestError && facts.error.reason === 'call_ceiling'
     return (
       <Card role="alert">
         <CardHeader>
-          <CardTitle>{paused ? 'We’ve paused new checks for today' : 'We couldn’t check your facts just now'}</CardTitle>
+          <CardTitle>{tooMany ? 'Too many payment lines' : paused ? 'We’ve paused new checks for today' : 'We couldn’t check your facts just now'}</CardTitle>
           <CardDescription>
-            {tooMany
+            {ceiling
+              ? APPROVED.callCeiling
+              : tooMany
               ? APPROVED.tooManyPayments
               : paused
               ? stage === 'free'
@@ -103,7 +106,7 @@ export function ConfirmFactsPanel({ caseId, stage, onConfirmed, showIntro = true
           </CardDescription>
         </CardHeader>
         <CardContent>
-          {!tooMany && <Button onClick={() => facts.tryAgain()}>Try again</Button>}
+          {!tooMany && !ceiling && <Button onClick={() => facts.tryAgain()}>Try again</Button>}
         </CardContent>
       </Card>
     )
@@ -217,7 +220,7 @@ export function ConfirmFactsPanel({ caseId, stage, onConfirmed, showIntro = true
       {view.consistencyIssues.length > 0 && (
         <Card role="alert">
           <CardHeader>
-            <CardTitle>Two answers don’t fit together</CardTitle>
+            <CardTitle>{view.consistencyIssues.every((i) => i.message === APPROVED.tooManyPayments) ? 'Too many payment lines' : 'Two answers don’t fit together'}</CardTitle>
           </CardHeader>
           <CardContent className="space-y-3 text-sm">
             {view.consistencyIssues.map((issue) => (

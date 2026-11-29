@@ -16,8 +16,8 @@ export interface UnsureDifference {
 }
 
 const UNSURE_ENDINGS = {
-  total_loss: "The claimant is not sure of the amount lost.",
-  transactions: "The claimant is not sure of the payments listed.",
+  claimant: { total_loss: "The Complainant is not sure of the amount lost.", transactions: "The Complainant is not sure of the payments listed." },
+  you: { total_loss: "You are not sure of the amount lost.", transactions: "You are not sure of the payments listed." },
 };
 
 export interface LossDifference {
@@ -35,14 +35,18 @@ export const differenceOnScreen = (d: LossDifference) =>
 export const differenceTick = (d: LossDifference) => `Both figures are correct. I confirm the difference of ${money(d.difference, d.currency)}.`;
 
 /**
- * The sentence an output carries where the two figures differ: confirmed by the person, or one of them not sure. The
- * free evaluation's wording for "not sure" is not yet approved, so it has none.
+ * The sentence an output carries where the two figures differ: confirmed by the person, or one of them not sure. A pack
+ * says "the Complainant"; the free evaluation says "you".
  */
 export function differenceNote(facts: object, voice: "you" | "claimant"): string | null {
   const u = (facts as Record<string, { value?: UnsureDifference } | undefined>)[UNSURE_DIFFERENCE]?.value;
-  if (u && voice === "claimant") {
-    const stated = `The amount stated as lost is ${money(u.total, u.currency)}. The payments listed total ${money(u.sum, u.currency)}.`;
-    return [stated, ...u.unsure.map((key) => UNSURE_ENDINGS[key])].join(" ");
+  if (u) {
+    const total = money(u.total, u.currency);
+    const sum = money(u.sum, u.currency);
+    const stated = voice === "you"
+      ? `You gave ${total} as the amount lost. The payments listed add up to ${sum}.`
+      : `The amount stated as lost is ${total}. The payments listed total ${sum}.`;
+    return [stated, ...u.unsure.map((key) => UNSURE_ENDINGS[voice][key])].join(" ");
   }
   const d = (facts as Record<string, { value?: LossDifference } | undefined>)[CONFIRMED_DIFFERENCE]?.value;
   if (!d) return null;
@@ -50,5 +54,5 @@ export function differenceNote(facts: object, voice: "you" | "claimant"): string
   const sum = money(d.sum, d.currency);
   return voice === "you"
     ? `You state a total loss of ${total}. The payments you dispute add up to ${sum}. You have confirmed both figures.`
-    : `The claimant states a total loss of ${total}. The payments disputed add up to ${sum}. The claimant has confirmed both figures.`;
+    : `The Complainant states a total loss of ${total}. The payments disputed add up to ${sum}. The Complainant has confirmed both figures.`;
 }

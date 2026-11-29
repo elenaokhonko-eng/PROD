@@ -201,7 +201,14 @@ export function evidenceLists(
       missing.push(...lines.missing);
       continue;
     }
-    const documents = finding ? documentNames(chosenValues(finding)) : [];
+    let documents = finding ? documentNames(chosenValues(finding)) : [];
+    // An uploaded police report carrying the report number shows that the police were told (12.17 O-2).
+    if (
+      !documents.length && key === "reported_to_police" && (fact.value as ReportedEvent | null)?.value === "yes" &&
+      facts.police_report_number && documentsShowing("police_report_number", findings).some((d) => d.documentType === "police_report")
+    ) {
+      documents = [DOCUMENT_LABELS.police_report];
+    }
     const value = displayFactValue(key, fact.value);
     if (documents.length) shown.push(`${label}: ${value}. Shown by ${documents.join(", ")}.`);
     else if (claimsSomething(key, fact.value)) {

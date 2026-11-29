@@ -1,9 +1,10 @@
+import { paymentColumns } from '@/lib/facts'
 // The payments as a table, wherever they are shown (Elena, 27 Nov 2026). Every row is there; a long list scrolls
 // inside its own box.
 
 export function PaymentsTable({ rows }: { rows: Array<Record<string, string>> }) {
   if (!rows.length) return null
-  const columns = Object.keys(rows[0])
+  const columns = paymentColumns(rows[0])
   return (
     <div className="max-h-96 overflow-auto rounded-control border" data-payments-table>
       <table className="w-full text-sm">

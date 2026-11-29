@@ -55,10 +55,14 @@ export class FactsTimedOutError extends FactsUnavailableError {}
 export class FactsTooManyPaymentsError extends FactsUnavailableError {}
 /** It has failed as often as it may restart by itself; reading again is the person's choice (12.13). */
 export class FactsRestartLimitError extends FactsUnavailableError {}
+/** The case has had as many reading calls as it may (Elena, 29 Nov 2026). */
+export class FactsCallCeilingError extends FactsUnavailableError {}
 export class FactsInProgressError extends Error {}
 
 /** The first reading, and two restarts the person did not ask for (Elena, 29 Nov 2026). */
 const MAX_AUTOMATIC_READINGS = 3
+// For the life of the case. A case ID listed in FACT_CALL_CEILING_RAISED_CASE_IDS is allowed as many again.
+const FACT_CALL_CEILING = 300
 
 const paymentLineCount = (sources: readonly Source[]) =>
   sources.filter((s) => s.sourceType === "document").reduce((sum, s) => sum + limitLines(s.text), 0)
@@ -313,6 +317,18 @@ export async function ensureReconciled(
     if ((earlier ?? []).filter((r) => r.error_code !== "superseded").length >= MAX_AUTOMATIC_READINGS) {
       throw new FactsRestartLimitError("Reading has failed too often to restart by itself")
     }
+  }
+
+  const raised = (process.env.FACT_CALL_CEILING_RAISED_CASE_IDS ?? "").split(",").map((id) => id.trim()).includes(caseId)
+  const { count: callsSoFar, error: countError } = await service
+    .from("model_usage")
+    .select("id", { count: "exact", head: true })
+    .eq("case_id", caseId)
+    .eq("purpose", "fact_extraction")
+    .in("outcome", ["ok", "error", "retry"])
+  // A failed count lets the reading go on: a fault in the records must not lock a person out.
+  if (!countError && (callsSoFar ?? 0) >= FACT_CALL_CEILING * (raised ? 2 : 1)) {
+    throw new FactsCallCeilingError("Reading call ceiling reached for this case")
   }
 
   const model = getOpenAiModel()

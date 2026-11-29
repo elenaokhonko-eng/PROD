@@ -1,3 +1,4 @@
+import { paymentColumns } from '@/lib/facts'
 import { PDFDocument, rgb } from "pdf-lib"
 import { PdfFonts, type FontWeight } from "@/lib/server/pdf-fonts"
 import { AUTOMATED_OUTPUT_NOTICE } from "@/lib/legal/automated-output-notice"
@@ -130,7 +131,7 @@ export class PdfBuilder {
   /** Rows under their column names, the header repeated on each page; long cells wrap, nothing is cut. */
   async addTable(rows: ReadonlyArray<Record<string, string>>, size = 9) {
     if (!rows.length) return
-    const columns = Object.keys(rows[0])
+    const columns = paymentColumns(rows[0])
     // The last two columns hold names and descriptions; dates and amounts need less.
     const shares = columns.length === 4 ? [0.17, 0.18, 0.4, 0.25] : columns.length === 5 ? [0.15, 0.15, 0.33, 0.22, 0.15] : columns.map(() => 1 / columns.length)
     const widths = shares.map((share) => share * TEXT_WIDTH)

@@ -3,6 +3,7 @@
 
 import { CONFIRMED_DIFFERENCE, UNSURE_DIFFERENCE } from "./difference.ts";
 import { formatFactValue, summariseTransactions } from "./display.ts";
+import { documentedFacts } from "./snapshot.ts";
 import type { FactKey, Institution, Money, Transaction } from "./keys.ts";
 import type { SnapshotFacts, ValidateOptions } from "./validate-output.ts";
 
@@ -47,6 +48,8 @@ export interface Tier0Finding {
   resolution: unknown;
 }
 
+const DOCUMENT_EXPECTED_FACTS = ["transactions", "total_loss", "reported_to_police", "bank_reply"];
+
 export function buildTier0Input(args: {
   facts: SnapshotFacts;
   findings: readonly Tier0Finding[];
@@ -70,7 +73,22 @@ export function buildTier0Input(args: {
 
   const institutions = (facts.institution_names?.value as Institution[] | null) ?? [];
   // What is saved about a difference between the two figures is not a fact to write about.
-  const factEntries = Object.entries(facts).filter(([key]) => key !== CONFIRMED_DIFFERENCE && key !== UNSURE_DIFFERENCE);
+  // Where a document is expected, "no document" is decided from the sources, whatever the label: a figure typed or
+  // chosen by the person is confirmed by them but shown by nothing (12.17 O-9).
+  const documented = new Set<string>(documentedFacts((args.findings ?? []) as Parameters<typeof documentedFacts>[0]));
+  if (documented.has("police_report_number")) documented.add("reported_to_police");
+  const claims = (key: string, value: unknown) => {
+    if (key === "reported_to_police") return (value as { value?: string } | null)?.value === "yes";
+    if (key === "bank_reply") return !["none", "not_final"].includes(String((value as { status?: string } | null)?.status));
+    return DOCUMENT_EXPECTED_FACTS.includes(key);
+  };
+  const factEntries = Object.entries(facts)
+    .filter(([key]) => key !== CONFIRMED_DIFFERENCE && key !== UNSURE_DIFFERENCE)
+    .map(([key, fact]) =>
+      fact!.label === "confirmed" && DOCUMENT_EXPECTED_FACTS.includes(key) && claims(key, fact!.value) && !documented.has(key)
+        ? [key, { ...fact!, label: "claimant_only" as const }] as const
+        : [key, fact] as const
+    );
   const loss = (facts.total_loss?.value as Money | null) ?? null;
   const transactions = (facts.transactions?.value as Transaction[] | null) ?? [];
   const firstDate = transactions.map((t) => t.date).filter((d): d is string => Boolean(d)).sort()[0] ?? null;

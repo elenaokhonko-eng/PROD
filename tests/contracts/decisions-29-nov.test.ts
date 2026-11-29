@@ -43,14 +43,14 @@ test('a figure marked "I\'m not sure" is stated with both figures, naming the on
     return differenceNote(snapshot.facts, 'claimant')
   }
   const figures = 'The amount stated as lost is S$12,900. The payments listed total S$1,200.'
-  assert.equal(note('not_sure', 'acknowledged'), `${figures} The claimant is not sure of the amount lost.`)
-  assert.equal(note('acknowledged', 'not_sure'), `${figures} The claimant is not sure of the payments listed.`)
-  assert.equal(note('not_sure', 'not_sure'), `${figures} The claimant is not sure of the amount lost. The claimant is not sure of the payments listed.`)
-  // Equal figures need no sentence; the free evaluation's own wording is not yet approved.
+  assert.equal(note('not_sure', 'acknowledged'), `${figures} The Complainant is not sure of the amount lost.`)
+  assert.equal(note('acknowledged', 'not_sure'), `${figures} The Complainant is not sure of the payments listed.`)
+  assert.equal(note('not_sure', 'not_sure'), `${figures} The Complainant is not sure of the amount lost. The Complainant is not sure of the payments listed.`)
+  // Equal figures need no sentence.
   const equal = buildSnapshot([finding('total_loss', money(1200), 'not_sure'), finding('transactions', paid, 'acknowledged')], 'free')
   assert.equal(differenceNote(equal.facts, 'claimant'), null)
   const unsure = buildSnapshot([finding('total_loss', money(12900), 'not_sure'), finding('transactions', paid, 'acknowledged')], 'free')
-  assert.equal(differenceNote(unsure.facts, 'you'), null)
+  assert.match(differenceNote(unsure.facts, 'you')!, /You are not sure of the amount lost\.$/)
   assert.match(read('supabase/functions/_shared/facts/tier0.ts'), /UNSURE_DIFFERENCE/)
 })
 

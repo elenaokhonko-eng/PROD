@@ -103,7 +103,7 @@ test('the approved sentences, each in its place', () => {
   const facts = { confirmed_difference: { label: 'confirmed', value: { total: 12900, sum: 1200, difference: 11700, currency: 'SGD' } } } as any
   assert.equal(differenceOnScreen(facts.confirmed_difference.value), 'The amount you lost (S$12,900) and the payments you dispute (S$1,200) differ by S$11,700. Please check both.')
   assert.equal(differenceTick(facts.confirmed_difference.value), 'Both figures are correct. I confirm the difference of S$11,700.')
-  assert.equal(differenceNote(facts, 'claimant'), 'The claimant states a total loss of S$12,900. The payments disputed add up to S$1,200. The claimant has confirmed both figures.')
+  assert.equal(differenceNote(facts, 'claimant'), 'The Complainant states a total loss of S$12,900. The payments disputed add up to S$1,200. The Complainant has confirmed both figures.')
   assert.equal(differenceNote(facts, 'you'), 'You state a total loss of S$12,900. The payments you dispute add up to S$1,200. You have confirmed both figures.')
   assert.equal(differenceNote({}, 'claimant'), null)
   // The stored tick is not a fact for the AI to write about.

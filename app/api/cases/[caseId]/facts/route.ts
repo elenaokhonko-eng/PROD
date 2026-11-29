@@ -2,7 +2,7 @@ import { NextResponse } from "next/server"
 
 import { factsCaseAccess } from "@/lib/server/facts/case-access"
 import { loadFactsView, parseStage } from "@/lib/server/facts/facts-service"
-import { FactsInProgressError, FactsPausedError, FactsRestartLimitError, FactsTimedOutError, FactsTooManyPaymentsError, FactsUnavailableError } from "@/lib/server/facts/run-reconcile"
+import { FactsCallCeilingError, FactsInProgressError, FactsPausedError, FactsRestartLimitError, FactsTimedOutError, FactsTooManyPaymentsError, FactsUnavailableError } from "@/lib/server/facts/run-reconcile"
 import { recordFault } from "@/lib/server/fault-log"
 import { createServiceClient } from "@/lib/supabase/service"
 
@@ -35,6 +35,10 @@ export async function GET(request: Request, { params }: { params: Promise<{ case
     // Nothing new happened, so no fault is recorded.
     if (error instanceof FactsRestartLimitError) {
       return NextResponse.json({ error: "Facts are not available right now", reason: "facts_unavailable" }, { status: 503 })
+    }
+    if (error instanceof FactsCallCeilingError) {
+      await recordFault(createServiceClient(), "cap", caseId)
+      return NextResponse.json({ error: "No more reading for this case", reason: "call_ceiling" }, { status: 422 })
     }
     if (error instanceof FactsPausedError) {
       await recordFault(createServiceClient(), "cap", caseId)
