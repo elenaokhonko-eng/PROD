@@ -137,31 +137,31 @@ These are the steps that record Elena's verifications of 25 Nov in the repo, so 
 | Record the 8 card scheme versions and 41 bank versions Elena marked Verified | **Not done.** Waits for the loader (U-7), which waits for Elena's answer on Part 6: C-1 and C-3 for card schemes; C-2 for bank terms is held |
 | Check every record against the branch and report what is ready | **Half done**: true for the regulators. The card scheme and bank part follows the step above |
 
-## Part 4. Checklist lines that still say "you" (from the agent's sheet, A-1 to A-17)
+## Part 4. Checklist lines that still say "you" (A-1 to A-18; approved by Elena, 1 Dec, 00:24)
 
-The FIDReC pack no longer prints the checklist (15.2), so these matter for the Bank dispute pack. **Reviewer's view:** approve A-1 to A-17 as proposed for third-person text. One conflict to settle: the Bank dispute pack's letter is in "I", so where a line sits in the letter it would read "my bank's record…", not "the bank's". Ask the agent which lines print in the letter and which in the checklist.
+**All of Part 4 is approved**, with "the institution" in place of "the bank" in the pack wording (Elena's rule of 30 Nov). These lines print only in evidence checklists, never in the letter (the agent's check, 30 Nov). The FIDReC pack no longer prints its checklist (15.2), so in practice they print in the Bank dispute pack; on screen the customer still reads "you" and "your bank".
 
 | No. | Today | Proposed for the packs |
 |---|---|---|
-| A-1 | Your bank's record of logins, devices and alerts | The bank's record of logins, devices and alerts |
-| A-2 | Your bank's record of how the card payments were approved | The bank's record of how the card payments were approved |
+| A-1 | Your bank's record of logins, devices and alerts | The institution's record of logins, devices and alerts |
+| A-2 | Your bank's record of how the card payments were approved | The institution's record of how the card payments were approved |
 | A-3 | Which devices in the records are yours | Which devices in the records are the Complainant's |
-| A-4 | Whether you asked your bank for its records of logins and devices | Whether the Complainant asked the bank for its records of logins and devices |
-| A-5 | Whether you asked your bank to dispute the card payments | Whether the Complainant asked the bank to dispute the card payments |
-| A-6 | What your bank did about disputing the card payments | What the bank did about disputing the card payments |
-| A-7 | The word your bank used to describe your actions | The word the bank used to describe the Complainant's actions |
+| A-4 | Whether you asked your bank for its records of logins and devices | Whether the Complainant asked the institution for its records of logins and devices |
+| A-5 | Whether you asked your bank to dispute the card payments | Whether the Complainant asked the institution to dispute the card payments |
+| A-6 | What your bank did about disputing the card payments | What the institution did about disputing the card payments |
+| A-7 | The word your bank used to describe your actions | The word the institution used to describe the Complainant's actions |
 | A-8 | Your balance before the first payment you dispute | The Complainant's balance before the first disputed payment |
-| A-9 | The amount above which your bank sends a payment alert | The amount above which the bank sends a payment alert |
-| A-10 | Your bank's requests to pay the disputed amount | The bank's requests to pay the disputed amount |
+| A-9 | The amount above which your bank sends a payment alert | The amount above which the institution sends a payment alert |
+| A-10 | Your bank's requests to pay the disputed amount | The institution's requests to pay the disputed amount |
 | A-11 | Dates of your dispute with FIDReC | Dates of the Complainant's dispute with FIDReC |
-| A-12 | Your card account's status in a credit bureau report or your bank's letter | The card account's status in a credit bureau report or the bank's letter |
+| A-12 | Your card account's status in a credit bureau report or your bank's letter | The card account's status in a credit bureau report or the institution's letter |
 | A-13 | …the institution's own record of logins, devices and alerts for the dates of the payments; you can ask the institution for it in writing | …; the Complainant can ask the institution for it in writing |
 | A-14 | …including the device or token that approved it; you can ask the institution for it in writing | …; the Complainant can ask the institution for it in writing |
 | A-15 | The police's reply on the outcome of the investigation: if the police have replied to you by email or letter about the investigation, you can add a copy. This is optional. | The police's reply on the outcome of the investigation: if the police have replied to the Complainant by email or letter about the investigation, a copy can be added. This is optional. |
 | A-16 | S$[amount] (set by you) | S$[amount] (set by the Complainant) |
 | A-17 | your own statement (who states a credit bureau report) | the Complainant's own statement |
 
-**A-18.** The credit bureau suggestion is approved wording that nothing shows today. Pack form proposed: "If the bank reported the disputed amount to a credit bureau, a copy of the Complainant's credit bureau report can show it. This is optional." Reviewer's view: approve, and show it.
+**A-18.** The credit bureau suggestion is approved wording that nothing shows today. Pack form proposed: "If the institution reported the disputed amount to a credit bureau, a copy of the Complainant's credit bureau report can show it. This is optional." Approved, and to be shown.
 
 ## Part 5. New sentences for section 15
 
