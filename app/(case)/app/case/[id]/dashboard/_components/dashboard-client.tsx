@@ -490,6 +490,7 @@ export default function DashboardClient({ caseId, initialCaseSnapshot, priceLabe
             pack={(fidrecReport.report_json ?? {}) as FidrecPackJson}
             createdAt={fidrecReport.created_at}
             onDownload={() => window.location.assign(`/api/cases/${caseId}/fidrec-pack/pdf`)}
+            onDownloadWord={() => window.location.assign(`/api/cases/${caseId}/fidrec-pack/docx`)}
           />
         </section>
       ) : null}
@@ -510,6 +511,11 @@ export default function DashboardClient({ caseId, initialCaseSnapshot, priceLabe
             onDownload={
               reportQuery.data.report_type === 'bank_pack_v1'
                 ? () => window.location.assign(`/api/cases/${caseId}/bank-pack/pdf`)
+                : undefined
+            }
+            onDownloadWord={
+              reportQuery.data.report_type === 'bank_pack_v1'
+                ? () => window.location.assign(`/api/cases/${caseId}/bank-pack/docx`)
                 : undefined
             }
           />

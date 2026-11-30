@@ -112,6 +112,7 @@ export const HARBOR_FUNCTIONALITY_CONTRACT: Record<HarborFlowId, HarborFlowContr
       'GET /api/cases/:caseId/capabilities',
       'POST /api/edge/fidrec-pack',
       'GET /api/cases/:caseId/fidrec-pack/pdf',
+      'GET /api/cases/:caseId/fidrec-pack/docx',
     ],
     dataOwners: ['typed case capability response (fidrecPack state and reason)', 'reports (fidrec_pack_v1)'],
     analytics: [],

@@ -1,11 +1,13 @@
 import { APPROVED, formatSingaporeDate } from "@/lib/facts"
 import { PAID_PACK_NOTICE } from "@/lib/legal/automated-output-notice"
+import { DocxBuilder } from "@/lib/server/docx-document"
 import { PdfBuilder } from "@/lib/server/fidrec/build-case-pack-pdf"
+import type { PackDocument } from "@/lib/server/pack-document"
 import type { ReportJson } from "@/lib/types/report"
 
-// The bank pack as a PDF: the same sections as the screen (report-view.tsx), in the same order, with the generation
-// date and the paid packs' notice (stage2-plan decision 8). Unicode fonts as for the free evaluation, so accented and
-// non-Latin names print as written.
+// The bank pack as a file: the same sections as the screen (report-view.tsx), in the same order, with the generation
+// date and the paid packs' notice (stage2-plan decision 8). It is written once and made into a PDF or a Word file, so
+// the two hold the same content. The PDF has Unicode fonts, as the free evaluation does, so names print as written.
 
 // wording awaiting Elena's approval: the headings of the update's lines in the bank pack.
 export const BANK_UPDATE_HEADINGS = {
@@ -16,12 +18,21 @@ export const BANK_UPDATE_HEADINGS = {
 export async function buildBankPackPdf(report: ReportJson, createdAt: string | null): Promise<Uint8Array> {
   const builder = new PdfBuilder()
   await builder.init()
+  return writeBankPack(builder, report, createdAt)
+}
+
+export async function buildBankPackDocx(report: ReportJson, createdAt: string | null): Promise<Uint8Array> {
+  return writeBankPack(new DocxBuilder(), report, createdAt)
+}
+
+async function writeBankPack(builder: PackDocument, report: ReportJson, createdAt: string | null): Promise<Uint8Array> {
 
   await builder.addHeading(report.title ?? "Your bank dispute pack")
   await builder.addParagraph(
     `Generated: ${createdAt ? formatSingaporeDate(createdAt) : "n/a"}`,
   )
   await builder.addParagraph(PAID_PACK_NOTICE)
+  await builder.addFormatNotice()
 
   if (report.executive_summary) {
     await builder.addSubHeading("Executive summary")
