@@ -1460,6 +1460,16 @@ The walkthrough sheet is rewritten for `c20d89d`. Elena's walkthrough is also he
 
 **Open.** The gate also needs the worker on the commit under test (needs a go; no worker code changed). The three saved sign-ins end 1 Dec 23:59 SGT.
 
+### 12.55 Pending paid checkout: the fix on a branch (1 Dec)
+
+**Decisions (Elena).** Build the fix, failing test first; show before any deploy. First answer whether a shown case works as paid; if not, the fix also records the payment when Stripe confirms it. The next deploy covers web and worker on one commit, no migration. Refresh the three saved sign-ins just before the gate run. Then: hand checks a, b, c; apply the saved test case refresh; one gate run, no retries; walkthrough after it.
+
+**Answer (from code).** No. Access is granted only when the payment is recorded. A shown but unrecorded case would stay locked; buying again would reopen the finished Stripe checkout, and after about 24 hours end in an error. A second charge on that record is not reachable (the new checkout is expired before it is offered).
+
+**Built.** fix/part-b-round7 cff6714, from a6e3da8; not deployed. For a case without a story, My cases, the pack step and the story page ask Stripe about a pending checkout: paid, recorded as the webhook records it; not paid, hidden; Stripe unreachable, shown. 5-second limit, no retry. Webhook database calls moved unchanged to lib/payments/stripe-fulfilment.ts. Web only: no migration, no function, no new customer wording. Type check, build, project checks and 884 tests (883 pass, 1 skipped). Not run against Stripe or a running app.
+
+**Not covered.** A case that already has a story, bought from its case page, whose confirmation is lost: it stays locked, as before this release. A lost confirmation cannot be produced on staging without switching off the sandbox webhook.
+
 ## 13. What one real case needs (counts only, 29 Nov)
 
 A former client's document set, used with her consent, was measured by the reviewer outside the repository. Nothing from the documents is recorded here except counts and layout types: no names, file names, amounts, dates or references. The set is the case this release and the update have to be able to process on production.
