@@ -1490,3 +1490,24 @@ Each of the 146 rows is a separate payment. The first made-up set (13.5) had 144
 **Version 2 of the made-up set** has this shape and is on Elena's machine at `C:\guidebuoy-backups\page-limit-test\real-shape-v2\`, with a README and `expected-values.json`: 116 rows of one date and one amount, groups of 9 and 6, 131 rows sharing date and amount, each row with two reference lines of its own; 140 money out and 6 money in; the alerts file mirrors the 140 with a time of its own on each alert. Version 1 stays in `real-shape` for the results already recorded.
 
 **Asked of the agent:** run version 2 through every step and report, for each step, how many payments are listed and their total. State what makes two rows "the same row" in the fix for fault 5, and whether any step compares payments by date and amount alone.
+
+## 15. For the update: Elena's decisions of 30 Nov after comparing a manual FIDReC report with the pack
+
+The reviewer compared a FIDReC report Elena wrote by hand for a client with what `feat/fidrec-update` is built to produce. Nothing from that report is recorded here. These are requirements for the update branch, not for #121.
+
+| No. | Requirement | Elena's words or decision |
+|---|---|---|
+| U-1 | **A case already filed with FIDReC.** The questions ask first whether the complaint has already been filed with FIDReC, with the date and reference. Where it has, "Filing with FIDReC" states the filing date and reference beside the date of the final reply, and does not print that the six months have ended (`fidrecRouteText` uses only the final reply today). Most cases will not be filed yet; nothing changes for them | "can ask already filed or not yet as first question" |
+| U-2 | **"Remedy sought" in every paid report**, both packs. It states a full refund of all unauthorised payments: the total, and how much left the bank account and how much the card. Any finance charge or bank fee charged on top is stated and included. The Bank dispute pack's "Requested resolution" becomes this section | "Every paid report should have a section called remedy sought" |
+| U-3 | **Credit limit against charges.** From a card statement: the authorised credit limit, the total of the disputed charges, and whether the charges took the card over the limit. Stated neutrally | "a check in the credit or debit card statement" |
+| U-4 | **Records asked for and refused.** A question on whether the person asked the institution for records and what it answered, printed as a neutral statement of the answer | "can be just a question and neutral statement based on response" |
+| U-5 | A request under the PDPA is not a section of its own | "PDPA request can skip" |
+| U-6 | **How a card payment was approved.** The pack states what the records show for each card payment: 3DS approved by the cardholder, or a digital token, and on which device. It does not treat a payment approved with a token that was bound by someone else as 3DS approved by the cardholder | "she did not authenticate 3DS. she authenticated the token. these are two different things" |
+
+**Still open before the update's sections can print for a customer**
+1. The rule rows held back (6, 8, 11, 18 to 21) are recorded once their wording is on the branch; the SRF, EUPG, Response to Consultation, ABS card code and FIDReC Terms of Reference versions wait on them.
+2. Card scheme versions (8) and bank versions (41): Elena marked them Verified in the workbook, but they are not recorded, because the seed step does not load card scheme statements or bank term requests. A loading design comes first.
+3. The corpus is loaded into a hosted database only with Elena's OK. It is on no hosted database today.
+4. The switch `FIDREC_UPDATE_SECTIONS_ENABLED` is off everywhere until Elena decides.
+5. Wording marked "awaiting Elena's approval" in the update's code.
+6. Whether a file of alert screenshots can supply the times of payments at the size of section 13 is untested.
