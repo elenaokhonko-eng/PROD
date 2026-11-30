@@ -231,3 +231,35 @@ function withEnvironment(values: Record<string, string | undefined>, run: () => 
     }
   }
 }
+
+// Elena, 30 Nov 2026: the screenshot comparisons stay on Windows, where their reference images were made; the rest of the
+// public browser tests run on Linux; and a failing test records the machine's connections and free memory.
+test('public CI: Windows runs the screenshot comparisons, Linux runs everything else, and nothing is left out', () => {
+  const windows = workflow.match(/  playwright-public:[\s\S]*?\n  playwright-synthetic:/)?.[0] ?? ''
+  const linux = workflow.match(/  playwright-public-linux:[\s\S]*?\n  playwright-preview:/)?.[0]
+  assert.ok(linux, 'the Linux public job is missing')
+  assert.match(windows, /--config=playwright\.config\.ts public\/visual-baselines --workers=1/)
+  assert.match(linux, /runs-on: ubuntu-latest/)
+  assert.match(linux, /HARBOR_PUBLIC_SKIP_VISUAL: '1'/)
+  assert.match(linux, /pnpm exec playwright install --with-deps chromium webkit/)
+  assert.match(linux, /pnpm exec playwright test --config=playwright\.config\.ts --workers=1/)
+  for (const job of [windows, linux]) assert.match(job, /HARBOR_FAILURE_DIAGNOSTICS: '1'/)
+  assert.match(workflow, /needs: \[static-gates, migration-rls, playwright-public, playwright-public-linux, playwright-synthetic\]/)
+  const config = readFileSync(resolve(rootDir, 'tests', 'e2e', 'config.ts'), 'utf8')
+  assert.match(config, /HARBOR_PUBLIC_SKIP_VISUAL === '1'/)
+  assert.match(config, /testIgnore: \['\*\*\/visual-baselines\.spec\.ts'\]/)
+})
+
+test('failure diagnostics hold counts of connections and memory, and no address', async () => {
+  const { connectionCounts, diagnosticsLine } = await import('../e2e/reporters/failure-diagnostics-reporter')
+  const sample = [
+    '  TCP    127.0.0.1:3000     127.0.0.1:50001    ESTABLISHED   1234',
+    '  TCP    127.0.0.1:50002    127.0.0.1:3000     TIME_WAIT     0',
+    'ESTAB     0  0   10.1.0.4:41000   20.1.2.3:443',
+    'TIME-WAIT 0  0   127.0.0.1:41002  127.0.0.1:3000',
+  ].join('\n')
+  assert.deepEqual(connectionCounts(sample), { ESTABLISHED: 2, TIME_WAIT: 2 })
+  const line = diagnosticsLine('a test', sample, 512 * 1024 * 1024, 2048 * 1024 * 1024)
+  assert.match(line, /free memory 512 MB of 2048 MB/)
+  assert.doesNotMatch(line, /\d+\.\d+\.\d+\.\d+/)
+})
