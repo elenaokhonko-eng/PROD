@@ -56,7 +56,9 @@ Where they print: "The institution's record of logins, devices and alerts" (Time
 
 **W-10. Card record words (approved 30 Nov, 14:39):** chip; contactless; card details keyed in; online; mobile wallet. Result: authenticated; attempted; failed. Wallet approval: SMS one-time code; in-app approval; digital token.
 
-**W-11. The police's reply (CR-1)**
+**W-10a. "attempted" printed with its meaning (approved 30 Nov, 14:43).** Wherever a record's authentication result is "attempted", the pack prints: "attempted (the authentication was requested and not completed)". This holds for card payments and for payments or transfers from a bank account, but only where the institution's own record marks the payment as attempted. The pack never gives a payment this result itself. It describes the term and concludes nothing about the case.
+
+**W-11. The police's reply (CR-1) (approved 30 Nov, 14:43)**
 - Fact name: "The police's reply on the outcome of the investigation"
 - Document name: "the police's reply on the investigation (uploaded)"
 - Suggestion when none is uploaded: "The police's reply on the outcome of the investigation: if the police have replied to you by email or letter about the investigation, you can add a copy. This is optional."
