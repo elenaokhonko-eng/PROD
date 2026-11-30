@@ -587,3 +587,16 @@ test('the section prints money, dates and day counts in the shared format, and r
   assert.ok(days, time.record)
   assert.ok(time.record.includes(`${formatCalendarDays(Number(days[1]))} later.`))
 })
+
+test('W-10b, card scheme rules: an attempted payment takes the single form; an authenticated one keeps its sentence', async () => {
+  const otp = (authenticationResult: 'attempted' | 'authenticated') =>
+    run(withPayments(cardOnlyCase.data, { authentication: 'three_ds_otp', authenticationResult }))
+  const records = async (r: 'attempted' | 'authenticated') => comparisons(await otp(r)).map((l) => l.record).filter((t) => /3-D Secure/.test(t))
+
+  const attempted = await records('attempted')
+  assert.equal(attempted[0], 'The record shows 1 card payment at 20:48 on 12 September 2025. It marks the 3-D Secure with a one-time code authentication as attempted (the authentication was requested and not completed). The record does not show the electronic commerce indicator or the authentication values sent with the authorisation.')
+  for (const line of attempted) assert.doesNotMatch(line, /authenticated by/)
+
+  const authenticated = await records('authenticated')
+  assert.match(authenticated[0], /^The record shows the payment authenticated by 3-D Secure with a one-time code, result 'authenticated'\./)
+})

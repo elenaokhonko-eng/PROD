@@ -32,7 +32,7 @@ import {
   SCHEME_STANDING_SENTENCE,
   SectionWriter,
 } from "../update/section-writer.ts";
-import { approvedWithAnothersToken } from "./account-access-sequence.ts";
+import { approvedWithAnothersToken, attemptedSentence } from "./account-access-sequence.ts";
 
 /** The scheme sections this file cites, by role. Visa keys match CLAUSE_KEYS.card_dispute_comparison. */
 export const CARD_DISPUTE_CLAUSE_KEYS = {
@@ -301,7 +301,10 @@ function invalidListLine(w: SectionWriter, input: SectionInput, row: PaymentRow,
   }
   if ((threeDs || token) && (e.authenticationResult === "authenticated" || e.authenticationResult === "attempted")) {
     const how = `${AUTH_LABEL[e.authentication]}, result '${resultWords(e.authenticationResult)}'`;
-    compare(w, clause, `The record shows the payment authenticated by ${how}. ${caveat}`, expected, "differs", evidence);
+    const shows = e.authenticationResult === "attempted"
+      ? `${attemptedSentence("1 card payment", [e.timestamp], AUTH_LABEL[e.authentication])}.`
+      : `The record shows the payment authenticated by ${how}.`;
+    compare(w, clause, `${shows} ${caveat}`, expected, "differs", evidence);
     const key: StatementKey = token
       ? "visa.token.authenticated"
       : e.authenticationResult === "attempted" ? "visa.3ds.attempted" : "visa.3ds.authenticated";

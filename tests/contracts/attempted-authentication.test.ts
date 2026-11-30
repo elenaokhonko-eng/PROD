@@ -69,3 +69,44 @@ test('a card row with no known result prints no result at all', async () => {
   const rows = (await text(buildCardDisputeComparison, data)).filter((l) => l.includes('Card scheme:'))
   assert.ok(rows.every((l) => !l.includes('not_known')), rows.join('\n'))
 })
+
+// W-10b, the single form (Elena, 30 Nov 2026, 15:37): for an attempted payment only, no sentence says "authenticated by".
+const SPAN = 'between 20:48 on 12 September 2025 and 00:15 on 13 September 2025'
+const MARKS = `It marks the 3-D Secure with a one-time code authentication as ${MEANING}`
+
+const eventsAs = (patch: Partial<CardAuthEvent>, which: (e: CardAuthEvent) => boolean = () => true) => {
+  const data = structuredClone(cardOnlyCase.data)
+  for (const e of data.facts.card_auth_events!.value as CardAuthEvent[]) {
+    if (e.transactionIndex !== null) Object.assign(e, { authentication: 'three_ds_otp', authenticationResult: 'authenticated' }, which(e) ? patch : {})
+  }
+  return { ...data, provider }
+}
+const paymentLines = async (builder: SectionBuilder, data: ReturnType<typeof withResult>) =>
+  (await text(builder, data)).filter((l) => /record shows \d+ card payment/.test(l)).join('\n')
+
+test('W-10b, the sequence: the single form', async () => {
+  const said = await paymentLines(buildAccountAccessSequence, eventsAs({ authenticationResult: 'attempted' }))
+  assert.ok(said.includes(`The record shows 3 card payments totalling S$7,550 ${SPAN}. ${MARKS}.`), said)
+  assert.doesNotMatch(said, /authenticated by/)
+})
+
+test('W-10b, the sequence: the device follows as it did', async () => {
+  const said = await paymentLines(buildAccountAccessSequence, eventsAs({ authentication: 'wallet_device', authenticationResult: 'attempted' }))
+  assert.ok(said.includes(`It marks the mobile wallet authentication as ${MEANING} on the device labelled 'Phone model EX-300'.`), said)
+})
+
+test('W-10b, the conduct: the single form, then the device and where the code was sent', async () => {
+  const said = await paymentLines(createCustomerConductBuilder({}), eventsAs({ authenticationResult: 'attempted', sentTo: 'a number ending 0000' }))
+  assert.ok(said.includes(`The record shows 3 card payments ${SPAN}. ${MARKS} on the device labelled 'Phone model EX-300', sent to a number ending 0000.`), said)
+  assert.doesNotMatch(said, /authenticated by/)
+})
+
+test('W-10b: other payments keep their sentence, and are never counted with an attempted one', async () => {
+  const mixed = eventsAs({ authenticationResult: 'attempted' }, (e) => e.transactionIndex === 2)
+  const conduct = await paymentLines(createCustomerConductBuilder({}), mixed)
+  assert.ok(conduct.includes("The record shows 2 card payments authenticated by 3-D Secure with a one-time code on the device labelled 'Phone model EX-300'."), conduct)
+  assert.ok(conduct.includes(`The record shows 1 card payment at 00:15 on 13 September 2025. ${MARKS} on the device labelled 'Phone model EX-300'.`), conduct)
+  const sequence = await paymentLines(buildAccountAccessSequence, mixed)
+  assert.ok(sequence.includes('authenticated by 3-D Secure with a one-time code.'), sequence)
+  assert.ok(sequence.includes(`The record shows 1 card payment of S$3,120 at 00:15 on 13 September 2025. ${MARKS}.`), sequence)
+})

@@ -136,6 +136,23 @@ export const CARD_AUTH_METHOD: Record<CardAuthentication, string | null> = {
   not_known: null,
 };
 
+/** " at [time]" or " between [first] and [last]"; nothing where the record gives no time. */
+export function whenWords(timestamps: ReadonlyArray<string | null>): string {
+  const times = timestamps.filter((t): t is string => !!t).sort();
+  if (times.length === 0) return "";
+  const first = times[0];
+  const last = times[times.length - 1];
+  return first === last ? ` at ${formatDateTime(first)}` : ` between ${formatDateTime(first)} and ${formatDateTime(last)}`;
+}
+
+/**
+ * W-10b, the single form (Elena, 30 Nov 2026): the only sentence for an attempted payment, in the sequence, the conduct
+ * and the card scheme rules. No full stop: a device and where a code was sent follow it.
+ */
+export function attemptedSentence(payments: string, timestamps: ReadonlyArray<string | null>, method: string): string {
+  return `The record shows ${payments}${whenWords(timestamps)}. It marks the ${method.replace(/^the /, "")} authentication as ${ATTEMPTED_WORDS}`;
+}
+
 const WALLET_METHOD: Record<WalletProvisioningAuthentication, string | null> = {
   sms_otp: "an SMS one-time code",
   in_app: "in-app approval",
@@ -361,11 +378,7 @@ async function buildSequence(input: SectionInput): Promise<SectionResult> {
       const amounts = group.map((e) => input.payments.find((p) => p.index === e.transactionIndex)!.amount);
       const n = group.length;
       const times = group.map((e) => e.timestamp).filter((t): t is string => !!t);
-      const when = times.length === 0
-        ? ""
-        : n === 1 || times[0] === times[times.length - 1]
-        ? ` at ${formatDateTime(times[0])}`
-        : ` between ${formatDateTime(times[0])} and ${formatDateTime(times[times.length - 1])}`;
+      const when = whenWords(times);
       const what = n === 1 ? `1 card payment of ${formatMoneyTotal(amounts)}` : `${n} card payments totalling ${formatMoneyTotal(amounts)}`;
       const labels = [...new Set(group.map((e) => e.deviceLabel))];
       const onDevice = first.authentication === "wallet_device" && labels.length === 1 && labels[0]
@@ -373,11 +386,14 @@ async function buildSequence(input: SectionInput): Promise<SectionResult> {
         : "";
       const method = CARD_AUTH_METHOD[first.authentication];
       const how = method
-        ? `, authenticated by ${method}${onDevice}${first.authenticationResult === "attempted" ? ` (the record shows authentication ${ATTEMPTED_WORDS})` : ""}.`
+        ? `, authenticated by ${method}${onDevice}.`
         : first.authentication === "none_recorded"
         ? `, with no authentication recorded.`
         : `. The record does not show how ${n === 1 ? "it was" : "they were"} authenticated.`;
-      out.text(`The record shows ${what}${when}${how}`, { step: 7, evidenceIds: cardIds, at: times[0] });
+      const sentence = method && first.authenticationResult === "attempted"
+        ? `${attemptedSentence(what, times, method)}${onDevice}.`
+        : `The record shows ${what}${when}${how}`;
+      out.text(sentence, { step: 7, evidenceIds: cardIds, at: times[0] });
     }
     const unrecorded = cardPayments.filter((p) => !paid.some((e) => e.transactionIndex === p.index)).length;
     if (unrecorded > 0) {
