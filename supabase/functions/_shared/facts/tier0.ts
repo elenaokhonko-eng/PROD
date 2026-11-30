@@ -154,7 +154,7 @@ Produce a clear, chronological summary covering: how the scam or contact started
 CONFIRMED FACTS (these override everything else in the input)
 confirmed_facts holds the facts the user confirmed, each with a status. Use them as the facts of the case.
 - status "confirmed": state as fact.
-- status "claimant_only": the user has no document for it; attribute it ("according to you", "you say").
+- status "claimant_only": the user has no document for it; attribute it, once: never "You told us that you say".
 - status "not_sure" or "not_known": say it is not confirmed; never state a value for it.
 facts_without_document lists the facts the user has no document for. Every sentence that mentions one of them must
 start with "You told us that". facts_not_confirmed lists facts that are not confirmed: say so and give no value.
