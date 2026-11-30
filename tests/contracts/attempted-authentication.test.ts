@@ -110,3 +110,26 @@ test('W-10b: other payments keep their sentence, and are never counted with an a
   assert.ok(sequence.includes('authenticated by 3-D Secure with a one-time code.'), sequence)
   assert.ok(sequence.includes(`The record shows 1 card payment of S$3,120 at 00:15 on 13 September 2025. ${MARKS}.`), sequence)
 })
+
+// Elena, 30 Nov 2026: attempted payments are never counted as authenticated. The count of payments authenticated with
+// the digital token takes authenticated ones only; attempted ones are stated in the W-10b sentence.
+const counted = async (results: CardAuthEvent['authenticationResult'][]) => {
+  const data = structuredClone(cardOnlyCase.data)
+  const paid = (data.facts.card_auth_events!.value as CardAuthEvent[]).filter((e) => e.transactionIndex !== null)
+  paid.forEach((e, i) => Object.assign(e, { authenticationResult: results[i] }))
+  return (await text(buildAccountAccessSequence, { ...data, provider })).filter((l) => /^8\. /.test(l)).join('\n')
+}
+const NONE_COUNTED = 'The records provided do not show which device or token authenticated these payments.'
+
+test('the token count takes authenticated payments only', async () => {
+  const mixed = await counted(['authenticated', 'authenticated', 'attempted'])
+  assert.ok(mixed.includes('On the records provided, 2 of these payments were authenticated through 3-D Secure using the digital token activated at 20:10 on 12 September 2025.'), mixed)
+  const one = await counted(['authenticated', 'failed', 'not_known'])
+  assert.ok(one.includes('On the records provided, 1 of these payments was authenticated'), one)
+})
+
+test('where none is authenticated, nothing is counted', async () => {
+  const none = await counted(['attempted', 'attempted', 'attempted'])
+  assert.ok(none.includes(NONE_COUNTED), none)
+  assert.doesNotMatch(none, /of these payments/)
+})

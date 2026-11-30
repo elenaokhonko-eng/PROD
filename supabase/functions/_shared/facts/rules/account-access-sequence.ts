@@ -221,12 +221,14 @@ function cardPaymentEvents(events: CardAuthEvent[], payments: DisputedPayment[])
  * Step 8: the payments authenticated through 3-D Secure with the activated token, by either route the brief names:
  * - the payment's record names the device the token was activated on (device reference), or
  * - the payment's record states it was approved with that token (`tokenRef` on both records).
- * Only 3-D Secure payments count, because the step 8 line says "authenticated through 3-D Secure".
+ * Only 3-D Secure payments count, because the step 8 line says "authenticated through 3-D Secure", and only those the
+ * record marks as authenticated: an attempted payment is never counted as one (Elena, 30 Nov 2026).
  */
 export function linkedPayments(anchor: AccessEvent | null, events: CardAuthEvent[]): CardAuthEvent[] {
   if (!anchor || anchor.kind !== "token_activated" || (!anchor.deviceRef && !anchor.tokenRef)) return [];
   return events.filter((e) =>
     isThreeDs(e.authentication) &&
+    e.authenticationResult === "authenticated" &&
     ((anchor.deviceRef !== null && e.deviceRef === anchor.deviceRef) || (anchor.tokenRef !== null && e.tokenRef === anchor.tokenRef))
   );
 }
