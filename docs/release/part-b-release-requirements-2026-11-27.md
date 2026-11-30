@@ -1394,6 +1394,14 @@ Build 1 (`aa73215`) is merged into the Build 2 branch with no conflicts. Each ch
 
 **After the deploy:** run the rest of the sheet and recheck B1, B2 and B3, B3 with a message or email as the contact.
 
+### 12.49 `c20d89d` on staging (30 Nov): B rechecked; a known limit of this release
+
+**Known limit of this release (Elena, 30 Nov): alert screenshots are passed over without a message.** The notice for payment lines not taken names a file only where the text read from it has two or more lines holding both a date and an amount. The made-up alerts file (image pages) gives no such line, so it is not named, and nothing on the screen says its alerts were not used. Closed in the FIDReC update by U-12 (15.3). No new wording in #121.
+
+**Decided:** "…in light of the reported phishing and the payment records" stays: ordinary wording, not the label.
+
+**On `c20d89d`:** B1, B2 and B3 passed (`274393c2`: SMS contact; account payments "The SRF applies to this type of scam", card payments "Card rules apply, not the SRF"; no "no document" for the total). The notice passed on the two made-up letters (`1f57b82c`). The web service is restarted on the same commit, on Elena's go, to apply the raised limits.
+
 ## 13. What one real case needs (counts only, 29 Nov)
 
 A former client's document set, used with her consent, was measured by the reviewer outside the repository. Nothing from the documents is recorded here except counts and layout types: no names, file names, amounts, dates or references. The set is the case this release and the update have to be able to process on production.
