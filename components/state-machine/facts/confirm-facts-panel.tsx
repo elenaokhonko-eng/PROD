@@ -284,6 +284,9 @@ export function ConfirmFactsPanel({ caseId, stage, onConfirmed, showIntro = true
       )}
 
       <StatementChecks statements={view.statements} />
+      {view.notReadAsStatements.map((name) => (
+        <p key={name} className="break-words rounded-lg border border-amber-500 p-4 text-sm" data-not-a-statement>{APPROVED.paymentLinesNotTaken(name)}</p>
+      ))}
       <OtherPayments payments={view.otherPayments} preListed={view.paymentsPreListed} unsure={view.paymentsUnsure} saving={disputed.isPending || refreshing} onChange={(ids) => disputed.mutate({ ids })} />
       <StatementMethods questions={view.methodQuestions} saving={disputed.isPending || refreshing} onChange={(methods) => disputed.mutate({ methods })} />
 

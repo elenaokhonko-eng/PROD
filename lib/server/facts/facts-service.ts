@@ -29,7 +29,7 @@ import {
   type DateCheck,
 } from "@/lib/facts"
 import type { AccessEvent, CardAuthEvent, DeviceRecognition } from "../../../supabase/functions/_shared/facts/update/contract"
-import { statementChecks, type StatementCheck } from "./document-parts"
+import { notReadAsStatements, statementChecks, type StatementCheck } from "./document-parts"
 import { methodQuestions, type MethodQuestion, otherPayments, type OtherPayment, paymentChoice, paymentsPreListed, withMethods } from "./statement-payments"
 import { ensureReconciled, type ExtractJson, FactsUnavailableError } from "./run-reconcile"
 
@@ -140,6 +140,8 @@ export interface FactsView {
   // Nothing is listed or ticked yet: the person ticks a payment or says they are not sure.
   paymentsUnanswered: boolean
   paymentsUnsure: boolean
+  // Files with payment lines that were not treated as a statement, by name.
+  notReadAsStatements: string[]
   // Statements whose payments need their method asked (12.17 O-7).
   methodQuestions: MethodQuestion[]
 }
@@ -264,6 +266,7 @@ export async function loadFactsView(
     statements: statementChecks(documents, withMethods(candidates.map((c) => ({ factKey: c.fact_key, value: c.value, sourceType: c.source_type, sourceRef: c.source_ref }) as FactCandidate), methods)
       .map((c) => ({ fact_key: c.factKey, value: c.value, source_ref: c.sourceRef }))),
     otherPayments: otherPayments(candidates, ticked),
+    notReadAsStatements: notReadAsStatements(documents, candidates),
     paymentsPreListed: paymentsPreListed(allCandidates),
     paymentsUnanswered: payments === "unanswered",
     paymentsUnsure: payments === "unsure",
