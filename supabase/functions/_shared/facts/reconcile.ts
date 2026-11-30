@@ -295,7 +295,8 @@ type TogetherCandidate = FactCandidate & { sources?: FindingValue["sources"] };
 const STATEMENT_TYPES: ReadonlySet<string> = new Set(["bank_statement", "card_statement"]);
 
 // Two statements are two parts of one list, not two answers (Elena, 29 Nov 2026). A row that two of them carry is one
-// payment (13.2 L-1). Each statement keeps its own rows, so what each document shows is still known.
+// payment (13.2 L-1): the same only where date, amount, card digits and the whole description with its references are
+// (13.6 C-13). Each statement keeps its own rows, so what each document shows is still known.
 function statementsTogether(candidates: readonly FactCandidate[]): FactCandidate[] {
   const isStatement = (c: FactCandidate) => c.sourceType === "document" && STATEMENT_TYPES.has(String(c.sourceRef.documentType));
   const byDocument = new Map<unknown, FactCandidate[]>();
@@ -308,7 +309,7 @@ function statementsTogether(candidates: readonly FactCandidate[]): FactCandidate
     const payments = group.flatMap((c) => c.value as Transaction[]);
     const here = new Map<string, number>();
     for (const t of payments) {
-      const row = JSON.stringify([t.date, t.amount.amount, t.amount.currency, t.payee, t.last4]);
+      const row = JSON.stringify([t.date, t.amount.amount, t.amount.currency, t.row ?? t.payee, t.last4]);
       const nth = (here.get(row) ?? 0) + 1;
       here.set(row, nth);
       if (nth <= (counted.get(row) ?? 0)) continue;

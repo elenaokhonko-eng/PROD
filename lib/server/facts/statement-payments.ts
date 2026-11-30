@@ -2,7 +2,7 @@
 // payments the reading ties to the scam are the disputed ones. The rest are never hidden: the person ticks any that
 // belong, and a ticked payment counts as shown by that statement.
 
-import { formatDate, formatMoney, type FactCandidate, type Transaction } from "@/lib/facts"
+import { describedAs, formatDate, formatMoney, type FactCandidate, type Transaction } from "@/lib/facts"
 import { paymentMethod, type RowPayment } from "../../../supabase/functions/_shared/statement-rows"
 import { paymentRows } from "./document-parts"
 
@@ -114,7 +114,7 @@ export function rowCandidate(source: { sourceType: FactCandidate["sourceType"]; 
     date: row.date,
     amount: { amount: row.amount, currency: "SGD", amountSgd: row.amount },
     channel: null,
-    payee: row.description.slice(0, 120) || null,
+    ...describedAs(row.description),
     last4: null,
     instrument: paymentMethod(statement, row.description),
   }))

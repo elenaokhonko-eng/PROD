@@ -8,6 +8,7 @@ import {
   type BankReplyStatus,
   CREDENTIALS_OPTIONS,
   type CredentialsShared,
+  describedAs,
   type FactKey,
   type ImpersonatedEntityType,
   type Instrument,
@@ -287,7 +288,7 @@ export function parseFactExtraction(
       date: normaliseDate(t.date),
       amount,
       channel: null,
-      payee: typeof t.payee === "string" && t.payee.trim() ? t.payee.trim().slice(0, 120) : null,
+      ...describedAs(typeof t.payee === "string" ? t.payee : null),
       last4,
       instrument: oneOf(INSTRUMENTS, t.instrument),
     });
