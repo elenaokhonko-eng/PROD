@@ -220,11 +220,11 @@ test('the evidence index finds the police reply by either reading, and labels it
     { id: 'doc-b', evidenceType: 'BANK_ACCOUNT_STATEMENT_SHOWING_TRANSACTIONS', text: 'Synthetic statement.' },
   ]
   const index = buildEvidenceIndex([], documents)
-  assert.deepEqual(index.map((e) => [e.id, e.label]), [['E1', DOCUMENT_LABELS.police_reply], ['E2', 'your bank statement (uploaded)']])
+  assert.deepEqual(index.map((e) => [e.id, e.label]), [['E1', DOCUMENT_LABELS.police_reply], ['E2', 'the bank statement (uploaded)']])
   assert.deepEqual(policeReplyEvidenceIds(index, documents), ['E1'])
   const byFact: EvidenceIndexEntry[] = [{ id: 'E4', documentId: 'doc-c', label: 'an uploaded document', facts: ['police_investigation_reply'] }]
   assert.deepEqual(policeReplyEvidenceIds(byFact), ['E4'])
-  assert.deepEqual(policeReplyEvidenceIds([{ id: 'E1', documentId: 'doc-b', label: 'your bank statement (uploaded)', facts: [] }], documents), [])
+  assert.deepEqual(policeReplyEvidenceIds([{ id: 'E1', documentId: 'doc-b', label: 'the bank statement (uploaded)', facts: [] }], documents), [])
 })
 
 // ---------------------------------------------------------------------------------------------------------------

@@ -1,3 +1,4 @@
+import { paymentColumns } from '@/lib/facts'
 import { PDFDocument, rgb } from "pdf-lib"
 import { PdfFonts, type FontWeight } from "@/lib/server/pdf-fonts"
 import { AUTOMATED_OUTPUT_NOTICE } from "@/lib/legal/automated-output-notice"
@@ -96,6 +97,8 @@ export class PdfBuilder {
   }
 
   async addSubHeading(text: string, size = 14) {
+    // Clear of the line above (a bullet list ends without space: staging, 29 Nov 2026).
+    this.y -= 6
     for (const line of await wrapLine(text, this.measure(size, "bold"), TEXT_WIDTH)) {
       this.ensureSpace(size + 6)
       await this.fonts!.draw(this.page, line, { x: MARGIN, y: this.y, size, color: rgb(0.1, 0.1, 0.1), weight: "bold" })
@@ -127,6 +130,35 @@ export class PdfBuilder {
     }
   }
 
+  /** Rows under their column names, the header repeated on each page; long cells wrap, nothing is cut. */
+  async addTable(rows: ReadonlyArray<Record<string, string>>, size = 9) {
+    if (!rows.length) return
+    const columns = paymentColumns(rows[0])
+    // The last two columns hold names and descriptions; dates and amounts need less.
+    const shares = columns.length === 4 ? [0.17, 0.18, 0.4, 0.25] : columns.length === 5 ? [0.15, 0.15, 0.33, 0.22, 0.15] : columns.map(() => 1 / columns.length)
+    const widths = shares.map((share) => share * TEXT_WIDTH)
+    const draw = async (cells: string[], weight: FontWeight) => {
+      const wrapped = await Promise.all(cells.map((cell, i) => wrapLine(cell, this.measure(size, weight), widths[i] - 6)))
+      let x = MARGIN
+      for (let i = 0; i < cells.length; i++) {
+        for (let line = 0; line < wrapped[i].length; line++) {
+          await this.fonts!.draw(this.page, wrapped[i][line], { x, y: this.y - line * LINE_HEIGHT, size, color: rgb(0, 0, 0), weight })
+        }
+        x += widths[i]
+      }
+      this.y -= Math.max(...wrapped.map((lines) => lines.length)) * LINE_HEIGHT
+    }
+    this.ensureSpace(LINE_HEIGHT * 3)
+    await draw(columns, "bold")
+    for (const row of rows) {
+      const before = this.page
+      this.ensureSpace(LINE_HEIGHT * 2)
+      if (this.page !== before) await draw(columns, "bold")
+      await draw(columns.map((column) => String(row[column] ?? "")), "regular")
+    }
+    this.y -= 4
+  }
+
   async bytes(): Promise<Uint8Array> {
     const doc = await this.doc
     return doc.save()
@@ -140,7 +172,7 @@ export async function buildCasePackPdf(pack: FidrecSubmissionPack): Promise<Uint
   await builder.addHeading("FIDReC Case Pack")
   await builder.addParagraph(`Case ID: ${pack.case_id}`)
   await builder.addParagraph(
-    `Generated: ${pack.generated_at ? new Date(pack.generated_at).toLocaleString() : "n/a"}`,
+    `Generated: ${pack.generated_at ? new Date(pack.generated_at).toLocaleString(undefined, { timeZone: 'Asia/Singapore' }) : "n/a"}`,
   )
   await builder.addParagraph(`Version: ${pack.pack_version}`)
   await builder.addParagraph(AUTOMATED_OUTPUT_NOTICE)
@@ -152,7 +184,7 @@ export async function buildCasePackPdf(pack: FidrecSubmissionPack): Promise<Uint
     await builder.addSubHeading("Chronology of Events")
     for (const event of pack.chronology_of_events) {
       const date = event.event_datetime
-        ? new Date(event.event_datetime).toLocaleString()
+        ? new Date(event.event_datetime).toLocaleString(undefined, { timeZone: 'Asia/Singapore' })
         : "Unknown date"
       let text = `${date} — ${event.event_text}`
       if (event.supporting_evidence && event.supporting_evidence.length > 0) {

@@ -160,7 +160,8 @@ test('the SRF reads the new scam types and channels', () => {
 test('walkthrough 7 Nov: answers that do not fit together are named and highlighted; disagreeing values are highlighted', () => {
   const service = readFileSync('lib/server/facts/facts-service.ts', 'utf8')
   assert.match(service, /factKeys: \[block\.factKey, block\.relatedFactKey\]/)
-  assert.match(service, /factKeys: \["total_loss", "transactions"\]/)
+  // The two totals are now named by the difference box, with its own links to both (12.11).
+  assert.match(readFileSync('components/state-machine/facts/confirm-facts-panel.tsx', 'utf8'), /\(\['total_loss', 'transactions'\] as const\)/)
   assert.match(service, /agreed: \["choice", "choices", "value", "not_sure"\]/)
   const panel = readFileSync('components/state-machine/facts/confirm-facts-panel.tsx', 'utf8')
   assert.match(panel, /<h2 id="facts-clashing" className="text-lg font-semibold">Answers to check<\/h2>/)

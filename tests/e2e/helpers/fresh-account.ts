@@ -11,8 +11,8 @@ export const stepTimeoutMs = 8 * 60_000
 
 export type ServiceClient = ReturnType<typeof createServiceClientFromEnvironment>
 
-// Creates the Clerk test user, waits for its free profile, signs in and turns the story into a case.
-export async function startFreshCase(page: Page, supabase: ServiceClient, narrative: string) {
+// Creates the Clerk test user, waits for its free profile and signs in. No case yet.
+export async function createLinkedAccount(page: Page, supabase: ServiceClient) {
   expect(clerkSecretKey.startsWith('sk_test_'), 'HARBOR_CLERK_DEV_SECRET_KEY must be the Clerk Development key').toBe(true)
   // A random part too: concurrent journeys (load test) start in the same millisecond.
   const email = `harbor.release.fresh.${Date.now()}.${Math.random().toString(36).slice(2, 8)}+clerk_test@example.com`
@@ -35,6 +35,12 @@ export async function startFreshCase(page: Page, supabase: ServiceClient, narrat
   expect(accountEntitlement).toEqual({ plan: 'free', features: {} })
 
   await signIn(page, clerkUserId)
+  return { clerkUserId, email, profileId: profileId! }
+}
+
+// The same, then turns the story into a case.
+export async function startFreshCase(page: Page, supabase: ServiceClient, narrative: string) {
+  const { clerkUserId, email } = await createLinkedAccount(page, supabase)
 
   // The marketing page leaves the story in session storage; /onboarding turns it into the case.
   await page.evaluate((story) => sessionStorage.setItem('gb_pending_narrative', JSON.stringify({ narrative: story })), narrative)
@@ -74,17 +80,36 @@ const CONFIRM_BUTTON = {
   fidrec: 'Confirm and continue to your FIDReC escalation pack',
 } as const
 
+// One press, as a person would. A document added just before shows "still being read" and the facts reload with any new
+// question (use-upload-evidence.ts, use-case-documents-realtime.ts); resolveOpenFindings waits for that. A press that
+// does not confirm is a failure, not something to retry (24 Nov 2026 gate run and review). The server's answer to the
+// press is the proof: the button also disappears while the facts reload after a refusal, which hid two refusals.
 export async function confirmFactsInDashboard(page: Page, caseId: string, stage: keyof typeof CONFIRM_BUTTON = 'free') {
+  const confirm = page.getByRole('button', { name: CONFIRM_BUTTON[stage] })
   await resolveOpenFindings(page, caseId, { stage })
-  await page.getByRole('button', { name: CONFIRM_BUTTON[stage] }).click()
+  const answer = page.waitForResponse(
+    (r) => r.url().includes(`/api/cases/${caseId}/facts/snapshot`) && r.request().method() === 'POST',
+    { timeout: 120_000 },
+  )
+  await confirm.click()
+  const response = await answer
+  if (response.ok()) return
+  const body = (await response.json().catch(() => null)) as { reason?: string } | null
+  const shown = await page.locator('[role="alert"]').allInnerTexts().catch(() => [])
+  throw new Error(
+    `The ${stage} facts were not confirmed by one press: HTTP ${response.status()} ${body?.reason ?? ''}. The screen shows: ${shown.join(' | ') || 'no message'}`,
+  )
 }
 
 // Synthetic journey: told the bank by phone, no written complaint yet, no reply, police report made, no FIDReC.
-export async function answerJourney(page: Page) {
+// After a FIDReC pack's timeline questionnaire, the complaint and reply questions are not asked again.
+export async function answerJourney(page: Page, { afterTimeline = false } = {}) {
   await expect(page.getByText('Where are you with your bank?')).toBeVisible({ timeout: 120_000 })
   await page.locator('#journey-bank-yes').check()
-  await page.locator('#journey-complaint-no').check()
-  await page.locator('#journey-reply-none').check()
+  if (!afterTimeline) {
+    await page.locator('#journey-complaint-no').check()
+    await page.locator('#journey-reply-none').check()
+  }
   await page.locator('#journey-police-yes').check()
   await page.locator('#journey-fidrec-no').check()
   await page.getByRole('button', { name: 'Continue' }).click()
@@ -191,6 +216,14 @@ export async function resolveOpenFindings(
   }
   await settled()
   if (rounds < 20) return
+  // With no payment listed beforehand, the person ticks the statement's payments or says they are not sure before
+  // going on (Elena, 30 Nov 2026).
+  if (await page.getByText('You have not ticked any payment.').count()) {
+    const saved = page.waitForResponse((r) => r.url().includes(`/api/cases/${caseId}/facts?stage=${stage}`) && r.request().method() === 'GET', { timeout: 120_000 })
+    await page.locator('[data-other-payments]').getByText('I’m not sure', { exact: true }).click()
+    await saved
+    await settled()
+  }
   await expect(page.getByText('Everything is confirmed.')).toBeVisible()
 }
 
@@ -211,18 +244,65 @@ export async function payWithTestCard(page: Page, email: string) {
     if (!field) throw new Error(`Stripe Checkout field not found: ${placeholder}`)
     await field.fill(value)
   }
-  // GitHub's runners are in the US, where Stripe asks for a US ZIP code; the release tests pay as a Singapore customer.
-  const country = page.locator('#billingCountry')
-  if (await country.isVisible().catch(() => false)) await country.selectOption('SG')
-  const postal = page.locator('#billingPostalCode')
-  if (await postal.isVisible().catch(() => false)) await postal.fill('123456')
+  // GitHub's runners are in the US, where Stripe asks for a country and a ZIP code (it shows neither in Singapore). The
+  // release tests pay as a Singapore customer; the postcode always fits the country Stripe ends up with, since a
+  // 6-digit postcode under "United States" leaves the form invalid and Pay does nothing (23 Nov 2026 gate run).
+  // 24 Nov 2026 run: no country picker was found by id, the ZIP stayed empty, and Stripe also asked for a phone number
+  // (Link's "save my information", ticked by default in the US). Fields are found by id or by their label.
+  // 24 Nov 2026 second run: Stripe showed its newer card form, where the fields are named country, postalCode and
+  // linkOptIn, labelled "Country" and "ZIP code".
+  const country = await visibleIn(page, '#billingCountry, select[name="country"]', /^Country( or region)?$/i)
+  if (country) await country.selectOption('SG').catch(() => undefined)
+  const selected = country ? await country.inputValue().catch(() => null) : null
+  const postal = await visibleIn(page, '#billingPostalCode, input[name="postalCode"]', /^(ZIP|Postal)( code)?$/i)
+  if (postal) await postal.fill(selected === 'SG' ? '123456' : '10001')
+  const saveInfo = await visibleIn(page, '#enableStripePass, input[name="linkOptIn"]', /Save my information/i)
+  if (saveInfo && (await saveInfo.isChecked().catch(() => false))) await saveInfo.uncheck().catch(() => undefined)
+  const phone = await visibleIn(page, '#phoneNumber', /^Phone( number)?$/i)
+  if (phone && (await phone.inputValue().catch(() => '')) === '') await phone.fill('2015550123')
   // The Pay button can sit inside Stripe's frame too.
+  let submitted = false
   for (const scope of [page, ...page.frames().slice(1)]) {
     for (const submit of [scope.locator('[data-testid="hosted-payment-submit-button"]'), scope.getByRole('button', { name: 'Pay', exact: true })]) {
-      if (await submit.first().isVisible().catch(() => false)) return submit.first().click()
+      if (!submitted && (await submit.first().isVisible().catch(() => false))) {
+        await submit.first().click()
+        submitted = true
+      }
     }
   }
-  throw new Error('Stripe Checkout Pay button not found')
+  if (!submitted) throw new Error('Stripe Checkout Pay button not found')
+  // Still on Stripe a minute later means it refused the form: fail now with its own words, not after the return timeout.
+  const left = await page.waitForURL((url) => url.hostname !== 'checkout.stripe.com', { timeout: 60_000 }).then(() => true, () => false)
+  if (!left) {
+    const messages: string[] = []
+    const fields: string[] = []
+    for (const scope of [page, ...page.frames().slice(1)]) {
+      messages.push(...(await scope.locator('[role="alert"], .FieldError').allInnerTexts().catch(() => [])))
+      // The visible form fields by their attributes only (never their values), so the next failure names the field.
+      fields.push(
+        ...(await scope
+          .locator('input, select')
+          .evaluateAll((elements) =>
+            elements
+              .filter((e) => (e as HTMLElement).offsetParent !== null)
+              .map((e) => ['id', 'name', 'autocomplete', 'placeholder', 'aria-label'].map((a) => e.getAttribute(a) ?? '').join('/')),
+          )
+          .catch(() => [])),
+      )
+    }
+    throw new Error(
+      `Stripe Checkout did not accept the payment (country ${selected ?? 'not asked'}): ${messages.filter(Boolean).join(' | ') || 'no message shown'}. Fields shown: ${fields.join('; ')}`,
+    )
+  }
+}
+
+async function visibleIn(page: Page, selector: string, label?: RegExp): Promise<Locator | null> {
+  for (const scope of [page, ...page.frames().slice(1)]) {
+    for (const candidate of [scope.locator(selector).first(), ...(label ? [scope.getByLabel(label).first()] : [])]) {
+      if (await candidate.isVisible().catch(() => false)) return candidate
+    }
+  }
+  return null
 }
 
 async function stripeField(page: Page, id: string, placeholder: string, timeoutMs: number): Promise<Locator | null> {
@@ -281,6 +361,66 @@ export function clerkApi(path: string, init: RequestInit) {
     ...init,
     headers: { Authorization: `Bearer ${clerkSecretKey}`, 'Content-Type': 'application/json' },
   })
+}
+
+// Evidence minimums (#35): a paid pack is generated only once its documents are in. The release tests add synthetic
+// documents through the checklist, as a customer would; one the pipeline does not read as that item is marked by hand
+// ("This is my police report"), which exercises the self-confirm path too.
+const PACK_EVIDENCE = {
+  bank: [
+    { item: 'payment_proof', name: 'synthetic-bank-statement.pdf' },
+    { item: 'police_report', name: 'synthetic-police-report.pdf' },
+  ],
+  fidrec: [
+    { item: 'payment_proof', name: 'synthetic-bank-statement.pdf' },
+    { item: 'police_report', name: 'synthetic-police-report.pdf' },
+    { item: 'bank_reply_or_complaint', name: 'synthetic-bank-final-reply.pdf' },
+  ],
+} as const
+
+function syntheticEvidencePdf(item: string): Buffer {
+  if (item === 'police_report') {
+    return syntheticPdf([
+      'Police report (synthetic test document)',
+      'Report number: TEST-0000-2026',
+      'Reported on 04 Oct 2026: scam call impersonating Synthetic Bank; transfer of S$2,400.00 on 03 Oct 2026',
+    ])
+  }
+  if (item === 'bank_reply_or_complaint') {
+    return syntheticPdf([
+      'Synthetic Bank - Final reply to your complaint (synthetic test document)',
+      'Our reference: TEST-REF-0000',
+      'We have reviewed your dispute of the transfer of S$2,400.00 on 03 Oct 2026 and will not refund it.',
+    ])
+  }
+  return syntheticStatementPdf()
+}
+
+export async function addPackEvidence(page: Page, product: keyof typeof PACK_EVIDENCE) {
+  const checklist = page.locator(`[data-pack-evidence="${product}"]`)
+  await expect(checklist, 'the evidence checklist after payment').toBeVisible({ timeout: 120_000 })
+  for (const document of PACK_EVIDENCE[product]) {
+    const row = checklist.locator(`[data-evidence-item="${document.item}"]`)
+    if ((await row.getAttribute('data-added')) === 'true') continue
+    await row.locator('input[type="file"]').setInputFiles({
+      name: document.name,
+      mimeType: 'application/pdf',
+      buffer: syntheticEvidencePdf(document.item),
+    })
+    // Read by the pipeline as this item, or ready and offered to be marked by hand.
+    const option = row.locator('select option', { hasText: document.name })
+    await expect
+      .poll(async () => (await row.getAttribute('data-added')) === 'true' || (await option.count()) > 0, {
+        timeout: 5 * 60_000,
+        message: `${document.item}: the uploaded document is read`,
+      })
+      .toBe(true)
+    if ((await row.getAttribute('data-added')) !== 'true') {
+      await row.locator('select').selectOption({ label: document.name })
+      await row.getByRole('button', { name: /^This is / }).click()
+    }
+    await expect(row).toHaveAttribute('data-added', 'true', { timeout: 60_000 })
+  }
 }
 
 // A one-page synthetic statement, built here so no document file is committed.

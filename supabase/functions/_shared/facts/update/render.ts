@@ -297,10 +297,22 @@ const joinWords = (items: string[]) =>
 // Line kinds
 // ---------------------------------------------------------------------------------------------------------------
 
+// "The Complainant" with a capital C in GuideBuoy's own words only (Elena, 30 Nov 2026): a quotation stays as the
+// source wrote it. Reviewed statements, quotation passages, cited clause text and record values never pass through here.
+const WHOLE_QUOTATION = /^["“][\s\S]*["”](?:\s*\([^)]*\))?$/;
+// A single quotation mark opens or closes only where no letter touches it on that side, so an apostrophe does neither.
+const QUOTED_SPAN = /("[^"]*"|“[^”]*”|(?<![\p{L}\p{N}])'[\s\S]*?'(?![\p{L}\p{N}]))/gu;
+
+function ownWords(text: string): string {
+  if (WHOLE_QUOTATION.test(text)) return text;
+  // Splitting on a captured pattern leaves the quoted spans at the odd places.
+  return text.split(QUOTED_SPAN).map((part, i) => (i % 2 ? part : part.replace(/\bcomplainant\b/g, "Complainant"))).join("");
+}
+
 /** One comparison, or an SRF and an EUPG comparison on the same record printed together. */
 function comparisonLines(group: ComparisonLine[], r: SectionRefs): PrintedLine[] {
   const [first] = group;
-  const out: PrintedLine[] = [{ kind: "paragraph", text: `${COMPARISON_LABELS.record}: ${first.record}${refs(first.evidenceIds)}` }];
+  const out: PrintedLine[] = [{ kind: "paragraph", text: `${COMPARISON_LABELS.record}: ${ownWords(first.record)}${refs(first.evidenceIds)}` }];
   const cited: Array<{ line: ComparisonLine; pinned: PinnedCitation | null }> = group.map((line) => ({ line, pinned: r.find(line.clauseKey, line.onDate) }));
   for (const { line, pinned } of cited) {
     const where = reference(line.clauseKey, pinned);
@@ -319,7 +331,7 @@ function comparisonLines(group: ComparisonLine[], r: SectionRefs): PrintedLine[]
     : first.outcome === "not_shown"
     ? ENDINGS.not_shown(where, plural)
     : ENDINGS.not_applicable(where, first.record);
-  out.push({ kind: "paragraph", text: `${COMPARISON_LABELS.sideBySide}: ${ending}` });
+  out.push({ kind: "paragraph", text: `${COMPARISON_LABELS.sideBySide}: ${ownWords(ending)}` });
   return out;
 }
 
@@ -362,7 +374,7 @@ function twelveHourLines(b: TwelveHourBlock, cards: readonly CardAuthEvent[], r:
     for (const a of list) {
       const device = a.deviceLabel ? `device labelled '${a.deviceLabel}'` : a.deviceRef ? `device ${a.deviceRef}` : null;
       const text = [`${formatDateTime(a.at)} (${formatGap(a.sinceActivationMs)} after)`, activityWords(a, cards), device].filter(Boolean).join(": ");
-      out.push({ kind: "bullet", text: `${text}${refs(a.evidenceIds)}` });
+      out.push({ kind: "bullet", text: `${ownWords(text)}${refs(a.evidenceIds)}` });
     }
   }
   for (const s of b.statements) out.push(...statementLines(s, r));
@@ -437,7 +449,7 @@ function renderSection(result: SectionResult, citations: Citations, cards: reado
         out.push(...statementLines(line.statement, r));
         break;
       case "conduct":
-        out.push({ kind: "paragraph", text: conductText(line.conduct, line.evidenceIds, r) });
+        out.push({ kind: "paragraph", text: ownWords(conductText(line.conduct, line.evidenceIds, r)) });
         break;
       case "twelve_hours":
         out.push(...twelveHourLines(line.block, cards, r));
@@ -447,11 +459,11 @@ function renderSection(result: SectionResult, citations: Citations, cards: reado
         break;
       case "account_status":
         // No outcome and no ending (contract CREDIT_RECORDS_RULE).
-        out.push({ kind: "paragraph", text: `${creditAccountStatusLine(line.status)}${refs(line.evidenceIds)}` });
+        out.push({ kind: "paragraph", text: `${ownWords(creditAccountStatusLine(line.status))}${refs(line.evidenceIds)}` });
         break;
       case "text": {
         const ids = line.clauseKeys.map((k) => r.find(k)?.id);
-        const text = `${line.step !== null ? `${line.step}. ` : ""}${line.text}${refs([...line.evidenceIds, ...ids])}`;
+        const text = `${line.step !== null ? `${line.step}. ` : ""}${ownWords(line.text)}${refs([...line.evidenceIds, ...ids])}`;
         out.push({ kind: line.step !== null ? "bullet" : "paragraph", text });
         break;
       }

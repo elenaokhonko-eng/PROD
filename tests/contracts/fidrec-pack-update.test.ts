@@ -328,7 +328,7 @@ test('the PDF prints the update only when the report has it (Unicode fonts, ever
   // The PDF prints the sections between the positions and the points for each side (brief 4i).
   const source = readFileSync('lib/server/facts/fidrec-pack-pdf.ts', 'utf8')
   assert.ok(source.indexOf('pack.update_sections') > source.indexOf('"The institution’s position"'))
-  assert.ok(source.indexOf('pack.update_sections') < source.indexOf('"Points for the complainant"'))
+  assert.ok(source.indexOf('pack.update_sections') < source.indexOf('"Points for the Complainant"'))
 })
 
 test('record rows: every field a section prints has a label (card dispute rows in the contract names), and no "SGD n" amount', async () => {

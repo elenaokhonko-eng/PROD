@@ -2,11 +2,13 @@ import type { SupabaseClient } from "@supabase/supabase-js"
 
 import {
   answerDevices,
+  APPROVED,
   buildSnapshot,
   type CurrentFinding,
+  type FactCandidate,
   type FactKey,
+  displayFactValue,
   factLabel,
-  formatFactValue,
   linkRecordsToTransactions,
   MULTI_SELECT_FACT_KEYS,
   openCount,
@@ -21,8 +23,14 @@ import {
   type Transaction,
   validateFactValue,
   fidrecUpdateSectionsEnabled,
+  CONFIRMED_DIFFERENCE,
+  type LossDifference,
+  CONFIRMED_DATES,
+  type DateCheck,
 } from "@/lib/facts"
 import type { AccessEvent, CardAuthEvent, DeviceRecognition } from "../../../supabase/functions/_shared/facts/update/contract"
+import { statementChecks, type StatementCheck } from "./document-parts"
+import { methodQuestions, type MethodQuestion, otherPayments, type OtherPayment, paymentChoice, paymentsPreListed, withMethods } from "./statement-payments"
 import { ensureReconciled, type ExtractJson, FactsUnavailableError } from "./run-reconcile"
 
 export const STAGES: readonly Stage[] = ["free", "bank", "fidrec"]
@@ -58,8 +66,17 @@ export function updateFactsOn(env: Record<string, string | undefined> = process.
 
 // The snapshot a stage freezes. Record lines are linked to the confirmed payments where exactly one fits, so the
 // snapshot (and its hash) is the same every time it is built from the same findings.
-export function stageSnapshot(findings: readonly CurrentFinding[], stage: Stage, options: { updateFacts?: boolean } = {}): SnapshotResult {
-  const snapshot = buildSnapshot(findingsForStage(findings, stage, options), stage)
+export function stageSnapshot(
+  findings: readonly CurrentFinding[],
+  stage: Stage,
+  options: {
+    updateFacts?: boolean
+    ticked?: Parameters<typeof buildSnapshot>[2]
+    tickedDates?: readonly string[] | null
+    payments?: NonNullable<Parameters<typeof buildSnapshot>[3]>["payments"]
+  } = {},
+): SnapshotResult {
+  const snapshot = buildSnapshot(findingsForStage(findings, stage, options), stage, options.ticked, { tickedDates: options.tickedDates ?? undefined, payments: options.payments })
   const facts = snapshot.facts
   const transactions = facts.transactions?.label === "confirmed" ? (facts.transactions.value as Transaction[] | null) : null
   const access = facts.access_events?.label === "confirmed" ? (facts.access_events.value as AccessEvent[] | null) : null
@@ -108,6 +125,23 @@ export interface FactsView {
   // Answers that cannot all be true together, with the facts involved so the page can point at them; the facts
   // cannot be confirmed until one is changed (walkthrough 7 Nov).
   consistencyIssues: Array<{ message: string; factKeys: FactKey[] }>
+  // The amount lost against the payments disputed, where they differ (12.11).
+  difference: (LossDifference & { confirmed: boolean }) | null
+  // A payment in another currency than the amount lost: the two were not compared.
+  notCompared: boolean
+  // Dates to confirm or correct (12.24).
+  dates: Array<DateCheck & { confirmed: boolean }>
+  // Each statement's line count against the payments read from it. For reading only: nothing waits on it.
+  statements: StatementCheck[]
+  // Statement payments the reading did not tie to the scam, for the person to tick (12.3).
+  otherPayments: OtherPayment[]
+  /** Whether any payment is listed as disputed before the person ticks one. */
+  paymentsPreListed: boolean
+  // Nothing is listed or ticked yet: the person ticks a payment or says they are not sure.
+  paymentsUnanswered: boolean
+  paymentsUnsure: boolean
+  // Statements whose payments need their method asked (12.17 O-7).
+  methodQuestions: MethodQuestion[]
 }
 
 function consistencyMessages(blocks: readonly SnapshotBlock[]): FactsView["consistencyIssues"] {
@@ -118,11 +152,8 @@ function consistencyMessages(blocks: readonly SnapshotBlock[]): FactsView["consi
         factKeys: [block.factKey, block.relatedFactKey],
       }]
     }
-    if (block.reason === "total_differs_from_transactions") {
-      return [{
-        message: `The amount you lost (S$${block.total.toLocaleString("en-SG")}) doesn’t match the payments you confirmed (S$${block.sum.toLocaleString("en-SG")} in total). Please check one of them.`,
-        factKeys: ["total_loss", "transactions"],
-      }]
+    if (block.reason === "too_many_payments") {
+      return [{ message: block.fromDocuments ? APPROVED.tooManyPayments : APPROVED.tooManyPaymentsStated, factKeys: ["transactions"] }]
     }
     return []
   })
@@ -136,6 +167,35 @@ async function snapshotHash(facts: unknown): Promise<string> {
         ? `{${Object.keys(v as object).sort().map((k) => `${JSON.stringify(k)}:${stable((v as Record<string, unknown>)[k])}`).join(",")}}`
         : JSON.stringify(v ?? null)
   return sha256Hex(stable(facts))
+}
+
+/** The figures a saved snapshot records as ticked, if any. */
+const tickedIn = (facts: unknown) =>
+  (facts as Record<string, { value?: LossDifference } | undefined> | null | undefined)?.[CONFIRMED_DIFFERENCE]?.value ?? null
+
+const tickedDatesIn = (facts: unknown) =>
+  (facts as Record<string, { value?: string[] } | undefined> | null | undefined)?.[CONFIRMED_DATES]?.value ?? null
+
+/** A tick given at any stage counts at the next while its figures or dates are unchanged (Elena, 29 Nov 2026). */
+async function carriedTicks(service: SupabaseClient, caseId: string) {
+  const { data, error } = await service
+    .from("case_fact_snapshots")
+    .select("facts, created_at")
+    .eq("case_id", caseId)
+    .order("created_at", { ascending: false })
+    .limit(1)
+    .maybeSingle()
+  if (error) throw new FactsUnavailableError("Failed to load snapshots")
+  return (data as { facts?: unknown } | null)?.facts
+}
+
+async function candidatesOf(service: SupabaseClient, runId: string) {
+  const { data, error } = await service
+    .from("case_fact_candidates")
+    .select("fact_key, value, source_type, source_ref")
+    .eq("run_id", runId)
+  if (error) throw new FactsUnavailableError("Failed to load candidates")
+  return data ?? []
 }
 
 async function latestSnapshotFor(service: SupabaseClient, caseId: string, stage: Stage) {
@@ -156,13 +216,18 @@ export async function loadFactsView(
   caseId: string,
   stage: Stage,
   extractJson?: ExtractJson,
+  options: { automatic?: boolean } = {},
 ): Promise<FactsView> {
-  const { runId, findings: all, documentsProcessing } = await ensureReconciled(service, caseId, extractJson)
+  const { runId, findings: all, documentsProcessing, documents, ticked, methods } = await ensureReconciled(service, caseId, extractJson, options)
   const updateFacts = updateFactsOn()
   const findings = findingsForStage(all, stage, { updateFacts })
+  const allCandidates = await candidatesOf(service, runId)
+  const candidates = allCandidates.filter((c) => c.source_type === "document")
+  const payments = paymentChoice(allCandidates, ticked, findings)
   const relevant = relevantFindings(findings, stage)
   const latest = await latestSnapshotFor(service, caseId, stage)
-  const snapshot = stageSnapshot(findings, stage, { updateFacts })
+  const carried = await carriedTicks(service, caseId)
+  const snapshot = stageSnapshot(findings, stage, { updateFacts, ticked: tickedIn(carried), tickedDates: tickedDatesIn(carried), payments })
   const unchanged = Boolean(latest && !snapshot.blocks.length && (await snapshotHash(snapshot.facts)) === latest.hash)
 
   return {
@@ -178,7 +243,7 @@ export async function loadFactsView(
       status: f.status,
       resolution: f.resolution,
       values: f.values.map((v) => ({
-        display: formatFactValue(f.factKey, v.value),
+        display: displayFactValue(f.factKey, v.value),
         value: v.value,
         sources: v.sources.map((s) => ({
           sourceType: s.sourceType,
@@ -190,6 +255,19 @@ export async function loadFactsView(
     latestSnapshot: latest ? { id: latest.id, createdAt: latest.created_at, unchanged } : null,
     consistencyIssues: consistencyMessages(snapshot.blocks),
     devices: deviceStep(relevant),
+    dates: snapshot.dates,
+    notCompared: snapshot.notCompared,
+    difference: snapshot.difference
+      ? { ...snapshot.difference, confirmed: !snapshot.blocks.some((b) => b.reason === "total_differs_from_transactions") }
+      : null,
+    // With how the person said they were paid, as in the table of the payments disputed.
+    statements: statementChecks(documents, withMethods(candidates.map((c) => ({ factKey: c.fact_key, value: c.value, sourceType: c.source_type, sourceRef: c.source_ref }) as FactCandidate), methods)
+      .map((c) => ({ fact_key: c.factKey, value: c.value, source_ref: c.sourceRef }))),
+    otherPayments: otherPayments(candidates, ticked),
+    paymentsPreListed: paymentsPreListed(allCandidates),
+    paymentsUnanswered: payments === "unanswered",
+    paymentsUnsure: payments === "unsure",
+    methodQuestions: methodQuestions(candidates, methods),
   }
 }
 
@@ -318,14 +396,19 @@ export async function createSnapshot(
   stage: Stage,
   actorProfileId: string,
   extractJson?: ExtractJson,
+  ticked?: { total: number; sum: number } | null,
+  tickedDates?: readonly string[] | null,
 ): Promise<SnapshotOutcome> {
-  const { runId, findings, documentsProcessing } = await ensureReconciled(service, caseId, extractJson)
+  const { runId, findings, documentsProcessing, ticked: chosen } = await ensureReconciled(service, caseId, extractJson)
   if (documentsProcessing > 0) return { ok: false, reason: "documents_processing", documentsProcessing }
-  const snapshot = stageSnapshot(findings, stage, { updateFacts: updateFactsOn() })
+  const latest = await latestSnapshotFor(service, caseId, stage)
+  // A tick given now, or the one already saved for these same figures.
+  const carried = await carriedTicks(service, caseId)
+  const payments = paymentChoice(await candidatesOf(service, runId), chosen, findings)
+  const snapshot = stageSnapshot(findings, stage, { updateFacts: updateFactsOn(), ticked: ticked ?? tickedIn(carried), tickedDates: tickedDates ?? tickedDatesIn(carried), payments })
   if (snapshot.blocks.length) return { ok: false, reason: "facts_unconfirmed", blocks: snapshot.blocks }
 
   const hash = await snapshotHash(snapshot.facts)
-  const latest = await latestSnapshotFor(service, caseId, stage)
   if (latest?.hash === hash) return { ok: true, snapshotId: latest.id, unchanged: true }
 
   const { data, error } = await service
@@ -355,8 +438,9 @@ export async function loadCurrentSnapshot(
 ): Promise<{ id: string; facts: Record<string, unknown> } | null> {
   const latest = await latestSnapshotFor(service, caseId, stage)
   if (!latest || latest.id !== snapshotId) return null
-  const { findings } = await ensureReconciled(service, caseId, extractJson)
-  const current = stageSnapshot(findings, stage, { updateFacts: updateFactsOn() })
+  const { runId, findings, ticked: chosen } = await ensureReconciled(service, caseId, extractJson)
+  const payments = paymentChoice(await candidatesOf(service, runId), chosen, findings)
+  const current = stageSnapshot(findings, stage, { updateFacts: updateFactsOn(), ticked: tickedIn(latest.facts), tickedDates: tickedDatesIn(latest.facts), payments })
   if (current.blocks.length || (await snapshotHash(current.facts)) !== latest.hash) return null
   return { id: latest.id, facts: latest.facts as Record<string, unknown> }
 }

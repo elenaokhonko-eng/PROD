@@ -134,6 +134,16 @@ export interface Transaction {
   payee: string | null;
   last4: string | null;
   instrument: Instrument | null;
+  /** The whole description with its references, kept only where `payee` is shortened: rows are compared on it. */
+  row?: string;
+}
+
+// A table shows this much of a description.
+const PAYEE_SHOWN = 120;
+
+export function describedAs(text: string | null | undefined): Pick<Transaction, "payee" | "row"> {
+  const whole = (text ?? "").trim();
+  return { payee: whole.slice(0, PAYEE_SHOWN) || null, ...(whole.length > PAYEE_SHOWN ? { row: whole } : {}) };
 }
 
 export interface ReportedEvent {
@@ -143,7 +153,11 @@ export interface ReportedEvent {
   channel: string | null;
 }
 
-export type BankReplyStatus = "none" | "acknowledged" | "interim" | "final_reply";
+// "not_final" comes only from the FIDReC route answer "I complained in writing and haven't had a final reply": it says
+// the reply is not final without saying which reply there was (Part B walk-through, 25 Nov, PB-24).
+// "answered": the bank gave its answer, not stated to be final (the FIDReC questionnaire, 27 Nov 2026). "interim": it
+// says it is still looking into it.
+export type BankReplyStatus = "none" | "acknowledged" | "interim" | "answered" | "final_reply" | "not_final";
 export type BankReplyOutcome = "rejected" | "partial_offer" | "full_offer" | "other";
 
 export interface BankReply {

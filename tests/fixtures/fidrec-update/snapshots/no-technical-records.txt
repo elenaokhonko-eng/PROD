@@ -1,7 +1,7 @@
 ## account_access_sequence: The sequence the records show
-- 1. The complainant states that they entered their credentials, card details or a one-time code on a fake website or app.
+- 1. The Complainant states that they entered their credentials, card details or a one-time code on a fake website or app.
 - 2. The records provided do not show a digital token activated or a device registered.
-- 9. The complainant reported to the institution on 3 August 2025. The records provided do not show access to the account blocked.
+- 9. The Complainant reported to the institution on 3 August 2025. The records provided do not show access to the account blocked.
 ## duty_time_checks: Time-stamped points in the SRF Guidelines and the E-Payments User Protection Guidelines
 MAS guidelines that set out the duties of institutions and account holders and how losses are shared.
 Record: The records provided include no record from the institution of logins, devices and alerts.
@@ -20,7 +20,7 @@ Record: The records provided do not show the alert threshold that applied to pay
 Expected: The text of paragraph 4.2.3 of the Shared Responsibility Framework Guidelines in force on 2 August 2025 is not held in a verified version.
 Expected: The text of paragraph 4.10 of the E-Payments User Protection Guidelines in force on 2 August 2025 is not held in a verified version.
 Side by side: The records provided do not show whether what paragraph 4.2.3 of the Shared Responsibility Framework Guidelines and paragraph 4.10 of the E-Payments User Protection Guidelines set out took place.
-Record: The complainant reported to the institution on 3 August 2025 (in-app chat). The records provided include no record from the institution of logins, devices and alerts. (E1)
+Record: The Complainant reported to the institution on 3 August 2025 (in-app chat). The records provided include no record from the institution of logins, devices and alerts. (E1)
 Expected: The text of paragraph 4.2.4 of the Shared Responsibility Framework Guidelines in force on 2 August 2025 is not held in a verified version.
 Expected: The text of paragraph 4.14 of the E-Payments User Protection Guidelines in force on 2 August 2025 is not held in a verified version.
 Side by side: The records provided do not show whether what paragraph 4.2.4 of the Shared Responsibility Framework Guidelines and paragraph 4.14 of the E-Payments User Protection Guidelines set out took place.
@@ -30,7 +30,7 @@ Side by side: The records provided do not show whether what paragraph 4.2.5 of t
 Record: The records show 2 disputed payments from the account. The records provided include no record from the institution of logins, devices and alerts. (E1)
 Expected: The text of paragraph 4.21 of the E-Payments User Protection Guidelines in force on 2 August 2025 is not held in a verified version.
 Side by side: The records provided do not show whether what paragraph 4.21 of the E-Payments User Protection Guidelines sets out took place.
-Record: The complainant reported to the institution on 3 August 2025. The records provided do not show a final reply.
+Record: The Complainant reported to the institution on 3 August 2025. The records provided do not show a final reply.
 Expected: The text of paragraph 7.9 of the Shared Responsibility Framework Guidelines in force on 2 August 2025 is not held in a verified version.
 Expected: The text of paragraph 4.26 of the E-Payments User Protection Guidelines in force on 2 August 2025 is not held in a verified version.
 Side by side: The records provided do not show whether what paragraph 7.9 of the Shared Responsibility Framework Guidelines and paragraph 4.26 of the E-Payments User Protection Guidelines set out took place.
@@ -38,10 +38,10 @@ Record: The records provided do not show a final reply from the institution.
 Expected: The text of paragraph 7.10 of the Shared Responsibility Framework Guidelines in force on 2 August 2025 is not held in a verified version.
 Expected: The text of paragraph 7.7 of the E-Payments User Protection Guidelines in force on 2 August 2025 is not held in a verified version.
 Side by side: The records provided do not show whether what paragraph 7.10 of the Shared Responsibility Framework Guidelines and paragraph 7.7 of the E-Payments User Protection Guidelines set out took place.
-Record: The records show the complainant did not ask the institution for its records of the payments.
+Record: The records show the Complainant did not ask the institution for its records of the payments.
 Expected: The text of paragraph 7.5 of the Shared Responsibility Framework Guidelines in force on 2 August 2025 is not held in a verified version.
 Expected: The text of paragraph 4.25 of the E-Payments User Protection Guidelines in force on 2 August 2025 is not held in a verified version.
-Side by side: The document's condition for this duty is in paragraph 7.5 of the Shared Responsibility Framework Guidelines and paragraph 4.25 of the E-Payments User Protection Guidelines. The records show the complainant did not ask the institution for its records of the payments.
+Side by side: The document's condition for this duty is in paragraph 7.5 of the Shared Responsibility Framework Guidelines and paragraph 4.25 of the E-Payments User Protection Guidelines. The records show the Complainant did not ask the institution for its records of the payments.
 Record: The records provided include no record from the institution of logins, devices and alerts.
 Expected: The text of paragraph 7.3 of the Shared Responsibility Framework Guidelines in force on 2 August 2025 is not held in a verified version.
 Expected: The text of paragraph 3.14 of the E-Payments User Protection Guidelines in force on 2 August 2025 is not held in a verified version.
@@ -51,10 +51,10 @@ Expected: The text of paragraph 7.3 of the Shared Responsibility Framework Guide
 Expected: The text of paragraph 3.14 of the E-Payments User Protection Guidelines in force on 2 August 2025 is not held in a verified version.
 Side by side: The records provided do not show whether what paragraph 7.3 of the Shared Responsibility Framework Guidelines and paragraph 3.14 of the E-Payments User Protection Guidelines set out took place.
 ## disputed_amount_charges: Charges and credit records while a transaction is disputed
-Record: The complainant reported the disputed transactions to the institution on 3 August 2025. The records provided do not show a final reply. The records provided do not show requests to pay the disputed amount or charges on it.
+Record: The Complainant reported the disputed transactions to the institution on 3 August 2025. The records provided do not show a final reply. The records provided do not show requests to pay the disputed amount or charges on it.
 Expected: The text of paragraph 8.1 of the E-Payments User Protection Guidelines in force on 3 August 2025 is not held in a verified version.
 Side by side: The records provided do not show whether what paragraph 8.1 of the E-Payments User Protection Guidelines sets out took place.
-Record: The complainant reported the disputed transactions to the institution on 3 August 2025. The records provided do not show a final reply.
+Record: The Complainant reported the disputed transactions to the institution on 3 August 2025. The records provided do not show a final reply.
 Expected: The text of paragraph 8.2 of the E-Payments User Protection Guidelines in force on 3 August 2025 is not held in a verified version.
 Side by side: The records provided do not show whether what paragraph 8.2 of the E-Payments User Protection Guidelines sets out took place.
 ## mas_notice_comparison: MAS notices
@@ -65,7 +65,7 @@ Placeholder statement eupg.fault.term, revision 1. (R4)
 A reviewed summary of this point is not yet available.
 Example Pay's terms in force on 2 August 2025 are not held.
 ## customer_conduct_comparison: The conduct the records show, and what each document refers to
-The complainant states that they entered their credentials, card details or a one-time code on a fake website or app.
+The Complainant states that they entered their credentials, card details or a one-time code on a fake website or app.
 The E-Payments User Protection Guidelines do not refer to entering credentials, card details or a code on a website or app.
 The records provided do not show whether alerts were sent, or the time from the first alert to the report.
 The E-Payments User Protection Guidelines refer to notifications and alerts from the institution in footnote 20 (R5).
@@ -74,7 +74,7 @@ The E-Payments User Protection Guidelines do not refer to blocking access.
 The records provided do not show whether or when a police report was made.
 The E-Payments User Protection Guidelines do not refer to reporting to the police.
 The Shared Responsibility Framework Guidelines have no test of the account user's conduct.
-The records provided do not show a word the institution's letters use for the complainant's conduct.
+The records provided do not show a word the institution's letters use for the Complainant's conduct.
 The E-Payments User Protection Guidelines use the term 'recklessness'.
 The institution's own terms in force on 2 August 2025 are not held for that date.
 ## citations

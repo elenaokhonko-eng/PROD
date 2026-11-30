@@ -1,11 +1,15 @@
 // Free-evaluation sections written by the server from the confirmed facts, never by the model (stage 1 demo
 // review, findings C2 and C4).
 
-import type { FactKey, ReportedEvent } from "./keys.ts";
+import type { FactKey, ReportedEvent, Transaction } from "./keys.ts";
 import { FACT_LABELS } from "./keys.ts";
-import { formatFactValue } from "./display.ts";
+import { PACK_FACT_LABELS, PACK_PROOF } from "./pack-voice.ts";
+import { displayFactValue, documentedPayments, formatDate, formatMoney, paymentsByDocument } from "./display.ts";
+import { matchTransactions } from "./reconcile.ts";
 import type { FindingValue } from "./reconcile.ts";
 import type { FactLabel, Resolution } from "./snapshot.ts";
+import { type EvidenceItem, isEvidenceItem } from "../evidence-minimums.ts";
+import { APPROVED, contradictionSentence, noDocumentSentence, notConfirmedSentence, shownSomeSentence, unlistedPaymentSentence } from "./approved-wording.ts";
 
 export interface EvidenceFinding {
   factKey: FactKey;
@@ -80,11 +84,37 @@ export function suggestsCreditBureauReport(accountTypes: readonly string[] | nul
   return Boolean(accountTypes?.includes("credit_card"));
 }
 
+// A document counted only because the person said what it is: every label says so, never what the pipeline read it as
+// (PB-22, review condition of 25 Nov: nothing has verified what it is).
+export const COMPLAINANT_ITEM_LABELS: Record<EvidenceItem, string> = {
+  payment_proof: "a document identified by the complainant as proof of the disputed payments",
+  police_report: "a document identified by the complainant as a police report",
+  bank_reply_or_complaint: "a document identified by the complainant as the bank's written reply or the written complaint",
+  scam_message: "a document identified by the complainant as the scam message",
+};
+
 function documentNames(values: FindingValue[]): string[] {
   const names = values.flatMap((v) => v.sources)
     .filter((s) => s.sourceType === "document")
-    .map((s) => DOCUMENT_LABELS[String(s.sourceRef.documentType)] ?? "an uploaded document");
+    .map((s) => {
+      const marked = s.sourceRef.complainantItem;
+      if (s.sourceRef.typeFromMark === true && isEvidenceItem(marked)) return COMPLAINANT_ITEM_LABELS[marked];
+      return DOCUMENT_LABELS[String(s.sourceRef.documentType)] ?? "an uploaded document";
+    });
   return [...new Set(names)];
+}
+
+/** The documents behind the value the person confirmed for a fact: their ids and the kind each was read as. */
+export function documentsShowing(key: FactKey, findings: readonly EvidenceFinding[]): Array<{ documentId: string | null; documentType: string }> {
+  const finding = findings.find((f) => f.factKey === key);
+  if (!finding) return [];
+  return chosenValues(finding)
+    .flatMap((v) => v.sources)
+    .filter((s) => s.sourceType === "document")
+    .map((s) => ({
+      documentId: typeof s.sourceRef.documentId === "string" ? s.sourceRef.documentId : null,
+      documentType: String(s.sourceRef.documentType ?? ""),
+    }));
 }
 
 // "No" (not told, no complaint) or "no reply yet" needs no document.
@@ -95,7 +125,7 @@ function claimsSomething(key: FactKey, value: unknown): boolean {
   ) {
     return (value as ReportedEvent | null)?.value === "yes";
   }
-  if (key === "bank_reply") return (value as { status?: string } | null)?.status !== "none";
+  if (key === "bank_reply") return !["none", "not_final"].includes(String((value as { status?: string } | null)?.status));
   return true;
 }
 
@@ -115,34 +145,183 @@ export function evidenceListsText(facts: Facts, findings: readonly EvidenceFindi
   ].join("\n");
 }
 
+// A document that shows another value than the one the person confirmed is described, not hidden (item 6).
+function contradictions(
+  finding: EvidenceFinding,
+  key: FactKey,
+  confirmed: string,
+  voice: "you" | "complainant",
+  evidenceId: (documentId: string) => string | null,
+): string[] {
+  if (!finding.resolution || finding.resolution.kind === "agreed" || finding.resolution.kind === "acknowledged") return [];
+  const chosen = chosenValues(finding);
+  const out: string[] = [];
+  for (const other of finding.values.filter((v) => !chosen.includes(v))) {
+    const text = displayFactValue(key, other.value);
+    if (text === confirmed) continue;
+    for (const source of other.sources.filter((s) => s.sourceType === "document")) {
+      const name = documentNames([{ ...other, sources: [source] }])[0];
+      const documentId = typeof source.sourceRef.documentId === "string" ? source.sourceRef.documentId : "";
+      const id = evidenceId(documentId);
+      out.push(contradictionSentence(voice, confirmed, `${name[0].toUpperCase()}${name.slice(1)}${id ? ` (${id})` : ""}`, text));
+    }
+  }
+  return [...new Set(out)];
+}
+
+// Payments are compared in numbers, across every document together, so no two lines can disagree (9.4, 10.3).
+const STATEMENT_KINDS: Record<string, string> = { bank_statement: "bank statement", card_statement: "card statement", police_report: "police report", bank_correspondence: "bank letter" };
+
+function paymentDocuments(
+  documents: ReadonlyArray<{ documentId: string; documentType: string }>,
+  voice: "you" | "complainant",
+  evidenceId: (documentId: string) => string | null,
+): { named: string; plural: boolean } {
+  const kinds = [...new Set(documents.map((d) => d.documentType))];
+  const kind = (type: string) => STATEMENT_KINDS[type] ?? "document";
+  const plural = documents.length > 1;
+  const noun = kinds.length === 1 ? `${kind(kinds[0])}${plural ? "s" : ""}` : "documents";
+  if (voice === "you") return { named: `Your ${noun} (uploaded)`, plural };
+  const ids = documents.map((d) => evidenceId(d.documentId)).filter(Boolean);
+  return { named: `The ${noun}${ids.length ? ` (${ids.join(", ")})` : ""}`, plural };
+}
+
+function paymentLines(
+  confirmed: Transaction[] | null,
+  findings: readonly EvidenceFinding[],
+  voice: "you" | "complainant",
+  evidenceId: (documentId: string) => string | null,
+): { shown: string[]; missing: string[]; differs: string[] } {
+  const list = confirmed ?? [];
+  const label = (voice === "complainant" ? PACK_FACT_LABELS.transactions : null) ?? FACT_LABELS.transactions;
+  if (!list.length) return { shown: [], missing: [], differs: [] };
+  const value = displayFactValue("transactions", list);
+  const byDocument = paymentsByDocument(findings);
+  const together = documentedPayments(byDocument.map((d) => d.payments));
+  const noDocument = `${label}: ${value}. No document yet; for example ${PROOF.transactions}.`;
+  if (!together.length) return { shown: [], missing: [noDocument], differs: [] };
+  const { named, plural } = paymentDocuments(byDocument, voice, evidenceId);
+  const match = matchTransactions(list, together);
+  const matched = match.pairs.length;
+  // A pack gives each payment its date, amount and document, as a difference (12.17 O-3).
+  const unnamed: Transaction[] = [];
+  const each = voice !== "complainant" ? [] : match.unmatchedB.flatMap((i) => {
+    const payment = together[i];
+    const date = formatDate(payment.date);
+    const from = byDocument.find((d) => d.payments.some((p) => p.date === payment.date && p.amount.amount === payment.amount.amount && p.amount.currency === payment.amount.currency));
+    if (!date || !from) {
+      unnamed.push(payment);
+      return [];
+    }
+    return [unlistedPaymentSentence(paymentDocuments([from], voice, evidenceId).named, formatMoney(payment.amount), date)];
+  });
+  const counted = voice === "complainant" ? unnamed.length : match.unmatchedB.length;
+  const extra = [...each, ...(counted ? [notConfirmedSentence(voice, named, plural, counted)] : [])];
+  if (!matched) return { shown: extra, missing: [noDocument], differs: each };
+  const shownBy = `Shown by ${named[0].toLowerCase()}${named.slice(1)}.`;
+  const first = matched === list.length ? `${label}: ${value}. ${shownBy}` : shownSomeSentence(voice, list.length, named, plural, matched);
+  return { shown: [first, ...extra], missing: [], differs: each };
+}
+
+// An amount lost, or an account, that an uploaded and read statement already shows is not asked for again (12.17 O-8).
+const STATEMENT_FOR: Partial<Record<string, string>> = { savings_or_current: "bank_statement", debit_card: "bank_statement", credit_card: "card_statement" };
+
+function shownByStatements(key: FactKey, facts: Facts, findings: readonly EvidenceFinding[]): string[] {
+  if (key === "total_loss") {
+    const lost = facts.total_loss?.value as { amount: number; currency: string } | null | undefined;
+    const list = facts.transactions?.label === "confirmed" || facts.transactions?.label === "claimant_only" ? (facts.transactions.value as Transaction[] | null) : null;
+    if (!lost || !list?.length || list.some((t) => t.amount.currency !== lost.currency)) return [];
+    const together = documentedPayments(paymentsByDocument(findings).map((d) => d.payments));
+    const sum = list.reduce((s, t) => s + t.amount.amount, 0);
+    if (matchTransactions(list, together).pairs.length !== list.length || Math.abs(sum - lost.amount) > 1) return [];
+    return documentNames(findings.find((f) => f.factKey === "transactions")?.values ?? []);
+  }
+  if (key === "account_types") {
+    // With two banks, a statement from one does not cover the other (12.18).
+    if (((facts.institution_names?.value as unknown[] | null) ?? []).length > 1) return [];
+    const wanted = ((facts.account_types?.value as string[] | null) ?? []).map((type) => STATEMENT_FOR[type]);
+    const read = findings.flatMap((f) => f.values).flatMap((v) => v.sources).filter((s) => s.sourceType === "document");
+    if (!wanted.length || wanted.some((kind) => !kind || !read.some((s) => s.sourceRef.documentType === kind))) return [];
+    return documentNames([{ value: null, sources: read.filter((s) => wanted.includes(String(s.sourceRef.documentType))) }]);
+  }
+  return [];
+}
+
+// A pack names documents without "your" (option A).
+const documentsInPackVoice = (line: string) =>
+  line
+    .replace(/\bYour (police report|bank statement|card statement)/g, "The $1")
+    .replace(/\byour (police report|bank statement|card statement)/g, "the $1")
+    .replace(/from your bank/g, "from the bank")
+    .replace(/by the complainant/g, "by the Complainant");
+
+// A document's name in a pack's evidence list, which goes to FIDReC (Elena, 29 Nov 2026).
+export const labelInPackVoice = (label: string) =>
+  label
+    .replace(/from your bank/g, "from the bank")
+    .replace(/\byour /g, "the ")
+    .replace(/by the complainant/g, "by the Complainant");
+
 // The same two lists as items, for the paid packs' evidence checklist.
-export function evidenceLists(facts: Facts, findings: readonly EvidenceFinding[]): { shown: string[]; missing: string[] } {
+export function evidenceLists(
+  facts: Facts,
+  findings: readonly EvidenceFinding[],
+  options: { voice?: "you" | "complainant"; evidenceId?: (documentId: string) => string | null } = {},
+): { shown: string[]; missing: string[]; differs: string[] } {
+  const { voice = "you", evidenceId = () => null } = options;
+  // The entries of `shown` where a document says something else than the person confirmed (12.17 O-1).
+  const differs: string[] = [];
   const shown: string[] = [];
   const missing: string[] = [];
   for (const key of Object.keys(FACT_LABELS) as FactKey[]) {
     const fact = facts[key];
     if (!fact) continue;
-    const label = FACT_LABELS[key];
+    // A pack's checklist speaks about the Complainant; the free evaluation speaks to "you" (option A).
+    const label = (voice === "complainant" ? PACK_FACT_LABELS[key] : null) ?? FACT_LABELS[key];
+    const proof = (voice === "complainant" ? PACK_PROOF[key] : null) ?? PROOF[key];
     if (fact.label === "not_sure" || fact.label === "not_known") {
-      if (PROOF[key]) missing.push(`${label}: not confirmed yet. This could be shown by ${PROOF[key]}.`);
+      if (proof) missing.push(`${label}: not confirmed yet. This could be shown by ${proof}.`);
       continue;
     }
     const finding = findings.find((f) => f.factKey === key);
-    const documents = finding ? documentNames(chosenValues(finding)) : [];
-    const value = formatFactValue(key, fact.value);
+    if (key === "transactions") {
+      const lines = paymentLines(fact.value as Transaction[], findings, voice, evidenceId);
+      shown.push(...lines.shown);
+      missing.push(...lines.missing);
+      differs.push(...lines.differs);
+      continue;
+    }
+    let documents = finding ? documentNames(chosenValues(finding)) : [];
+    // An uploaded police report carrying the report number shows that the police were told (12.17 O-2).
+    if (
+      !documents.length && key === "reported_to_police" && (fact.value as ReportedEvent | null)?.value === "yes" &&
+      facts.police_report_number && documentsShowing("police_report_number", findings).some((d) => d.documentType === "police_report")
+    ) {
+      documents = [DOCUMENT_LABELS.police_report];
+    }
+    if (!documents.length) documents = shownByStatements(key, facts, findings);
+    const value = displayFactValue(key, fact.value);
     if (documents.length) shown.push(`${label}: ${value}. Shown by ${documents.join(", ")}.`);
-    else if (PROOF[key] && claimsSomething(key, fact.value)) missing.push(`${label}: ${value}. No document yet; for example ${PROOF[key]}.`);
+    else if (claimsSomething(key, fact.value)) {
+      missing.push(proof ? `${label}: ${value}. No document yet; for example ${proof}.` : noDocumentSentence(label, value));
+    }
+    if (finding) {
+      const other = contradictions(finding, key, value, voice, evidenceId);
+      shown.push(...other);
+      differs.push(...other);
+    }
   }
-  return { shown, missing };
+  if (voice === "you") return { shown, missing, differs };
+  return { shown: shown.map(documentsInPackVoice), missing: missing.map(documentsInPackVoice), differs: differs.map(documentsInPackVoice) };
 }
 
 // "Report it now" (C4): shown when the bank or the police have not been told. Generic and sourced; no bank's phone
 // number is listed, so none can be out of date.
-export function reportItNowText(facts: Facts): string | null {
+export function reportItNowText(facts: Facts): string {
   const told = (key: FactKey) => (facts[key]?.value as ReportedEvent | null | undefined)?.value === "yes";
   const bank = told("reported_to_bank");
   const police = told("reported_to_police");
-  if (bank && police) return null;
+  if (bank && police) return APPROVED.bothTold;
   const lines = ["If you haven't yet, these steps are worth doing today:"];
   if (!bank) {
     lines.push("- Call your bank's 24-hour fraud hotline. The number is on the back of your card and on your bank's official website. Ask them to freeze your accounts and cards, and write down the case reference they give you.");

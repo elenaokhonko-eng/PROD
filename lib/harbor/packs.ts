@@ -27,10 +27,11 @@ export const PACK_ACTION: Record<PaidPack, string> = {
 
 export const PACK_ANCHOR: Record<PaidPack, string> = { bank: 'bank-pack', fidrec: 'fidrec-pack' }
 
-// §E3: when the packs are live a pack link starts sign-in with the pack as the intent; until then it opens the pack's
-// card on Pricing, so no link leads to a button that isn't there.
+// §E3 and CR-2: when the packs are live a pack link leads to the pack entry (app/(auth)/start-pack), which sends a
+// visitor to sign-up and a signed-in person into the dashboard; until then it opens the pack's card on Pricing, so no
+// link leads to a button that isn't there.
 export function packHref(pack: PaidPack, live: boolean): string {
-  return live ? `/sign-in?intent=${pack}` : `/pricing#${PACK_ANCHOR[pack]}`
+  return live ? `/start-pack/${pack}` : `/pricing#${PACK_ANCHOR[pack]}`
 }
 
 export type PackCard = {
@@ -115,7 +116,7 @@ export function routeStops(live: boolean): RouteStop[] {
 }
 
 // §E4, Pricing. The GST line is the brief's (Terms 6.2: not registered for GST). The refunds line summarises Terms 6.4;
-// draft wording, awaiting Elena's approval.
+// approved by Elena on 24 Nov 2026.
 export const GST_LINE = 'Prices in Singapore dollars. No GST is added.'
 export const REFUNDS_LINE =
   'Paid packs are made for your case on demand, so they aren’t normally refundable once made. If a pack fails, has an error caused by our systems, or you were charged twice, email info@guidebuoyai.sg within 14 days and we’ll put it right or refund you.'
