@@ -1368,6 +1368,16 @@ Build 1 (`aa73215`) is merged into the Build 2 branch with no conflicts. Each ch
 
 **Staging:** `aa73215` deployed on Elena's go (web, worker, `bright-function`, `run_bank_pack_v1`, `run_fidrec_pack_v1`). I1 passed (`a1410d01`: both payments listed for ticking). One statement case passed (`f0f07478`: 146 payments, S$36,255.58, nothing pre-ticked, free evaluation 146 rows). Elena starts her walkthrough of Build 1. To go back: `06ff102`.
 
+### 12.47 Elena's change of plan of 30 Nov: one build, one walkthrough; the build for it
+
+**Decided:** no walkthrough on `aa73215`. Build 2 is finished and merged into `release/part-b-fixes`, so staging will carry the head of #121. After Elena's staging go for that commit: finish and check 12.6 in the browser, run the whole sheet A to J, the version 2 set, the 11-file case and every Build 2 change, and update the walkthrough sheet. No redeploy without her go. She then does one walkthrough, which is also her formal re-test; no gate run starts while she is testing. After it, three gate runs in a row on that same commit, no retries, with the expected failures told beforehand. Production is a separate decision.
+
+**The commit: `ec84f58`** on `release/part-b-fixes`. Its files are identical to `fix/part-b-build2` at `800d3d9`. In it, since `aa73215`: `store: false`; rows compared on the whole description; the statement table shows the method; a corrected amount replaces; nothing ticked blocks Continue; debit card only when named; no success box beside a refused file; "Differs:", the acknowledgement and "Date not given" (O-1, O-5), O-12; O-3; O-8; payments from statements only (12.44); the account sentence in both packs (O-6); 12.6. Not in it: adding and editing payments (14, L-4).
+
+**12.6 as built, not yet seen in a browser:** a pack button with any case opens "My cases"; choosing a case with a story, no free evaluation and no pack returns to its step with no pack card; the finished results offer the packs; a case that has the bank pack keeps its FIDReC offer. A finished case or "Add a new case" is as in 10.1.
+
+**To deploy:** web, worker, `bright-function`, `run_bank_pack_v1`, `run_fidrec_pack_v1`, `run_case_extract_v4`, `run_case_decision_v1`, `run_report_selfserve_v1`. No database or settings change on staging. To go back: `aa73215`. For production later: two migrations are not on `main` (`pack_first_cases`, `fidrec_sold_upfront`).
+
 ## 13. What one real case needs (counts only, 29 Nov)
 
 A former client's document set, used with her consent, was measured by the reviewer outside the repository. Nothing from the documents is recorded here except counts and layout types: no names, file names, amounts, dates or references. The set is the case this release and the update have to be able to process on production.
