@@ -211,3 +211,29 @@ Failing tests first: a scheme statement unreviewed for an edition does not print
 | D-5 | Bank letter, added to "Records I ask the bank to provide" | "For each device ID in your records, please tell me what it identifies: the type of device, whether it is an installation of your app or a browser, when it was first registered, and whether a digital token was activated on it." |
 
 The pack states what the record shows and asks the question. It does not say what kind of device an ID is from the look of the ID.
+
+## Part 8. Choices made while building the pack order (from the agent's sheet, section D)
+
+The agent's numbers D-1 to D-5 are G-1 to G-5 here, because Part 7 already uses D.
+
+| No. | Choice made, or open | Reviewer's view | Elena |
+|---|---|---|---|
+| G-1 | Source line of a comparison keeps today's form: "Paragraph 4.2.1 of the …, version …: "…" (R#)", not the shorter "MAS, SRF Guidelines, paragraph 4.2.1: …" | Keep. The version and the R number let a reader find the exact text | |
+| G-2 | Where a record line does not begin "The record shows", the matching ending reads "… The record shows this, as the standard sets out." | Approve. Same meaning as the approved ending | |
+| G-3 | Chronology: a line about the entry before it stays under it; lines with no date follow the dated list; the card scheme lines and the institution's answer stay at the end | Keep | |
+| G-4 | Chronology can say twice on one day that the Complainant reported to the institution (once from the account, once from the records) | One line where the two times are the same, naming both sources. Both lines where the times differ | |
+| G-5 | "Remedy sought" is not printed until Part 5 (U-2) is approved | Follows from Part 5 | |
+
+## Part 9. Sentences for alert screenshots (U-12, from the agent's sheet, section E; not built)
+
+| No. | Where | Proposed | Elena |
+|---|---|---|---|
+| E-1 | Under the record table | The screenshots of payment alerts hold [n] payment alerts, the first at [time] and the last at [time]. (E#) | |
+| E-2 | A file not read in full | The times in the screenshots of payment alerts are not shown: the file could not be read in full. | |
+| E-3 | 12 hours after a token was activated | The screenshots show [n] payment alerts in the 12 hours after it. | |
+| E-4 | Chronology | The first payment alert in the screenshots was at [time]. / The last was at [time]. | |
+| E-5 | Fraud surveillance comparison (record line) | The screenshots show [n] payment alerts between [time] and [time]. | |
+| E-6 | Evidence index (today: "an uploaded document") | screenshots of payment alerts (uploaded) | |
+| E-7 | Record table | A "Source" column on every row: "Institution's record" or "Complainant's screenshot". Without it a reader takes a screenshot row for the institution's own record | |
+
+E-7 also carries U-18: the two sources are read together, and each row says which one it came from.
