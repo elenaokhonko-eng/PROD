@@ -1614,3 +1614,14 @@ The Bank dispute pack takes "Remedy sought" in place of "Requested resolution" a
 **Approved wording** for the two lines that print when the corpus has a gap (`CLAUSE_NOT_HELD_LINE` and `STATEMENT_UNDER_REVIEW_LINE` in `facts/update/render.ts`): "The text of [paragraph] in force on [date] is not available in this pack." and "A summary of this point is not yet available." They stay as a safety net.
 
 **Requirement U-13.** A check lists every clause and every statement that any section of the update can cite, for every date it can be read for, and fails if one is missing from the verified corpus. It runs in the tests against the seeded corpus, and before the switch is turned on in any environment against that environment's database. While it fails, the switch stays off there. A pack is never reduced (4.5), so a gap is ours to close before release, not the customer's to read.
+
+### 15.5 Devices in the institution's record (U-14 to U-16; Elena, 30 Nov, 12:41)
+
+| No. | Requirement |
+|---|---|
+| U-14 | "The institution's record of logins, devices and alerts" counts the distinct device IDs and IP addresses in the record and states the count and the period. Where the record gives no device type, it says so |
+| U-15 | The same section sets the token activations the record shows beside the device IDs: how many activations, when, and for how many device IDs the record shows none |
+| U-16 | For the first login of each device ID, the section says whether the record shows an alert or approval request sent to the Complainant, or shows none |
+| U-17 | The Bank dispute pack's request for records also asks what each device ID identifies |
+
+The sentences are D-1 to D-5 in Part 7 of `fidrec-update-approvals-2026-11-30.md`, awaiting approval. The pack does not infer a device's type from the form of its ID; only the institution can say what an ID identifies.

@@ -42,7 +42,7 @@ These are a safety net. Requirement U-13 adds a check so that neither prints for
 - "The records provided show none."
 - "The record shows a card added to a mobile wallet. See 'Card added to a mobile wallet'."
 
-**W-6. A quotation with no approved introduction:** "[Title], dated [date]:"
+**W-6. A quotation with no approved introduction (approved 30 Nov):** "[Title], dated [date]:"
 
 **W-7. Column labels of the record tables:** Date; Card ending; Payment; Card scheme; Entry mode; Result; Device; Time; Entry; Device reference; IP address; Channel; Authorised by; Sent to; Token reference; Merchant; Amount in the record; Authentication; Added to a mobile wallet; Wallet device; Wallet authentication; Removed from the wallet.
 
@@ -199,3 +199,15 @@ None is confirmed today: no outcome or term is filled in.
 ### C-3. Proof before any version is marked verified
 
 Failing tests first: a scheme statement unreviewed for an edition does not print for it; a bank version with an unreviewed request is refused; a record that no longer matches its hashes is refused. Then a run on a throwaway local database. Loading a hosted database stays your decision.
+
+## Part 7. Devices in the institution's record (U-14 to U-16; sentences awaiting approval)
+
+| No. | Where | Proposed |
+|---|---|---|
+| D-1 | "The institution's record of logins, devices and alerts" | "The record shows logins from [n] device IDs and [n] IP addresses between [time] and [time]." |
+| D-2 | Same, where the record gives no device type | "The record does not state what type of device each ID identifies." |
+| D-3 | Same | "The record shows a digital token activated at [time][ and at [time]]. It shows no token activation for [n] of the [n] device IDs." |
+| D-4 | Same, for the first login of each device ID | "First login from device ID ending [last 4]: [time]. The record shows [an alert sent to the Complainant at [time] / no alert or approval request sent to the Complainant]." |
+| D-5 | Bank letter, added to "Records I ask the bank to provide" | "For each device ID in your records, please tell me what it identifies: the type of device, whether it is an installation of your app or a browser, when it was first registered, and whether a digital token was activated on it." |
+
+The pack states what the record shows and asks the question. It does not say what kind of device an ID is from the look of the ID.
