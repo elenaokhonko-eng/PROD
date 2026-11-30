@@ -59,8 +59,8 @@ import {
 
 // U-19 (requirements 15.6): the releases of 9 July 2024 and 18 September 2024, paragraph 2, set beside the bank's record.
 // Each says the banks will make the change over the three months after its date, so a line is for events after those
-// three months only (rule approved by Elena, 30 November 2026, 13:47).
-export const RELEASE_MEASURE_LINES_ON: boolean = true;
+// three months only (rule approved by Elena, 30 November 2026, 13:47). Off until Elena says to switch the lines on.
+export const RELEASE_MEASURE_LINES_ON: boolean = false;
 
 interface ReleaseMeasure {
   clauseKey: string;

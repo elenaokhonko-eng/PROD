@@ -48,10 +48,10 @@ const found = async (events: AccessEvent[], key: string, type = 'bank') => {
 const login = (by: string | null, date = '2025-07-03') => event(`${date}T10:00:00+08:00`, 'login', by)
 const activation = (by: string | null, date = '2025-07-03') => event(`${date}T11:00:00+08:00`, 'token_activated', by)
 
-test('the lines print in the section as the pack builds it, the three-month rule being approved', async () => {
-  assert.equal(RELEASE_MEASURE_LINES_ON, true)
+test('the lines are off', async () => {
+  assert.equal(RELEASE_MEASURE_LINES_ON, false)
   const r = await buildIndustryPracticeChecks(data([login('digital token'), activation('face verification')]))
-  assert.deepEqual(r.lines.flatMap((l) => (l.kind === 'comparison' && [OTP, FACE].includes(l.comparison.clauseKey) ? [l.comparison.clauseKey] : [])), [OTP, FACE])
+  assert.ok(!r.lines.some((l) => l.kind === 'comparison' && [OTP, FACE].includes(l.comparison.clauseKey)))
 })
 
 test('the two clauses are in the list the corpus check reads', () => {
