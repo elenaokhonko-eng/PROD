@@ -249,6 +249,7 @@ const DOCUMENT_TEMPLATE = {
     channel: "string|null",
     authorised_by: "string|null",
     sent_to: "string|null",
+    authentication_result: "attempted|null",
     quote: "string",
   }],
   card_auth_events: [{
@@ -333,6 +334,7 @@ export function buildFactExtractionPrompt(sourceType: SourceType, sourceText: st
       "  payment.",
       "- access_events and card_auth_events: one entry per line of such a record, in the record's order. quote is that",
       "  line word for word. Copy device_label, device_ref, token_ref and ip exactly as written; null when the line has none.",
+      "  authentication_result is attempted only where the line itself says attempted.",
       "  amount: the card payment's amount as the line states it; null when the line states none.",
       "  Timestamps with the offset the record gives; when it gives none, write the time as shown without an offset.",
       "- institution_fault_label: only the institution's own word or phrase for the claimant's conduct (for example",
@@ -647,6 +649,12 @@ function verbatim(line: string, value: string | null): string | null {
 
 type Add = (factKey: FactCandidate["factKey"], value: unknown, quotes: string[], items?: unknown[]) => void;
 
+// U-21: "attempted" is the record's own mark. It is taken only where the line itself says it, never worked out from a
+// code or from how the payment looks.
+const saysAttempted = (line: string) => /\battempted\b/i.test(line) && !/\bnot\s+attempted\b/i.test(line);
+const resultOnLine = <T extends string>(result: T, line: string): T | "not_known" =>
+  result === "attempted" && !saysAttempted(line) ? "not_known" : result;
+
 export function parseAccessEvent(item: unknown, sourceText: string): AccessEvent | null {
   const e = (item && typeof item === "object" ? item : {}) as Record<string, unknown>;
   const kind = oneOf(ACCESS_EVENT_KINDS, e.kind);
@@ -664,6 +672,7 @@ export function parseAccessEvent(item: unknown, sourceText: string): AccessEvent
     sentTo: shortText(e.sent_to),
     relatedTransactionIndex: null,
     ...(e.payment_alert === true ? { paymentAlert: true } : {}),
+    ...(e.authentication_result === "attempted" && saysAttempted(line) ? { authenticationResult: "attempted" as const } : {}),
   };
 }
 
@@ -695,7 +704,7 @@ export function parseCardAuthEvent(item: unknown, sourceText: string): CardAuthE
     merchantCountry: shortText(e.merchant_country, 60),
     entryMode: oneOf(ENTRY_MODES, e.entry_mode) ?? "not_known",
     authentication: oneOf(CARD_AUTHENTICATIONS, e.authentication) ?? "not_known",
-    authenticationResult: oneOf(CARD_AUTHENTICATION_RESULTS, e.authentication_result) ?? "not_known",
+    authenticationResult: resultOnLine(oneOf(CARD_AUTHENTICATION_RESULTS, e.authentication_result) ?? "not_known", line),
     sentTo: shortText(e.sent_to),
     deviceLabel: verbatim(line, shortText(e.device_label)),
     deviceRef: verbatim(line, shortText(e.device_ref, 80)),

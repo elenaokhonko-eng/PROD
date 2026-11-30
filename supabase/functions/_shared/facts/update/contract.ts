@@ -78,6 +78,8 @@ export interface AccessEvent {
   tokenRef: string | null;
   /** Index into the `transactions` fact. */
   relatedTransactionIndex: number | null;
+  /** U-21: set only where the record's own line marks the payment's authentication as attempted. */
+  authenticationResult?: "attempted";
   /** U-12: read from a file of alert screenshots, not from the bank's own record. */
   fromAlerts?: boolean;
   /** U-12: an alert that reports a payment. */
@@ -105,6 +107,9 @@ export type CardAuthentication = (typeof CARD_AUTHENTICATIONS)[number];
 // The brief names `authenticationResult` without listing values. The scheme lines need to tell an authenticated
 // payment from an attempt only (4f: visa.3ds.attempted), so the result is one of these, not free text.
 export const CARD_AUTHENTICATION_RESULTS = ["authenticated", "attempted", "failed", "not_known"] as const;
+
+/** W-10a (U-21), approved by Elena, 30 Nov 2026: "attempted" never prints without its meaning. */
+export const ATTEMPTED_WORDS = "attempted (the authentication was requested and not completed)";
 export type CardAuthenticationResult = (typeof CARD_AUTHENTICATION_RESULTS)[number];
 
 export const WALLET_PROVISIONING_AUTHENTICATIONS = ["sms_otp", "in_app", "digital_token", "not_known"] as const;

@@ -23,6 +23,7 @@ import { createPoliceInvestigationSection } from "../rules/police-investigation.
 import { ipLocationFooterLines, ipLocationLines } from "../../ip-location/lookup.ts";
 import {
   type AccessEventKind,
+  ATTEMPTED_WORDS,
   type CardAuthenticationResult,
   type EntryMode,
   SECTION_IDS,
@@ -56,7 +57,7 @@ export const ACCESS_EVENT_WORDS: Record<AccessEventKind, string> = {
   other: "Other entry",
 };
 
-// wording awaiting Elena's approval: the card record's own fields, in words.
+// W-10, approved by Elena, 30 Nov 2026: the card record's own fields, in words.
 export const ENTRY_MODE_WORDS: Record<EntryMode, string | null> = {
   chip: "chip",
   contactless: "contactless",
@@ -66,15 +67,15 @@ export const ENTRY_MODE_WORDS: Record<EntryMode, string | null> = {
   not_known: null,
 };
 
-// wording awaiting Elena's approval
+// W-10, approved by Elena, 30 Nov 2026
 export const AUTHENTICATION_RESULT_WORDS: Record<CardAuthenticationResult, string | null> = {
   authenticated: "authenticated",
-  attempted: "attempted",
+  attempted: ATTEMPTED_WORDS,
   failed: "failed",
   not_known: null,
 };
 
-// wording awaiting Elena's approval
+// W-10, approved by Elena, 30 Nov 2026
 export const WALLET_AUTHENTICATION_WORDS: Record<WalletProvisioningAuthentication, string | null> = {
   sms_otp: "SMS one-time code",
   in_app: "in-app approval",
@@ -86,7 +87,7 @@ export const WALLET_AUTHENTICATION_WORDS: Record<WalletProvisioningAuthenticatio
  * The field names of a record row, in print order. The renderer prints each field that has a value as
  * "[label]: [value]" (RECORD_FIELD_LABELS in render.ts).
  */
-export const ACCESS_RECORD_FIELDS = ["time", "entry", "device", "device_reference", "ip_address", "channel", "authorised_by", "sent_to", "token_reference", "source"] as const;
+export const ACCESS_RECORD_FIELDS = ["time", "entry", "device", "device_reference", "ip_address", "channel", "authorised_by", "result", "sent_to", "token_reference", "source"] as const;
 export const CARD_RECORD_FIELDS = [
   "time",
   "payment",
@@ -134,6 +135,7 @@ export const createAccessRecords = (words: SourceWords = SOURCE_WORDS): SectionB
       ip_address: e.ip,
       channel: e.channel,
       authorised_by: e.authorisedBy,
+      ...(e.authenticationResult ? { result: ATTEMPTED_WORDS } : {}),
       sent_to: e.sentTo,
       token_reference: e.tokenRef,
       ...(words.institution && words.screenshot ? { source: e.fromAlerts ? words.screenshot : words.institution } : {}),

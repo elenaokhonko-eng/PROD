@@ -444,7 +444,7 @@ export function formatFactValue(key: FactKey, value: unknown): string {
       return (value as CreditBureauReport[])
         .map((r) => `${[formatDate(r.date) ?? "Date not given", r.bureau].filter(Boolean).join(", ")} (${CREDIT_BUREAU_SOURCE_TEXT[r.source]})`)
         .join("; ");
-    // CR-1: wording awaiting Elena's approval. The reply's own words, in quotation marks.
+    // CR-1: wording W-11, approved by Elena, 30 Nov 2026. The reply's own words, in quotation marks.
     case "police_investigation_reply": {
       const reply = value as PoliceInvestigationReply;
       return [reply.date ? `Dated ${formatDate(reply.date)}` : null, `“${reply.statement}”`].filter(Boolean).join(": ");

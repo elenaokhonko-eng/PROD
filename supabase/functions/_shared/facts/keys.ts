@@ -314,7 +314,7 @@ export const FACT_LABELS: Record<FactKey, string> = {
   fidrec_dispute_dates: "Dates of your dispute with FIDReC",
   // Approved by Elena, 25 Nov 2026 (AS-5 as changed).
   credit_account_status: "Your card account's status in a credit bureau report or your bank's letter",
-  // CR-1: wording awaiting Elena's approval.
+  // CR-1: wording W-11, approved by Elena, 30 Nov 2026.
   police_investigation_reply: "The police's reply on the outcome of the investigation",
 };
 

@@ -17,6 +17,7 @@
 //
 // Plain TypeScript for Deno and Node: relative imports with .ts extensions, no npm imports.
 
+import { ATTEMPTED_WORDS } from "../update/contract.ts";
 import type {
   CardAuthEvent,
   ConductLine,
@@ -207,7 +208,7 @@ function approvedRecord(input: SectionInput, events: CardAuthEvent[]): string {
     const n = group.length === 1 ? "1 card payment" : `${group.length} card payments`;
     const device = e.deviceLabel ? ` on the device labelled '${e.deviceLabel}'` : "";
     const sent = e.sentTo ? `, sent to ${e.sentTo}` : "";
-    const attempted = e.authenticationResult === "attempted" ? " (authentication attempted)" : "";
+    const attempted = e.authenticationResult === "attempted" ? ` (authentication ${ATTEMPTED_WORDS})` : "";
     parts.push(`The record shows ${n} authenticated by ${CARD_AUTH_METHOD[e.authentication]}${attempted}${device}${sent}.`);
     const answer = e.deviceRef || e.deviceLabel ? recognitionAnswerFor(recognition, e) : null;
     if (e.deviceLabel && answer) parts.push(deviceRecognitionSentence(answer, e.deviceLabel));
