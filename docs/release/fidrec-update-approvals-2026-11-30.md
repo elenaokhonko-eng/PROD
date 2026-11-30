@@ -72,6 +72,8 @@ Where they print: "The institution's record of logins, devices and alerts" (Time
 
 Example with invented values: "The record shows 3 card payments on 3 March 2026 between 14:10 and 14:22. It marks the 3-D Secure authentication as attempted (the authentication was requested and not completed)." It says what the record marks, in the record's own term, with the meaning approved in W-10a. Where the sentence carries a device or where a code was sent, those follow as they do today.
 
+**W-10c, a payment whose authentication failed (approved by Elena, 1 Dec, 01:14).** A failed payment is never described as authenticated. Same pattern as W-10b: "The record shows [n card payments] [when]. It marks the [method] authentication as failed."
+
 **W-11. The police's reply (CR-1) (approved 30 Nov, 14:43)**
 - Fact name: "The police's reply on the outcome of the investigation"
 - Document name: "the police's reply on the investigation (uploaded)"
@@ -211,6 +213,7 @@ Reviewer's proposal, which works for every kind of scam because it names the pay
 ### U-4, records asked for (B-9 to B-12 approved by Elena, 1 Dec, 00:48; B-11 prints "the institution", B-9 and B-10 are on screen and keep "the bank")
 | No. | Proposed | Reviewer's view |
 |---|---|---|
+| B-9a | Asked first, on screen (approved 1 Dec, 01:14): "Have you asked your bank for its records?" with "Yes" / "Not yet"; if yes, "When did you ask?" | Approved |
 | B-9 | Question: "What did the bank answer?" | Approve |
 | B-10 | Choices: "It gave the records", "It gave some of them", "It refused", "No answer yet" | Approve |
 | B-11 | FIDReC: "The Complainant asked the institution for its records on [date]. The Complainant states that the institution [provided them / provided some of them / declined to provide them / has not answered]." | Approve |
