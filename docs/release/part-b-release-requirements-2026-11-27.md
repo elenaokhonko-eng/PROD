@@ -1592,3 +1592,9 @@ The Bank dispute pack takes "Remedy sought" in place of "Requested resolution" a
 **Fallbacks, in order:** the institution's own technical disclosure, where it gives times as text; then a question to the person for the time of the first and last disputed payment, printed as stated by the Complainant.
 
 **Start here:** access events in `facts/extraction.ts` and `facts/update/registry.ts` (`access_records`); `paymentTime` and `fraudSurveillance` in `facts/rules/duty-time-checks.ts`; the line count `paymentRows` in `lib/server/facts/document-parts.ts`.
+
+### 15.4 No gap in the corpus reaches a customer (U-13; Elena, 30 Nov, 12:08)
+
+**Approved wording** for the two lines that print when the corpus has a gap (`CLAUSE_NOT_HELD_LINE` and `STATEMENT_UNDER_REVIEW_LINE` in `facts/update/render.ts`): "The text of [paragraph] in force on [date] is not available in this pack." and "A summary of this point is not yet available." They stay as a safety net.
+
+**Requirement U-13.** A check lists every clause and every statement that any section of the update can cite, for every date it can be read for, and fails if one is missing from the verified corpus. It runs in the tests against the seeded corpus, and before the switch is turned on in any environment against that environment's database. While it fails, the switch stays off there. A pack is never reduced (4.5), so a gap is ours to close before release, not the customer's to read.

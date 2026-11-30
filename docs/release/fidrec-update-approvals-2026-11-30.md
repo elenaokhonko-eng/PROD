@@ -29,9 +29,11 @@ Prepared 30 Nov 2026 by the reviewer, from `feat/fidrec-update` at `f87abd8`. Ev
 
 Where the SRF Guidelines and the EUPG both cover a point, the same fact is set against each, one comparison per standard, each with its own ending. `duty-time-checks.ts` already does this for fraud surveillance (SRF 4.2.5 and EUPG 4.21); the agent confirms it holds for every point both documents cover.
 
-**W-4. When a clause or summary is not available**
-- "The text of [paragraph] in force on [date] is not held in a verified version."
-- "A reviewed summary of this point is not yet available."
+**W-4. When a clause or summary is not available (approved 30 Nov, 12:08)**
+- "The text of [paragraph] in force on [date] is not available in this pack."
+- "A summary of this point is not yet available."
+
+These are a safety net. Requirement U-13 adds a check so that neither prints for a customer.
 
 **W-5. The 12 hours after a digital token was activated**
 - "The record shows [activity] at [time] on a device labelled '[label]'."
