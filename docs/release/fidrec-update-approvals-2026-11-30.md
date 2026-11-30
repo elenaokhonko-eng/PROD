@@ -58,6 +58,14 @@ Where they print: "The institution's record of logins, devices and alerts" (Time
 
 **W-10a. "attempted" printed with its meaning (approved 30 Nov, 14:43).** Wherever a record's authentication result is "attempted", the pack prints: "attempted (the authentication was requested and not completed)". This holds for card payments and for payments or transfers from a bank account, but only where the institution's own record marks the payment as attempted. The pack never gives a payment this result itself. It describes the term and concludes nothing about the case.
 
+**W-10b. Sentences that still say "authenticated by" for an attempted payment (proposed by the agent, 30 Nov; awaiting approval).** With W-10a built, three sentences read "authenticated by [method]" and then say the authentication was "not completed". The reader may take the two as contradicting each other. Proposed for an attempted payment only; other payments keep today's sentence.
+
+| Where | Today | Proposed |
+|---|---|---|
+| The sequence the records show | "The record shows [n card payments] [when], authenticated by [method] (the record shows authentication attempted (the authentication was requested and not completed))." | "The record shows [n card payments] [when], with [method]: authentication attempted (the authentication was requested and not completed)." |
+| The conduct the records show | "The record shows [n card payments] authenticated by [method] (authentication attempted (the authentication was requested and not completed))[device][sent to]." | "The record shows [n card payments] with [method], authentication attempted (the authentication was requested and not completed)[device][sent to]." |
+| Card scheme rules | "The record shows the payment authenticated by [method], result 'attempted (the authentication was requested and not completed)'." | "The record shows the payment with [method], result 'attempted (the authentication was requested and not completed)'." |
+
 **W-11. The police's reply (CR-1) (approved 30 Nov, 14:43)**
 - Fact name: "The police's reply on the outcome of the investigation"
 - Document name: "the police's reply on the investigation (uploaded)"
