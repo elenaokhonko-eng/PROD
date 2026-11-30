@@ -62,10 +62,26 @@ const PACK_TITLE: Record<PaidPack, string> = { bank: 'Bank dispute pack', fidrec
 
 type CaseRow = { id: string; pack_first_at?: string | null; primary_narrative?: string | null }
 
+// A payment that was taken, whatever happened to it afterwards.
+const MONEY_TAKEN: ReadonlySet<string> = new Set(['paid', 'partially_refunded', 'refunded', 'disputed'])
+
+/**
+ * A case has a story or a payment (Elena, 30 Nov 2026). A record opened for a pack with neither is a shell, left by a
+ * checkout that was not finished: it is not listed and does not count. It stays in the database, because its Stripe page
+ * can still be paid for 24 hours, and the next checkout uses it again (open_pack_case_v1).
+ */
+export function realCases<T extends CaseRow>(
+  cases: readonly T[],
+  purchases: ReadonlyArray<{ case_id: string; payment_status: string }>,
+): T[] {
+  const paid = new Set(purchases.filter((p) => MONEY_TAKEN.has(p.payment_status)).map((p) => p.case_id))
+  return cases.filter((row) => !isAwaitingStory(row) || paid.has(row.id))
+}
+
 /**
  * Requirements 12.6 (Elena, 29 Nov 2026): a signed-in person with any case who presses a pack button lands on "My cases"
  * to choose one or add one, never straight in a case, so they are never charged on an empty case when they already have
- * a real one. Null: no case yet, so the pack-first step runs.
+ * a real one. Takes the real cases (realCases). Null: no case yet, so the pack-first step runs.
  */
 export function packDestinationForCases(cases: readonly CaseRow[], pack: PaidPack): string | null {
   return cases.length ? `/app?pack=${pack}` : null

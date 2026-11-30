@@ -1,7 +1,7 @@
 import { notFound, redirect } from 'next/navigation'
 import { getCurrentUser } from '@/lib/auth'
 import { loadProductReadiness, productSwitchedOn } from '@/lib/billing/product-readiness'
-import { nothingToBuy, PACK_PRODUCT, packDestinationForCases, parsePack, unfinishedEvaluation } from '@/lib/journey/pack-case'
+import { nothingToBuy, PACK_PRODUCT, packDestinationForCases, parsePack, realCases, unfinishedEvaluation } from '@/lib/journey/pack-case'
 import { PRODUCT_CATALOGUE } from '@/lib/payments/product-catalogue'
 import { linkNewAccount } from '@/lib/server/current-user'
 import { createUserClient } from '@/lib/supabase/server'
@@ -53,7 +53,10 @@ export default async function PackFirstPage({
   }
 
   if (!chosenCase) {
-    const destination = packDestinationForCases(cases ?? [], pack)
+    // A checkout that was left is not a case: it does not send the person to My cases.
+    const purchases = await supabase.from('case_purchases').select('case_id, payment_status').in('case_id', (cases ?? []).map((c) => c.id))
+    if (purchases.error) throw new Error('The case list could not be loaded.')
+    const destination = packDestinationForCases(realCases(cases ?? [], purchases.data ?? []), pack)
     if (destination) redirect(destination)
   }
 
