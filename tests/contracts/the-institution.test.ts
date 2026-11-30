@@ -82,7 +82,8 @@ test('the bank letter speaks to the institution as "you"', () => {
 
 test('the assembled bank pack: no "the bank" in its own words', () => {
   const pack = assembleBankPack({ prose: bankPackFallback(facts), source: 'fallback', facts, findings: [], update: null })
-  const own = JSON.stringify(pack).replace(/the bank says .{0,6}your bank.{0,6} in its letter/g, '').replace(/\\"[^"]*?\\"|[“][^”]*[”]/g, '')
+  // The screen's own list says "your bank" (Elena, 1 Dec 2026); it is never printed.
+  const own = JSON.stringify({ ...pack, screen_checklist: undefined }).replace(/the bank says .{0,6}your bank.{0,6} in its letter/g, '').replace(/\\"[^"]*?\\"|[“][^”]*[”]/g, '')
   assert.doesNotMatch(own, strict, own)
 })
 
