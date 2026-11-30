@@ -1511,3 +1511,23 @@ The reviewer compared a FIDReC report Elena wrote by hand for a client with what
 4. The switch `FIDREC_UPDATE_SECTIONS_ENABLED` is off everywhere until Elena decides.
 5. Wording marked "awaiting Elena's approval" in the update's code.
 6. Whether a file of alert screenshots can supply the times of payments at the size of section 13 is untested.
+
+### 15.1 More for the update, and where to look (30 Nov)
+
+| No. | Requirement |
+|---|---|
+| U-7 | **The loader loads card scheme statements and bank term requests,** so their versions can be recorded as verified. Today `scripts/standards/seed.ts` leaves out `supabase/standards/seeds/statements/schemes/` (each statement needs a check per edition) and no review of a bank term request can be recorded; see "Not covered yet" in `supabase/standards/confirmations/README.md`. Design first, for Elena's approval: how a statement is tied to an edition, and how a term request is reviewed. A verified version is locked, so nothing is recorded as verified before this works |
+| U-8 | Option A (12.30) applies to every line the update prints in a pack: "the Complainant", capital C; the Bank dispute pack's own lines stay in "I" |
+| U-9 | The wording in `docs/release/fidrec-update-approvals-2026-11-30.md` is built only as Elena approves it |
+
+**Where each requirement lands in the code (update branch)**
+
+| Requirement | Start here |
+|---|---|
+| U-1 already filed | `fidrecRouteText` and `finalReplyBasis` in `supabase/functions/_shared/facts/fidrec-pack.ts`; the fact `fidrec_filed` in `facts/keys.ts` and `facts/answers.ts` (`journey_fidrec_filed`, date and reference); the route question in `components/state-machine/layer3/fidrec-offer.tsx` |
+| U-2 remedy sought | The pack schema and prompt in `facts/fidrec-pack.ts` and `facts/bank-pack.ts` ("requested resolution"); the PDFs in `lib/server/facts/fidrec-pack-pdf.ts` and `bank-pack-pdf.ts`; the fee facts read by `facts/rules/dispute-charges-checks.ts` |
+| U-3 credit limit | The statement row reader of #121 (12.12) for the limit printed in a card statement's heading; a new line in `facts/update/registry.ts` beside `card_authentication_records` |
+| U-4 records refused | A new question beside the bank reply questions; printed with `RECORD_REQUESTS` in `facts/update/bank-pack-update.ts` |
+| U-6 token or 3DS | `CARD_AUTH_METHOD` in `facts/rules/account-access-sequence.ts`; `card-dispute-checks.ts`; the words in `AUTHENTICATION_RESULT_WORDS` and `WALLET_AUTHENTICATION_WORDS` (`facts/update/registry.ts`) |
+| U-7 loader | `scripts/standards/seed.ts`, `confirmations.ts`, `confirm.ts`; `tests/contracts/standards-confirmations.test.ts` |
+| Section order and headings | `SECTION_IDS` in `facts/update/contract.ts`; `SECTION_HEADINGS` in `facts/update/render.ts` |
