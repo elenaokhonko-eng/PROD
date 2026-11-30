@@ -181,7 +181,7 @@ These are the steps that record Elena's verifications of 25 Nov in the repo, so 
 - Within the six months, a filed case should also drop "FIDReC must receive the complaint by [date]". It has been received.
 - Still to come for approval: the on-screen question itself and its answers ("Have you already filed with FIDReC?", the date, the reference). The agent proposes the wording; it is a new customer-facing line.
 
-### U-2, "Remedy sought", with Elena's direction of 30 Nov on wording
+### U-2, "Remedy sought" (B-3, B-3a and B-4 to B-6 approved by Elena, 1 Dec, 00:38, with the four points under the table)
 Elena: use the SRF's term. A person tricked by phishing unknowingly approved the binding of a digital token; they did not approve the payments. Those are two different facts. The SRF Guidelines call such payments "seemingly authorised transactions".
 
 Reviewer's proposal, which works for every kind of scam because it names the payments as disputed and adds the SRF's term only where the SRF applies:
@@ -197,6 +197,7 @@ Reviewer's proposal, which works for every kind of scam because it names the pay
 - Payments the person made themselves: B-3 and B-5 hold as written, since they say "disputed", not "unauthorised".
 - Money from an e-wallet or a source not known: "[amount] from other sources".
 - More than one currency: no total; the payments table stands.
+- B-3a quotes the SRF Guidelines. The quoted term and the paragraph number are taken from the verified clause in the corpus, not typed into the code; if the clause's words differ from "seemingly authorised transactions", the agent reports it before the line prints.
 - The two facts stay apart elsewhere in the pack: what the records show about the token being activated, and that the Complainant states the payments were not made by the Complainant.
 
 ### U-3, credit limit
