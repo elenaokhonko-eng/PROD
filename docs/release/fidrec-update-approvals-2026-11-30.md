@@ -263,7 +263,7 @@ Failing tests first: a scheme statement unreviewed for an edition does not print
 
 ## Part 7. Devices in the institution's record (U-14 to U-16; approved by Elena, 1 Dec, 01:20)
 
-**D-1 to D-4 are approved and are built as worded.** D-5 to D-7 were approved in their later form: they are requests 1 to 3 of W-13b in Part 1, which replaced them. One point for the build, awaiting Elena's word: D-4 names a device by the end of its ID, while W-7a numbers devices ("Device 1"). The reviewer suggests D-4 carry both, "First login from Device 1 (ID ending [last 4]): [time].", so the reader can match it to the record lines.
+**D-1 to D-4 are approved and are built as worded.** D-5 to D-7 were approved in their later form: they are requests 1 to 3 of W-13b in Part 1, which replaced them. D-4 carries the device number as well as the end of its ID (approved 1 Dec, 01:29): "First login from Device 1 (ID ending [last 4]): [time]. The record shows [an alert sent to the Complainant at [time] / no alert or approval request sent to the Complainant]."
 
 | No. | Where | Proposed |
 |---|---|---|
@@ -307,10 +307,10 @@ The agent's numbers D-1 to D-5 are G-1 to G-5 here, because Part 7 already uses 
 
 E-7 also carries U-18: the two sources are read together, and each row says which one it came from.
 
-## What is still open, as of 1 Dec, 01:25
+## What is still open, as of 1 Dec, 01:29
 
-Every part of this document is decided, apart from:
-- **D-4's device naming** (Part 7): whether it also carries the device number, "First login from Device 1 (ID ending [last 4])".
-- **U-19, two sentences** (requirements 15.6): logins counted in one line, "The record shows [n] logins between [time] and [time]. It states how [n] of them were authenticated: [method], [n]; [method], [n]." / "It does not state how they were authenticated."; and the condition ending for an announcement, "The condition for this measure is in [paragraph]. [What the record shows.]"
-- **Elena's separate goes:** the ten-run proof for alert screenshots; the corpus migrations and load on staging (after #121 is released); the update's switch on staging and then production.
-- **With her legal reviewer:** Terms clause 6.4, which still offers a refund.
+Every sentence in this document is decided. Approved at 01:29: D-4 with the device number; and the two U-19 sentences, "The record shows [n] logins between [time] and [time]. It states how [n] of them were authenticated: [method], [n]; [method], [n]." (where none is stated: "It does not state how they were authenticated.") and "The condition for this measure is in [paragraph]. [What the record shows.]".
+
+- **The ten-run proof for alert screenshots: go given by Elena, 1 Dec, 01:29.** Made-up files only, a US$3 ceiling, keys placed by Elena in her own file and never shown.
+- **Still conditional, not goes:** the corpus migrations and load on staging, and the update's switch on staging and then production. Elena's condition is that #121 is released and signed off first. As of 01:29 #121 is not released: its gate run failed on 30 Nov, a fix is awaiting deploy, and her walkthrough has not started. Each migration and each switch change needs her go at that time.
+- **Terms clause 6.4:** still offers a refund, while the pricing page no longer does. Elena to decide whether the Terms follow the same rule; a change to a contract term goes through her legal reviewer.
