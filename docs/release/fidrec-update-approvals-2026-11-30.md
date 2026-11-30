@@ -277,7 +277,9 @@ Failing tests first: a scheme statement unreviewed for an edition does not print
 
 The pack states what the record shows and asks the question. It does not say what kind of device an ID is from the look of the ID.
 
-## Part 8. Choices made while building the pack order (from the agent's sheet, section D)
+## Part 8. Choices made while building the pack order (from the agent's sheet, section D) (approved by Elena, 1 Dec, 01:23)
+
+**G-1 to G-5 are approved as the "Reviewer's view" column states:** G-1, G-2 and G-3 stay as built; G-4 changes to one line where the two times are the same, naming both sources, and both lines where they differ; G-5 is met, since "Remedy sought" is now approved (Part 5).
 
 The agent's numbers D-1 to D-5 are G-1 to G-5 here, because Part 7 already uses D.
 
