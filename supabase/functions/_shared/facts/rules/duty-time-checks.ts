@@ -9,6 +9,7 @@
 // Each line states what the record shows and carries the clause key; the expected side is the clause text in force on
 // the payment date, read through the provider. No line says whether a duty was met.
 
+import { deviceNaming } from "../update/devices.ts";
 import type { InstitutionType } from "../keys.ts";
 import {
   type AccessEvent,
@@ -395,7 +396,7 @@ async function twelveHourBlocks(ctx: Context, account: DisputedPayment[], card: 
         tokenRef: trigger.tokenRef,
         evidenceIds: evidence.access,
       },
-      ...twelveHourActivities(trigger, access, cards, evidence),
+      ...numbered(twelveHourActivities(trigger, access, cards, evidence), deviceNaming(ctx.input)),
       statements,
       walletCheckPointer,
     };
@@ -514,6 +515,18 @@ async function reportingChannel(ctx: Context, group: PaymentGroup, payments: Dis
     outcome: after.length ? "differs" : "matches",
     evidenceIds: ev,
   });
+}
+
+/** U-20: a device the record does not describe is named by its number, as in the record tables. */
+function numbered(
+  lists: { named: TwelveHourActivity[]; other: TwelveHourActivity[] },
+  name: ReturnType<typeof deviceNaming>,
+): { named: TwelveHourActivity[]; other: TwelveHourActivity[] } {
+  const one = (a: TwelveHourActivity): TwelveHourActivity => {
+    const device = a.deviceLabel ? null : name(a.deviceRef, null);
+    return device ? { ...a, deviceNumber: device.words, evidenceIds: [...new Set([...a.evidenceIds, ...device.evidenceIds])] } : a;
+  };
+  return { named: lists.named.map(one), other: lists.other.map(one) };
 }
 
 async function fraudSurveillance(ctx: Context, account: DisputedPayment[]): Promise<void> {

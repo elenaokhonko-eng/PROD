@@ -11,6 +11,8 @@
 //
 // Plain TypeScript for Deno and Node: relative imports with .ts extensions, no npm imports.
 
+import { ATTEMPTED_WORDS } from "../update/contract.ts";
+import { deviceNaming } from "../update/devices.ts";
 import type {
   CardAuthEvent,
   CardScheme,
@@ -200,8 +202,12 @@ function reportedLine(w: SectionWriter, clause: ClauseAsOf, scheme: Scheme): voi
   );
 }
 
-function recordRow(w: SectionWriter, row: PaymentRow): void {
+/** The result as the record has it; "attempted" with its meaning (U-21). */
+const resultWords = (result: string) => (result === "attempted" ? ATTEMPTED_WORDS : result);
+
+function recordRow(w: SectionWriter, input: SectionInput, row: PaymentRow): void {
   const e = row.event;
+  const device = e ? deviceNaming(input)(e.deviceRef, e.deviceLabel) : null;
   w.lines.push({
     kind: "record",
     // Field names are the contract's: Transaction (date, amount, last4) and CardAuthEvent (the rest).
@@ -213,10 +219,10 @@ function recordRow(w: SectionWriter, row: PaymentRow): void {
       cardScheme: e ? (e.cardScheme === "visa" ? "Visa" : e.cardScheme === "mastercard" ? "Mastercard" : null) : null,
       entryMode: e ? ENTRY_LABEL[e.entryMode] : null,
       authentication: e ? AUTH_LABEL[e.authentication] : null,
-      authenticationResult: e ? e.authenticationResult : null,
-      deviceLabel: e?.deviceLabel ?? null,
+      authenticationResult: e && e.authenticationResult !== "not_known" ? resultWords(e.authenticationResult) : null,
+      deviceLabel: device?.words ?? null,
     },
-    evidenceIds: w.evidence("card_auth_events", "transactions"),
+    evidenceIds: [...w.evidence("card_auth_events", "transactions"), ...(device?.evidenceIds ?? [])],
   });
 }
 
@@ -294,7 +300,7 @@ function invalidListLine(w: SectionWriter, input: SectionInput, row: PaymentRow,
     return false;
   }
   if ((threeDs || token) && (e.authenticationResult === "authenticated" || e.authenticationResult === "attempted")) {
-    const how = `${AUTH_LABEL[e.authentication]}, result '${e.authenticationResult}'`;
+    const how = `${AUTH_LABEL[e.authentication]}, result '${resultWords(e.authenticationResult)}'`;
     compare(w, clause, `The record shows the payment authenticated by ${how}. ${caveat}`, expected, "differs", evidence);
     const key: StatementKey = token
       ? "visa.token.authenticated"
@@ -305,7 +311,7 @@ function invalidListLine(w: SectionWriter, input: SectionInput, row: PaymentRow,
   }
   const shownAs = e.authentication === "none_recorded" || e.authentication === "pin"
     ? AUTH_LABEL[e.authentication]
-    : `${AUTH_LABEL[e.authentication]}, result '${e.authenticationResult}'`;
+    : `${AUTH_LABEL[e.authentication]}, result '${resultWords(e.authenticationResult)}'`;
   compare(w, clause, `The record shows ${shownAs}.`, expected, "matches", evidence);
   if (!statements.has("visa.no3ds")) statements.set("visa.no3ds", row.onDate!);
   return true;
@@ -369,7 +375,7 @@ async function mastercardPayment(w: SectionWriter, input: SectionInput, row: Pay
     if (!approvedWithAnothersToken(e, input) && !statements.has("mc.authenticated")) statements.set("mc.authenticated", onDate);
     shown = false;
   } else {
-    const shownAs = e.authentication === "none_recorded" ? AUTH_LABEL[e.authentication] : `${AUTH_LABEL[e.authentication]}, result '${e.authenticationResult}'`;
+    const shownAs = e.authentication === "none_recorded" ? AUTH_LABEL[e.authentication] : `${AUTH_LABEL[e.authentication]}, result '${resultWords(e.authenticationResult)}'`;
     compare(w, ineligible, `The record shows the payment was ${ENTRY_LABEL[e.entryMode]}, with ${shownAs}.`, expected, "matches", evidence);
   }
 
@@ -444,7 +450,7 @@ export const buildCardDisputeComparison: SectionBuilder = async (input) => {
     const notHeld = new Set<IsoDate>();
     for (const row of group) {
       if (!row.onDate) {
-        recordRow(w, row);
+        recordRow(w, input, row);
         say(w, `The records provided do not show the date of this payment, so no edition of ${SCHEME_NAME[scheme]}'s rules is set beside it.`, w.evidence("transactions"));
         continue;
       }
@@ -461,7 +467,7 @@ export const buildCardDisputeComparison: SectionBuilder = async (input) => {
         }
         headerPrinted = true;
       }
-      recordRow(w, row);
+      recordRow(w, input, row);
       if (!probe) {
         if (!notHeld.has(row.onDate)) {
           say(w, `This pack does not hold ${SCHEME_NAME[scheme]}'s rules in force on ${formatDate(row.onDate)}.`);

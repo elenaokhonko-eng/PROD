@@ -23,6 +23,7 @@ import { createPoliceInvestigationSection } from "../rules/police-investigation.
 import { ipLocationFooterLines, ipLocationLines } from "../../ip-location/lookup.ts";
 import {
   type AccessEventKind,
+  ATTEMPTED_WORDS,
   type CardAuthenticationResult,
   type EntryMode,
   SECTION_IDS,
@@ -32,6 +33,7 @@ import {
   type SectionResult,
   type WalletProvisioningAuthentication,
 } from "./contract.ts";
+import { deviceNaming } from "./devices.ts";
 import { formatDateTime, SectionWriter } from "./section-writer.ts";
 
 // ---------------------------------------------------------------------------------------------------------------
@@ -55,7 +57,7 @@ export const ACCESS_EVENT_WORDS: Record<AccessEventKind, string> = {
   other: "Other entry",
 };
 
-// wording awaiting Elena's approval: the card record's own fields, in words.
+// W-10, approved by Elena, 30 Nov 2026: the card record's own fields, in words.
 export const ENTRY_MODE_WORDS: Record<EntryMode, string | null> = {
   chip: "chip",
   contactless: "contactless",
@@ -65,15 +67,15 @@ export const ENTRY_MODE_WORDS: Record<EntryMode, string | null> = {
   not_known: null,
 };
 
-// wording awaiting Elena's approval
+// W-10, approved by Elena, 30 Nov 2026
 export const AUTHENTICATION_RESULT_WORDS: Record<CardAuthenticationResult, string | null> = {
   authenticated: "authenticated",
-  attempted: "attempted",
+  attempted: ATTEMPTED_WORDS,
   failed: "failed",
   not_known: null,
 };
 
-// wording awaiting Elena's approval
+// W-10, approved by Elena, 30 Nov 2026
 export const WALLET_AUTHENTICATION_WORDS: Record<WalletProvisioningAuthentication, string | null> = {
   sms_otp: "SMS one-time code",
   in_app: "in-app approval",
@@ -85,7 +87,7 @@ export const WALLET_AUTHENTICATION_WORDS: Record<WalletProvisioningAuthenticatio
  * The field names of a record row, in print order. The renderer prints each field that has a value as
  * "[label]: [value]" (RECORD_FIELD_LABELS in render.ts).
  */
-export const ACCESS_RECORD_FIELDS = ["time", "entry", "device", "device_reference", "ip_address", "channel", "authorised_by", "sent_to", "token_reference", "source"] as const;
+export const ACCESS_RECORD_FIELDS = ["time", "entry", "device", "device_reference", "ip_address", "channel", "authorised_by", "result", "sent_to", "token_reference", "source"] as const;
 export const CARD_RECORD_FIELDS = [
   "time",
   "payment",
@@ -108,33 +110,36 @@ export const CARD_RECORD_FIELDS = [
 const at = (t: string | null) => (t ? formatDateTime(t) : null);
 
 /**
- * E-7: what the "Source" column says on a row of the institution's own record and on a row from the Complainant's
- * screenshots. Neither label is approved yet, so the column does not print: it needs both.
+ * E-7, approved by Elena, 30 Nov 2026: what "Source" says on a line of the institution's own record and on a line from
+ * the Complainant's screenshots. The column needs both.
  */
 export interface SourceWords {
   institution: string | null;
   screenshot: string | null;
 }
-export const SOURCE_WORDS: SourceWords = { institution: null, screenshot: null };
+export const SOURCE_WORDS: SourceWords = { institution: "Institution's record", screenshot: "Complainant's screenshot" };
 
 export const createAccessRecords = (words: SourceWords = SOURCE_WORDS): SectionBuilder => (input: SectionInput): Promise<SectionResult> => {
   const out = new SectionWriter("access_records", input);
   // The bank's own record, and the entries of any file of alert screenshots (U-12): the one place both are printed.
   const events = [...(factValue(input, "access_events") ?? []), ...(input.alertEvents ?? [])];
   const evidence = out.evidence("access_events");
+  const name = deviceNaming(input);
   for (const e of events) {
+    const device = name(e.deviceRef, e.deviceLabel);
     out.record({
       time: at(e.timestamp),
       entry: ACCESS_EVENT_WORDS[e.kind] ?? null,
-      device: e.deviceLabel,
+      device: device?.words ?? null,
       device_reference: e.deviceRef,
       ip_address: e.ip,
       channel: e.channel,
       authorised_by: e.authorisedBy,
+      ...(e.authenticationResult ? { result: ATTEMPTED_WORDS } : {}),
       sent_to: e.sentTo,
       token_reference: e.tokenRef,
       ...(words.institution && words.screenshot ? { source: e.fromAlerts ? words.screenshot : words.institution } : {}),
-    }, evidence);
+    }, [...evidence, ...(device?.evidenceIds ?? [])]);
   }
   return Promise.resolve(out.result());
 };
@@ -145,7 +150,9 @@ export const buildCardAuthenticationRecords: SectionBuilder = (input: SectionInp
   const out = new SectionWriter("card_authentication_records", input);
   const events = factValue(input, "card_auth_events") ?? [];
   const evidence = out.evidence("card_auth_events");
+  const name = deviceNaming(input);
   for (const e of events) {
+    const device = name(e.deviceRef, e.deviceLabel);
     const payment = e.transactionIndex !== null ? input.payments.find((p) => p.index === e.transactionIndex) ?? null : null;
     out.record({
       time: at(e.timestamp),
@@ -157,14 +164,14 @@ export const buildCardAuthenticationRecords: SectionBuilder = (input: SectionInp
       authentication: CARD_AUTH_METHOD[e.authentication] ?? null,
       result: AUTHENTICATION_RESULT_WORDS[e.authenticationResult] ?? null,
       sent_to: e.sentTo,
-      device: e.deviceLabel,
+      device: device?.words ?? null,
       device_reference: e.deviceRef,
       token_reference: e.tokenRef,
       added_to_wallet: at(e.walletProvisionedAt),
       wallet_device: e.walletDeviceLabel,
       wallet_authentication: e.walletProvisioningAuthentication ? WALLET_AUTHENTICATION_WORDS[e.walletProvisioningAuthentication] : null,
       removed_from_wallet: at(e.walletTokenRemovedAt),
-    }, evidence);
+    }, [...evidence, ...(device?.evidenceIds ?? [])]);
   }
   return Promise.resolve(out.result());
 };

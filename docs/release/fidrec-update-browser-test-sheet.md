@@ -103,8 +103,8 @@ Add `real-shape-v2\01-payment-alerts-screenshots.pdf` to a copy of U3. **Run onl
 | 4A.3 | Its entries are in "The institution's record of logins, devices and alerts": 143 payment alerts |
 | 4A.4 | No comparison says the record shows no alert for a payment, or no token activation, on the strength of this file |
 | 4A.5 | The bank pack still asks the bank for its record of logins |
-| 4A.6 | While the two "Source" labels are not approved, no row has a "Source" entry, so a screenshot row looks like the institution's own. Do not turn the switch on for customers in this state |
-| 4A.7 | A "Device" entry appears only where the record's own line names the device. A device ID alone never gives a type |
+| 4A.6 | Every line of the logins record ends with a "Source" entry: "Institution's record" or "Complainant's screenshot" |
+| 4A.7 | Where the record names a device, its name prints under "Device". Where it gives only a reference: "Device n, type not stated in the record", the same number for that reference in the logins table, the card tables and the 12-hour lines. A reference never gives a type |
 | 4A.8 | Where only some account payments have a time, the E-Payments Guidelines fraud surveillance line states no first and last time |
 
 ## 5. Credit bureau report, U2

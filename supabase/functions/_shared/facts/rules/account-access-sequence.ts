@@ -15,6 +15,7 @@
 //
 // Plain TypeScript for Deno and Node: relative imports with .ts extensions, no npm imports.
 
+import { ATTEMPTED_WORDS } from "../update/contract.ts";
 import type {
   AccessEvent,
   CardAuthEvent,
@@ -372,7 +373,7 @@ async function buildSequence(input: SectionInput): Promise<SectionResult> {
         : "";
       const method = CARD_AUTH_METHOD[first.authentication];
       const how = method
-        ? `, authenticated by ${method}${onDevice}${first.authenticationResult === "attempted" ? " (the record shows authentication attempted)" : ""}.`
+        ? `, authenticated by ${method}${onDevice}${first.authenticationResult === "attempted" ? ` (the record shows authentication ${ATTEMPTED_WORDS})` : ""}.`
         : first.authentication === "none_recorded"
         ? `, with no authentication recorded.`
         : `. The record does not show how ${n === 1 ? "it was" : "they were"} authenticated.`;

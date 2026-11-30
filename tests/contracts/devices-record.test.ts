@@ -1,5 +1,5 @@
 // Requirements 15.5, U-14 to U-18, and approvals E-7 (Elena, 30 Nov 2026): the rules only. No sentence of Part 7 is
-// approved, so nothing here prints one, and the two labels of the "Source" column are not approved either.
+// approved, so nothing here prints one. The two labels of "Source" were approved at 14:11.
 // Synthetic values only.
 
 import assert from 'node:assert/strict'
@@ -133,8 +133,8 @@ const input = {
 }
 const printed = async (builder = buildAccessRecords) => renderUpdateSections([await builder(input)]).sections[0].lines.map((l) => l.text)
 
-test('E-7: the column is not printed while its two labels wait for approval', async () => {
-  const lines = await printed()
+test('E-7: the column is not printed without both labels', async () => {
+  const lines = await printed(createAccessRecords({ institution: null, screenshot: null }))
   assert.equal(lines.length, 2)
   assert.ok(lines.every((l) => !/Source:/.test(l)))
 })

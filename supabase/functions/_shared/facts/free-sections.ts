@@ -65,7 +65,7 @@ export const DOCUMENT_LABELS: Record<string, string> = {
   card_authentication_record: "the institution's record of how card payments were authenticated (uploaded)",
   // Decision 8: approved by Elena, 24 Nov.
   credit_bureau_report: "your credit bureau report (uploaded)",
-  // CR-1: wording awaiting Elena's approval.
+  // CR-1: wording W-11, approved by Elena, 30 Nov 2026.
   police_reply: "the police's reply on the investigation (uploaded)",
 };
 

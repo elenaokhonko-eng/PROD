@@ -3,6 +3,24 @@
 A test that fails once and passes on a rerun is recorded here with its evidence. A rerun is never the fix, and no
 test is weakened to make it pass.
 
+## 2026-11-30: public UI, "text contrast on / in quiet mode" (chromium-390), one re-run approved by Elena
+
+- **Run:** Harbor release gates 46366754214, attempt 1, commit `ad57e79` (pull request #127 into
+  `feat/fidrec-update`). 527 passed, 8 skipped, 1 failed.
+- **What failed:** `page.goto("http://127.0.0.1:3000/", { waitUntil: 'networkidle' })`:
+  `net::ERR_NO_BUFFER_SPACE`. The page never loaded, so the contrast was not checked.
+- **Re-run:** Elena approved one re-run of the failed job (30 Nov), for this reason only: the page never loaded, so the
+  test did not run, and this was a merge into `feat/fidrec-update`, not a release gate. **The no-retry rule stays in
+  full for every gate run.** Attempt 2 passed: 528 passed, 8 skipped.
+- **Seen before:** the same error failed one test on 24 Nov (`main`, two workers) and one on 25 Nov
+  (`release/part-b-fixes`, one worker). So one worker did not stop it.
+- **What is ruled out:** other tests or browsers sharing the machine. The job runs on a GitHub-hosted `windows-latest`
+  runner, a new virtual machine for each job. The three failures overlapped 9, 1 and 3 other browser jobs of this
+  repository, while successful runs overlapped 5.2 on average and up to 20.
+- **Cause: not yet found.** In each case a single page load failed early (test 46, 130 and 41 of 536) and every later
+  test passed, which points to a moment on the runner rather than to something that builds up.
+- **Next step, before the update's gate:** record the runner's open connections and free memory when a test fails.
+
 ## 2026-11-05: public UI, "resources page enforces unavailable + retry behavior when API is down" (chromium-768)
 
 - **Run:** Harbor release gates 42011991737, attempt 1, commit `256b876`. It passed on the rerun (attempt 2) at

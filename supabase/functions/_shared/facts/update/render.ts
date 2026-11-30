@@ -161,8 +161,7 @@ export const TWELVE_HOUR_WORDING = {
 // W-6, approved by Elena, 30 Nov 2026: a quotation whose introducing statement is not yet approved.
 export const QUOTATION_FALLBACK_INTRO = (title: string, date: IsoDate) => `${title}, dated ${formatDate(date)}:`;
 
-// wording awaiting Elena's approval: the field labels of the record tables, except "Date" and "Card ending", which
-// Elena approved (24 Nov 2026). The camelCase keys are the contract's field names (Transaction, CardAuthEvent), as the
+// W-7, approved by Elena, 30 Nov 2026 (and "Date" and "Card ending" on 24 Nov): the labels of the record lines. The camelCase keys are the contract's field names (Transaction, CardAuthEvent), as the
 // card dispute section prints its rows (Lane 5, #80); they reuse the labels above them. Every key a section prints
 // must be here: the renderer never prints a raw field key.
 export const RECORD_FIELD_LABELS: Record<string, string> = {
@@ -173,7 +172,7 @@ export const RECORD_FIELD_LABELS: Record<string, string> = {
   amount: "Payment",
   cardScheme: "Card scheme",
   entryMode: "Entry mode",
-  authenticationResult: "Result",
+  authenticationResult: "Authentication result",
   deviceLabel: "Device",
   time: "Time",
   entry: "Entry",
@@ -184,7 +183,7 @@ export const RECORD_FIELD_LABELS: Record<string, string> = {
   authorised_by: "Authorised by",
   sent_to: "Sent to",
   token_reference: "Token reference",
-  // E-7: the column's name; its two values wait for approval (SOURCE_WORDS in registry.ts).
+  // E-7: its two values are SOURCE_WORDS in registry.ts.
   source: "Source",
   payment: "Payment",
   merchant: "Merchant",
@@ -192,7 +191,7 @@ export const RECORD_FIELD_LABELS: Record<string, string> = {
   card_scheme: "Card scheme",
   entry_mode: "Entry mode",
   authentication: "Authentication",
-  result: "Result",
+  result: "Authentication result",
   added_to_wallet: "Added to a mobile wallet",
   wallet_device: "Wallet device",
   wallet_authentication: "Wallet authentication",
@@ -203,7 +202,7 @@ export const RECORD_FIELD_LABELS: Record<string, string> = {
 // References
 // ---------------------------------------------------------------------------------------------------------------
 
-// wording awaiting Elena's approval: names of the documents the contract cites, for a line whose clause is not held
+// W-8, approved by Elena, 30 Nov 2026: names of the documents the contract cites, for a line whose clause is not held
 // (so the corpus gives no title). The conduct section's names (Lane 4) are used as they are.
 const DOCUMENT_NAMES: Record<string, { name: string; plural: boolean }> = {
   "mas.fsm-n05": { name: "MAS Notice FSM-N05", plural: false },
@@ -376,7 +375,7 @@ function twelveHourLines(b: TwelveHourBlock, cards: readonly CardAuthEvent[], r:
     out.push({ kind: "heading", text: heading });
     if (!list.length) out.push({ kind: "paragraph", text: TWELVE_HOUR_WORDING.none });
     for (const a of list) {
-      const device = a.deviceLabel ? `device labelled '${a.deviceLabel}'` : a.deviceRef ? `device ${a.deviceRef}` : null;
+      const device = a.deviceLabel ? `device labelled '${a.deviceLabel}'` : a.deviceNumber ?? (a.deviceRef ? `device ${a.deviceRef}` : null);
       const text = [`${formatDateTime(a.at)} (${formatGap(a.sinceActivationMs)} after)`, activityWords(a, cards), device].filter(Boolean).join(": ");
       out.push({ kind: "bullet", text: `${ownWords(text)}${refs(a.evidenceIds)}` });
     }
