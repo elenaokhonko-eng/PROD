@@ -1,5 +1,7 @@
 # FIDReC update: what Elena approves before it goes live
 
+**This is the one approvals document for the update.** It replaces `docs/release/fidrec-update-for-approval.md` on the agent's branch, whose items are in Parts 4 to 6 below with the reviewer's view on each. Decisions already given are marked.
+
 Prepared 30 Nov 2026 by the reviewer, from `feat/fidrec-update` at `f87abd8`. Every sentence below is in the code marked "wording awaiting Elena's approval". Answer each item with **Approve** or your change. Nothing here is real case data.
 
 ## Part 1. Wording (14 items)
@@ -90,3 +92,110 @@ These are a safety net. Requirement U-13 adds a check so that neither prints for
 | Record the rule rows held back (6, 8, 11, 18 to 21); the SRF, EUPG, Response to Consultation, ABS card code and FIDReC Terms of Reference versions then become ready | The Part B rule wording reaching the update branch (the second agent's merge) |
 | Record the 8 card scheme versions and 41 bank versions you marked Verified | The loader loading card scheme statements and bank term requests (requirement U-7 in section 15 of the requirements) |
 | Check every record against the branch and report what is ready | Both of the above |
+
+## Part 4. Checklist lines that still say "you" (from the agent's sheet, A-1 to A-17)
+
+The FIDReC pack no longer prints the checklist (15.2), so these matter for the Bank dispute pack. **Reviewer's view:** approve A-1 to A-17 as proposed for third-person text. One conflict to settle: the Bank dispute pack's letter is in "I", so where a line sits in the letter it would read "my bank's record…", not "the bank's". Ask the agent which lines print in the letter and which in the checklist.
+
+| No. | Today | Proposed for the packs |
+|---|---|---|
+| A-1 | Your bank's record of logins, devices and alerts | The bank's record of logins, devices and alerts |
+| A-2 | Your bank's record of how the card payments were approved | The bank's record of how the card payments were approved |
+| A-3 | Which devices in the records are yours | Which devices in the records are the Complainant's |
+| A-4 | Whether you asked your bank for its records of logins and devices | Whether the Complainant asked the bank for its records of logins and devices |
+| A-5 | Whether you asked your bank to dispute the card payments | Whether the Complainant asked the bank to dispute the card payments |
+| A-6 | What your bank did about disputing the card payments | What the bank did about disputing the card payments |
+| A-7 | The word your bank used to describe your actions | The word the bank used to describe the Complainant's actions |
+| A-8 | Your balance before the first payment you dispute | The Complainant's balance before the first disputed payment |
+| A-9 | The amount above which your bank sends a payment alert | The amount above which the bank sends a payment alert |
+| A-10 | Your bank's requests to pay the disputed amount | The bank's requests to pay the disputed amount |
+| A-11 | Dates of your dispute with FIDReC | Dates of the Complainant's dispute with FIDReC |
+| A-12 | Your card account's status in a credit bureau report or your bank's letter | The card account's status in a credit bureau report or the bank's letter |
+| A-13 | …the institution's own record of logins, devices and alerts for the dates of the payments; you can ask the institution for it in writing | …; the Complainant can ask the institution for it in writing |
+| A-14 | …including the device or token that approved it; you can ask the institution for it in writing | …; the Complainant can ask the institution for it in writing |
+| A-15 | The police's reply on the outcome of the investigation: if the police have replied to you by email or letter about the investigation, you can add a copy. This is optional. | The police's reply on the outcome of the investigation: if the police have replied to the Complainant by email or letter about the investigation, a copy can be added. This is optional. |
+| A-16 | S$[amount] (set by you) | S$[amount] (set by the Complainant) |
+| A-17 | your own statement (who states a credit bureau report) | the Complainant's own statement |
+
+**A-18.** The credit bureau suggestion is approved wording that nothing shows today. Pack form proposed: "If the bank reported the disputed amount to a credit bureau, a copy of the Complainant's credit bureau report can show it. This is optional." Reviewer's view: approve, and show it.
+
+## Part 5. New sentences for section 15
+
+### U-1, already filed with FIDReC
+| No. | Proposed | Reviewer's view |
+|---|---|---|
+| B-1 | "The Complainant states the complaint was filed with FIDReC on [date], reference [reference]." | Approve |
+| B-2 | The same without the reference | Approve |
+
+- Where to ask it first: in the question shown when the FIDReC pack is offered, since that is where the six months are worked out.
+- Within the six months, a filed case should also drop "FIDReC must receive the complaint by [date]". It has been received.
+
+### U-2, "Remedy sought", with Elena's direction of 30 Nov on wording
+Elena: use the SRF's term. A person tricked by phishing unknowingly approved the binding of a digital token; they did not approve the payments. Those are two different facts. The SRF Guidelines call such payments "seemingly authorised transactions".
+
+Reviewer's proposal, which works for every kind of scam because it names the payments as disputed and adds the SRF's term only where the SRF applies:
+
+| No. | Pack | Proposed |
+|---|---|---|
+| B-3 | FIDReC | "The Complainant seeks a full refund of all the disputed payments, totalling [total]: [account amount] from the bank account and [card amount] by card." |
+| B-3a | FIDReC, where "The SRF applies to this type of scam" | "The SRF Guidelines call payments of this kind 'seemingly authorised transactions' (paragraph 2.1)." |
+| B-4 | FIDReC, with charges | "The Complainant also seeks a refund of the finance charges and bank fees of [charges] charged on top: [total with charges] in all." |
+| B-5 | Bank letter | "I ask for a full refund of all the disputed payments, totalling [total]: [account amount] from my bank account and [card amount] by card." |
+| B-6 | Bank letter, with charges | "I also ask for a refund of the finance charges and bank fees of [charges] charged on top: [total with charges] in all." |
+
+- Payments the person made themselves: B-3 and B-5 hold as written, since they say "disputed", not "unauthorised".
+- Money from an e-wallet or a source not known: "[amount] from other sources".
+- More than one currency: no total; the payments table stands.
+- The two facts stay apart elsewhere in the pack: what the records show about the token being activated, and that the Complainant states the payments were not made by the Complainant.
+
+### U-3, credit limit
+| No. | Proposed | Reviewer's view |
+|---|---|---|
+| B-7 | "The card statement shows a credit limit of [limit]. The disputed card charges total [total], which is more than the limit." | Approve |
+| B-8 | "The card statement shows a credit limit of [limit]. The disputed card charges total [total]." | Approve |
+
+### U-4, records asked for
+| No. | Proposed | Reviewer's view |
+|---|---|---|
+| B-9 | Question: "What did the bank answer?" | Approve |
+| B-10 | Choices: "It gave the records", "It gave some of them", "It refused", "No answer yet" | Approve |
+| B-11 | FIDReC: "The Complainant asked the bank for its records on [date]. The Complainant states that the bank [provided them / provided some of them / declined to provide them / has not answered]." | Approve |
+| B-12 | Bank letter: "I asked for these records on [date]. [I have received them. / I have received only some of them. / You declined to provide them. / I have not had an answer.]" | Approve |
+
+### U-6, token approval and 3-D Secure
+| No. | Today | Proposed | Reviewer's view |
+|---|---|---|---|
+| B-13 | "…authenticated by 3-D Secure with the digital token…" | "…approved with the digital token…" | Approve |
+| B-14 | "…[n] of these payments were authenticated through 3-D Secure using the digital token activated at [time]." | "On the records provided, [n] of these payments were approved with the digital token activated at [time] on the device labelled '[label]'." | Approve |
+| B-15 | "3-D Secure approved with a digital token" | "approved with a digital token" | Approve |
+
+The agent's three questions, with the reviewer's view:
+1. Apply B-13 to B-15 to every token approval. They describe the record; whose device it was is a separate line.
+2. "I'm not sure" about the device: keep the 3-D Secure statements in. Only a clear "not mine" takes them out.
+3. Where the device is not the Complainant's, the card scheme comparison still prints, since the scheme's rule and the record are both facts, but the line says the device is stated not to be the Complainant's.
+
+## Part 6. Loading card scheme statements and bank terms (U-7, design only)
+
+Nothing is built and nothing is marked verified. **Reviewer's view:** approve the card scheme design (C-1) and the proof (C-3). Hold the bank terms (C-2): by the agent's count 152 of 174 pairs have no clause carrying the tag the request asks for, so the tagging has to be checked first, and bank terms can follow in a later release.
+
+### C-1. Card scheme statements (14 statements, 8 editions)
+
+- **Load:** the seed step also reads `seeds/statements/schemes/`, as drafts.
+- **Tie to an edition:** a statement counts for an edition only where your review of that statement against that edition is recorded (the existing `statement_reviews` record: edition, statement, `unchanged`, `reworded` or `retired`). A rewording becomes a new revision for that edition.
+- **One change the database likely needs:** today it picks a statement by matching clause wording, so a statement would carry to another edition with identical clauses without your review. For scheme statements the lookup should also require the recorded review. That is a new migration, to be confirmed by a failing test first.
+- **What you would check:** one sheet per edition with each statement beside its clauses. At most 60 pairs (9 Visa statements × 5 editions, 5 Mastercard × 3).
+- **Order:** loading the drafts blocks an edition from being verified until its statements are reviewed, which is the intent.
+
+### C-2. Bank term requests (66 requests: DBS 24, OCBC 18, UOB 24)
+
+None is confirmed today: no outcome or term is filled in.
+
+- **Step 1, confirm the request:** what the document says for that purpose: `defines` (with the term), `uses_undefined` (with the term) or `not_used`. Recorded as a new `term_confirmations` entry with your name, the time and the hashes of the clauses you read.
+- **Step 2, review it per version:** a new `term_reviews` entry (version, institution, product, purpose, outcome), written to the existing `standard_dependant_reviews` table. The database already refuses to verify a version without it.
+- **What you would check:** one sheet per bank version showing, for each request, the clauses its tags select.
+- **Size, and a problem to settle first:** 174 request-and-version pairs over 14 documents. By my count from the files, **152 of them have no clause carrying the tag the request asks for.** Before you review anything, the manifests' tags need checking: otherwise you would be confirming "not found" for clauses that exist but are not tagged.
+- A changed manifest or request makes its record stale, as for statements today.
+
+### C-3. Proof before any version is marked verified
+
+Failing tests first: a scheme statement unreviewed for an edition does not print for it; a bank version with an unreviewed request is refused; a record that no longer matches its hashes is refused. Then a run on a throwaway local database. Loading a hosted database stays your decision.
