@@ -78,9 +78,15 @@ const MAX_AUTOMATIC_READINGS = 3
 // For the life of the case. A case ID listed in FACT_CALL_CEILING_RAISED_CASE_IDS is allowed as many again.
 const FACT_CALL_CEILING = 300
 
+// A card authentication record and a credit bureau report list approvals and balances, not payments: payments are read
+// from statements only (12.44), so their dated lines do not count (Elena, 30 Nov 2026).
+const NOT_PAYMENT_LISTS: ReadonlySet<string> = new Set(["CARD_AUTHENTICATION_RECORD", "CREDIT_BUREAU_REPORT"])
+
 // Rows the code reads cost no AI call and do not count; the limit then applies to the payments ticked (12.16).
 const paymentLineCount = (sources: readonly Source[]) =>
-  sources.filter((s) => s.sourceType === "document" && !s.rows).reduce((sum, s) => sum + limitLines(s.text), 0)
+  sources
+    .filter((s) => s.sourceType === "document" && !s.rows && !NOT_PAYMENT_LISTS.has(s.evidenceType ?? ""))
+    .reduce((sum, s) => sum + limitLines(s.text), 0)
 
 /** Whether the files read so far hold more payment lines than a case may have. No AI call. */
 export async function overPaymentLimit(service: SupabaseClient, caseId: string): Promise<boolean> {
@@ -94,6 +100,8 @@ interface Source {
   sourceRef: Record<string, unknown>
   // Payment rows ordinary code read from the file's own columns, when it could.
   rows?: RowPayment[]
+  /** What the upload check read the document as (case_documents.verified_document_type). */
+  evidenceType?: string | null
 }
 
 interface StoredFindingRow {
@@ -135,7 +143,7 @@ async function loadSources(service: SupabaseClient, caseId: string) {
       .order("revision", { ascending: false }).limit(1).maybeSingle(),
     service.from("case_response_revisions").select("id, question_key, response_value, created_at").eq("case_id", caseId)
       .order("created_at", { ascending: true }),
-    service.from("case_documents").select("id, original_filename, processing_status, content_latest_id, complainant_item").eq("case_id", caseId),
+    service.from("case_documents").select("id, original_filename, processing_status, content_latest_id, complainant_item, verified_document_type").eq("case_id", caseId),
     service.from("case_document_extractions").select("id, document_id, extracted_text, created_at").eq("case_id", caseId)
       .order("created_at", { ascending: false }),
   ])
@@ -197,6 +205,7 @@ async function loadSources(service: SupabaseClient, caseId: string) {
       sourceType: "document",
       text,
       ...(rows?.length ? { rows } : {}),
+      evidenceType: (doc.verified_document_type as string | null) ?? null,
       sourceRef: {
         sourceKey,
         documentId: doc.id,
