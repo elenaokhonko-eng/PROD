@@ -1412,6 +1412,16 @@ Web restarted on the same commit on Elena's go (13:42) for the raised limits; no
 
 The walkthrough sheet is rewritten for `c20d89d`. Elena's walkthrough is also her formal re-test; no gate run while she tests. The expected gate failures are told before any gate run.
 
+### 12.51 The evaluation sentence before the walkthrough; gate forecast (30 Nov)
+
+**Decided by Elena:** fix the garbled sentence before her walkthrough. Approved wording: "You told us your total loss was [amount]. No document you uploaded shows this total."
+
+**Built and merged:** `d7346cf` on `release/part-b-fixes` (from `fix/part-b-round5`, `ec3d3c4`). Cause: the model's instructions offered "you say" and also required "You told us that". The server now writes the two sentences; one that also gives a date or another amount is left as written. Not yet deployed. To deploy: web, worker, `bright-function`, `run_bank_pack_v1`, `run_fidrec_pack_v1`. To go back: `c20d89d`.
+
+**Checks:** 865 of 867 tests pass, 2 skipped; type check, project checks, build, bundles; pull request checks. Run locally without staging on `d7346cf`: public browser lane 528 passed, 8 skipped, 0 failed; synthetic lane 24 passed.
+
+**Gate forecast (no gate run on staging until Elena says).** Expected to pass: public, synthetic, preview handshakes. At risk, all in the signed-in lane, which cannot run without staging: the `layer3Tier2` fixture screen (failed in four browsers in both runs of 27 Nov; the test changed since, never proven); the "one case" pack-button test (rewritten for 12.6, never run); the paid and evaluation journeys (statement payments are no longer listed automatically, no run has covered that); "the free evaluation, then the FIDReC pack" (timed out once on 27 Nov). The changed helper step is not expected to run, as the test story names its payment. The agent recommends one gate run after the deploy and before the walkthrough; Elena to decide.
+
 ## 13. What one real case needs (counts only, 29 Nov)
 
 A former client's document set, used with her consent, was measured by the reviewer outside the repository. Nothing from the documents is recorded here except counts and layout types: no names, file names, amounts, dates or references. The set is the case this release and the update have to be able to process on production.
