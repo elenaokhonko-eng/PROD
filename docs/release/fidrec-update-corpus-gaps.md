@@ -4,13 +4,13 @@
 
 The figures below are the same from the repository's seed and from a throwaway local database seeded with the real files. Dates checked: 16 Dec 2024 to 30 Nov 2026.
 
-| Missing | Today | With PR #128 (the five rule reviews) |
+| Missing | Before PR #128 | Now, with #128 (the five rule reviews) merged |
 |---|---|---|
 | Clauses | 78 | 18 |
 | Statements | 43 | 14 |
 | Bank term requests not confirmed | 66 of 66 | 66 of 66 |
 
-## What would still be missing after #128
+## What is still missing
 
 | Group | Count | What it needs |
 |---|---|---|
@@ -20,9 +20,9 @@ The figures below are the same from the repository's seed and from a throwaway l
 | `mas.fsm-n13` | 1 | **Not in the corpus at all.** Read for a payment system licensee |
 | Bank term requests | 66 | Confirmation and review (U-7). See the tag problem in the U-7 design |
 
-## Without #128
+## Before #128
 
-The Shared Responsibility Framework Guidelines, the E-Payments User Protection Guidelines, the Response to Consultation, the ABS card code and FIDReC's Terms of Reference are not verified, so nearly every clause and statement is missing.
+The Shared Responsibility Framework Guidelines, the E-Payments User Protection Guidelines, the Response to Consultation, the ABS card code and FIDReC's Terms of Reference were not verified, so nearly every clause and statement was missing.
 
 ## Assumptions to confirm
 

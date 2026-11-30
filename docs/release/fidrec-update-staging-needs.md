@@ -64,23 +64,13 @@ No embeddings are needed: the "Standards" by retrieval section prints nothing to
 
 **Before the switch is turned on (requirement U-13):** `scripts/standards/check-coverage.ts --sql-out <file>` writes a read-only query. Run it on that environment's database. Any row is a gap, and the switch stays off while there is one. See `fidrec-update-corpus-gaps.md`.
 
-## 6. Decide before loading: what can be verified today
+## 6. What can be verified today
 
-`confirm.ts` with no option, on this branch:
+Since the five rule reviews were merged (#128): **all 20 regulator documents are ready to verify and all 33 statements to approve**, with nothing waiting. Checked on 30 Nov by applying the records to the real documents in a throwaway local database.
 
-- **Regulator documents:** 15 ready, **5 waiting for your review of server rules.**
+Not verified: the card scheme versions and bank versions, which wait for the loader (U-7). Card scheme statements and bank terms cannot print until then.
 
-| Waiting document | Rules to review |
-|---|---|
-| ABS card code | `srf.card_rules` |
-| MAS/IMDA Response to Consultation | `srf.other_remedies`, `srf.telco_sms` |
-| E-Payments User Protection Guidelines | `srf.other_remedies` |
-| Shared Responsibility Framework Guidelines | `srf.other_remedies`, `srf.telco_sms` |
-| FIDReC Terms of Reference | `fidrec.earliest_filing_days_after_complaint`, `fidrec.excluded_under_investigation` |
-
-- **Statements:** 4 ready, 29 waiting, nearly all on those documents.
-
-Loaded as things stand, much of the new sections would say a paragraph "is not held in a verified version", the bank pack's E-Payments lines would not print, and the police investigation section would print without citing FIDReC's Rule 5 in its sources list.
+**Wording and decisions:** `docs/release/fidrec-update-approvals-2026-11-30.md` on branch `docs/part-b-walkthrough-defects` is the one approvals document for the update.
 
 ## 7. To go back
 
