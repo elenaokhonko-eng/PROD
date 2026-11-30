@@ -9,7 +9,7 @@ import { differenceNote } from "./difference.ts";
 import { formatDate, formatFactValue, formatMoney, paymentsByDocument, summariseTransactions, transactionRows } from "./display.ts";
 import { type EvidenceFinding, evidenceLists } from "./free-sections.ts";
 import type { BankReply, FactKey, Money, ReportedEvent, Transaction } from "./keys.ts";
-import { withCapitalComplainant } from "./pack-voice.ts";
+import { ACCOUNT_SENTENCE_RULE, moneyTakenFrom, withAccountSentence, withCapitalComplainant, withoutAccountFact } from "./pack-voice.ts";
 import { assessSrf, srfAssessmentText, srfFactsFromSnapshot } from "./rules/srf.ts";
 import { buildTier0Input, SRF_VERDICT, TIER0_EXTRA_DATES, type Tier0Finding } from "./tier0.ts";
 import type { SnapshotFacts, ValidateOptions } from "./validate-output.ts";
@@ -57,7 +57,7 @@ export const bankPackTexts = (prose: BankPackProse) => [prose.title, prose.execu
 /** The free evaluation's input without its FIDReC signal: the confirmed facts, which facts lack a document, the story. */
 export function buildBankPackInput(args: { facts: SnapshotFacts; findings: readonly Tier0Finding[]; storyText: string | null }) {
   const { fidrec_check: _fidrec, ...input } = buildTier0Input({ ...args, fidrecCheck: null });
-  return input;
+  return withoutAccountFact(input, moneyTakenFrom(args.facts, "me") !== null);
 }
 
 export function bankPackSystem(previousFailures: string | null): string {
@@ -75,6 +75,7 @@ confirmed_facts holds the facts the person confirmed, each with a status.
 - status "not_sure" or "not_known": say it is not confirmed; never state a value for it.
 Never state a date, amount, institution or reference that differs from confirmed_facts. primary_narrative is the person's own story: use it only for the order of events and context, never for a fact that confirmed_facts covers. If primary_narrative is null, write only from confirmed_facts. A fact listed in facts_not_confirmed, or missing from confirmed_facts, has no value in the complaint.
 This document is itself the written complaint: never say whether a written complaint has been sent.
+${ACCOUNT_SENTENCE_RULE}
 Never list the payments one by one: payments_summary gives their number, total and dates, and the table shows each. When payments_summary is present, never say that no total is stated.
 Never use the input's field names or internal names; describe the facts in ordinary words.
 Never write "claimant-only", "claimant-reported", "excerpt", "payment summary", "case summary" or "confirmed case information": say "stated by me, with no document", "text" or "the confirmed facts".
@@ -118,6 +119,7 @@ export function bankPackFallback(facts: SnapshotFacts): BankPackProse {
     const fact = facts[key];
     if (!fact) return [];
     if (key === "written_complaint_sent" && (fact.value as ReportedEvent | null)?.value === "no") return [];
+    if (key === "account_types" && moneyTakenFrom(facts, "me")) return [];
     const value = fact.label === "not_sure" || fact.label === "not_known" ? "not confirmed" : formatFactValue(key, fact.value);
     return [`- ${LETTER_LABELS[key]}: ${value}`];
   });
@@ -224,6 +226,7 @@ export function assembleBankPack(args: {
   return withCapitalComplainant<BankPackReport>({
     report_version: BANK_PACK_VERSION,
     ...args.prose,
+    executive_summary: withAccountSentence(args.prose.executive_summary, moneyTakenFrom(facts, "me")),
     timeline: withDisplayDates(bankPackTimeline(facts)),
     disputed_transactions: bankPackTransactions(facts, args.findings),
     // A difference the person confirmed is stated beside the amount (12.11).

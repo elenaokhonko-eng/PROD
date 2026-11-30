@@ -11,7 +11,7 @@ import { formatDate, formatMoney } from "./display.ts";
 import { DOCUMENT_CONFIDENCE_THRESHOLD } from "./extraction.ts";
 import { COMPLAINANT_ITEM_LABELS, DOCUMENT_LABELS, documentsShowing, type EvidenceFinding, evidenceLists, labelInPackVoice } from "./free-sections.ts";
 import type { BankReply, FactKey, Instrument, Money, ReportedEvent, Transaction } from "./keys.ts";
-import { withCapitalComplainant } from "./pack-voice.ts";
+import { ACCOUNT_SENTENCE_RULE, moneyTakenFrom, withAccountSentence, withCapitalComplainant, withoutAccountFact } from "./pack-voice.ts";
 import { appliesToCase, appliesToLabel, instrumentsOf } from "./rules/instrument-scope.ts";
 import { type FidrecPackCheck, fidrecPackCheck, FIDREC_RULES } from "./rules/fidrec.ts";
 import { FINAL_REPLY_EXPIRED_NOTE } from "./recommend.ts";
@@ -460,7 +460,7 @@ export function buildFidrecPackInput(args: {
 }) {
   const { fidrec_check: _fidrec, ...input } = buildTier0Input({ facts: args.facts, findings: args.findings, storyText: args.storyText, fidrecCheck: null });
   return {
-    ...input,
+    ...withoutAccountFact(input, moneyTakenFrom(args.facts, "complainant") !== null),
     // The institution's own words, from a qualifying final-reply letter only; null when there is none.
     final_reply_letter: args.finalReplyText ?? null,
     evidence_index: args.evidenceIndex.map((e) => ({ id: e.id, document: e.label, supports: e.facts })),
@@ -504,6 +504,7 @@ GROUND RULES
 Use only facts explicitly present in the provided JSON. Do not infer, assume, invent facts, or introduce external knowledge.
 Do not say whether the institution is liable, whether a refund is likely, or whether any rule was breached. Present each side's points fairly; the arguments for the institution must be the strongest fair points it could make on these facts.
 Do not use the word "unauthorised"; say "disputed payments".
+${ACCOUNT_SENTENCE_RULE}
 Outside institution_duties, do not assess or mention the Shared Responsibility Framework (SRF), IMDA, telcos or mobile operators: GuideBuoy adds that assessment separately from fixed rules.
 
 CONFIRMED FACTS (these override everything else in the input)
@@ -567,6 +568,7 @@ export function fidrecPackFallback(facts: SnapshotFacts): FidrecPackProse {
   const lines = (Object.keys(CASE_LABELS) as FactKey[]).flatMap((key) => {
     const fact = facts[key];
     if (!fact) return [];
+    if (key === "account_types" && moneyTakenFrom(facts, "complainant")) return [];
     const value = fact.label === "not_sure" || fact.label === "not_known"
       ? "not confirmed"
       : key === "transactions" || key === "total_loss" || key === "amount_recovered_or_offered"
@@ -755,6 +757,7 @@ export function assembleFidrecPack(args: {
   return withCapitalComplainant<FidrecPackReport>({
     report_version: FIDREC_PACK_VERSION,
     ...args.prose,
+    executive_summary: withAccountSentence(args.prose.executive_summary, moneyTakenFrom(facts, "complainant")),
     arguments_for_claimant: args.prose.arguments_for_claimant.map(withoutTrailingCitation),
     arguments_for_institution: args.prose.arguments_for_institution.map(withoutTrailingCitation),
     institution_duties: args.prose.institution_duties.map(withoutTrailingCitation),
