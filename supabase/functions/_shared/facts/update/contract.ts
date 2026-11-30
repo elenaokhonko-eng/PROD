@@ -852,6 +852,11 @@ export interface SectionFlag {
 /** The case as a known institution (standard_institutions.code), for the institution's own terms. */
 export interface CaseInstitution extends Institution {
   code: string | null;
+  /**
+   * U-23: which kind of payment institution, where the case says. Only these kinds are bound by the technology risk
+   * notice FSM-N13. Nothing sets this yet: no question or document reading records it.
+   */
+  paymentInstitutionKind?: "payment_system_operator" | "settlement_institution" | "dpt_service_provider" | null;
 }
 
 export interface SectionInput {

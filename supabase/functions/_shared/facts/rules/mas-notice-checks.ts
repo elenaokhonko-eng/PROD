@@ -1,8 +1,9 @@
 // MAS notice comparison, layer 2 (FIDReC standards brief v5, 4b). Section `mas_notice_comparison`.
 //
 // Routed by institution type: bank -> FSM-N05 (technology risk) and FSM-N06; non-bank card licensee -> FSM-N07 and
-// FSM-N08; payment-system licensee -> FSM-N13 and FSM-N14; e-wallet major payment institution -> the MAS circular on
-// MPI anti-scam measures. The comparison is against the technology-risk notice's customer-information clause:
+// FSM-N08; an operator or settlement institution of a designated payment system, or a digital payment token provider
+// -> FSM-N13 and FSM-N14. Any other payment institution gets no notice set beside its records (U-23, Elena, 30 Nov
+// 2026). The MAS circular on e-wallet anti-scam measures is for a later release, so it has no route. The comparison is against the technology-risk notice's customer-information clause:
 // FSM-N05 paragraph 9 for banks (`mas.fsm-n05/9`, Lane 1) and FSM-N07 paragraph 9 for card licensees. The others are
 // located at ingestion, and until a route has a key the section prints its opening and flags the notice as not held.
 //
@@ -12,7 +13,7 @@
 
 import type { InstitutionType } from "../keys.ts";
 import { CLAUSE_KEYS, deviceOwnership, NAMED_CLAUSE_KEYS, recognitionAnswerFor } from "../update/contract.ts";
-import type { AccessEvent, AccessEventKind, CaseInstitution, ContractFact, DeviceRecognition, DisputedPayment, SectionBuilder, SectionInput, SectionResult } from "../update/contract.ts";
+import type { AccessEvent, AccessEventKind, CaseInstitution, ContractFact, DeviceRecognition, SectionBuilder, SectionInput, SectionResult } from "../update/contract.ts";
 import { deviceRecognitionSentence, formatDateTime as formatTime } from "../update/section-writer.ts";
 import { alertFor, eventWords } from "./duty-time-checks.ts";
 import {
@@ -34,7 +35,7 @@ import {
 export const CARD_OPENING_STATEMENT_KEY = BRIDGE_STATEMENT_KEYS.masRequirementCards;
 
 /** Which notices reach the institution (brief 1.2). */
-export type NoticeInstitutionClass = "bank" | "card_licensee" | "payment_system_licensee" | "ewallet_mpi";
+export type NoticeInstitutionClass = "bank" | "card_licensee" | "payment_system_licensee";
 
 export interface NoticeRoute {
   /** The documents the brief routes this class to, technology-risk notice first. */
@@ -51,17 +52,17 @@ export const MAS_NOTICE_ROUTES: Readonly<Record<NoticeInstitutionClass, NoticeRo
   bank: { documents: ["mas.fsm-n05", "mas.fsm-n06"], customerInformationClause: FSM_N05_CUSTOMER_INFORMATION },
   card_licensee: { documents: ["mas.fsm-n07", "mas.fsm-n08"], customerInformationClause: FSM_N07_CUSTOMER_INFORMATION },
   payment_system_licensee: { documents: ["mas.fsm-n13", "mas.fsm-n14"], customerInformationClause: null },
-  ewallet_mpi: { documents: ["mas.circular.mpi_anti_scam"], customerInformationClause: null },
 };
 
 /**
  * The institution's class from the case. The contract's institution types are bank, payment service provider, telco and
  * other, so a non-bank card licensee cannot be told from them; it is reached only through the `classify` option.
  */
-export function noticeClassOf(institution: CaseInstitution | null, payments: readonly DisputedPayment[], fallbackType: InstitutionType | null = null): NoticeInstitutionClass | null {
+export function noticeClassOf(institution: CaseInstitution | null, fallbackType: InstitutionType | null = null): NoticeInstitutionClass | null {
   const type = institution?.type ?? fallbackType;
   if (type === "bank") return "bank";
-  if (type === "payment_service_provider") return payments.some((p) => p.instrument === "ewallet") ? "ewallet_mpi" : "payment_system_licensee";
+  // U-23: where the case does not say which kind of payment institution it is, no technology risk notice applies.
+  if (type === "payment_service_provider") return institution?.paymentInstitutionKind ? "payment_system_licensee" : null;
   return null;
 }
 
@@ -86,7 +87,7 @@ export function createMasNoticeChecks(options: MasNoticeCheckOptions = {}): Sect
     if (account.length) await w.statementOn(LINK_STATEMENT_KEYS.masRequirement, earliestDate(account.map((p) => p.date)));
     if (card.length) await w.statementOn(CARD_OPENING_STATEMENT_KEY, earliestDate(card.map((p) => p.date)));
 
-    const cls = options.classify ? options.classify(input) : noticeClassOf(input.institution, input.payments, factValue(input.facts, "institution_names")?.[0]?.type ?? null);
+    const cls = options.classify ? options.classify(input) : noticeClassOf(input.institution, factValue(input.facts, "institution_names")?.[0]?.type ?? null);
     if (!cls) return w.result();
     const route = routes[cls];
     const clauseKey = route.customerInformationClause;

@@ -86,12 +86,10 @@ const statementKeys = (r: SectionResult) => r.lines.flatMap((l) => (l.kind === '
 // Routing by institution type
 // ---------------------------------------------------------------------------------------------------------------
 
-test('routing by institution type: bank, payment service provider (e-wallet or not), and nothing for others', () => {
-  assert.equal(noticeClassOf(accountSrfCase.data.institution, accountSrfCase.data.payments), 'bank')
-  assert.equal(noticeClassOf(noTechnicalRecordsCase.data.institution, noTechnicalRecordsCase.data.payments), 'ewallet_mpi')
-  assert.equal(noticeClassOf({ name: 'Example Pay', type: 'payment_service_provider', code: null }, accountSrfCase.data.payments), 'payment_system_licensee')
-  assert.equal(noticeClassOf({ name: 'Example Telco', type: 'telco', code: null }, accountSrfCase.data.payments), null)
-  assert.equal(noticeClassOf(null, accountSrfCase.data.payments, 'bank'), 'bank', 'falls back to the institution_names fact')
+test('routing by institution type: bank, payment system or token institution, and nothing for others', () => {
+  assert.equal(noticeClassOf(accountSrfCase.data.institution), 'bank')
+  assert.equal(noticeClassOf({ name: 'Example Telco', type: 'telco', code: null }), null)
+  assert.equal(noticeClassOf(null, 'bank'), 'bank', 'falls back to the institution_names fact')
   assert.deepEqual(MAS_NOTICE_ROUTES.bank.documents, ['mas.fsm-n05', 'mas.fsm-n06'])
   assert.deepEqual(MAS_NOTICE_ROUTES.card_licensee.documents, ['mas.fsm-n07', 'mas.fsm-n08'])
   assert.equal(MAS_NOTICE_ROUTES.card_licensee.customerInformationClause, 'mas.fsm-n07/9')
@@ -116,7 +114,7 @@ test('the bank route compares against FSM-N05 paragraph 9; a route whose clause 
   assert.ok(comparisons(bank).every((c) => c.clauseKey === 'mas.fsm-n05/9' && c.expected === 'Placeholder text of mas.fsm-n05/9.'))
 
   const d = clone(accountSrfCase.data)
-  d.institution = { name: 'Example Pay', type: 'payment_service_provider', code: null }
+  d.institution = { name: 'Example Pay', type: 'payment_service_provider', code: null, paymentInstitutionKind: 'dpt_service_provider' }
   const r = await run(d)
   assert.deepEqual(statementKeys(r), ['bridge.mas_requirement'])
   assert.equal(comparisons(r).length, 0)
@@ -247,4 +245,34 @@ test('no record line carries verdict wording', async () => {
   for (const c of FIDREC_UPDATE_CASES) {
     for (const line of comparisons(await run(c.data, withBankKey))) assert.doesNotMatch(line.record, VERDICT, `${c.id}: ${line.record}`)
   }
+})
+
+// U-23 (Elena, 30 Nov 2026): FSM-N13 binds only operators and settlement institutions of designated payment systems
+// and digital payment token providers. The e-wallet circular is for a later release.
+const paymentProvider = (paymentInstitutionKind?: 'payment_system_operator' | 'settlement_institution' | 'dpt_service_provider' | null) =>
+  ({ name: 'Example Pay', type: 'payment_service_provider' as const, code: null, paymentInstitutionKind })
+
+test('U-23: FSM-N13 only where the case says the institution is of a kind the notice binds', () => {
+  for (const kind of ['payment_system_operator', 'settlement_institution', 'dpt_service_provider'] as const) {
+    assert.equal(noticeClassOf(paymentProvider(kind)), 'payment_system_licensee', kind)
+  }
+  for (const institution of [paymentProvider(), paymentProvider(null)]) {
+    assert.equal(noticeClassOf(institution), null)
+  }
+  assert.equal(noticeClassOf(null, 'payment_service_provider'), null)
+})
+
+test('U-23: any other payment institution gets no notice set beside the records, and none is asked for', async () => {
+  for (const c of [accountSrfCase, noTechnicalRecordsCase, cardOnlyCase]) {
+    const d = clone(c.data)
+    d.institution = paymentProvider()
+    const r = await run(d)
+    assert.equal(comparisons(r).length, 0)
+    assert.deepEqual(r.flags.filter((f) => /fsm-n1[34]|anti_scam/.test(f.key)), [])
+  }
+})
+
+test('U-23: the e-wallet circular route is off, so nothing asks for the circular', () => {
+  assert.deepEqual(Object.keys(MAS_NOTICE_ROUTES).sort(), ['bank', 'card_licensee', 'payment_system_licensee'])
+  assert.ok(Object.values(MAS_NOTICE_ROUTES).every((route) => route.documents.every((key) => !/anti_scam|antiscam/.test(key))))
 })
