@@ -348,8 +348,11 @@ export class SectionWriter {
   }
 
   /** A fixed line chosen by code, or a numbered step of the sequence. Never wording about whether a duty was met. */
-  text(text: string, opts: { step?: number | null; evidenceIds?: string[]; clauseKeys?: string[] } = {}): void {
-    this.lines.push({ kind: "text", text, step: opts.step ?? null, evidenceIds: opts.evidenceIds ?? [], clauseKeys: opts.clauseKeys ?? [] });
+  text(text: string, opts: { step?: number | null; evidenceIds?: string[]; clauseKeys?: string[]; at?: string | null; follows?: boolean } = {}): void {
+    this.lines.push({
+      kind: "text", text, step: opts.step ?? null, evidenceIds: opts.evidenceIds ?? [], clauseKeys: opts.clauseKeys ?? [],
+      ...(opts.at ? { at: opts.at } : {}), ...(opts.follows ? { follows: true } : {}),
+    });
   }
 
   /** A comparison line, already built (Record, Expected from the provider, outcome). Not for the conduct section. */

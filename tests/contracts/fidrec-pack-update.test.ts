@@ -329,10 +329,9 @@ test('the PDF prints the update only when the report has it (Unicode fonts, ever
   const withUpdate = await buildFidrecPackPdf(report, '2026-11-24T00:00:00Z')
   const plain = await buildFidrecPackPdf(without, '2026-11-24T00:00:00Z')
   assert.ok(withUpdate.length > plain.length)
-  // The PDF prints the sections between the positions and the points for each side (brief 4i).
+  // Where the sections go is U-10's order (fidrec-pack-order.test.ts); a report made with the switch off never takes it.
   const source = readFileSync('lib/server/facts/fidrec-pack-pdf.ts', 'utf8')
-  assert.ok(source.indexOf('pack.update_sections') > source.indexOf('"The institution’s position"'))
-  assert.ok(source.indexOf('pack.update_sections') < source.indexOf('"Points for the Complainant"'))
+  assert.match(source, /if \(pack\.update_sections\) \{\s+await fidrecPackBody\(/)
 })
 
 test('record rows: every field a section prints has a label (card dispute rows in the contract names), and no "SGD n" amount', async () => {

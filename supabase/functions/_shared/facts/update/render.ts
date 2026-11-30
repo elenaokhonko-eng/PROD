@@ -48,6 +48,10 @@ import { ACCESS_EVENT_WORDS } from "./registry.ts";
 export interface PrintedLine {
   kind: "heading" | "paragraph" | "bullet";
   text: string;
+  /** A step of the sequence without its number, as the one dated chronology prints it (U-10). */
+  entry?: string;
+  at?: string;
+  follows?: boolean;
 }
 
 export interface PrintedSection {
@@ -422,8 +426,13 @@ function renderSection(result: SectionResult, citations: Citations, cards: reado
         break;
       case "text": {
         const ids = line.clauseKeys.map((k) => r.find(k)?.id);
-        const text = `${line.step !== null ? `${line.step}. ` : ""}${ownWords(line.text)}${refs([...line.evidenceIds, ...ids])}`;
-        out.push({ kind: line.step !== null ? "bullet" : "paragraph", text });
+        const entry = `${ownWords(line.text)}${refs([...line.evidenceIds, ...ids])}`;
+        out.push(line.step === null
+          ? { kind: "paragraph", text: entry }
+          : {
+            kind: "bullet", text: `${line.step}. ${entry}`, entry,
+            ...(line.at ? { at: line.at } : {}), ...(line.follows ? { follows: true } : {}),
+          });
         break;
       }
       case "record":
