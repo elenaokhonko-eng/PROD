@@ -53,8 +53,9 @@ const usable = <T>(facts: SnapshotFacts, key: string): T | null => {
 };
 
 function hasRecord(facts: SnapshotFacts, key: "access_events" | "card_auth_events"): boolean {
-  const value = usable<unknown[]>(facts, key);
-  return Array.isArray(value) && value.length > 0;
+  const value = usable<Array<{ fromAlerts?: boolean }>>(facts, key);
+  // U-12: screenshots of alerts are not the bank's record, so the record is still asked for.
+  return Array.isArray(value) && value.some((event) => !event.fromAlerts);
 }
 
 export async function buildBankPackUpdate(args: {

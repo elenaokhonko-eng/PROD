@@ -109,7 +109,8 @@ const at = (t: string | null) => (t ? formatDateTime(t) : null);
 
 export const buildAccessRecords: SectionBuilder = (input: SectionInput): Promise<SectionResult> => {
   const out = new SectionWriter("access_records", input);
-  const events = factValue(input, "access_events") ?? [];
+  // The bank's own record, and the entries of any file of alert screenshots (U-12): the one place both are printed.
+  const events = [...(factValue(input, "access_events") ?? []), ...(input.alertEvents ?? [])];
   const evidence = out.evidence("access_events");
   for (const e of events) {
     out.record({

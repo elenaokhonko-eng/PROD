@@ -72,6 +72,7 @@ export const DOCUMENT_TYPES = [
   "police_report",
   "scam_message",
   ...TECHNICAL_RECORD_DOCUMENT_TYPES,
+  "payment_alerts",
   // credit_bureau_report (decision 8) and police_reply (CR-1): optional, never required, not part of the evidence check.
   ...OPTIONAL_UPDATE_DOCUMENT_TYPES,
   "other",
@@ -119,6 +120,8 @@ const DOCUMENT_FACTS: Record<DocumentType, ReadonlySet<FactKey>> = {
   scam_message: new Set(["scam_type", "phishing_channel", "impersonated_entity_type"]),
   bank_access_record: new Set(TECHNICAL_RECORD_FACTS),
   card_authentication_record: new Set([...TECHNICAL_RECORD_FACTS, "transactions", "account_types"]),
+  // U-12: screenshots of the bank's alerts give events and their times only.
+  payment_alerts: new Set(["access_events"]),
   // A bureau report states reports of the disputed amount only where its words name them (#81), and the account's status
   // (overdue, default, current) as it stands (credit_account_status, 25 Nov 2026).
   credit_bureau_report: new Set(["credit_bureau_reports", "credit_account_status"]),
@@ -324,6 +327,10 @@ export function buildFactExtractionPrompt(sourceType: SourceType, sourceText: st
       "  merchant, entry mode, how it was authenticated, where a code was sent, the device or token that approved it,",
       "  or a card added to a mobile wallet. Use these types even when the record arrives inside a letter; a letter",
       "  that only describes such events in prose is bank_correspondence.",
+      "- payment_alerts: screenshots, or a list, of the alert messages a bank sent (SMS, app or email notifications), kept",
+      "  by the claimant. It is not a statement. Give one access_events entry per alert, kind alert_sent unless the alert",
+      "  reports a token activation, a new device login or another listed kind; payment_alert true where it reports a",
+      "  payment.",
       "- access_events and card_auth_events: one entry per line of such a record, in the record's order. quote is that",
       "  line word for word. Copy device_ref, token_ref and ip exactly as written; null when the line has none.",
       "  amount: the card payment's amount as the line states it; null when the line states none.",
@@ -588,7 +595,7 @@ export function parseFactExtraction(
   const discoveredQuote = quoted(sourceText, discovered);
   if (discoveredDate && discoveredQuote) add("date_discovered", discoveredDate, [discoveredQuote], [discovered]);
 
-  parseUpdateFacts(out, sourceText, source.sourceType, add);
+  parseUpdateFacts(out, sourceText, source.sourceType, documentType, add);
   parseSection8Facts(out, sourceText, source.sourceType, documentType, add);
   parsePoliceReply(out, sourceText, documentType, add);
 
@@ -655,6 +662,7 @@ export function parseAccessEvent(item: unknown, sourceText: string): AccessEvent
     authorisedBy: shortText(e.authorised_by),
     sentTo: shortText(e.sent_to),
     relatedTransactionIndex: null,
+    ...(e.payment_alert === true ? { paymentAlert: true } : {}),
   };
 }
 
@@ -700,7 +708,7 @@ export function parseCardAuthEvent(item: unknown, sourceText: string): CardAuthE
   };
 }
 
-function parseUpdateFacts(out: Record<string, unknown>, sourceText: string, sourceType: SourceType, add: Add): void {
+function parseUpdateFacts(out: Record<string, unknown>, sourceText: string, sourceType: SourceType, documentType: DocumentType | null, add: Add): void {
   const item = (key: string) => (out[key] && typeof out[key] === "object" ? out[key] : null) as Record<string, unknown> | null;
 
   for (const factKey of ["access_record_requested", "card_dispute_requested"] as const) {
@@ -726,7 +734,11 @@ function parseUpdateFacts(out: Record<string, unknown>, sourceText: string, sour
     const raw = list(out[field]);
     const events = raw.map((e) => ({ event: parse(e, sourceText), raw: e })).filter((e) => e.event !== null);
     if (!events.length) continue;
-    add(factKey, events.map((e) => e.event), events.map((e) => quoted(sourceText, e.raw)!), events.map((e) => e.raw));
+    // U-12: entries from a file of alerts are marked, so that none is taken for the bank's own record.
+    const marked = documentType === "payment_alerts" && factKey === "access_events"
+      ? events.map((e) => ({ ...e.event!, fromAlerts: true }))
+      : events.map((e) => e.event);
+    add(factKey, marked, events.map((e) => quoted(sourceText, e.raw)!), events.map((e) => e.raw));
   }
 
   const response = item("card_dispute_response");

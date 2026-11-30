@@ -22,7 +22,7 @@ export const SERVER_ONLY_FACT_KEYS = ["access_events", "card_auth_events", "devi
 export const TECHNICAL_RECORD_EVIDENCE_TYPES = ["RAW_BANK_ACCOUNT_LOGIN_AND_IP_DATA", "CARD_AUTHENTICATION_RECORD"] as const;
 
 /** Documents never excerpted for the model: the technical records and credit bureau reports (25 Nov 2026). */
-export const SERVER_ONLY_EVIDENCE_TYPES = [...TECHNICAL_RECORD_EVIDENCE_TYPES, "CREDIT_BUREAU_REPORT"] as const;
+export const SERVER_ONLY_EVIDENCE_TYPES = [...TECHNICAL_RECORD_EVIDENCE_TYPES, "CREDIT_BUREAU_REPORT", "PAYMENT_ALERT_SCREENSHOTS"] as const;
 
 export function isServerOnlyDocument(evidenceType: string | null | undefined): boolean {
   return (SERVER_ONLY_EVIDENCE_TYPES as readonly string[]).includes(evidenceType ?? "");

@@ -327,7 +327,7 @@ test('switch off: nothing of CR-1 renders or is read', () => {
   const pipeline = read('supabase/functions/evidence_processed_v2/index.ts')
   assert.match(pipeline, /const UPDATE_EVIDENCE_TYPES = new Set\(\[[^\]]*"POLICE_INVESTIGATION_OUTCOME"[^\]]*\]\);/)
   assert.match(pipeline, /const ACTIVE_EVIDENCE_TYPES = UPDATE_SECTIONS \? EVIDENCE_TYPES : EVIDENCE_TYPES\.filter\(\(t\) => !UPDATE_EVIDENCE_TYPES\.has\(t\)\);/)
-  assert.match(pipeline, /CREDIT_BUREAU_REPORT\|POLICE_INVESTIGATION_OUTCOME\):/, 'its definition is left out of main\'s definitions')
+  assert.match(pipeline, /CREDIT_BUREAU_REPORT\|POLICE_INVESTIGATION_OUTCOME\|PAYMENT_ALERT_SCREENSHOTS\):/, 'its definition is left out of main\'s definitions')
   // The extraction used with the switch off (fact-extract-v3) has no police reply type and asks for no reply.
   assert.ok(!(extractionV3.DOCUMENT_TYPES as readonly string[]).includes('police_reply'))
   assert.doesNotMatch(extractionV3.buildFactExtractionPrompt('document', 'x'), /police_reply|police_investigation_reply/)

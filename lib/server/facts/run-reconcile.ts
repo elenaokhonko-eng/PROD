@@ -29,7 +29,7 @@ const log = logger.withContext({ module: "facts-reconcile" })
 
 import { DISPUTED_PAYMENTS_KEY, METHOD_ANSWER_KEY, type MethodAnswers, methodAnswers, rowCandidate, textWithoutRows, tickedPayments, withMethods, withTickedPayments } from "./statement-payments"
 import type { RowPayment } from "../../../supabase/functions/_shared/statement-rows"
-import { documentTypeFromParts, inBatches, limitLines, mergeDocumentParts, paymentRows, PaymentsMissingError, readDocumentParts } from "./document-parts"
+import { completeAlertsOnly, documentTypeFromParts, inBatches, limitLines, mergeDocumentParts, paymentRows, PaymentsMissingError, readDocumentParts } from "./document-parts"
 
 // The extraction prompt follows the FIDReC update's switch (FIDREC_UPDATE_SECTIONS_ENABLED, the setting the pack functions
 // read; Elena, 24 Nov 2026). Off: exactly main's fact-extract-v3, so no case is re-extracted and no document is read as a
@@ -80,7 +80,8 @@ const FACT_CALL_CEILING = 300
 
 // A card authentication record and a credit bureau report list approvals and balances, not payments: payments are read
 // from statements only (12.44), so their dated lines do not count (Elena, 30 Nov 2026).
-const NOT_PAYMENT_LISTS: ReadonlySet<string> = new Set(["CARD_AUTHENTICATION_RECORD", "CREDIT_BUREAU_REPORT"])
+// A file of alert screenshots reports events, not statement rows (U-12).
+const NOT_PAYMENT_LISTS: ReadonlySet<string> = new Set(["CARD_AUTHENTICATION_RECORD", "CREDIT_BUREAU_REPORT", "PAYMENT_ALERT_SCREENSHOTS"])
 
 // Rows the code reads cost no AI call and do not count; the limit then applies to the payments ticked (12.16).
 const paymentLineCount = (sources: readonly Source[]) =>
@@ -440,19 +441,24 @@ export async function ensureReconciled(
           return [...others, rowCandidate(source, kind, source.rows)]
         }
       }
+      const alerts = source.evidenceType === "PAYMENT_ALERT_SCREENSHOTS" && extraction.version !== extractionV3.FACT_EXTRACTION_PROMPT_VERSION
       let parts: string[]
       let answers: Array<Record<string, unknown>>
       if (source.sourceType === "document") {
-        ;({ parts, answers } = await readDocumentParts(source.text, DOCUMENT_PART_CHARS, MODEL_CONCURRENCY, read, { listed, keep }))
+        // U-12: an alerts file's lines hold dates and amounts and none is a payment, so no payment is "lost" from it.
+        const checks = alerts ? { keep, described: "a list of alert messages, not a statement" } : { listed, keep }
+        ;({ parts, answers } = await readDocumentParts(source.text, DOCUMENT_PART_CHARS, MODEL_CONCURRENCY, read, checks))
       } else {
         parts = [source.text]
         answers = [await read(source.text)]
         keep(source.text, answers[0])
       }
       // One kind for the whole document, usually the first part's; later pages are read as that kind.
-      const kind = documentTypeFromParts(answers.map((a) => a?.document_type), source.text)
-      const parsed = mergeDocumentParts(answers.map((raw, i) =>
+      // The upload check's own decision, not one part's answer, says that a file is alerts.
+      const kind = alerts ? "payment_alerts" : documentTypeFromParts(answers.map((a) => a?.document_type), source.text)
+      const merged = mergeDocumentParts(answers.map((raw, i) =>
         extraction.parse({ ...raw, document_type: kind }, parts[i], { sourceType: source.sourceType, sourceRef: source.sourceRef })))
+      const parsed = completeAlertsOnly(merged, kind, source.text)
       // A source with no facts records a marker so it is not sent to the model again.
       return parsed.length ? parsed : [{ factKey: SCANNED_MARKER, value: {}, sourceType: source.sourceType, sourceRef: source.sourceRef } as unknown as FactCandidate]
     })

@@ -30,7 +30,7 @@ import { fidrecUpdateSectionsEnabled } from "../_shared/facts/update/switch.ts";
 // definitions are exactly main's, so no document is classified as a card authentication record, a credit bureau
 // report or the police's reply on the investigation, and the login-record definition is main's.
 const UPDATE_SECTIONS = fidrecUpdateSectionsEnabled((name) => Deno.env.get(name));
-const UPDATE_EVIDENCE_TYPES = new Set(["CARD_AUTHENTICATION_RECORD", "CREDIT_BUREAU_REPORT", "POLICE_INVESTIGATION_OUTCOME"]);
+const UPDATE_EVIDENCE_TYPES = new Set(["CARD_AUTHENTICATION_RECORD", "CREDIT_BUREAU_REPORT", "POLICE_INVESTIGATION_OUTCOME", "PAYMENT_ALERT_SCREENSHOTS"]);
 // ==================== EVIDENCE TYPES (EXACTLY YOUR LIST) ====================
 const EVIDENCE_TYPES = [
   "PHISHING_EMAIL_COPY_OR_DESCRIPTION",
@@ -54,6 +54,8 @@ const EVIDENCE_TYPES = [
   "CREDIT_BUREAU_REPORT",
   // CR-1 (25 Nov): optional; the facts extraction types it police_reply. Not critical, never required.
   "POLICE_INVESTIGATION_OUTCOME",
+  // U-12 (30 Nov): the facts extraction types it payment_alerts. Events only, never payments.
+  "PAYMENT_ALERT_SCREENSHOTS",
   "TIMELINE_NOTES",
   "CYBER_EXPERT_REPORT",
   "OTHER"
@@ -93,6 +95,8 @@ function normalizeEvidenceType(t) {
     "BANK_ACCESS_RECORD": "RAW_BANK_ACCOUNT_LOGIN_AND_IP_DATA",
     "CARD_AUTHENTICATION_RECORD": "CARD_AUTHENTICATION_RECORD",
     "CARD_AUTH_RECORD": "CARD_AUTHENTICATION_RECORD",
+    "PAYMENT_ALERT_SCREENSHOTS": "PAYMENT_ALERT_SCREENSHOTS",
+    "PAYMENT_ALERTS": "PAYMENT_ALERT_SCREENSHOTS",
     "CREDIT_BUREAU_REPORT": "CREDIT_BUREAU_REPORT",
     "CREDIT_REPORT": "CREDIT_BUREAU_REPORT",
     "POLICE_REPLY": "POLICE_INVESTIGATION_OUTCOME",
@@ -276,7 +280,7 @@ function evidenceDefinitionsBlock() {
 function evidenceDefinitionsMain() {
   return evidenceDefinitionsUpdate()
     .split("\n")
-    .filter((line) => !/^- (?:CARD_AUTHENTICATION_RECORD|CREDIT_BUREAU_REPORT|POLICE_INVESTIGATION_OUTCOME):/.test(line))
+    .filter((line) => !/^- (?:CARD_AUTHENTICATION_RECORD|CREDIT_BUREAU_REPORT|POLICE_INVESTIGATION_OUTCOME|PAYMENT_ALERT_SCREENSHOTS):/.test(line))
     .map((line) => line.startsWith("- RAW_BANK_ACCOUNT_LOGIN_AND_IP_DATA:") ? "- RAW_BANK_ACCOUNT_LOGIN_AND_IP_DATA: raw login logs, IP logs, session/device information." : line)
     .join("\n");
 }
@@ -298,6 +302,7 @@ function evidenceDefinitionsUpdate() {
 - BANK_SRF_INVESTIGATION_REPORT_OR_OFFICIAL_RESPONSE: bank SRF investigation report or official SRF response.
 - BANK_EMAILS_OR_COMMUNICATIONS_ADDITIONAL: other bank emails/comms not covered above.
 - RAW_BANK_ACCOUNT_LOGIN_AND_IP_DATA: the institution's own record of logins and sessions, devices registered, digital-token activation, IP addresses, payee/limit/contact-detail changes, alerts or SMS sent, or the account block. A record listing these, even inside a letter; a letter that only describes them in prose is BANK_EMAILS_OR_COMMUNICATIONS_ADDITIONAL.
+- PAYMENT_ALERT_SCREENSHOTS: screenshots of the alert messages (SMS, app or email notifications) a bank sent about payments or account activity. Not a statement and not the bank's own record.
 - CARD_AUTHENTICATION_RECORD: the institution's own record of how card payments were authenticated: per payment the time, merchant, entry mode, authentication method and result (3-D Secure, OTP, in-app approval, digital token, wallet device), where a code was sent, the device or token that approved it, or a card added to a mobile wallet. Not a card statement.
 - CREDIT_BUREAU_REPORT: a report from a licensed credit bureau about the account holder's credit record. Not a bank or card statement.
 - POLICE_INVESTIGATION_OUTCOME: an email or letter from the police to the complainant about the investigation of their police report (its outcome or progress). Not the police report itself.
