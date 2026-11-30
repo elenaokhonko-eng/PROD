@@ -50,5 +50,10 @@ const many = (n: number, word: string) => `${n} ${word}${n === 1 ? "" : "s"}`;
 export const shownSomeSentence = (voice: "you" | "complainant", confirmed: number, documents: string, plural: boolean, matched: number) =>
   `${voice === "you" ? "You confirmed" : "The Complainant states"} ${many(confirmed, "payment")}. ${documents} ${plural ? "show" : "shows"} ${matched} of them.`;
 
+// A pack names each such payment (12.17 O-3, approved 29 Nov 2026). The count above is kept for the free evaluation and
+// for a payment with no date.
+export const unlistedPaymentSentence = (document: string, amount: string, date: string) =>
+  `${document} shows a payment of ${amount} on ${date} that is not among the payments the Complainant disputes.`;
+
 export const notConfirmedSentence = (voice: "you" | "complainant", documents: string, plural: boolean, count: number) =>
   `${documents} ${plural ? "show" : "shows"} ${many(count, "payment")} that ${count === 1 ? "is" : "are"} not in ${voice === "you" ? "your" : "the"} confirmed facts.`;

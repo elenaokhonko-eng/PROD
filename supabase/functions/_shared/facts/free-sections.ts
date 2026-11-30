@@ -4,12 +4,12 @@
 import type { FactKey, ReportedEvent, Transaction } from "./keys.ts";
 import { FACT_LABELS } from "./keys.ts";
 import { PACK_FACT_LABELS, PACK_PROOF } from "./pack-voice.ts";
-import { displayFactValue, documentedPayments, paymentsByDocument } from "./display.ts";
+import { displayFactValue, documentedPayments, formatDate, formatMoney, paymentsByDocument } from "./display.ts";
 import { matchTransactions } from "./reconcile.ts";
 import type { FindingValue } from "./reconcile.ts";
 import type { FactLabel, Resolution } from "./snapshot.ts";
 import { type EvidenceItem, isEvidenceItem } from "../evidence-minimums.ts";
-import { APPROVED, contradictionSentence, noDocumentSentence, notConfirmedSentence, shownSomeSentence } from "./approved-wording.ts";
+import { APPROVED, contradictionSentence, noDocumentSentence, notConfirmedSentence, shownSomeSentence, unlistedPaymentSentence } from "./approved-wording.ts";
 
 export interface EvidenceFinding {
   factKey: FactKey;
@@ -159,23 +159,60 @@ function paymentLines(
   findings: readonly EvidenceFinding[],
   voice: "you" | "complainant",
   evidenceId: (documentId: string) => string | null,
-): { shown: string[]; missing: string[] } {
+): { shown: string[]; missing: string[]; differs: string[] } {
   const list = confirmed ?? [];
   const label = (voice === "complainant" ? PACK_FACT_LABELS.transactions : null) ?? FACT_LABELS.transactions;
-  if (!list.length) return { shown: [], missing: [] };
+  if (!list.length) return { shown: [], missing: [], differs: [] };
   const value = displayFactValue("transactions", list);
   const byDocument = paymentsByDocument(findings);
   const together = documentedPayments(byDocument.map((d) => d.payments));
   const noDocument = `${label}: ${value}. No document yet; for example ${PROOF.transactions}.`;
-  if (!together.length) return { shown: [], missing: [noDocument] };
+  if (!together.length) return { shown: [], missing: [noDocument], differs: [] };
   const { named, plural } = paymentDocuments(byDocument, voice, evidenceId);
   const match = matchTransactions(list, together);
   const matched = match.pairs.length;
-  const extra = match.unmatchedB.length ? [notConfirmedSentence(voice, named, plural, match.unmatchedB.length)] : [];
-  if (!matched) return { shown: extra, missing: [noDocument] };
+  // A pack gives each payment its date, amount and document, as a difference (12.17 O-3).
+  const unnamed: Transaction[] = [];
+  const each = voice !== "complainant" ? [] : match.unmatchedB.flatMap((i) => {
+    const payment = together[i];
+    const date = formatDate(payment.date);
+    const from = byDocument.find((d) => d.payments.some((p) => p.date === payment.date && p.amount.amount === payment.amount.amount && p.amount.currency === payment.amount.currency));
+    if (!date || !from) {
+      unnamed.push(payment);
+      return [];
+    }
+    return [unlistedPaymentSentence(paymentDocuments([from], voice, evidenceId).named, formatMoney(payment.amount), date)];
+  });
+  const counted = voice === "complainant" ? unnamed.length : match.unmatchedB.length;
+  const extra = [...each, ...(counted ? [notConfirmedSentence(voice, named, plural, counted)] : [])];
+  if (!matched) return { shown: extra, missing: [noDocument], differs: each };
   const shownBy = `Shown by ${named[0].toLowerCase()}${named.slice(1)}.`;
   const first = matched === list.length ? `${label}: ${value}. ${shownBy}` : shownSomeSentence(voice, list.length, named, plural, matched);
-  return { shown: [first, ...extra], missing: [] };
+  return { shown: [first, ...extra], missing: [], differs: each };
+}
+
+// An amount lost, or an account, that an uploaded and read statement already shows is not asked for again (12.17 O-8).
+const STATEMENT_FOR: Partial<Record<string, string>> = { savings_or_current: "bank_statement", debit_card: "bank_statement", credit_card: "card_statement" };
+
+function shownByStatements(key: FactKey, facts: Facts, findings: readonly EvidenceFinding[]): string[] {
+  if (key === "total_loss") {
+    const lost = facts.total_loss?.value as { amount: number; currency: string } | null | undefined;
+    const list = facts.transactions?.label === "confirmed" || facts.transactions?.label === "claimant_only" ? (facts.transactions.value as Transaction[] | null) : null;
+    if (!lost || !list?.length || list.some((t) => t.amount.currency !== lost.currency)) return [];
+    const together = documentedPayments(paymentsByDocument(findings).map((d) => d.payments));
+    const sum = list.reduce((s, t) => s + t.amount.amount, 0);
+    if (matchTransactions(list, together).pairs.length !== list.length || Math.abs(sum - lost.amount) > 1) return [];
+    return documentNames(findings.find((f) => f.factKey === "transactions")?.values ?? []);
+  }
+  if (key === "account_types") {
+    // With two banks, a statement from one does not cover the other (12.18).
+    if (((facts.institution_names?.value as unknown[] | null) ?? []).length > 1) return [];
+    const wanted = ((facts.account_types?.value as string[] | null) ?? []).map((type) => STATEMENT_FOR[type]);
+    const read = findings.flatMap((f) => f.values).flatMap((v) => v.sources).filter((s) => s.sourceType === "document");
+    if (!wanted.length || wanted.some((kind) => !kind || !read.some((s) => s.sourceRef.documentType === kind))) return [];
+    return documentNames([{ value: null, sources: read.filter((s) => wanted.includes(String(s.sourceRef.documentType))) }]);
+  }
+  return [];
 }
 
 // A pack names documents without "your" (option A).
@@ -219,6 +256,7 @@ export function evidenceLists(
       const lines = paymentLines(fact.value as Transaction[], findings, voice, evidenceId);
       shown.push(...lines.shown);
       missing.push(...lines.missing);
+      differs.push(...lines.differs);
       continue;
     }
     let documents = finding ? documentNames(chosenValues(finding)) : [];
@@ -229,6 +267,7 @@ export function evidenceLists(
     ) {
       documents = [DOCUMENT_LABELS.police_report];
     }
+    if (!documents.length) documents = shownByStatements(key, facts, findings);
     const value = displayFactValue(key, fact.value);
     if (documents.length) shown.push(`${label}: ${value}. Shown by ${documents.join(", ")}.`);
     else if (claimsSomething(key, fact.value)) {
