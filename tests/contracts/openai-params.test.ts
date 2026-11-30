@@ -10,17 +10,17 @@ test('gpt-6 models get a reasoning effort; temperature only with effort "none"',
   assert.equal(DEFAULT_OPENAI_MODEL, 'gpt-6-luna')
   assert.ok(isReasoningModel('gpt-6-luna') && isReasoningModel('gpt-6.1-terra') && !isReasoningModel('gpt-4.1-mini'))
   assert.deepEqual(responsesParams('gpt-6-luna', { effort: 'none', temperature: 0.2, maxOutputTokens: 400 }), {
-    reasoning: { effort: 'none' }, temperature: 0.2, max_output_tokens: 400,
+    store: false, reasoning: { effort: 'none' }, temperature: 0.2, max_output_tokens: 400,
   })
-  assert.deepEqual(responsesParams('gpt-6-luna', { effort: 'low', temperature: 0.2 }), { reasoning: { effort: 'low' } }, 'temperature is refused once the model reasons')
+  assert.deepEqual(responsesParams('gpt-6-luna', { effort: 'low', temperature: 0.2 }), { store: false, reasoning: { effort: 'low' } }, 'temperature is refused once the model reasons')
 })
 
 test('Chat Completions: gpt-6 takes max_completion_tokens and reasoning_effort; older models keep max_tokens', () => {
   assert.deepEqual(chatParams('gpt-6-luna', { effort: 'none', temperature: 0.2, maxOutputTokens: 800 }), {
-    reasoning_effort: 'none', temperature: 0.2, max_completion_tokens: 800,
+    store: false, reasoning_effort: 'none', temperature: 0.2, max_completion_tokens: 800,
   })
   assert.deepEqual(chatParams('gpt-4o-mini-2024-07-18', { effort: 'none', temperature: 0.2, maxOutputTokens: 800 }), {
-    temperature: 0.2, max_tokens: 800,
+    store: false, temperature: 0.2, max_tokens: 800,
   }, 'rolling back to an older model is a settings change')
 })
 
