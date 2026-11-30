@@ -1470,6 +1470,14 @@ The walkthrough sheet is rewritten for `c20d89d`. Elena's walkthrough is also he
 
 **Not covered.** A case that already has a story, bought from its case page, whose confirmation is lost: it stays locked, as before this release. A lost confirmation cannot be produced on staging without switching off the sandbox webhook.
 
+### 12.56 cff6714 approved; go for web and worker on staging; later items (1 Dec)
+
+**Decisions (Elena).** The reviewer read cff6714: the moved payment code is unchanged and the fix records through the same checked path. Approved. Merge it into the release branch; deploy web and worker on that commit; no migration. The staging (sandbox) Stripe webhook may be switched off for a few minutes for check c, and must be confirmed on before the gate run. Then: checks a, b, c; new sign-ins; saved test case refresh; one gate run, no retries; stop if any check fails; walkthrough after the run.
+
+**Later items, after this release (each needs her go).**
+1. A case that already has a story, bought from its case page, stays locked if its payment confirmation is lost.
+2. Stop asking Stripe about a shell once its checkout has expired.
+
 ## 13. What one real case needs (counts only, 29 Nov)
 
 A former client's document set, used with her consent, was measured by the reviewer outside the repository. Nothing from the documents is recorded here except counts and layout types: no names, file names, amounts, dates or references. The set is the case this release and the update have to be able to process on production.
