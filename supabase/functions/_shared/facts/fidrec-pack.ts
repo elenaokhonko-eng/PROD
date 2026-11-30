@@ -11,7 +11,7 @@ import { formatDate, formatMoney } from "./display.ts";
 import { DOCUMENT_CONFIDENCE_THRESHOLD } from "./extraction.ts";
 import { COMPLAINANT_ITEM_LABELS, DOCUMENT_LABELS, documentsShowing, type EvidenceFinding, evidenceLists, labelInPackVoice, POLICE_REPLY_SUGGESTION } from "./free-sections.ts";
 import { type BankReply, FACT_LABELS, type FactKey, type Instrument, type Money, type ReportedEvent, type Transaction } from "./keys.ts";
-import { withCapitalComplainant } from "./pack-voice.ts";
+import { ACCOUNT_SENTENCE_RULE, moneyTakenFrom, withAccountSentence, withCapitalComplainant, withoutAccountFact } from "./pack-voice.ts";
 import { appliesToCase, appliesToLabel, instrumentsOf } from "./rules/instrument-scope.ts";
 import { type FidrecPackCheck, fidrecPackCheck, FIDREC_RULES } from "./rules/fidrec.ts";
 import { FINAL_REPLY_EXPIRED_NOTE } from "./recommend.ts";
@@ -559,7 +559,7 @@ export function buildFidrecPackInput(args: {
   });
   const finalReply = redact(args.finalReplyText);
   return {
-    ...input,
+    ...withoutAccountFact(input, moneyTakenFrom(args.facts, "complainant") !== null),
     // The institution's own words, from a qualifying final-reply letter only; null when there is none.
     final_reply_letter: finalReply ?? null,
     evidence_index: args.evidenceIndex.map((e) => ({ id: e.id, document: e.label, supports: e.facts })),
@@ -631,6 +631,7 @@ GROUND RULES
 Use only facts explicitly present in the provided JSON. Do not infer, assume, invent facts, or introduce external knowledge.
 Do not say whether the institution is liable, whether a refund is likely, or whether any rule was breached. Present each side's points fairly; the arguments for the institution must be the strongest fair points it could make on these facts.
 Do not use the word "unauthorised"; say "disputed payments".
+${ACCOUNT_SENTENCE_RULE}
 Outside institution_duties, do not assess or mention the Shared Responsibility Framework (SRF), IMDA, telcos or mobile operators: GuideBuoy adds that assessment separately from fixed rules.
 
 CONFIRMED FACTS (these override everything else in the input)
@@ -694,6 +695,7 @@ export function fidrecPackFallback(facts: SnapshotFacts): FidrecPackProse {
   const lines = (Object.keys(CASE_LABELS) as FactKey[]).flatMap((key) => {
     const fact = facts[key];
     if (!fact) return [];
+    if (key === "account_types" && moneyTakenFrom(facts, "complainant")) return [];
     const value = fact.label === "not_sure" || fact.label === "not_known"
       ? "not confirmed"
       : key === "transactions" || key === "total_loss" || key === "amount_recovered_or_offered"
@@ -755,9 +757,11 @@ export function fidrecChronology(facts: SnapshotFacts): Array<{ date?: string; e
     items.push({ ...(reply.date ? { date: reply.date } : {}), event: reply.status === "final_reply" ? "The institution gave its final reply" : "The institution replied" });
   }
   items.sort((a, b) => (a.date && b.date ? a.date.localeCompare(b.date) : a.date ? -1 : b.date ? 1 : 0));
+  // An entry with no date says so (12.17 O-5); the summed payments state their own dates.
+  const dated = items.map((item) => (item === payments?.summed ? { event: item.event } : item.date ? item : { event: `Date not given: ${item.event}` }));
   // Item 21.
-  if (reply && (reply.status === "none" || reply.status === "not_final")) items.push({ event: APPROVED.noFinalReply });
-  return items.map((item) => (item === payments?.summed ? { event: item.event } : item));
+  if (reply && (reply.status === "none" || reply.status === "not_final")) dated.push({ event: APPROVED.noFinalReply });
+  return dated;
 }
 
 /** The confirmed final reply the FIDReC deadline counts from, and the bank letter that states it, by evidence ID. */
@@ -837,7 +841,7 @@ export interface FidrecPackReport {
   disputed_transactions: Array<Record<string, string>>;
   total_loss: string | null;
   evidence_index: Array<{ id: string; document: string }>;
-  evidence_checklist: Array<{ label: string; present: boolean }>;
+  evidence_checklist: Array<{ label: string; present: boolean; differs?: boolean }>;
   route: string;
   rules_assessment: string;
   /** Whether the institution's position was written from its final-reply letter. */
@@ -888,7 +892,7 @@ export function assembleFidrecPack(args: {
 }): FidrecPackReport {
   const { facts } = args;
   // Item 6 in the third person, with the evidence number.
-  const { shown, missing } = evidenceLists(facts, args.findings, {
+  const { shown, missing, differs } = evidenceLists(facts, args.findings, {
     voice: "complainant",
     evidenceId: (documentId) => args.evidenceIndex.find((e) => e.documentId === documentId)?.id ?? null,
   });
@@ -911,6 +915,7 @@ export function assembleFidrecPack(args: {
   const report = withCapitalComplainant<FidrecPackReport>({
     report_version: FIDREC_PACK_VERSION,
     ...args.prose,
+    executive_summary: withAccountSentence(args.prose.executive_summary, moneyTakenFrom(facts, "complainant")),
     arguments_for_claimant: args.prose.arguments_for_claimant.map(withoutTrailingCitation),
     arguments_for_institution: args.prose.arguments_for_institution.map(withoutTrailingCitation),
     institution_duties: args.prose.institution_duties.map(withoutTrailingCitation),
@@ -923,7 +928,7 @@ export function assembleFidrecPack(args: {
     total_loss: [loss ? formatMoney(loss) : null, differenceNote(facts, "claimant")].filter(Boolean).join(". ") || null,
     evidence_index: args.evidenceIndex.map((e) => ({ id: e.id, document: e.label })),
     evidence_checklist: [
-      ...shown.map((label) => ({ label, present: true })),
+      ...shown.map((label) => ({ label, present: true, ...(differs.includes(label) ? { differs: true } : {}) })),
       ...missing.map((label) => ({ label, present: false })),
       ...(policeReply ? [policeReply] : []),
     ],
@@ -932,7 +937,7 @@ export function assembleFidrecPack(args: {
     rules_assessment: srfAssessmentText(srf, "complainant"),
     final_reply_used: args.finalReplyUsed,
     prose_source: args.source,
-    ...printed,
   });
-  return { ...report, ...pinned };
+  // The update's sections arrive already in the pack's voice, with their quotations untouched (update/render.ts).
+  return { ...report, ...printed, ...pinned };
 }

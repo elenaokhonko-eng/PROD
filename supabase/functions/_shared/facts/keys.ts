@@ -134,6 +134,16 @@ export interface Transaction {
   payee: string | null;
   last4: string | null;
   instrument: Instrument | null;
+  /** The whole description with its references, kept only where `payee` is shortened: rows are compared on it. */
+  row?: string;
+}
+
+// A table shows this much of a description.
+const PAYEE_SHOWN = 120;
+
+export function describedAs(text: string | null | undefined): Pick<Transaction, "payee" | "row"> {
+  const whole = (text ?? "").trim();
+  return { payee: whole.slice(0, PAYEE_SHOWN) || null, ...(whole.length > PAYEE_SHOWN ? { row: whole } : {}) };
 }
 
 export interface ReportedEvent {

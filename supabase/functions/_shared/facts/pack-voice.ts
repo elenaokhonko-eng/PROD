@@ -60,6 +60,47 @@ export const PACK_PROOF: Partial<Record<FactKey, string>> = {
   credentials_or_otp_shared: "screenshots of the fake website or app, or of the message the Complainant replied to",
 };
 
+// "The money was taken from [account]." (12.17 O-6; the words approved by Elena, 30 Nov 2026). The server writes it, so
+// the account choice is never pasted into a sentence as a menu label. A choice with no approved words gives no sentence.
+const ACCOUNT_WORDS: Partial<Record<string, string>> = {
+  savings_or_current: "bank account",
+  credit_card: "credit card",
+  debit_card: "debit card",
+  ewallet: "e-wallet or payment app",
+};
+
+export function moneyTakenFrom(facts: Partial<Record<FactKey, { value: unknown; label: string }>>, voice: "me" | "complainant"): string | null {
+  const fact = facts.account_types;
+  if (!fact || (fact.label !== "confirmed" && fact.label !== "claimant_only") || !Array.isArray(fact.value) || !fact.value.length) return null;
+  const words = (fact.value as string[]).map((type) => ACCOUNT_WORDS[type]);
+  if (words.some((word) => !word)) return null;
+  const named = words.map((word) => `${voice === "me" ? "my" : "the Complainant's"} ${word}`);
+  const list = named.length === 1 ? named[0] : `${named.slice(0, -1).join(", ")} and ${named[named.length - 1]}`;
+  return `The money was taken from ${list}.`;
+}
+
+/** After the first paragraph; at the end where that paragraph only introduces a list. */
+export function withAccountSentence(summary: string, sentence: string | null): string {
+  if (!sentence) return summary;
+  const [first, ...rest] = summary.split("\n");
+  return first.trimEnd().endsWith(":") ? `${summary}\n${sentence}` : [`${first.trimEnd()} ${sentence}`, ...rest].join("\n");
+}
+
+// Told to the model with the input: the account choice is left out of what it is given.
+export const ACCOUNT_SENTENCE_RULE =
+  "When account_sentence_added is true, never say which account or card the money was taken from: GuideBuoy adds that sentence.";
+
+export function withoutAccountFact<T extends { confirmed_facts: Record<string, unknown>; facts_without_document: string[] }>(input: T, added: boolean) {
+  if (!added) return { ...input, account_sentence_added: false };
+  const { account_types: _account, ...confirmed_facts } = input.confirmed_facts;
+  return {
+    ...input,
+    confirmed_facts,
+    facts_without_document: input.facts_without_document.filter((line) => !line.startsWith("account_types:")),
+    account_sentence_added: true,
+  };
+}
+
 /** A pack writes "the Complainant" throughout (Elena, 30 Nov 2026), whoever wrote the words: every text in it. */
 export function withCapitalComplainant<T>(value: T): T {
   if (typeof value === "string") return value.replace(/\bcomplainant\b/g, "Complainant") as T;

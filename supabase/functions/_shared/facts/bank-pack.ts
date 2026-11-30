@@ -9,7 +9,7 @@ import { differenceNote } from "./difference.ts";
 import { formatDate, formatFactValue, formatMoney, paymentsByDocument, summariseTransactions, transactionRows } from "./display.ts";
 import { type EvidenceFinding, evidenceLists } from "./free-sections.ts";
 import type { BankReply, FactKey, Money, ReportedEvent, Transaction } from "./keys.ts";
-import { withCapitalComplainant } from "./pack-voice.ts";
+import { ACCOUNT_SENTENCE_RULE, moneyTakenFrom, withAccountSentence, withCapitalComplainant, withoutAccountFact } from "./pack-voice.ts";
 import { assessSrf, srfAssessmentText, srfFactsFromSnapshot } from "./rules/srf.ts";
 import { buildTier0Input, SRF_VERDICT, TIER0_EXTRA_DATES, type Tier0Finding } from "./tier0.ts";
 import type { SnapshotFacts, ValidateOptions } from "./validate-output.ts";
@@ -74,7 +74,7 @@ export function buildBankPackInput(args: {
     storyText: update && args.storyText !== null ? redactServerOnly(args.storyText, update.redact) : args.storyText,
     fidrecCheck: null,
   });
-  return input;
+  return withoutAccountFact(input, moneyTakenFrom(args.facts, "me") !== null);
 }
 
 export function bankPackSystem(previousFailures: string | null): string {
@@ -92,6 +92,7 @@ confirmed_facts holds the facts the person confirmed, each with a status.
 - status "not_sure" or "not_known": say it is not confirmed; never state a value for it.
 Never state a date, amount, institution or reference that differs from confirmed_facts. primary_narrative is the person's own story: use it only for the order of events and context, never for a fact that confirmed_facts covers. If primary_narrative is null, write only from confirmed_facts. A fact listed in facts_not_confirmed, or missing from confirmed_facts, has no value in the complaint.
 This document is itself the written complaint: never say whether a written complaint has been sent.
+${ACCOUNT_SENTENCE_RULE}
 Never list the payments one by one: payments_summary gives their number, total and dates, and the table shows each. When payments_summary is present, never say that no total is stated.
 Never use the input's field names or internal names; describe the facts in ordinary words.
 Never write "claimant-only", "claimant-reported", "excerpt", "payment summary", "case summary" or "confirmed case information": say "stated by me, with no document", "text" or "the confirmed facts".
@@ -135,6 +136,7 @@ export function bankPackFallback(facts: SnapshotFacts): BankPackProse {
     const fact = facts[key];
     if (!fact) return [];
     if (key === "written_complaint_sent" && (fact.value as ReportedEvent | null)?.value === "no") return [];
+    if (key === "account_types" && moneyTakenFrom(facts, "me")) return [];
     const value = fact.label === "not_sure" || fact.label === "not_known" ? "not confirmed" : formatFactValue(key, fact.value);
     return [`- ${LETTER_LABELS[key]}: ${value}`];
   });
@@ -187,12 +189,21 @@ export function bankPackTimeline(facts: SnapshotFacts): Array<{ date?: string; e
   }
   // Item 15: the bank's reply, sorted by its date, which the sentence itself states.
   const reply = confirmedValue<BankReply>(facts, "bank_reply");
+  // An acknowledgement is stated as one (12.17 O-5); an interim or final reply keeps "My bank replied".
+  const acknowledged = reply?.status === "acknowledged";
   const replyItem = reply && reply.status !== "none" && reply.status !== "not_final"
-    ? { ...(reply.date ? { date: reply.date } : {}), event: bankReplySentence(reply.status === "final_reply", formatDate(reply.date)) }
+    ? {
+      ...(reply.date ? { date: reply.date } : {}),
+      event: acknowledged ? "My bank acknowledged my report." : bankReplySentence(reply.status === "final_reply", formatDate(reply.date)),
+    }
     : null;
   if (replyItem) items.push(replyItem);
   items.sort((a, b) => (a.date && b.date ? a.date.localeCompare(b.date) : a.date ? -1 : b.date ? 1 : 0));
-  return items.map((item) => (item === replyItem || item === payments?.summed ? { event: item.event } : item));
+  // The summed payments and a reply's own sentence state their dates; any other entry with none says so.
+  return items.map((item) => {
+    if (item === payments?.summed || (item === replyItem && !acknowledged && item.date)) return { event: item.event };
+    return item.date ? item : { event: `Date not given: ${item.event}` };
+  });
 }
 
 // Part B walk-through (25 Nov). PB-10: dates read "3 Oct 2026", as everywhere else in the packs. PB-11: the payments
@@ -213,7 +224,7 @@ export interface BankPackReport {
   timeline: Array<{ date?: string; event: string }>;
   disputed_transactions: Array<Record<string, string>>;
   total_loss: string | null;
-  evidence_checklist: Array<{ label: string; present: boolean }>;
+  evidence_checklist: Array<{ label: string; present: boolean; differs?: boolean }>;
   /** How the rules may apply, per portion of the loss: the free evaluation's server-written section (rules/srf.ts). */
   rules_assessment: string;
   /** "model" or "fallback" (the fixed-wording version). */
@@ -239,7 +250,7 @@ export function assembleBankPack(args: {
   update?: BankPackUpdate | null;
 }): BankPackReport {
   const { facts } = args;
-  const { shown, missing } = evidenceLists(facts, args.findings, { voice: "complainant" });
+  const { shown, missing, differs } = evidenceLists(facts, args.findings, { voice: "complainant" });
   const loss = confirmedValue<Money>(facts, "total_loss");
   const printed = args.update
     ? { update_record_requests: args.update.requests, update_section8: args.update.section8 }
@@ -256,17 +267,18 @@ export function assembleBankPack(args: {
   const report = withCapitalComplainant<BankPackReport>({
     report_version: BANK_PACK_VERSION,
     ...args.prose,
+    executive_summary: withAccountSentence(args.prose.executive_summary, moneyTakenFrom(facts, "me")),
     timeline: withDisplayDates(bankPackTimeline(facts)),
     disputed_transactions: bankPackTransactions(facts, args.findings),
     // A difference the person confirmed is stated beside the amount (12.11).
     total_loss: [loss ? formatMoney(loss) : null, differenceNote(facts, "claimant")].filter(Boolean).join(". ") || null,
     evidence_checklist: [
-      ...shown.map((label) => ({ label, present: true })),
+      ...shown.map((label) => ({ label, present: true, ...(differs.includes(label) ? { differs: true } : {}) })),
       ...missing.map((label) => ({ label, present: false })),
     ],
     rules_assessment: srfAssessmentText(assessSrf(srfFactsFromSnapshot(facts)), "complainant"),
     prose_source: args.source,
-    ...printed,
   });
-  return { ...report, ...pinned };
+  // The update's lines are the person's own requests and reviewed statements: neither is reworded.
+  return { ...report, ...printed, ...pinned };
 }

@@ -23,6 +23,8 @@ export const APPROVED = {
   // Approved 29 Nov 2026: the count comes from the story or answers, not from documents.
   tooManyPaymentsStated: "This case has more than 180 payments. Please email info@guidebuoyai.sg so we can help you with it.",
   // Approved 29 Nov 2026.
+  // Elena, 30 Nov 2026.
+  noPaymentTicked: "You have not ticked any payment. Tick the payments that are part of this dispute, or choose 'I'm not sure'.",
   otherCurrency: "We couldn't compare the amount you lost with your payments because some are in another currency.",
   tooManyPayments: "Your documents show more than 180 payment lines. Please upload statements for the period of the scam only, or email info@guidebuoyai.sg.",
   notShownMark: "Not shown in a document",
@@ -47,6 +49,11 @@ const many = (n: number, word: string) => `${n} ${word}${n === 1 ? "" : "s"}`;
 
 export const shownSomeSentence = (voice: "you" | "complainant", confirmed: number, documents: string, plural: boolean, matched: number) =>
   `${voice === "you" ? "You confirmed" : "The Complainant states"} ${many(confirmed, "payment")}. ${documents} ${plural ? "show" : "shows"} ${matched} of them.`;
+
+// A pack names each such payment (12.17 O-3, approved 29 Nov 2026). The count above is kept for the free evaluation and
+// for a payment with no date.
+export const unlistedPaymentSentence = (document: string, amount: string, date: string) =>
+  `${document} shows a payment of ${amount} on ${date} that is not among the payments the Complainant disputes.`;
 
 export const notConfirmedSentence = (voice: "you" | "complainant", documents: string, plural: boolean, count: number) =>
   `${documents} ${plural ? "show" : "shows"} ${many(count, "payment")} that ${count === 1 ? "is" : "are"} not in ${voice === "you" ? "your" : "the"} confirmed facts.`;

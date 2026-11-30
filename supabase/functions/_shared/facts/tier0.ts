@@ -137,6 +137,7 @@ FIDREC_CHECK (optional object in input JSON)
 The fidrec_check block is a soft, reference-list signal only. Do not mention FIDReC eligibility.
 
 SUMMARY HARD RULES
+Use the person's own answers in plain words. Never use system words such as "classified as" or "recorded as". Do not use an abbreviation unless you also write out what it stands for.
 Do not add personal circumstances, location, family context, emotions, or surrounding scene details unless explicitly stated in the input. Do not add inferred context such as where the person was, what device they used, or what they were doing at the time, unless the input explicitly says so. If a fact is not explicitly in the input, do not include it.
 
 OUTPUT

@@ -2,7 +2,7 @@
 // payments the reading ties to the scam are the disputed ones. The rest are never hidden: the person ticks any that
 // belong, and a ticked payment counts as shown by that statement.
 
-import { formatDate, formatMoney, type FactCandidate, type Transaction } from "@/lib/facts"
+import { describedAs, formatDate, formatMoney, notAStatementsPayment, type FactCandidate, type Transaction } from "@/lib/facts"
 import { paymentMethod, type RowPayment } from "../../../supabase/functions/_shared/statement-rows"
 import { paymentRows } from "./document-parts"
 
@@ -14,6 +14,9 @@ const STATEMENTS = new Set(["bank_statement", "card_statement"])
 type Ref = Record<string, unknown>
 
 const isRest = (factKey: string, ref: Ref) => factKey === "transactions" && ref.context === true && STATEMENTS.has(String(ref.documentType))
+
+/** In place of an id: the person is not sure which payments are part of the dispute (Elena, 30 Nov 2026). */
+export const UNSURE_PAYMENTS = "unsure"
 
 /** One id per payment, stable while the document's reading is: two alike are told apart by their order. */
 function withIds(sourceKey: unknown, list: readonly Transaction[]) {
@@ -69,7 +72,24 @@ export function withTickedPayments(candidates: readonly FactCandidate[], ticked:
 
 /** Whether any payment is listed as disputed before the person ticks one (from the story, an answer or a document). */
 export const paymentsPreListed = (candidates: ReadonlyArray<{ fact_key: string; value: unknown; source_ref: unknown }>) =>
-  candidates.some((c) => c.fact_key === "transactions" && (c.source_ref as Ref | null)?.context !== true && Array.isArray(c.value) && c.value.length > 0)
+  candidates.some((c) => c.fact_key === "transactions" && (c.source_ref as Ref | null)?.context !== true &&
+    !notAStatementsPayment(c.fact_key, c.source_ref as Ref | null) && Array.isArray(c.value) && c.value.length > 0)
+
+/**
+ * Where no payment is listed as disputed and a statement's payments are offered, the person ticks one or says they are
+ * not sure before going on. Saying so on the payments card itself counts. null: nothing to wait for.
+ */
+export function paymentChoice(
+  candidates: ReadonlyArray<{ fact_key: string; value: unknown; source_ref: unknown; source_type: string }>,
+  ticked: readonly string[],
+  findings: ReadonlyArray<{ factKey: string; status: string; resolution: { kind: string } | null }>,
+): "unanswered" | "unsure" | null {
+  const offered = otherPayments(candidates.filter((c) => c.source_type === "document"), ticked)
+  if (!offered.length || paymentsPreListed(candidates) || offered.some((p) => p.ticked)) return null
+  const card = findings.find((f) => f.factKey === "transactions")
+  const saidOnCard = card && card.status !== "open" && (card.resolution?.kind === "not_sure" || card.resolution?.kind === "not_known")
+  return ticked.includes(UNSURE_PAYMENTS) || saidOnCard ? "unsure" : "unanswered"
+}
 
 export interface OtherPayment {
   id: string
@@ -114,7 +134,7 @@ export function rowCandidate(source: { sourceType: FactCandidate["sourceType"]; 
     date: row.date,
     amount: { amount: row.amount, currency: "SGD", amountSgd: row.amount },
     channel: null,
-    payee: row.description.slice(0, 120) || null,
+    ...describedAs(row.description),
     last4: null,
     instrument: paymentMethod(statement, row.description),
   }))

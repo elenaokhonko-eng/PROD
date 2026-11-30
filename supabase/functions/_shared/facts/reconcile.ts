@@ -533,7 +533,8 @@ type TogetherCandidate = FactCandidate & { sources?: FindingValue["sources"] };
 const STATEMENT_TYPES: ReadonlySet<string> = new Set(["bank_statement", "card_statement"]);
 
 // Two statements are two parts of one list, not two answers (Elena, 29 Nov 2026). A row that two of them carry is one
-// payment (13.2 L-1). Each statement keeps its own rows, so what each document shows is still known.
+// payment (13.2 L-1): the same only where date, amount, card digits and the whole description with its references are
+// (13.6 C-13). Each statement keeps its own rows, so what each document shows is still known.
 function statementsTogether(candidates: readonly FactCandidate[]): FactCandidate[] {
   const isStatement = (c: FactCandidate) => c.sourceType === "document" && STATEMENT_TYPES.has(String(c.sourceRef.documentType));
   const byDocument = new Map<unknown, FactCandidate[]>();
@@ -546,7 +547,7 @@ function statementsTogether(candidates: readonly FactCandidate[]): FactCandidate
     const payments = group.flatMap((c) => c.value as Transaction[]);
     const here = new Map<string, number>();
     for (const t of payments) {
-      const row = JSON.stringify([t.date, t.amount.amount, t.amount.currency, t.payee, t.last4]);
+      const row = JSON.stringify([t.date, t.amount.amount, t.amount.currency, t.row ?? t.payee, t.last4]);
       const nth = (here.get(row) ?? 0) + 1;
       here.set(row, nth);
       if (nth <= (counted.get(row) ?? 0)) continue;
@@ -602,6 +603,13 @@ export function isContext(candidate: FactCandidate): boolean {
   return candidate.sourceRef.context === true;
 }
 
+// A payment is read only from a bank or card statement (Elena, 30 Nov 2026; 12.44). Other documents repeat those rows:
+// their payments are kept with the reading and never compared. Their other facts count as before.
+export function notAStatementsPayment(factKey: string, sourceRef: Record<string, unknown> | null | undefined): boolean {
+  const kind = sourceRef?.documentType;
+  return factKey === "transactions" && typeof kind === "string" && !STATEMENT_TYPES.has(kind);
+}
+
 // The value of a multi-select answer: several chosen value boxes combined into one (finding A1).
 export function combineChoices(key: FactKey, values: readonly unknown[]): unknown {
   if (!values.length) return null;
@@ -629,7 +637,7 @@ export function combineChoices(key: FactKey, values: readonly unknown[]): unknow
 }
 
 export async function reconcile(input: readonly FactCandidate[]): Promise<ReconciledFinding[]> {
-  const candidates = withImpliedCandidates(input.filter((c) => !isContext(c)));
+  const candidates = withImpliedCandidates(input.filter((c) => !isContext(c) && !notAStatementsPayment(c.factKey, c.sourceRef)));
   const findings: ReconciledFinding[] = [];
   for (const key of RECONCILED_FACT_KEYS) {
     const forKey = candidates.filter((c) => c.factKey === key);

@@ -11,6 +11,7 @@
 import { APPROVED, differenceOnScreen, differenceTick, transactionRows, type Transaction } from '@/lib/facts'
 import { PaymentsTable } from '@/components/state-machine/facts/payments-table'
 import { OtherPayments } from '@/components/state-machine/facts/other-payments'
+import { combineForEdit } from '@/lib/journey/combine-edit'
 import { StatementMethods } from '@/components/state-machine/facts/statement-method'
 import { StatementChecks } from '@/components/state-machine/facts/statement-checks'
 import { useRef, useState } from 'react'
@@ -190,6 +191,8 @@ export function ConfirmFactsPanel({ caseId, stage, onConfirmed, showIntro = true
   }
 
   const checked = toCheck.length - view.openCount
+  // The payments still to choose count as one fact left to check.
+  const left = view.openCount + (view.paymentsUnanswered ? 1 : 0)
   return (
     <div className="space-y-6">
       {showIntro && (
@@ -208,7 +211,7 @@ export function ConfirmFactsPanel({ caseId, stage, onConfirmed, showIntro = true
           pill on wide ones). One element, so the count is never shown twice. */}
       <div data-facts-progress className="sticky top-[4.5rem] z-30 rounded-lg border bg-background/95 p-3 shadow-sm backdrop-blur lg:ml-auto lg:w-80">
         <p aria-live="polite" className="text-sm font-medium">
-          {view.openCount === 0 ? 'Everything is confirmed.' : `${view.openCount} ${view.openCount === 1 ? 'fact' : 'facts'} left to check.`}
+          {left === 0 ? 'Everything is confirmed.' : `${left} ${left === 1 ? 'fact' : 'facts'} left to check.`}
         </p>
         {toCheck.length > 0 && (
           <div
@@ -281,7 +284,7 @@ export function ConfirmFactsPanel({ caseId, stage, onConfirmed, showIntro = true
       )}
 
       <StatementChecks statements={view.statements} />
-      <OtherPayments payments={view.otherPayments} preListed={view.paymentsPreListed} saving={disputed.isPending || refreshing} onChange={(ids) => disputed.mutate({ ids })} />
+      <OtherPayments payments={view.otherPayments} preListed={view.paymentsPreListed} unsure={view.paymentsUnsure} saving={disputed.isPending || refreshing} onChange={(ids) => disputed.mutate({ ids })} />
       <StatementMethods questions={view.methodQuestions} saving={disputed.isPending || refreshing} onChange={(methods) => disputed.mutate({ methods })} />
 
       {agreed.length > 0 && (
@@ -376,13 +379,15 @@ export function ConfirmFactsPanel({ caseId, stage, onConfirmed, showIntro = true
 
       <div className="flex flex-col gap-2">
         {confirm.isError && <p role="alert" className="text-sm text-destructive">{errorText(confirm.error)}</p>}
-        <Button size="lg" onClick={handleConfirm} disabled={!canContinue || !differenceSettled || !datesSettled || confirm.isPending || refreshing}>
+        <Button size="lg" onClick={handleConfirm} disabled={!canContinue || !differenceSettled || !datesSettled || confirm.isPending || refreshing || view.paymentsUnanswered}>
           {confirm.isPending ? 'Saving…' : `Confirm and continue to your ${stageName}`}
         </Button>
         {!canContinue ? (
           <p className="text-sm text-muted-foreground">
             {view.consistencyIssues.length ? 'You can continue once your answers fit together.' : 'You can continue once every fact above is answered.'}
           </p>
+        ) : view.paymentsUnanswered ? (
+          <p className="text-sm text-muted-foreground">{APPROVED.noPaymentTicked}</p>
         ) : refreshing ? (
           // Approved by Elena on 25 Nov 2026: says why the button is waiting while the facts reload.
           <p className="text-sm text-muted-foreground" aria-live="polite" data-facts-refreshing>Checking your facts…</p>
@@ -493,11 +498,14 @@ function FindingCard({
   const [note, setNote] = useState('')
   const [editing, setEditing] = useState(finding.status === 'open')
   const hasEditor = finding.factKey !== 'transactions'
+  // A corrected amount replaces the earlier figure, so the two are never ticked together (Elena, 30 Nov 2026).
+  const replaces = finding.factKey === 'total_loss'
   const answered = resolvedText(finding)
   const name = `finding-${finding.id}`
 
   function toggle(id: string) {
     setUnsure(false)
+    if (replaces) setOther(false)
     if (multi) setPicked((prev) => (prev.includes(id) ? prev.filter((p) => p !== id) : [...prev, id]))
     else {
       setPicked([id])
@@ -506,6 +514,7 @@ function FindingCard({
   }
   function chooseOther() {
     setUnsure(false)
+    if (replaces) setPicked([])
     if (multi) setOther((o) => !o)
     else {
       setPicked([])
@@ -636,23 +645,6 @@ function FindingCard({
       </div>
     </Card>
   )
-}
-
-// "Something else" on a multi-select fact keeps the ticked values and adds the one typed in.
-function combineForEdit(factKey: FactKey, ticked: unknown[], typed: unknown): unknown {
-  if (factKey === 'institution_names') {
-    return [...ticked.flatMap((v) => (v as Array<{ name: string }>).map((i) => i.name)), typed]
-  }
-  if (factKey === 'total_loss') {
-    const rows = ticked.flatMap((v) => {
-      const loss = v as { amount: number; account?: string | null; portions?: Array<{ account: string | null; amount: { amount: number } }> }
-      return loss.portions?.length
-        ? loss.portions.map((p) => ({ amount: p.amount.amount, account: p.account }))
-        : [{ amount: loss.amount, account: loss.account ?? null }]
-    })
-    return [...rows, typed]
-  }
-  return typed
 }
 
 function FactValueEditor({ factKey, idPrefix, onChange }: { factKey: FactKey; idPrefix: string; onChange: (value: unknown) => void }) {

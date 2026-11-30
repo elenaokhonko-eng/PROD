@@ -2,7 +2,7 @@
 
 Written 30 Nov 2026 for Elena. Nothing here has been run or changed. Every migration, deploy, data load and setting needs her go.
 
-**Compared:** branch `merge/fidrec-update-build1` against Build 1 (`aa73215`). On 30 Nov the upload times of staging's functions fitted `aa73215`, not yet `ec84f58`. Build 2 (`ec84f58`) is not in the branch, so check this list again after that merge.
+**Compared:** branch `merge/fidrec-update-build1`, with Build 2, against the head of #121 (`ec84f58`). On 30 Nov the upload times of staging's functions fitted `aa73215`, not yet `ec84f58`: #121's own deploy comes first.
 
 **How staging was checked (read-only):** function list, secret names and schema names through the Supabase CLI. The web service's settings on Render were **not** checked.
 

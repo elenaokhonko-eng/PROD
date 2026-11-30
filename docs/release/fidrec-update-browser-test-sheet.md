@@ -4,7 +4,7 @@ Written 30 Nov 2026. **Not yet run.** For the agent to run on staging, and for E
 
 **Do not start until** #121 is on production, Elena has given a staging go for the update, and everything in `fidrec-update-staging-needs.md` has been done. Made-up files only. New cases only. Nothing is deleted without her go.
 
-Expected results come from the code and the made-up files' known contents. None has been seen in a browser. Where a result depends on the AI's reading, record what it did. Check the sheet again after Build 2 is merged into the update.
+Expected results come from the code and the made-up files' known contents. None has been seen in a browser. Where a result depends on the AI's reading, record what it did. Build 2 (`ec84f58`) is merged into the update; its own checks are on the #121 walkthrough sheet.
 
 ## 0. Files and facts
 
@@ -47,7 +47,7 @@ The `fidrec-update` files were made for this sheet. Every name and number in the
 | 1.6 | HB-1 "Yes, it's mine", HB-2 "No, it's not mine", save | "Your answers are saved." Continue is possible. "Change my answers" reopens them |
 | 1.7 | Before answering, try to continue | Blocked |
 | 1.8 | Same question on the dashboard's paid confirm step | Same two devices, same saved answers |
-| 1.9 | U1 payments | Still 146 and S$36,255.58. The card record's 5 payments are not added a second time. Record any difference |
+| 1.9 | U1 payments | Still 146 and S$36,255.58. Payments come from statements only, so the card record's 5 payments are not listed. Record any difference |
 | 1.10 | U3: confirm screen | No device question |
 | 1.11 | U4: confirm screen | Each device in the log once. Record how many, and whether the list is usable on a phone |
 

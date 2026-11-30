@@ -1,7 +1,7 @@
 import { notFound, redirect } from 'next/navigation'
 import { getCurrentUser } from '@/lib/auth'
 import { loadProductReadiness, productSwitchedOn } from '@/lib/billing/product-readiness'
-import { nothingToBuy, PACK_PRODUCT, packDestinationForCases, parsePack } from '@/lib/journey/pack-case'
+import { nothingToBuy, PACK_PRODUCT, packDestinationForCases, parsePack, unfinishedEvaluation } from '@/lib/journey/pack-case'
 import { PRODUCT_CATALOGUE } from '@/lib/payments/product-catalogue'
 import { linkNewAccount } from '@/lib/server/current-user'
 import { createUserClient } from '@/lib/supabase/server'
@@ -45,21 +45,15 @@ export default async function PackFirstPage({
     const owned = { bankOwned: bank.reason === 'already_purchased', fidrecOwned: fidrec.reason === 'already_purchased' }
     // Nothing more to pay: to the case. Where a waiting FIDReC pack needs the bank pack, the case itself offers it.
     if (nothingToBuy(pack, owned)) redirect(`/app/case/${chosen.id}/dashboard`)
+    // 12.6: an unfinished free evaluation is finished first, on the step the person left.
+    const evaluation = await supabase.from('case_narratives').select('id').eq('case_id', chosen.id).eq('narrative_type', 'tier0_summary').limit(1)
+    if (evaluation.error) throw new Error('The case list could not be loaded.')
+    const evaluated = Boolean(evaluation.data?.length)
+    if (unfinishedEvaluation(chosen, { evaluated, ...owned })) redirect(`/app/case/${chosen.id}/dashboard?pack=${pack}`)
   }
 
-  // A case with the FIDReC pack shows no bank offer (Elena, 27 Nov), so a bank button must not end on it.
-  const storied = (cases ?? []).filter((c) => c.primary_narrative?.trim())
-  let bankOfferHidden = false
-  if (pack === 'bank' && storied.length === 1) {
-    const service = createServiceClient()
-    const [fidrec, bank] = await Promise.all([
-      loadProductReadiness(service, storied[0].id, 'fidrec_tier2_pack'),
-      loadProductReadiness(service, storied[0].id, 'self_serve_report'),
-    ])
-    bankOfferHidden = fidrec.reason === 'already_purchased' && bank.reason !== 'already_purchased'
-  }
   if (!chosenCase) {
-    const destination = packDestinationForCases(cases ?? [], pack, { bankOfferHidden })
+    const destination = packDestinationForCases(cases ?? [], pack)
     if (destination) redirect(destination)
   }
 

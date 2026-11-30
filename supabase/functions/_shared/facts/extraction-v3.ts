@@ -1,7 +1,7 @@
 // The fact-extraction prompt and parser exactly as on main (fact-extract-v3), used while the FIDReC update's switch
 // (FIDREC_UPDATE_SECTIONS_ENABLED) is off, so turning the update on is what moves cases to fact-extract-v4 (extraction.ts).
 // With the switch off nothing is re-extracted and no document is read as a technical record (Elena, 24 Nov 2026).
-// Frozen copy of supabase/functions/_shared/facts/extraction.ts as Build 1 leaves it (fix/part-b-round3 at aa73215): do
+// Frozen copy of supabase/functions/_shared/facts/extraction.ts at the head of PR #121 (release/part-b-fixes at ec84f58): do
 // not edit, except to freeze it again when main's reader changes; delete it when the switch is retired.
 
 // Model extraction of candidate facts from ONE source at a time (design 4.1). The model sees a single story, answer
@@ -14,6 +14,7 @@ import {
   type BankReplyStatus,
   CREDENTIALS_OPTIONS,
   type CredentialsShared,
+  describedAs,
   type FactKey,
   type ImpersonatedEntityType,
   type Instrument,
@@ -54,6 +55,9 @@ const DOCUMENT_FACTS: Record<DocumentType, ReadonlySet<FactKey>> = {
   scam_message: new Set(["scam_type", "phishing_channel", "impersonated_entity_type"]),
   other: new Set(),
 };
+
+// A debit card is named, never inferred: it was pre-ticked from a savings statement (browser check, 29 Nov 2026).
+const NAMES_A_DEBIT_CARD = /debit[\s\/-]*(atm[\s\/-]*)?card/i;
 
 export const DOCUMENT_CONFIDENCE_THRESHOLD = 0.7;
 
@@ -263,7 +267,7 @@ export function parseFactExtraction(
   ] as const) {
     const items = list(out[field])
       .map((i) => ({ value: oneOf(allowed as readonly string[], (i as { value?: unknown })?.value), quote: quoted(sourceText, i), raw: i }))
-      .filter((i) => i.value && i.quote);
+      .filter((i) => i.value && i.quote && (i.value !== "debit_card" || NAMES_A_DEBIT_CARD.test(i.quote)));
     if (items.length) add(factKey, [...new Set(items.map((i) => i.value!))], items.map((i) => i.quote!), items.map((i) => i.raw));
   }
 
@@ -293,7 +297,7 @@ export function parseFactExtraction(
       date: normaliseDate(t.date),
       amount,
       channel: null,
-      payee: typeof t.payee === "string" && t.payee.trim() ? t.payee.trim().slice(0, 120) : null,
+      ...describedAs(typeof t.payee === "string" ? t.payee : null),
       last4,
       instrument: oneOf(INSTRUMENTS, t.instrument),
     });

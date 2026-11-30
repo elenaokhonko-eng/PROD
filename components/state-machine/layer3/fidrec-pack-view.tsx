@@ -117,7 +117,7 @@ export function FidrecPackView({ pack, createdAt, onDownload }: FidrecPackViewPr
         {pack.evidence_checklist?.length ? (
           <ul className="space-y-1 text-sm">
             {pack.evidence_checklist.map((item, i) => (
-              <li key={i} className={item.present ? '' : 'text-muted-foreground'}>{item.present ? 'Shown' : 'Missing'}: {item.label}</li>
+              <li key={i} className={item.present ? '' : 'text-muted-foreground'}>{item.differs ? 'Differs' : item.present ? 'Shown' : 'Missing'}: {item.label}</li>
             ))}
           </ul>
         ) : (

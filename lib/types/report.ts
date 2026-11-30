@@ -15,7 +15,7 @@ export interface ReportJson {
   timeline?: Array<{ date?: string; event: string }>
   disputed_transactions?: Array<Record<string, unknown>>
   requested_resolution?: string
-  evidence_checklist?: Array<{ label: string; present: boolean }>
+  evidence_checklist?: Array<{ label: string; present: boolean; differs?: boolean }>
   disclaimers?: string[]
   /** Bank pack (bank_pack_v1): built from the confirmed facts, never by the model. */
   total_loss?: string | null
@@ -39,7 +39,7 @@ export interface FidrecPackJson {
   disputed_transactions?: Array<Record<string, string>>
   total_loss?: string | null
   evidence_index?: Array<{ id: string; document: string }>
-  evidence_checklist?: Array<{ label: string; present: boolean }>
+  evidence_checklist?: Array<{ label: string; present: boolean; differs?: boolean }>
   route?: string
   rules_assessment?: string
   final_reply_used?: boolean

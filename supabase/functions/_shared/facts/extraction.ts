@@ -8,6 +8,7 @@ import {
   type BankReplyStatus,
   CREDENTIALS_OPTIONS,
   type CredentialsShared,
+  describedAs,
   type FactKey,
   type ImpersonatedEntityType,
   type Instrument,
@@ -138,6 +139,9 @@ export const MIN_RECORD_LINES = 2;
 export function looksLikeRecord(text: string): boolean {
   return text.split(/\r?\n/).filter((line) => RECORD_LINE_TIME.test(line)).length >= MIN_RECORD_LINES;
 }
+
+// A debit card is named, never inferred: it was pre-ticked from a savings statement (browser check, 29 Nov 2026).
+const NAMES_A_DEBIT_CARD = /debit[\s\/-]*(atm[\s\/-]*)?card/i;
 
 export const DOCUMENT_CONFIDENCE_THRESHOLD = 0.7;
 
@@ -476,7 +480,7 @@ export function parseFactExtraction(
   ] as const) {
     const items = list(out[field])
       .map((i) => ({ value: oneOf(allowed as readonly string[], (i as { value?: unknown })?.value), quote: quoted(sourceText, i), raw: i }))
-      .filter((i) => i.value && i.quote);
+      .filter((i) => i.value && i.quote && (i.value !== "debit_card" || NAMES_A_DEBIT_CARD.test(i.quote)));
     if (items.length) add(factKey, [...new Set(items.map((i) => i.value!))], items.map((i) => i.quote!), items.map((i) => i.raw));
   }
 
@@ -506,7 +510,7 @@ export function parseFactExtraction(
       date: normaliseDate(t.date),
       amount,
       channel: null,
-      payee: typeof t.payee === "string" && t.payee.trim() ? t.payee.trim().slice(0, 120) : null,
+      ...describedAs(typeof t.payee === "string" ? t.payee : null),
       last4,
       instrument: oneOf(INSTRUMENTS, t.instrument),
     });
