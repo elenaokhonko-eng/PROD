@@ -55,12 +55,14 @@ After the migrations.
 
 | Step | What | Notes |
 |---|---|---|
-| 1 | Standards documents: 69 manifests, as drafts | `scripts/standards/load.ts ... --sql-out`. All 69 source files are present in `C:\guidebuoy-backups\standards-sources` (presence checked, contents not) |
-| 2 | Institutions, statement drafts, bank term requests, rule citations | `scripts/standards/seed.ts --sql-out` |
+| 1 | Institutions, statement drafts and rule citations, without confirming yet | `scripts/standards/seed.ts --no-confirm --sql-out`. **First:** bank documents are refused until their institution exists. It does not load bank term requests |
+| 2 | Standards documents: 69 manifests, as drafts | `scripts/standards/load.ts ... --sql-out`. All 69 source files are present in `C:\guidebuoy-backups\standards-sources`, and all loaded into a local database on 30 Nov |
 | 3 | Your recorded confirmations | `scripts/standards/confirm.ts --sql-out` |
 | 4 | IP database | `C:\guidebuoy-backups\ip-data\2026-11\build\` (`ip-db.csv`, `ip-db.meta.json`). December's edition is due from 1 Dec |
 
 No embeddings are needed: the "Standards" by retrieval section prints nothing today.
+
+**Before the switch is turned on (requirement U-13):** `scripts/standards/check-coverage.ts --sql-out <file>` writes a read-only query. Run it on that environment's database. Any row is a gap, and the switch stays off while there is one. See `fidrec-update-corpus-gaps.md`.
 
 ## 6. What can be verified today
 
