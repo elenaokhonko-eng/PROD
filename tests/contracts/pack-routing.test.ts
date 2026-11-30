@@ -45,7 +45,7 @@ test('My cases reports a payment only from the recorded purchase', () => {
   assert.equal(myCasesNotice({ checkout: 'success', product: 'other' }, bought), null)
   const page = readFileSync('app/(case)/app/page.tsx', 'utf8')
   assert.match(page, /\.from\('case_purchases'\)/)
-  assert.match(page, /\.eq\('payment_status', 'paid'\)/)
+  assert.match(page, /payment_status === 'paid'/)
 })
 
 test('"No saved draft found" says what happened, in the approved words', () => {

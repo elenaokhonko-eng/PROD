@@ -136,7 +136,19 @@ test.describe('paid pack journeys', () => {
       await page.goBack()
       await expect(page.locator('[data-harbor-ready="true"]')).toBeVisible({ timeout: 120_000 })
       await expect(page.getByText('Redirecting to secure payment')).toHaveCount(0)
-      await page.locator('[data-fidrec-offer]').first().getByRole('button', { name: /Prepare my FIDReC case/ }).click()
+      const again = page.locator('[data-fidrec-offer]').first().getByRole('button', { name: /Prepare my FIDReC case/ })
+      // Where the button was, for a failure ("outside of the viewport" on 30 Nov, not reproduced by hand).
+      await again.click().catch(async (error: Error) => {
+        const where = await page.evaluate(() => ({
+          node: document.querySelector('main')?.getAttribute('data-harbor-node'),
+          scrollY: window.scrollY,
+          viewport: window.innerHeight,
+          page: document.documentElement.scrollHeight,
+          buttons: [...document.querySelectorAll('button')].filter((b) => /Prepare my FIDReC case/.test(b.innerText)).map((b) => Math.round(b.getBoundingClientRect().top)),
+        }))
+        throw new Error(`${error.message}
+Button at the failure: ${JSON.stringify(where)}`)
+      })
       await payAndReturn(page, email, caseId, 'escalation_pack', 188)
 
       await walkWaitingAnswers(page)

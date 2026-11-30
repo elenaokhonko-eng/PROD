@@ -4,7 +4,7 @@ import { redirect } from 'next/navigation'
 import { Button } from '@/components/ui/button'
 import { getCurrentUser } from '@/lib/auth'
 import { RefreshWhileConfirming } from '@/components/journey/refresh-while-confirming'
-import { CONFIRMING_PAYMENT, isAwaitingStory, myCasesNotice, myCasesPackHref, parsePack } from '@/lib/journey/pack-case'
+import { CONFIRMING_PAYMENT, isAwaitingStory, myCasesNotice, myCasesPackHref, parsePack, realCases } from '@/lib/journey/pack-case'
 import { linkNewAccount } from '@/lib/server/current-user'
 import { createUserClient } from '@/lib/supabase/server'
 
@@ -31,14 +31,16 @@ export default async function CasesPage({
   const addCaseHref = wanted ? myCasesPackHref(wanted, 'new') : '/app/case/new'
   const waiting = (cases ?? []).filter(isAwaitingStory).map((c) => c.id)
   const purchases = waiting.length
-    ? await supabase.from('case_purchases').select('product_code').in('case_id', waiting).eq('payment_status', 'paid')
-    : { data: [] as Array<{ product_code: string }>, error: null }
+    ? await supabase.from('case_purchases').select('case_id, product_code, payment_status').in('case_id', waiting)
+    : { data: [] as Array<{ case_id: string; product_code: string; payment_status: string }>, error: null }
   // A failed read is not "no payment": it must not lead to "you have not been charged".
   if (purchases.error) throw new Error('The case list could not be loaded.')
   const notice = myCasesNotice(params, {
     awaitingStory: waiting.length > 0,
-    paidProducts: (purchases.data ?? []).map((p) => p.product_code as string),
+    paidProducts: (purchases.data ?? []).filter((p) => p.payment_status === 'paid').map((p) => p.product_code as string),
   })
+  // A checkout that was left is not listed (realCases).
+  const shown = realCases(cases ?? [], purchases.data ?? [])
 
   return (
     <main className="gb-container py-8 sm:py-12">
@@ -64,9 +66,9 @@ export default async function CasesPage({
         </Button>
       </div>
 
-      {cases && cases.length > 0 ? (
+      {shown.length > 0 ? (
         <ul className="mt-8 grid gap-4 sm:grid-cols-2" aria-label="Saved cases">
-          {cases.map((caseItem) => {
+          {shown.map((caseItem) => {
             const dateValue = caseItem.updated_at ?? caseItem.created_at
             const updatedLabel = dateValue
               ? new Intl.DateTimeFormat('en-SG', { dateStyle: 'medium' }).format(new Date(dateValue))
