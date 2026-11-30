@@ -1402,6 +1402,16 @@ Build 1 (`aa73215`) is merged into the Build 2 branch with no conflicts. Each ch
 
 **On `c20d89d`:** B1, B2 and B3 passed (`274393c2`: SMS contact; account payments "The SRF applies to this type of scam", card payments "Card rules apply, not the SRF"; no "no document" for the total). The notice passed on the two made-up letters (`1f57b82c`). The web service is restarted on the same commit, on Elena's go, to apply the raised limits.
 
+### 12.50 Agent report, 30 Nov: the rest of the run on `c20d89d`; walkthrough may start
+
+Web restarted on the same commit on Elena's go (13:42) for the raised limits; nothing else deployed. No step was retried.
+
+**Passed:** F1 to F3 (`2e098a74`; no reading after 05:43:53 UTC); G3, G4 (`6098e4aa`); H1, H2 (`dabcb130`, 150 payments, S$7,372.50); I1 (`c1255db2`); J1, 31 s (`c26b8d30`); J2, 35 s (`d92baae0`). With 12.49: B1 to B3 and the notice. Passed on `ec84f58` and not repeated: A, C1, D, E, G1, G2, A5, O-3, "My cases" (12.48).
+
+**Observed, not changed:** a free evaluation can say "You told us that you say your total loss was…" where the total has no document (`dabcb130`). A police report's stated amounts can show as a differing "amount lost" although its payments are not taken (`d622fc99`).
+
+The walkthrough sheet is rewritten for `c20d89d`. Elena's walkthrough is also her formal re-test; no gate run while she tests. The expected gate failures are told before any gate run.
+
 ## 13. What one real case needs (counts only, 29 Nov)
 
 A former client's document set, used with her consent, was measured by the reviewer outside the repository. Nothing from the documents is recorded here except counts and layout types: no names, file names, amounts, dates or references. The set is the case this release and the update have to be able to process on production.
