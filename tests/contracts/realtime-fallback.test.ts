@@ -53,7 +53,7 @@ test('uploading or a document changing status refreshes the confirm step facts',
 test('the confirm buttons are disabled while the facts reload', () => {
   const panel = readFileSync('components/state-machine/facts/confirm-facts-panel.tsx', 'utf8')
   assert.match(panel, /const refreshing = facts\.isFetching/)
-  assert.match(panel, /disabled=\{!canContinue \|\| !differenceSettled \|\| !datesSettled \|\| confirm\.isPending \|\| refreshing\}/)
+  assert.match(panel, /disabled=\{!canContinue \|\| !differenceSettled \|\| !datesSettled \|\| confirm\.isPending \|\| refreshing \|\| view\.paymentsUnanswered\}/)
   assert.match(panel, /disabled=\{confirm\.isPending \|\| refreshing\}>Continue/)
 })
 

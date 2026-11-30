@@ -22,7 +22,7 @@ import {
   type DateCheck,
 } from "@/lib/facts"
 import { statementChecks, type StatementCheck } from "./document-parts"
-import { methodQuestions, type MethodQuestion, otherPayments, type OtherPayment, paymentsPreListed, withMethods } from "./statement-payments"
+import { methodQuestions, type MethodQuestion, otherPayments, type OtherPayment, paymentChoice, paymentsPreListed, withMethods } from "./statement-payments"
 import { ensureReconciled, type ExtractJson, FactsUnavailableError } from "./run-reconcile"
 
 export const STAGES: readonly Stage[] = ["free", "bank", "fidrec"]
@@ -68,6 +68,9 @@ export interface FactsView {
   otherPayments: OtherPayment[]
   /** Whether any payment is listed as disputed before the person ticks one. */
   paymentsPreListed: boolean
+  // Nothing is listed or ticked yet: the person ticks a payment or says they are not sure.
+  paymentsUnanswered: boolean
+  paymentsUnsure: boolean
   // Statements whose payments need their method asked (12.17 O-7).
   methodQuestions: MethodQuestion[]
 }
@@ -117,6 +120,15 @@ async function carriedTicks(service: SupabaseClient, caseId: string) {
   return (data as { facts?: unknown } | null)?.facts
 }
 
+async function candidatesOf(service: SupabaseClient, runId: string) {
+  const { data, error } = await service
+    .from("case_fact_candidates")
+    .select("fact_key, value, source_type, source_ref")
+    .eq("run_id", runId)
+  if (error) throw new FactsUnavailableError("Failed to load candidates")
+  return data ?? []
+}
+
 async function latestSnapshotFor(service: SupabaseClient, caseId: string, stage: Stage) {
   const { data, error } = await service
     .from("case_fact_snapshots")
@@ -138,16 +150,13 @@ export async function loadFactsView(
   options: { automatic?: boolean } = {},
 ): Promise<FactsView> {
   const { runId, findings, documentsProcessing, documents, ticked, methods } = await ensureReconciled(service, caseId, extractJson, options)
-  const { data: allCandidates, error: candidatesError } = await service
-    .from("case_fact_candidates")
-    .select("fact_key, value, source_type, source_ref")
-    .eq("run_id", runId)
-  if (candidatesError) throw new FactsUnavailableError("Failed to load candidates")
-  const candidates = (allCandidates ?? []).filter((c) => c.source_type === "document")
+  const allCandidates = await candidatesOf(service, runId)
+  const candidates = allCandidates.filter((c) => c.source_type === "document")
+  const payments = paymentChoice(allCandidates, ticked, findings)
   const relevant = relevantFindings(findings, stage)
   const latest = await latestSnapshotFor(service, caseId, stage)
   const carried = await carriedTicks(service, caseId)
-  const snapshot = buildSnapshot(findings, stage, tickedIn(carried), { tickedDates: tickedDatesIn(carried) })
+  const snapshot = buildSnapshot(findings, stage, tickedIn(carried), { tickedDates: tickedDatesIn(carried), payments })
   const unchanged = Boolean(latest && !snapshot.blocks.length && (await snapshotHash(snapshot.facts)) === latest.hash)
 
   return {
@@ -183,7 +192,9 @@ export async function loadFactsView(
     statements: statementChecks(documents, withMethods(candidates.map((c) => ({ factKey: c.fact_key, value: c.value, sourceType: c.source_type, sourceRef: c.source_ref }) as FactCandidate), methods)
       .map((c) => ({ fact_key: c.factKey, value: c.value, source_ref: c.sourceRef }))),
     otherPayments: otherPayments(candidates, ticked),
-    paymentsPreListed: paymentsPreListed(allCandidates ?? []),
+    paymentsPreListed: paymentsPreListed(allCandidates),
+    paymentsUnanswered: payments === "unanswered",
+    paymentsUnsure: payments === "unsure",
     methodQuestions: methodQuestions(candidates, methods),
   }
 }
@@ -312,12 +323,13 @@ export async function createSnapshot(
   ticked?: { total: number; sum: number } | null,
   tickedDates?: readonly string[] | null,
 ): Promise<SnapshotOutcome> {
-  const { runId, findings, documentsProcessing } = await ensureReconciled(service, caseId, extractJson)
+  const { runId, findings, documentsProcessing, ticked: chosen } = await ensureReconciled(service, caseId, extractJson)
   if (documentsProcessing > 0) return { ok: false, reason: "documents_processing", documentsProcessing }
   const latest = await latestSnapshotFor(service, caseId, stage)
   // A tick given now, or the one already saved for these same figures.
   const carried = await carriedTicks(service, caseId)
-  const snapshot = buildSnapshot(findings, stage, ticked ?? tickedIn(carried), { tickedDates: tickedDates ?? tickedDatesIn(carried) })
+  const payments = paymentChoice(await candidatesOf(service, runId), chosen, findings)
+  const snapshot = buildSnapshot(findings, stage, ticked ?? tickedIn(carried), { tickedDates: tickedDates ?? tickedDatesIn(carried), payments })
   if (snapshot.blocks.length) return { ok: false, reason: "facts_unconfirmed", blocks: snapshot.blocks }
 
   const hash = await snapshotHash(snapshot.facts)
@@ -350,8 +362,9 @@ export async function loadCurrentSnapshot(
 ): Promise<{ id: string; facts: Record<string, unknown> } | null> {
   const latest = await latestSnapshotFor(service, caseId, stage)
   if (!latest || latest.id !== snapshotId) return null
-  const { findings } = await ensureReconciled(service, caseId, extractJson)
-  const current = buildSnapshot(findings, stage, tickedIn(latest.facts), { tickedDates: tickedDatesIn(latest.facts) })
+  const { runId, findings, ticked: chosen } = await ensureReconciled(service, caseId, extractJson)
+  const payments = paymentChoice(await candidatesOf(service, runId), chosen, findings)
+  const current = buildSnapshot(findings, stage, tickedIn(latest.facts), { tickedDates: tickedDatesIn(latest.facts), payments })
   if (current.blocks.length || (await snapshotHash(current.facts)) !== latest.hash) return null
   return { id: latest.id, facts: latest.facts as Record<string, unknown> }
 }

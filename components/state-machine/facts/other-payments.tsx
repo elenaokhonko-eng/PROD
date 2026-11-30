@@ -2,7 +2,7 @@ import type { OtherPayment } from '@/lib/server/facts/statement-payments'
 
 // The statement's other payments, for the person to tick (12.3). Sentences approved by Elena: 29 Nov 2026, and 30 Nov
 // for where no payment was listed beforehand. One action ticks or unticks every row of a statement and saves once (13, C-9).
-export function OtherPayments({ payments, preListed, saving, onChange }: { payments: OtherPayment[]; preListed: boolean; saving: boolean; onChange: (ticked: string[]) => void }) {
+export function OtherPayments({ payments, preListed, unsure, saving, onChange }: { payments: OtherPayment[]; preListed: boolean; unsure: boolean; saving: boolean; onChange: (ticked: string[]) => void }) {
   if (!payments.length) return null
   const ticked = payments.filter((p) => p.ticked).map((p) => p.id)
   const documents = [...new Set(payments.map((p) => p.document))]
@@ -49,6 +49,19 @@ export function OtherPayments({ payments, preListed, saving, onChange }: { payme
           </fieldset>
         )
       })}
+      {/* Where nothing is listed beforehand, "not sure" is the other way to answer (Elena, 30 Nov 2026). */}
+      {!preListed && (
+        <label className="flex items-start gap-2">
+          <input
+            type="checkbox"
+            className="mt-1 accent-primary"
+            checked={unsure}
+            disabled={saving}
+            onChange={(e) => onChange(e.target.checked ? ['unsure'] : [])}
+          />
+          <span>I’m not sure</span>
+        </label>
+      )}
     </div>
   )
 }

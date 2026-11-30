@@ -191,6 +191,8 @@ export function ConfirmFactsPanel({ caseId, stage, onConfirmed, showIntro = true
   }
 
   const checked = toCheck.length - view.openCount
+  // The payments still to choose count as one fact left to check.
+  const left = view.openCount + (view.paymentsUnanswered ? 1 : 0)
   return (
     <div className="space-y-6">
       {showIntro && (
@@ -209,7 +211,7 @@ export function ConfirmFactsPanel({ caseId, stage, onConfirmed, showIntro = true
           pill on wide ones). One element, so the count is never shown twice. */}
       <div data-facts-progress className="sticky top-[4.5rem] z-30 rounded-lg border bg-background/95 p-3 shadow-sm backdrop-blur lg:ml-auto lg:w-80">
         <p aria-live="polite" className="text-sm font-medium">
-          {view.openCount === 0 ? 'Everything is confirmed.' : `${view.openCount} ${view.openCount === 1 ? 'fact' : 'facts'} left to check.`}
+          {left === 0 ? 'Everything is confirmed.' : `${left} ${left === 1 ? 'fact' : 'facts'} left to check.`}
         </p>
         {toCheck.length > 0 && (
           <div
@@ -282,7 +284,7 @@ export function ConfirmFactsPanel({ caseId, stage, onConfirmed, showIntro = true
       )}
 
       <StatementChecks statements={view.statements} />
-      <OtherPayments payments={view.otherPayments} preListed={view.paymentsPreListed} saving={disputed.isPending || refreshing} onChange={(ids) => disputed.mutate({ ids })} />
+      <OtherPayments payments={view.otherPayments} preListed={view.paymentsPreListed} unsure={view.paymentsUnsure} saving={disputed.isPending || refreshing} onChange={(ids) => disputed.mutate({ ids })} />
       <StatementMethods questions={view.methodQuestions} saving={disputed.isPending || refreshing} onChange={(methods) => disputed.mutate({ methods })} />
 
       {agreed.length > 0 && (
@@ -377,13 +379,15 @@ export function ConfirmFactsPanel({ caseId, stage, onConfirmed, showIntro = true
 
       <div className="flex flex-col gap-2">
         {confirm.isError && <p role="alert" className="text-sm text-destructive">{errorText(confirm.error)}</p>}
-        <Button size="lg" onClick={handleConfirm} disabled={!canContinue || !differenceSettled || !datesSettled || confirm.isPending || refreshing}>
+        <Button size="lg" onClick={handleConfirm} disabled={!canContinue || !differenceSettled || !datesSettled || confirm.isPending || refreshing || view.paymentsUnanswered}>
           {confirm.isPending ? 'Saving…' : `Confirm and continue to your ${stageName}`}
         </Button>
         {!canContinue ? (
           <p className="text-sm text-muted-foreground">
             {view.consistencyIssues.length ? 'You can continue once your answers fit together.' : 'You can continue once every fact above is answered.'}
           </p>
+        ) : view.paymentsUnanswered ? (
+          <p className="text-sm text-muted-foreground">{APPROVED.noPaymentTicked}</p>
         ) : refreshing ? (
           // Approved by Elena on 25 Nov 2026: says why the button is waiting while the facts reload.
           <p className="text-sm text-muted-foreground" aria-live="polite" data-facts-refreshing>Checking your facts…</p>

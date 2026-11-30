@@ -39,6 +39,7 @@ export type SnapshotBlock =
   | { reason: "total_differs_from_transactions"; factKey: "total_loss"; total: number; sum: number }
   | { reason: "inconsistent_facts"; factKey: FactKey; relatedFactKey: FactKey }
   | { reason: "too_many_payments"; factKey: "transactions"; fromDocuments: boolean }
+  | { reason: "payments_not_chosen"; factKey: "transactions" }
   | { reason: "dates_to_check"; factKey: FactKey };
 
 // Requirements 9.3: up to this many go through every step; above it the person is told and nothing is cut.
@@ -113,8 +114,9 @@ export function buildSnapshot(
   stage: Stage,
   /** The two figures the person ticked as both correct (12.11). Figures that have changed since do not match. */
   ticked?: { total: number; sum: number } | null,
-  // The date pairs the person ticked, and today in Singapore.
-  options: { tickedDates?: readonly string[] | null; today?: string } = {},
+  // The date pairs the person ticked, today in Singapore, and where no payment is listed as disputed, whether the person
+  // has yet to choose among a statement's payments or chose "I'm not sure" (Elena, 30 Nov 2026).
+  options: { tickedDates?: readonly string[] | null; today?: string; payments?: "unanswered" | "unsure" | null } = {},
 ): SnapshotResult {
   const facts: SnapshotResult["facts"] = {};
   const blocks: SnapshotBlock[] = [];
@@ -126,6 +128,9 @@ export function buildSnapshot(
       blocks.push({ reason: "open_finding", factKey: finding.factKey, findingId: finding.id });
     }
   }
+
+  if (options.payments === "unanswered") blocks.push({ reason: "payments_not_chosen", factKey: "transactions" });
+  if (options.payments === "unsure" && !facts.transactions) facts.transactions = { value: null, label: "not_sure" };
 
   // The amount lost is compared with the payments disputed, also where the person keeps either as their own account with
   // no document. A difference stands once the person ticks both figures as correct (12.11, Elena, 29 Nov 2026). A figure

@@ -216,6 +216,14 @@ export async function resolveOpenFindings(
   }
   await settled()
   if (rounds < 20) return
+  // With no payment listed beforehand, the person ticks the statement's payments or says they are not sure before
+  // going on (Elena, 30 Nov 2026).
+  if (await page.getByText('You have not ticked any payment.').count()) {
+    const saved = page.waitForResponse((r) => r.url().includes(`/api/cases/${caseId}/facts?stage=${stage}`) && r.request().method() === 'GET', { timeout: 120_000 })
+    await page.locator('[data-other-payments]').getByText('I’m not sure', { exact: true }).click()
+    await saved
+    await settled()
+  }
   await expect(page.getByText('Everything is confirmed.')).toBeVisible()
 }
 
