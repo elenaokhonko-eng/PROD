@@ -179,8 +179,9 @@ function byTime(a: { timestamp: string | null }, b: { timestamp: string | null }
 
 function mergeEventLists(key: FactKey, a: readonly RecordEvent[], b: readonly RecordEvent[]): RecordEvent[] {
   const merged = new Map<string, RecordEvent>();
-  for (const event of [...a, ...b]) {
-    const k = eventKey(key, event);
+  for (const [i, event] of [...a, ...b].entries()) {
+    // U-12: two alerts in one minute are two alerts. Only lines of the bank's own record are combined.
+    const k = (event as AccessEvent).fromAlerts ? `alert:${i}` : eventKey(key, event);
     const prior = merged.get(k);
     merged.set(k, prior ? fillEvent(prior, event) : event);
   }
@@ -662,6 +663,8 @@ function isTechnicalRecordSource(candidate: FactCandidate): boolean {
 
 /** Whether a candidate may state this fact at all (brief 3b): some facts only a document, the record lists only a technical record. */
 export function canStateUpdateFact(candidate: FactCandidate): boolean {
+  // U-12: a file of alert screenshots states events too, never how a card payment was approved.
+  if (candidate.factKey === "access_events" && candidate.sourceType === "document" && candidate.sourceRef.documentType === "payment_alerts") return true;
   if (TECHNICAL_RECORD_FACT_KEYS.has(candidate.factKey)) return isTechnicalRecordSource(candidate);
   if (DOCUMENT_ONLY_FACT_KEYS.has(candidate.factKey)) return candidate.sourceType === "document";
   return true;

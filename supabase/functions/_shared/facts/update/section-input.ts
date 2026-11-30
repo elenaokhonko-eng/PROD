@@ -7,6 +7,7 @@
 import type { FactKey, Institution, Instrument, Transaction } from "../keys.ts";
 import type { SnapshotFacts } from "../validate-output.ts";
 import {
+  type AccessEvent,
   type ClauseProvider,
   type ContractFactKey,
   type ContractFacts,
@@ -119,12 +120,22 @@ export function sectionInputFromSnapshot(args: {
   for (const [key, fact] of Object.entries(placed)) {
     if (fact) (facts as Record<string, unknown>)[key as ContractFactKey] = { value: fact.value, label: fact.label };
   }
+  // U-12: the one place alert entries are set apart. Checks read `access_events`, the bank's own record, which says
+  // something by what it does not list; a file of alerts does not. Only the record table prints them.
+  const listed = (usable(args.facts, "access_events") as AccessEvent[] | null) ?? [];
+  const alertEvents = listed.filter((e) => e.fromAlerts);
+  if (alertEvents.length && facts.access_events) {
+    const own = listed.filter((e) => !e.fromAlerts);
+    if (own.length) facts.access_events = { ...facts.access_events, value: own };
+    else delete facts.access_events;
+  }
   return {
     facts,
     payments,
     institution: first ? { name: first.name, type: first.type, code: args.institutionCode } : null,
     instruments,
     ipLocations: [...args.ipLocations],
+    ...(alertEvents.length ? { alertEvents } : {}),
     evidenceIds: evidenceIdsByFact(args.evidenceIndex),
     provider: args.provider,
     generatedOn: args.generatedOn,

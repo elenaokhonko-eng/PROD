@@ -130,6 +130,20 @@ export function documentTypeFromParts(declared: readonly unknown[], text: string
   return first
 }
 
+// U-12: a file of alerts is used whole or not at all. Every line of it that carries a time of day must have an entry.
+const TIME_OF_DAY = /\b(?:[01]?\d|2[0-3]):[0-5]\d\b/
+export const alertsReadInFull = (text: string, entries: number) => {
+  const timed = text.split("\n").filter((line) => TIME_OF_DAY.test(line)).length
+  return timed > 0 && entries >= timed
+}
+
+/** The reading of one document, with every alert entry dropped where an alerts file was not read in full. */
+export function completeAlertsOnly(candidates: FactCandidate[], kind: unknown, text: string): FactCandidate[] {
+  if (kind !== "payment_alerts") return candidates
+  const entries = candidates.filter((c) => c.factKey === "access_events").reduce((sum, c) => sum + (c.value as unknown[]).length, 0)
+  return alertsReadInFull(text, entries) ? candidates : candidates.filter((c) => c.factKey !== "access_events")
+}
+
 export async function inBatches<T, R>(items: T[], size: number, fn: (item: T, index: number) => Promise<R>): Promise<R[]> {
   const results: R[] = []
   for (let i = 0; i < items.length; i += size) {

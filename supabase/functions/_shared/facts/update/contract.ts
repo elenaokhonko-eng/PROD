@@ -78,6 +78,10 @@ export interface AccessEvent {
   tokenRef: string | null;
   /** Index into the `transactions` fact. */
   relatedTransactionIndex: number | null;
+  /** U-12: read from a file of alert screenshots, not from the bank's own record. */
+  fromAlerts?: boolean;
+  /** U-12: an alert that reports a payment. */
+  paymentAlert?: boolean;
 }
 
 // The brief names the field without listing values; the corpus knows Visa and Mastercard (standard_documents.card_scheme).
@@ -830,6 +834,8 @@ export interface SectionInput {
   institution: CaseInstitution | null;
   instruments: Instrument[];
   ipLocations: IpLocation[];
+  /** U-12: entries from a file of alert screenshots. Only the record table reads them (update/alerts.ts). */
+  alertEvents?: AccessEvent[];
   /** The evidence IDs (E1…) of the documents behind each fact, from the pack's evidence index. */
   evidenceIds: { [K in ContractFactKey]?: string[] };
   provider: ClauseProvider;
