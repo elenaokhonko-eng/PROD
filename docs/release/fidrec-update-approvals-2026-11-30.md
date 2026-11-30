@@ -215,14 +215,16 @@ Reviewer's proposal, which works for every kind of scam because it names the pay
 | B-11 | FIDReC: "The Complainant asked the institution for its records on [date]. The Complainant states that the institution [provided them / provided some of them / declined to provide them / has not answered]." | Approve |
 | B-12 | Bank letter: "I asked for these records on [date]. [I have received them. / I have received only some of them. / You declined to provide them. / I have not had an answer.]" | Approve |
 
-### U-6, token approval and 3-D Secure
+### U-6, token approval and 3-D Secure (B-13 to B-15 approved by Elena, 1 Dec, 00:51; Part 5 is now complete)
 | No. | Today | Proposed | Reviewer's view |
 |---|---|---|---|
 | B-13 | "…authenticated by 3-D Secure with the digital token…" | "…approved with the digital token…" | Approve |
 | B-14 | "…[n] of these payments were authenticated through 3-D Secure using the digital token activated at [time]." | "On the records provided, [n] of these payments were approved with the digital token activated at [time] on the device labelled '[label]'." | Approve |
 | B-15 | "3-D Secure approved with a digital token" | "approved with a digital token" | Approve |
 
-The agent's three questions, with the reviewer's view:
+- B-14 counts only payments the record marks as authenticated (W-10b). Where the record gives no device label, the device is named by its number from W-7a ("Device 1"), not by a label.
+
+The agent's three questions, with the reviewer's view (built this way unless Elena says otherwise):
 1. Apply B-13 to B-15 to every token approval. They describe the record; whose device it was is a separate line.
 2. "I'm not sure" about the device: keep the 3-D Secure statements in. Only a clear "not mine" takes them out.
 3. Where the device is not the Complainant's, the card scheme comparison still prints, since the scheme's rule and the record are both facts, but the line says the device is stated not to be the Complainant's.
