@@ -179,6 +179,8 @@ export async function readDocumentParts<T>(
   checks: {
     listed?: (answer: T, part: string, index: number, total: number) => number
     keep?: (asked: string, answer: T) => void
+    /** What the later parts are said to be, where the upload check already knows. */
+    described?: string
   } = {},
 ): Promise<{ parts: string[]; answers: T[] }> {
   const parts = splitIntoParts(text, size, PART_PAYMENT_LINES)
@@ -200,7 +202,7 @@ export async function readDocumentParts<T>(
   if (total === 1) return { parts, answers: [await readPart(parts[0], 0)] }
   const heading = headingLines(text)
   // Only a file with payment lines is named as a statement: a letter may mention one.
-  const kind = paymentRows(text) ? documentKind(heading) : "a document"
+  const kind = checks.described ?? (paymentRows(text) ? documentKind(heading) : "a document")
   const asSent = (part: string, index: number) =>
     index === 0
       ? `This is part 1 of ${total} of one document.\n${part}`
