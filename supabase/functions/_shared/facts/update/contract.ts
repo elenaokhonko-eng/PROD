@@ -1086,6 +1086,12 @@ export const NAMED_CLAUSE_KEYS = {
   /** ABS media statement of 17 Feb 2025 (Lane 1). */
   absProvisioningVerification: "abs.media_2025_02_card_provisioning/para4.verification",
   absProvisioningRemoval: "abs.media_2025_02_card_provisioning/para4.removal",
+  /** MAS-ABS release of 2 June 2022: the lead-in with its timing (2), and extra confirmation for changes (2(i)). */
+  release2022JuneIntro: "mas.media_2022_06_digital_banking/2",
+  release2022Confirmation: "mas.media_2022_06_digital_banking/2(i)",
+  /** Paragraph 1 of each 2024 release, printed once above its comparison: it says over what period. */
+  release2024OtpLoginIntro: "mas.media_2024_07_otp_login/1",
+  release2024FaceVerificationIntro: "mas.media_2024_09_singpass_face_verification/1",
   /** MAS-ABS release of 9 July 2024: digital token users log in with the token (U-19). */
   release2024OtpLogin: "mas.media_2024_07_otp_login/2",
   /** MAS-ABS release of 18 September 2024: face verification before a token is activated (U-19). */
@@ -1159,6 +1165,10 @@ export const CLAUSE_KEYS = {
     NAMED_CLAUSE_KEYS.absProvisioningRemoval,
     NAMED_CLAUSE_KEYS.release2024OtpLogin,
     NAMED_CLAUSE_KEYS.release2024FaceVerification,
+    NAMED_CLAUSE_KEYS.release2024OtpLoginIntro,
+    NAMED_CLAUSE_KEYS.release2024FaceVerificationIntro,
+    NAMED_CLAUSE_KEYS.release2022JuneIntro,
+    NAMED_CLAUSE_KEYS.release2022Confirmation,
   ],
   card_dispute_comparison: [
     "visa.core_rules/11.2.2",

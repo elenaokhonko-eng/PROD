@@ -140,6 +140,10 @@ export const ENDINGS = {
   not_applicable: (ref: string, record: string) => `The standard's condition for this duty is in ${ref}. ${record}`,
 } as const;
 
+// A media release announces a measure and sets no duty, so its "condition" ending has its own form (Elena, 30 Nov 2026).
+export const ANNOUNCEMENT_CONDITION_ENDING = (ref: string, record: string) => `The condition for this measure is in ${ref}. ${record}`;
+const isAnnouncement = (clauseKey: string) => /^[a-z]+\.media_/.test(clauseKey);
+
 // W-4, approved by Elena, 30 Nov 2026: a safety net. The corpus check (U-13) exists so that neither reaches a customer.
 export const CLAUSE_NOT_HELD_LINE = (reference: string, onDate: IsoDate | null) =>
   `The text of ${reference}${onDate ? ` in force on ${formatDate(onDate)}` : ""} is not available in this pack.`;
@@ -327,7 +331,7 @@ function comparisonLines(line: ComparisonLine, r: SectionRefs): PrintedLine[] {
     ? ENDINGS.matches(line.record)
     : line.outcome === "not_shown"
     ? ENDINGS.not_shown(cited)
-    : ENDINGS.not_applicable(cited, line.record);
+    : (isAnnouncement(line.clauseKey) ? ANNOUNCEMENT_CONDITION_ENDING : ENDINGS.not_applicable)(cited, line.record);
   return [
     { kind: "paragraph", text: `${COMPARISON_LABELS.record}: ${ownWords(line.record)}${refs(line.evidenceIds)}` },
     { kind: "paragraph", text: `${COMPARISON_LABELS.expected}: ${standard}` },
