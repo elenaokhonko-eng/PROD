@@ -165,7 +165,7 @@ These are the steps that record Elena's verifications of 25 Nov in the repo, so 
 
 ## Part 5. New sentences for section 15
 
-### U-1, already filed with FIDReC
+### U-1, already filed with FIDReC (B-1, B-2 and the two points under them approved by Elena, 1 Dec, 00:31)
 | No. | Proposed | Reviewer's view |
 |---|---|---|
 | B-1 | "The Complainant states the complaint was filed with FIDReC on [date], reference [reference]." | Approve |
@@ -173,6 +173,7 @@ These are the steps that record Elena's verifications of 25 Nov in the repo, so 
 
 - Where to ask it first: in the question shown when the FIDReC pack is offered, since that is where the six months are worked out.
 - Within the six months, a filed case should also drop "FIDReC must receive the complaint by [date]". It has been received.
+- Still to come for approval: the on-screen question itself and its answers ("Have you already filed with FIDReC?", the date, the reference). The agent proposes the wording; it is a new customer-facing line.
 
 ### U-2, "Remedy sought", with Elena's direction of 30 Nov on wording
 Elena: use the SRF's term. A person tricked by phishing unknowingly approved the binding of a digital token; they did not approve the payments. Those are two different facts. The SRF Guidelines call such payments "seemingly authorised transactions".
