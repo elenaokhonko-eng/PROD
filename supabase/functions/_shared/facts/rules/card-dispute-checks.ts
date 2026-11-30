@@ -11,6 +11,7 @@
 //
 // Plain TypeScript for Deno and Node: relative imports with .ts extensions, no npm imports.
 
+import { deviceNaming } from "../update/devices.ts";
 import type {
   CardAuthEvent,
   CardScheme,
@@ -200,8 +201,9 @@ function reportedLine(w: SectionWriter, clause: ClauseAsOf, scheme: Scheme): voi
   );
 }
 
-function recordRow(w: SectionWriter, row: PaymentRow): void {
+function recordRow(w: SectionWriter, input: SectionInput, row: PaymentRow): void {
   const e = row.event;
+  const device = e ? deviceNaming(input)(e.deviceRef, e.deviceLabel) : null;
   w.lines.push({
     kind: "record",
     // Field names are the contract's: Transaction (date, amount, last4) and CardAuthEvent (the rest).
@@ -214,9 +216,9 @@ function recordRow(w: SectionWriter, row: PaymentRow): void {
       entryMode: e ? ENTRY_LABEL[e.entryMode] : null,
       authentication: e ? AUTH_LABEL[e.authentication] : null,
       authenticationResult: e ? e.authenticationResult : null,
-      deviceLabel: e?.deviceLabel ?? null,
+      deviceLabel: device?.words ?? null,
     },
-    evidenceIds: w.evidence("card_auth_events", "transactions"),
+    evidenceIds: [...w.evidence("card_auth_events", "transactions"), ...(device?.evidenceIds ?? [])],
   });
 }
 
@@ -444,7 +446,7 @@ export const buildCardDisputeComparison: SectionBuilder = async (input) => {
     const notHeld = new Set<IsoDate>();
     for (const row of group) {
       if (!row.onDate) {
-        recordRow(w, row);
+        recordRow(w, input, row);
         say(w, `The records provided do not show the date of this payment, so no edition of ${SCHEME_NAME[scheme]}'s rules is set beside it.`, w.evidence("transactions"));
         continue;
       }
@@ -461,7 +463,7 @@ export const buildCardDisputeComparison: SectionBuilder = async (input) => {
         }
         headerPrinted = true;
       }
-      recordRow(w, row);
+      recordRow(w, input, row);
       if (!probe) {
         if (!notHeld.has(row.onDate)) {
           say(w, `This pack does not hold ${SCHEME_NAME[scheme]}'s rules in force on ${formatDate(row.onDate)}.`);

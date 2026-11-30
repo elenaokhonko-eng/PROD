@@ -8,7 +8,48 @@
 //
 // Plain TypeScript for Deno and Node: relative imports with .ts extensions, no npm imports.
 
-import type { AccessEvent, AccessEventKind } from "./contract.ts";
+import type { AccessEvent, AccessEventKind, CardAuthEvent, SectionInput } from "./contract.ts";
+
+// ---------------------------------------------------------------------------------------------------------------
+// U-20, wording approvals W-7a (Elena, 30 November 2026, 14:11 and 14:14)
+// ---------------------------------------------------------------------------------------------------------------
+
+export const DEVICE_TYPE_NOT_STATED = (n: number) => `Device ${n}, type not stated in the record`;
+/** Only where an uploaded document from the institution shows that it declined to give the type. */
+export const DEVICE_TYPE_NOT_DISCLOSED = (n: number) => `Device ${n}, type not disclosed by the institution`;
+
+export interface DeviceName {
+  words: string;
+  /** The document the words rest on, beyond the record itself. */
+  evidenceIds: string[];
+}
+
+/**
+ * What a line prints under "Device": the record's own type; for a device the record never describes, its number; null
+ * otherwise. Each distinct reference is numbered in the order it first appears, from the same events wherever it is
+ * asked, so a device keeps its number throughout the pack.
+ */
+export function deviceNaming(input: SectionInput): (deviceRef: string | null, deviceLabel: string | null) => DeviceName | null {
+  const usable = <T>(fact: { value: unknown; label: string } | undefined) =>
+    (fact && (fact.label === "confirmed" || fact.label === "claimant_only") && Array.isArray(fact.value) ? fact.value : []) as T[];
+  const events: Array<{ timestamp: string | null; deviceRef: string | null; deviceLabel: string | null }> = [
+    ...usable<AccessEvent>(input.facts.access_events),
+    ...(input.alertEvents ?? []),
+    ...usable<CardAuthEvent>(input.facts.card_auth_events),
+  ];
+  // By time; an event with no time keeps its place after the timed ones.
+  const ordered = [...events].sort((a, b) => (a.timestamp ?? "9999").localeCompare(b.timestamp ?? "9999"));
+  const numbers = new Map<string, number>();
+  for (const e of ordered) if (e.deviceRef && !numbers.has(e.deviceRef)) numbers.set(e.deviceRef, numbers.size + 1);
+  const described = new Set(events.filter((e) => e.deviceRef && e.deviceLabel).map((e) => e.deviceRef!));
+  const declined = input.deviceTypeDeclined ?? [];
+  return (deviceRef, deviceLabel) => {
+    if (deviceLabel) return { words: deviceLabel, evidenceIds: [] };
+    const n = deviceRef && !described.has(deviceRef) ? numbers.get(deviceRef) : undefined;
+    if (n === undefined) return null;
+    return declined.length ? { words: DEVICE_TYPE_NOT_DISCLOSED(n), evidenceIds: [...declined] } : { words: DEVICE_TYPE_NOT_STATED(n), evidenceIds: [] };
+  };
+}
 
 export interface Period {
   first: string;

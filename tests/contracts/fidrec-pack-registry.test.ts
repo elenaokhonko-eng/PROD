@@ -48,6 +48,7 @@ test('registry: the record sections print one row per record line, and nothing w
     authorised_by: 'SMS one-time code',
     sent_to: 'registered mobile number',
     token_reference: 'tok-ex-0102',
+    source: "Institution's record",
   })
   assert.deepEqual(first.evidenceIds, ['E4'])
 })

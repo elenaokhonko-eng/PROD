@@ -703,6 +703,8 @@ export const TWELVE_HOUR_EXCLUDED_KINDS = ["otp_sent", "alert_sent"] as const sa
 
 /** An activity in the block: an access-record line, a card added to a wallet, or a card payment. */
 export interface TwelveHourActivity {
+  /** U-20: the approved words for a device the record does not describe, with its number. */
+  deviceNumber?: string | null;
   at: IsoDateTime;
   /** Time from the activation, in milliseconds (printed with `formatGap`). */
   sinceActivationMs: number;
@@ -831,6 +833,8 @@ export interface CaseInstitution extends Institution {
 }
 
 export interface SectionInput {
+  /** W-7a: E-numbers of uploaded documents in which the institution declines to give a device type. Nothing sets this yet. */
+  deviceTypeDeclined?: string[];
   facts: ContractFacts;
   payments: DisputedPayment[];
   institution: CaseInstitution | null;

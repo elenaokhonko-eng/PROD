@@ -1,14 +1,14 @@
 ## access_records: The institution's record of logins, devices and alerts
-- Time: 10:02 on 20 May 2025; Entry: Login; Device: Browser on laptop EX-LT; Device reference: dev-ex-0201; IP address: 192.0.2.33; Channel: internet banking; Authorised by: password and SMS one-time code; Sent to: registered mobile number (E4)
-- Time: 10:05 on 20 May 2025; Entry: Transaction limit changed; Device: Browser on laptop EX-LT; Device reference: dev-ex-0201; IP address: 192.0.2.33; Channel: internet banking; Authorised by: SMS one-time code; Sent to: registered mobile number (E4)
-- Time: 10:12 on 20 May 2025; Entry: Payment authenticated; Device: Browser on laptop EX-LT; Device reference: dev-ex-0201; IP address: 192.0.2.33; Channel: internet banking; Authorised by: SMS one-time code; Sent to: registered mobile number (E4)
-- Time: 10:20 on 20 May 2025; Entry: Payment authenticated; Device: Browser on laptop EX-LT; Device reference: dev-ex-0201; IP address: 192.0.2.33; Channel: internet banking; Authorised by: SMS one-time code; Sent to: registered mobile number (E4)
-- Time: 09:15 on 22 May 2025; Entry: Access blocked; Channel: branch (E4)
+- Time: 10:02 on 20 May 2025; Entry: Login; Device: Browser on laptop EX-LT; Device reference: dev-ex-0201; IP address: 192.0.2.33; Channel: internet banking; Authorised by: password and SMS one-time code; Sent to: registered mobile number; Source: Institution's record (E4)
+- Time: 10:05 on 20 May 2025; Entry: Transaction limit changed; Device: Browser on laptop EX-LT; Device reference: dev-ex-0201; IP address: 192.0.2.33; Channel: internet banking; Authorised by: SMS one-time code; Sent to: registered mobile number; Source: Institution's record (E4)
+- Time: 10:12 on 20 May 2025; Entry: Payment authenticated; Device: Browser on laptop EX-LT; Device reference: dev-ex-0201; IP address: 192.0.2.33; Channel: internet banking; Authorised by: SMS one-time code; Sent to: registered mobile number; Source: Institution's record (E4)
+- Time: 10:20 on 20 May 2025; Entry: Payment authenticated; Device: Browser on laptop EX-LT; Device reference: dev-ex-0201; IP address: 192.0.2.33; Channel: internet banking; Authorised by: SMS one-time code; Sent to: registered mobile number; Source: Institution's record (E4)
+- Time: 09:15 on 22 May 2025; Entry: Access blocked; Channel: branch; Source: Institution's record (E4)
 ## card_authentication_records: The institution's record of how the card payments were approved
 - Time: 11:00 on 20 May 2025; Card scheme: Mastercard; Entry mode: mobile wallet; Added to a mobile wallet: 11:00 on 20 May 2025; Wallet device: Phone model EX-400; Wallet authentication: SMS one-time code (E6)
-- Time: 11:30 on 20 May 2025; Payment: Payment 3 of S$860; Merchant: Example Online Marketplace; Amount in the record: S$860; Card scheme: Mastercard; Entry mode: online; Authentication: 3-D Secure with a one-time code; Result: authenticated; Sent to: registered mobile number (E6)
+- Time: 11:30 on 20 May 2025; Payment: Payment 3 of S$860; Merchant: Example Online Marketplace; Amount in the record: S$860; Card scheme: Mastercard; Entry mode: online; Authentication: 3-D Secure with a one-time code; Authentication result: authenticated; Sent to: registered mobile number (E6)
 - Time: 01:10 on 21 May 2025; Payment: Payment 4 of S$415.50; Merchant: Example Game Credits; Amount in the record: S$415.50; Card scheme: Mastercard; Entry mode: online (E6)
-- Time: 13:45 on 21 May 2025; Payment: Payment 5 of S$1,240; Merchant: Example Department Store; Amount in the record: S$1,240; Card scheme: Mastercard; Entry mode: mobile wallet; Authentication: the mobile wallet; Result: authenticated; Device: Phone model EX-400 (E6)
+- Time: 13:45 on 21 May 2025; Payment: Payment 5 of S$1,240; Merchant: Example Department Store; Amount in the record: S$1,240; Card scheme: Mastercard; Entry mode: mobile wallet; Authentication: the mobile wallet; Authentication result: authenticated; Device: Phone model EX-400 (E6)
 ## ip_locations: Where the IP addresses in the records are registered
 IP address 192.0.2.33 — according to Example IP Database, 2025-10-01: registered to Example Cloud Hosting (AS64504), location Example Port, Exampleland (accuracy about 200 km). (E4)
 The database lists this network as a hosting or VPN provider. (E4)
@@ -135,9 +135,9 @@ A summary of this point is not yet available.
 ## card_dispute_comparison: Card scheme rules on disputing the card payments
 Card scheme rules are an agreement between the card scheme and the card issuer. The cardholder is not a party to them. They are shown here as the process available to the issuer.
 This pack holds selected sections of Mastercard's rules (Synthetic scheme rules M), edition dated Synthetic edition, on how unauthorised payments are handled. It does not hold the full rules. (R1)
-- Date: 20 May 2025; Payment: S$860; Merchant: Example Online Marketplace; Card ending: 0002; Card scheme: Mastercard; Entry mode: an online (card-absent) payment; Authentication: 3-D Secure with a one-time code; Result: authenticated (E1, E6)
-- Date: 21 May 2025; Payment: S$415.50; Merchant: Example Game Credits; Card ending: 0002; Card scheme: Mastercard; Entry mode: an online (card-absent) payment; Authentication: no authentication recorded; Result: not_known (E1, E6)
-- Date: 21 May 2025; Payment: S$1,240; Merchant: Example Department Store; Card ending: 0002; Card scheme: Mastercard; Entry mode: made with a mobile wallet token; Authentication: the mobile wallet on the device; Result: authenticated; Device: Phone model EX-400 (E1, E6)
+- Date: 20 May 2025; Payment: S$860; Merchant: Example Online Marketplace; Card ending: 0002; Card scheme: Mastercard; Entry mode: an online (card-absent) payment; Authentication: 3-D Secure with a one-time code; Authentication result: authenticated (E1, E6)
+- Date: 21 May 2025; Payment: S$415.50; Merchant: Example Game Credits; Card ending: 0002; Card scheme: Mastercard; Entry mode: an online (card-absent) payment; Authentication: no authentication recorded; Authentication result: not_known (E1, E6)
+- Date: 21 May 2025; Payment: S$1,240; Merchant: Example Department Store; Card ending: 0002; Card scheme: Mastercard; Entry mode: made with a mobile wallet token; Authentication: the mobile wallet on the device; Authentication result: authenticated; Device: Phone model EX-400 (E1, E6)
 The Complainant asked the institution to dispute these payments on 22 May 2025. (E5)
 The institution's letters do not say whether it raised a dispute.
 ## customer_fault_definitions: What each framework says about customer fault
