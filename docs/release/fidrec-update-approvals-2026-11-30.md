@@ -232,7 +232,7 @@ The agent's three questions, with the reviewer's view (built this way unless Ele
 
 ## Part 6. Loading card scheme statements and bank terms (U-7, design only)
 
-Nothing is built and nothing is marked verified. **Reviewer's view:** approve the card scheme design (C-1) and the proof (C-3). Hold the bank terms (C-2): by the agent's count 152 of 174 pairs have no clause carrying the tag the request asks for, so the tagging has to be checked first, and bank terms can follow in a later release.
+Nothing is built and nothing is marked verified. **Decided:** C-1 approved; C-2 approved for DBS only, with the tag check first (by the agent's count 152 of 174 pairs across the three banks have no clause carrying the tag the request asks for); C-3 awaits Elena's word.
 
 ### C-1. Card scheme statements (14 statements, 8 editions) (approved by Elena, 1 Dec, 01:01; the new migration it names is written and tested locally only, and applying it to staging or production is a separate go)
 
@@ -242,7 +242,9 @@ Nothing is built and nothing is marked verified. **Reviewer's view:** approve th
 - **What you would check:** one sheet per edition with each statement beside its clauses. At most 60 pairs (9 Visa statements × 5 editions, 5 Mastercard × 3).
 - **Order:** loading the drafts blocks an edition from being verified until its statements are reviewed, which is the intent.
 
-### C-2. Bank term requests (66 requests: DBS 24, OCBC 18, UOB 24)
+### C-2. Bank term requests (66 requests: DBS 24, OCBC 18, UOB 24) (approved by Elena, 1 Dec, 01:05, for DBS only)
+
+**DBS first (24 requests).** Elena's first customer's case is against DBS, so the DBS terms are loaded and reviewed now, as the practice run. OCBC and UOB follow after both the Bank dispute pack and the FIDReC pack are live. Order for DBS: (1) the agent checks the tags of the DBS manifests against the 24 requests and reports every request whose tag selects no clause, before anything is reviewed; (2) the two steps below; (3) Elena's sheet, one per DBS version.
 
 None is confirmed today: no outcome or term is filled in.
 
