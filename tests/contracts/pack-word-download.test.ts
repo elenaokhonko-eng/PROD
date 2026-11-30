@@ -79,10 +79,10 @@ const packs = [
     sections: ['Executive summary', 'Timeline', 'Disputed transactions', 'How the rules may apply', 'Requested resolution',
       'Records I ask the bank to provide', 'What the E-Payments User Protection Guidelines say while a transaction is disputed', 'Evidence checklist'] },
   { name: 'FIDReC pack', pdf: () => buildFidrecPackPdf(fidrec as never, CREATED), word: () => buildFidrecPackDocx(fidrec as never, CREATED),
-    sections: ['Executive summary', 'Filing with FIDReC', 'Chronology', 'Disputed transactions', 'The Complainant’s position',
-      'The institution’s position', 'Police investigation', 'A synthetic sub-heading', 'Documents cited in the sections above',
-      'Points for the Complainant', 'Points for the institution', 'The institution’s duties and what the records show', 'Evidence index',
-      'How the rules may apply', 'Evidence checklist'] },
+    // A report with the update's sections: the order of requirement U-10.
+    sections: ['Executive summary', 'The Complainant’s position', 'The institution’s position', 'Filing with FIDReC', 'Chronology',
+      'Disputed transactions', 'The institution’s duties and what the records show', 'Police investigation', 'A synthetic sub-heading',
+      'Evidence index', 'A. The Complainant’s documents', 'B. Documents cited in the sections above'] },
 ]
 
 for (const pack of packs) {

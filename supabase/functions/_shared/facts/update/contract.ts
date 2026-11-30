@@ -783,7 +783,8 @@ export type SectionLine =
    */
   | { kind: "account_status"; status: CreditAccountStatus; clauseKey: string; evidenceIds: string[] }
   /** A fixed line chosen by code, or a numbered step of the sequence (4f). */
-  | { kind: "text"; text: string; step: number | null; evidenceIds: string[]; clauseKeys: string[] }
+  /** `at`: when the line happened, for the one dated chronology (U-10). `follows`: it is about the line before it. */
+  | { kind: "text"; text: string; step: number | null; evidenceIds: string[]; clauseKeys: string[]; at?: string; follows?: boolean }
   /** A table row: access records, card authentication records, IP locations. */
   | { kind: "record"; fields: Record<string, string | null>; evidenceIds: string[] };
 

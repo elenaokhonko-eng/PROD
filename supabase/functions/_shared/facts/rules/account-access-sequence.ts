@@ -278,14 +278,14 @@ async function buildSequence(input: SectionInput): Promise<SectionResult> {
       line += ` The record shows the ${anchor.kind === "token_activated" ? "activation" : "registration"} was authorised by ${anchor.authorisedBy}`;
       line += anchor.sentTo ? `, sent to ${anchor.sentTo}.` : ".";
     }
-    out.text(line, { step: 2, evidenceIds: accessIds });
+    out.text(line, { step: 2, evidenceIds: accessIds, at: anchor.timestamp });
 
     // Step 3: the complainant's statement about that device.
     const answer = recognition.find((r) => sameDevice(r, anchor))?.answer;
     const stated = answer
       ? deviceRecognitionSentence(answer, null)
       : "The records provided do not show the complainant's statement about this device.";
-    out.text(stated, { step: 3, evidenceIds: answer ? evidenceFor(input, "device_recognition") : [] });
+    out.text(stated, { step: 3, evidenceIds: answer ? evidenceFor(input, "device_recognition") : [], follows: true });
 
     // Step 4: an alert about the activation: the first alert not tied to a payment, at or after the activation and
     // before the next recorded event that is not an alert or a one-time code.
@@ -303,21 +303,23 @@ async function buildSequence(input: SectionInput): Promise<SectionResult> {
       out.text(`The record shows an alert about the ${anchor.kind === "token_activated" ? "activation" : "registration"} sent at ${formatDateTime(alert.timestamp!)}${to}.`, {
         step: 4,
         evidenceIds: accessIds,
+        at: alert.timestamp,
       });
     } else {
-      out.text(`The records provided do not show an alert about the ${anchor.kind === "token_activated" ? "activation" : "registration"}.`, { step: 4 });
+      out.text(`The records provided do not show an alert about the ${anchor.kind === "token_activated" ? "activation" : "registration"}.`, { step: 4, follows: true });
     }
 
     // Step 5: logins and high-risk activities from that device, one line each.
     const fromDevice = after.filter((e) => HIGH_RISK_OR_LOGIN.has(e.kind) && sameDevice(e, anchor));
     if (fromDevice.length === 0) {
-      out.text("The records provided do not show logins or high-risk activities from this device.", { step: 5 });
+      out.text("The records provided do not show logins or high-risk activities from this device.", { step: 5, follows: true });
     }
     for (const e of fromDevice) {
       const by = e.authorisedBy ? `, authorised by ${e.authorisedBy}` : "";
       out.text(`The record shows ${ACCESS_EVENT_WORDS[e.kind]} at ${formatDateTime(e.timestamp!)} from this device${by}.`, {
         step: 5,
         evidenceIds: accessIds,
+        at: e.timestamp,
       });
     }
   } else {
@@ -342,6 +344,7 @@ async function buildSequence(input: SectionInput): Promise<SectionResult> {
       out.text(`The record shows ${cardName} added to a mobile wallet at ${formatDateTime(e.walletProvisionedAt!)}${device}${by}`, {
         step: 6,
         evidenceIds: cardIds,
+        at: e.walletProvisionedAt,
       });
     }
 
@@ -373,7 +376,7 @@ async function buildSequence(input: SectionInput): Promise<SectionResult> {
         : first.authentication === "none_recorded"
         ? `, with no authentication recorded.`
         : `. The record does not show how ${n === 1 ? "it was" : "they were"} authenticated.`;
-      out.text(`The record shows ${what}${when}${how}`, { step: 7, evidenceIds: cardIds });
+      out.text(`The record shows ${what}${when}${how}`, { step: 7, evidenceIds: cardIds, at: times[0] });
     }
     const unrecorded = cardPayments.filter((p) => !paid.some((e) => e.transactionIndex === p.index)).length;
     if (unrecorded > 0) {
@@ -410,6 +413,7 @@ async function buildSequence(input: SectionInput): Promise<SectionResult> {
     : `The records provided do not show ${blockedWhat} blocked.`;
   out.text(`${reportLine} ${blockLine}`, {
     step: 9,
+    at: (reported?.value === "yes" ? reported.date : null) ?? block?.timestamp,
     evidenceIds: [...evidenceFor(input, "reported_to_bank"), ...(block ? accessIds : [])].filter((v, i, a) => a.indexOf(v) === i),
   });
 

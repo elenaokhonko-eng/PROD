@@ -1,4 +1,5 @@
 import { APPROVED, formatSingaporeDate } from "@/lib/facts"
+import { fidrecPackBody } from "@/lib/server/facts/fidrec-pack-order"
 import { PAID_PACK_NOTICE } from "@/lib/legal/automated-output-notice"
 import { DocxBuilder } from "@/lib/server/docx-document"
 import { PdfBuilder } from "@/lib/server/fidrec/build-case-pack-pdf"
@@ -12,7 +13,11 @@ import type { FidrecPackJson } from "@/lib/types/report"
 // The FIDReC update's server-written sections (FIDREC_UPDATE_SECTIONS_ENABLED; brief v5 4i): printed between the
 // positions and the points for each side, exactly as stored in the report. Absent from a report made with the switch
 // off, so such a report prints as before.
-type PrintedUpdateSection = { id: string; heading: string; lines: Array<{ kind: "heading" | "paragraph" | "bullet"; text: string }> }
+type PrintedUpdateSection = {
+  id: string
+  heading: string
+  lines: Array<{ kind: "heading" | "paragraph" | "bullet"; text: string; entry?: string; at?: string; follows?: boolean }>
+}
 type PinnedUpdateCitation = { id: string; clauseRef: string | null; clauseKey: string; documentTitle: string | null; versionLabel: string; sourceUrl: string | null }
 export type FidrecPackWithUpdate = Omit<FidrecPackJson, "arguments_for_claimant" | "arguments_for_institution"> & {
   update_sections?: PrintedUpdateSection[]
@@ -42,6 +47,12 @@ async function writeFidrecPack(builder: PackDocument, pack: FidrecPackWithUpdate
   )
   await builder.addParagraph(PAID_PACK_NOTICE)
   await builder.addFormatNotice()
+
+  // A report made with the update's switch on has its own order (U-10); any other prints as before.
+  if (pack.update_sections) {
+    await fidrecPackBody(builder, pack, UPDATE_SOURCES_HEADING)
+    return builder.bytes()
+  }
 
   const section = async (title: string, text: string | undefined | null) => {
     if (!text) return
