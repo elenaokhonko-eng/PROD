@@ -131,7 +131,7 @@ export function EvidenceUploadPanel({
           <div role="alert" className="rounded-md border border-amber-500 bg-amber-50 p-4 text-sm dark:bg-amber-950/30">
             {APPROVED.tooManyPayments}
           </div>
-        ) : allListedProcessedSuccess ? (
+        ) : allListedProcessedSuccess && !errorMessage ? (
           <div
             className="flex items-start gap-3 rounded-lg border border-harbor-success/30 bg-harbor-success-tint px-4 py-3 text-sm"
             role="status"
