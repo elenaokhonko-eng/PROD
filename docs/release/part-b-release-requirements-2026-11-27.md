@@ -1442,6 +1442,24 @@ The walkthrough sheet is rewritten for `c20d89d`. Elena's walkthrough is also he
 
 **On branch `fix/part-b-round6` (not deployed).** The (d) fix; the shell rule (only records opened by a pack button can be shells; a payment means paid, partly refunded, refunded or disputed); test data and tests brought up to the 28 and 29 Nov changes.
 
+### 12.54 a6e3da8 web on staging; hand checks; check c failed, so no gate run (1 Dec)
+
+**Decisions (Elena).** Release and deploy 9d3dfe2 (web only, no migration). Refresh the saved test cases if the script touches only the gate's own cases and its three test accounts. Raise the signed-in job limit to 90 minutes. Hand checks a, b, c before one gate run; if the paid case is missing in c, stop.
+
+**Done.** release/part-b-fixes = a6e3da8 (head of draft #121; adds only the 90-minute limit to 9d3dfe2). Staging web a6e3da8; staging worker still d7346cf. Automatic checks on a6e3da8 passed. Rollback for staging web: d7346cf.
+
+**a. Question screen: passed** (case 06e2e49d). After the story, 5 reloads and 1 slow load: "Loading your case", then the four questions. The long screen never drew.
+
+**b. Abandoned checkout, then FIDReC button: passed** (case 06e2e49d). Both My cases views showed "No saved cases yet"; the button opened the FIDReC offer.
+
+**c. Paid direct checkout: failed** (case ed68cc5f). While the purchase is still pending, My cases from the menu shows "No saved cases yet" with no message; the return address shows "Confirming your payment" above "No saved cases yet". In the live payment the case appeared about 2.5 s after Pay and Stripe returned the customer at 6.7 s with "Payment received" and the case, so this customer did not see it. A late or lost confirmation would show it. Cause: the shell rule (505aea0) cannot tell a pending payment that Stripe has taken from a checkout that was left.
+
+**Proposed, not built.** Where a record has no story and a pending purchase, ask Stripe whether that checkout was paid; if paid, or if Stripe cannot be asked, treat it as a case. Abandoned checkouts stay hidden. No new customer wording.
+
+**Saved test cases.** Condition checked and dry run rolled back: 38 saved cases, all owned by the three test accounts; other cases (559), documents (693), purchases (189) and account plans (445) unchanged. Not applied: held with the gate run.
+
+**Open.** The gate also needs the worker on the commit under test (needs a go; no worker code changed). The three saved sign-ins end 1 Dec 23:59 SGT.
+
 ## 13. What one real case needs (counts only, 29 Nov)
 
 A former client's document set, used with her consent, was measured by the reviewer outside the repository. Nothing from the documents is recorded here except counts and layout types: no names, file names, amounts, dates or references. The set is the case this release and the update have to be able to process on production.
