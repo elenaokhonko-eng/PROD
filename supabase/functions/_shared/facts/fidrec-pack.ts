@@ -784,7 +784,13 @@ export function finalReplyBasis(
 }
 
 /** How and when FIDReC can be approached, with the fee: fixed wording from the Terms of Reference (rules/fidrec.ts). */
-export function fidrecRouteText(route: FidrecPackCheck, finalReply: FinalReplyBasis | null = null, today?: string): string {
+export function fidrecRouteText(
+  route: FidrecPackCheck,
+  finalReply: FinalReplyBasis | null = null,
+  today?: string,
+  /** U-1, with the update's switch on only: the complaint is already filed with FIDReC. */
+  filed = false,
+): string {
   const fee = `If the case goes to adjudication, FIDReC charges individuals a S$${FIDREC_RULES.adjudicationFeeSgd.individual} case fee.`;
   // Part B walk-through (25 Nov). PB-24: a confirmed final reply read from a letter carries no "qualifies" answer, so
   // the route fell back to "the complaint is not resolved" and the deadline a customer acts on was left out; it is now
@@ -798,6 +804,8 @@ export function fidrecRouteText(route: FidrecPackCheck, finalReply: FinalReplyBa
       : `The Complainant states the final reply is dated ${formatDate(finalReply.date)}.`;
     // CR-2 (27 Nov): after the six months, both dates, the rules and the passage on what a final reply is, each once.
     if (today && deadline < today) {
+      // U-1: a complaint already filed is not told that the six months have ended.
+      if (filed) return `${dated} ${fee}`;
       return `${dated} Six months from that date ended on ${formatDate(deadline)} (Rule 13(1)(ii); Rule 5(vi)). ${FINAL_REPLY_EXPIRED_NOTE} ${fee}`;
     }
     return `${dated} Counted from that date, FIDReC must receive the complaint by ${formatDate(deadline)} (six months after the final reply). ${fee}`;
@@ -933,7 +941,12 @@ export function assembleFidrecPack(args: {
       ...(policeReply ? [policeReply] : []),
     ],
     duties_note: args.clauses && !args.clauses.length ? NO_CLAUSE_MATCHED_NOTE : srfDutiesNote(srf),
-    route: fidrecRouteText(args.route, finalReplyBasis(facts, args.findings, args.evidenceIndex), args.today),
+    route: fidrecRouteText(
+      args.route,
+      finalReplyBasis(facts, args.findings, args.evidenceIndex),
+      args.today,
+      Boolean(args.update) && confirmedValue<ReportedEvent>(facts, "fidrec_filed")?.value === "yes",
+    ),
     rules_assessment: srfAssessmentText(srf, "complainant"),
     final_reply_used: args.finalReplyUsed,
     prose_source: args.source,
