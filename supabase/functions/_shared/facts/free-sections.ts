@@ -3,7 +3,7 @@
 
 import type { FactKey, ReportedEvent, Transaction } from "./keys.ts";
 import { FACT_LABELS } from "./keys.ts";
-import { PACK_FACT_LABELS, PACK_PROOF } from "./pack-voice.ts";
+import { givenWords, keepingGivenWords, PACK_FACT_LABELS, PACK_PROOF, theInstitution } from "./pack-voice.ts";
 import { displayFactValue, documentedPayments, formatDate, formatMoney, paymentsByDocument } from "./display.ts";
 import { matchTransactions } from "./reconcile.ts";
 import type { FindingValue } from "./reconcile.ts";
@@ -249,18 +249,18 @@ function shownByStatements(key: FactKey, facts: Facts, findings: readonly Eviden
 
 // A pack names documents without "your" (option A).
 const documentsInPackVoice = (line: string) =>
-  line
+  theInstitution(line
     .replace(/\bYour (police report|bank statement|card statement)/g, "The $1")
     .replace(/\byour (police report|bank statement|card statement)/g, "the $1")
     .replace(/from your bank/g, "from the bank")
-    .replace(/by the complainant/g, "by the Complainant");
+    .replace(/by the complainant/g, "by the Complainant"));
 
 // A document's name in a pack's evidence list, which goes to FIDReC (Elena, 29 Nov 2026).
 export const labelInPackVoice = (label: string) =>
-  label
+  theInstitution(label
     .replace(/from your bank/g, "from the bank")
     .replace(/\byour /g, "the ")
-    .replace(/by the complainant/g, "by the Complainant");
+    .replace(/by the complainant/g, "by the Complainant"));
 
 // The same two lists as items, for the paid packs' evidence checklist.
 export function evidenceLists(
@@ -312,7 +312,10 @@ export function evidenceLists(
     }
   }
   if (voice === "you") return { shown, missing, differs };
-  return { shown: shown.map(documentsInPackVoice), missing: missing.map(documentsInPackVoice), differs: differs.map(documentsInPackVoice) };
+  // A value's own words (a reason a letter gives, a payee) are not GuideBuoy's to reword.
+  const given = Object.values(facts).flatMap((fact) => givenWords(fact?.value));
+  const inPack = (line: string) => keepingGivenWords(line, given, documentsInPackVoice);
+  return { shown: shown.map(inPack), missing: missing.map(inPack), differs: differs.map(inPack) };
 }
 
 // "Report it now" (C4): shown when the bank or the police have not been told. Generic and sourced; no bank's phone

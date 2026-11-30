@@ -103,7 +103,8 @@ test('the fixed wording states only the confirmed facts and passes the same chec
   const fallback = bankPackFallback(facts)
   assert.match(fallback.executive_summary, /^I am writing to complain/)
   assert.match(fallback.executive_summary, /Whether I shared a password or one-time code: not confirmed/)
-  assert.doesNotMatch(fallback.executive_summary, /\byou\b/i)
+  // "you" is the institution (30 Nov 2026), never the person.
+  assert.doesNotMatch(fallback.executive_summary, /\byou (?:are|were|have|said|told us)\b/i)
   const failures = validateOutput(bankPackTexts(fallback), facts, { ...BANK_PACK_CHECKS, userFacing: undefined })
   assert.deepEqual(failures.filter((f) => f.check !== 'internal'), [])
 })
