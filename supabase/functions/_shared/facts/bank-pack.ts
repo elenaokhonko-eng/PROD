@@ -240,6 +240,8 @@ export interface BankPackReport {
   update_record_requests?: string[];
   /** Only with the switch on: the line above those requests, with the period asked for (W-13b). */
   update_requests_opening?: string | null;
+  /** Only with the switch on: B-12, under those requests. */
+  update_records_asked?: string | null;
   /** Only with the switch on: what EUPG Section 8 says, for a dispute reported on or after 16 June 2025 (Decision 8). */
   update_section8?: BankPackUpdate["section8"];
   /** Only with the switch on: pinned citations and statement revisions (3.2 rule 4), and run flags. */
@@ -261,7 +263,7 @@ export function assembleBankPack(args: {
   const { shown, missing, differs } = evidenceLists(facts, args.findings, { voice: "complainant" });
   const loss = confirmedValue<Money>(facts, "total_loss");
   const printed = args.update
-    ? { remedy_sought: args.update.remedy, update_record_requests: args.update.requests, update_requests_opening: args.update.requestsOpening, update_section8: args.update.section8 }
+    ? { remedy_sought: args.update.remedy, update_record_requests: args.update.requests, update_records_asked: args.update.recordsAsked, update_requests_opening: args.update.requestsOpening, update_section8: args.update.section8 }
     : {};
   // Pinned records, kept exactly as read from the corpus: never reworded.
   const pinned = args.update

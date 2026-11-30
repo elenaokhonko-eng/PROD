@@ -13,7 +13,8 @@ import { Checkbox } from '@/components/ui/checkbox'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { RadioGroup, RadioGroupItem } from '@/components/ui/radio-group'
-import { JOURNEY_KEYS } from '@/lib/facts'
+import { FACT_LABELS, JOURNEY_KEYS } from '@/lib/facts'
+import { RECORDS_ANSWER_CHOICES, RECORDS_ANSWER_QUESTION, RECORDS_QUESTION_ON } from '@/lib/journey/records-question'
 import type { FidrecTimeline } from '@/lib/journey/fidrec-timeline'
 import { journeyQuestionPlan } from '@/lib/journey/journey-plan'
 
@@ -163,6 +164,18 @@ export function JourneyQuestions({ isSaving = false, errorMessage, onSave, timel
               <Field id="journey-police-number" label="Report number (optional)" value={a[JOURNEY_KEYS.policeReportNumber] ?? ''} onChange={set(JOURNEY_KEYS.policeReportNumber)} />
             </div>
           )}
+
+          {RECORDS_QUESTION_ON ? (
+            <>
+              <Radios id="journey-records" legend={FACT_LABELS.access_record_requested} choices={YES_NO} value={a[JOURNEY_KEYS.recordsAsked] ?? ''} onChange={set(JOURNEY_KEYS.recordsAsked)} />
+              {a[JOURNEY_KEYS.recordsAsked] === 'yes' && (
+                <div className="grid gap-3 sm:grid-cols-2">
+                  <Field id="journey-records-date" label="When? (optional)" type="date" value={a[JOURNEY_KEYS.recordsAskedDate] ?? ''} onChange={set(JOURNEY_KEYS.recordsAskedDate)} />
+                  <Radios id="journey-records-answer" legend={RECORDS_ANSWER_QUESTION} choices={RECORDS_ANSWER_CHOICES} value={a[JOURNEY_KEYS.recordsAnswer] ?? ''} onChange={set(JOURNEY_KEYS.recordsAnswer)} />
+                </div>
+              )}
+            </>
+          ) : null}
 
           <Radios id="journey-fidrec" legend={`${numberOf(JOURNEY_KEYS.fidrecFiled)}. Have you already filed with FIDReC?`} choices={YES_NO} value={a[JOURNEY_KEYS.fidrecFiled] ?? ''} onChange={set(JOURNEY_KEYS.fidrecFiled)} />
           {a[JOURNEY_KEYS.fidrecFiled] === 'yes' && (

@@ -9,6 +9,8 @@
 //
 // Plain TypeScript for Deno and Node: relative imports with .ts extensions, no npm imports.
 
+import { fidrecRecordsSentence } from "../records-asked.ts";
+import { formatDate } from "./section-writer.ts";
 import { formatMoney } from "../display.ts";
 import { buildAccountAccessSequence, CARD_AUTH_METHOD, factValue, recordMethod } from "../rules/account-access-sequence.ts";
 import { buildCardDisputeComparison } from "../rules/card-dispute-checks.ts";
@@ -127,6 +129,9 @@ export const createAccessRecords = (words: SourceWords = SOURCE_WORDS): SectionB
       ...(words.institution && words.screenshot ? { source: e.fromAlerts ? words.screenshot : words.institution } : {}),
     }, [...evidence, ...(device?.evidenceIds ?? [])]);
   }
+  // B-11: it prints with or without a record, since a refusal leaves none.
+  const asked = fidrecRecordsSentence(factValue(input, "access_record_requested") ?? null, formatDate);
+  if (asked) out.text(asked, { evidenceIds: out.evidence("access_record_requested") });
   return Promise.resolve(out.result());
 };
 

@@ -1,6 +1,7 @@
 // Plain-English display of fact values (confirm screen, "Facts you confirmed") and validation of values the user
 // types in on the confirm screen. Display text is built from the value only, so it never adds facts.
 
+import { isRecordsAnswer } from "./records-asked.ts";
 import {
   ACCOUNT_CATEGORIES,
   type AccountType,
@@ -535,7 +536,8 @@ export function validateFactValue(key: FactKey, input: unknown): unknown | null 
       const date = record.date ? plausibleDate(record.date) : null;
       if (record.date && !date) return null;
       const reference = typeof record.reference === "string" && record.reference.trim() ? record.reference.trim().slice(0, 80) : null;
-      return { value, date, reference, channel: null };
+      const answer = key === "access_record_requested" && value === "yes" && isRecordsAnswer(record.answer) ? { answer: record.answer } : {};
+      return { value, date, reference, channel: null, ...answer };
     }
     case "bank_reply": {
       const status = record.status;

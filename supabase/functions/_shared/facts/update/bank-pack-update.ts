@@ -11,6 +11,7 @@
 // Plain TypeScript for Deno and Node: relative imports with .ts extensions, no npm imports.
 
 import type { AccountType, ReportedEvent, Transaction } from "../keys.ts";
+import { letterRecordsSentence } from "../records-asked.ts";
 import { remedyLines } from "../remedy.ts";
 import { creditCardPayments, isCreditBureauReportType, SECTION_8_FROM } from "../rules/dispute-charges-checks.ts";
 import { CREDIT_BUREAU_REPORT_SUGGESTION_PACK, suggestsCreditBureauReport } from "../free-sections.ts";
@@ -97,6 +98,8 @@ export interface BankPackUpdate {
   requestsOpening: string | null;
   /** The records asked for, in order; the letter numbers them. */
   requests: string[];
+  /** B-12: what has come of asking for these records; null unless the person said. */
+  recordsAsked: string | null;
   /** A-18: the optional credit bureau report, suggested in a credit card case where none was provided; else null. */
   creditBureauSuggestion: string | null;
   /** U-2, "Remedy sought": B-5, and B-6 where there are charges. */
@@ -155,6 +158,7 @@ export async function buildBankPackUpdate(args: {
       : null;
 
   return { requestsOpening: requests.length ? requestsOpening : null, requests, creditBureauSuggestion,
+    recordsAsked: letterRecordsSentence(usable<ReportedEvent>(facts, "access_record_requested"), formatDate),
     remedy: remedyLines("me", usable<Transaction[]>(facts, "transactions") ?? [], usable<ChargeOnDisputedAmount[]>(facts, "charges_on_disputed_amount") ?? []),
     section8, citations: w.citations, statements, flags: w.flags, generatedOn: args.generatedOn };
 }
