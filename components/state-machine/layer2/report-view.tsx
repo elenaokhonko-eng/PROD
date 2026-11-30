@@ -23,11 +23,13 @@ export interface ReportViewProps {
   report: ReportRow
   decision?: CaseDecisionRunRow | null
   onDownload?: () => void
+  /** The editable copy; offered for the bank pack only. */
+  onDownloadWord?: () => void
   /** Optional — extra controls the driver wants to inject (e.g. "Add more evidence"). */
   actionsSlot?: React.ReactNode
 }
 
-export function ReportView({ report, onDownload, actionsSlot }: ReportViewProps) {
+export function ReportView({ report, onDownload, onDownloadWord, actionsSlot }: ReportViewProps) {
   const json: ReportJson = report.report_json ?? {}
   // Items 14 and 18: a bank pack's section is there even when nothing is confirmed for it.
   const bankPack = report.report_type === 'bank_pack_v1'
@@ -54,12 +56,18 @@ export function ReportView({ report, onDownload, actionsSlot }: ReportViewProps)
             {createdAt ? `Generated ${createdAt}` : 'Generation date unavailable'}
           </p>
         </div>
-        <div className="flex gap-2">
+        <div className="flex flex-wrap gap-2">
           {actionsSlot}
           {onDownload ? (
             <Button variant="outline" className="min-h-11" onClick={onDownload}>
               <Download className="mr-2 h-4 w-4" aria-hidden />
               Download PDF
+            </Button>
+          ) : null}
+          {onDownloadWord ? (
+            <Button variant="outline" className="min-h-11" onClick={onDownloadWord}>
+              <Download className="mr-2 h-4 w-4" aria-hidden />
+              Download Word
             </Button>
           ) : null}
         </div>

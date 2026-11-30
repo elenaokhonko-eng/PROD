@@ -17,9 +17,10 @@ export interface FidrecPackViewProps {
   pack: FidrecPackJson
   createdAt: string | null
   onDownload: () => void
+  onDownloadWord: () => void
 }
 
-export function FidrecPackView({ pack, createdAt, onDownload }: FidrecPackViewProps) {
+export function FidrecPackView({ pack, createdAt, onDownload, onDownloadWord }: FidrecPackViewProps) {
   const generated = createdAt
     ? new Date(createdAt).toLocaleString(undefined, { dateStyle: 'medium', timeStyle: 'short', timeZone: 'Asia/Singapore' })
     : null
@@ -30,10 +31,16 @@ export function FidrecPackView({ pack, createdAt, onDownload }: FidrecPackViewPr
           <h2 className="text-2xl font-semibold">{pack.title ?? 'Your FIDReC pack'}</h2>
           <p className="text-sm text-muted-foreground">{generated ? `Generated ${generated}` : 'Generation date unavailable'}</p>
         </div>
-        <Button variant="outline" className="min-h-11" onClick={onDownload}>
-          <Download className="mr-2 h-4 w-4" aria-hidden />
-          Download PDF
-        </Button>
+        <div className="flex flex-wrap gap-2">
+          <Button variant="outline" className="min-h-11" onClick={onDownload}>
+            <Download className="mr-2 h-4 w-4" aria-hidden />
+            Download PDF
+          </Button>
+          <Button variant="outline" className="min-h-11" onClick={onDownloadWord}>
+            <Download className="mr-2 h-4 w-4" aria-hidden />
+            Download Word
+          </Button>
+        </div>
       </div>
 
       <p className="rounded-lg border border-primary/20 bg-primary/5 p-4 text-sm text-muted-foreground" role="note">

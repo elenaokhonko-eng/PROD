@@ -1,10 +1,13 @@
 import { APPROVED, formatSingaporeDate } from "@/lib/facts"
 import { PAID_PACK_NOTICE } from "@/lib/legal/automated-output-notice"
+import { DocxBuilder } from "@/lib/server/docx-document"
 import { PdfBuilder } from "@/lib/server/fidrec/build-case-pack-pdf"
+import type { PackDocument } from "@/lib/server/pack-document"
 import type { FidrecPackJson } from "@/lib/types/report"
 
-// The FIDReC pack as a PDF: the same sections as the screen (fidrec-pack-view.tsx), in the same order, with the
-// generation date and the paid packs' notice. Unicode fonts, as for the bank pack.
+// The FIDReC pack as a file: the same sections as the screen (fidrec-pack-view.tsx), in the same order, with the
+// generation date and the paid packs' notice. It is written once and made into a PDF or a Word file, so the two hold
+// the same content. The PDF has Unicode fonts, as for the bank pack.
 
 // The FIDReC update's server-written sections (FIDREC_UPDATE_SECTIONS_ENABLED; brief v5 4i): printed between the
 // positions and the points for each side, exactly as stored in the report. Absent from a report made with the switch
@@ -24,12 +27,21 @@ export const UPDATE_SOURCES_HEADING = "Documents cited in the sections above"
 export async function buildFidrecPackPdf(pack: FidrecPackWithUpdate, createdAt: string | null): Promise<Uint8Array> {
   const builder = new PdfBuilder()
   await builder.init()
+  return writeFidrecPack(builder, pack, createdAt)
+}
+
+export async function buildFidrecPackDocx(pack: FidrecPackWithUpdate, createdAt: string | null): Promise<Uint8Array> {
+  return writeFidrecPack(new DocxBuilder(), pack, createdAt)
+}
+
+async function writeFidrecPack(builder: PackDocument, pack: FidrecPackWithUpdate, createdAt: string | null): Promise<Uint8Array> {
 
   await builder.addHeading(pack.title ?? "Your FIDReC pack")
   await builder.addParagraph(
     `Generated: ${createdAt ? formatSingaporeDate(createdAt) : "n/a"}`,
   )
   await builder.addParagraph(PAID_PACK_NOTICE)
+  await builder.addFormatNotice()
 
   const section = async (title: string, text: string | undefined | null) => {
     if (!text) return
