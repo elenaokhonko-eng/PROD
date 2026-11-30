@@ -84,7 +84,7 @@ When charges are below the limit, whether they took the card over it depends on 
 |---|---|---|
 | B-9 | Question, after "did you ask for records" | What did the bank answer? |
 | B-10 | Choices | It gave the records · It gave some of them · It refused · No answer yet |
-| B-11 | FIDReC pack | The Complainant states that the Complainant asked the bank for its records on [date], and that the bank [provided them / provided some of them / declined to provide them / has not answered]. |
+| B-11 | FIDReC pack | The Complainant asked the bank for its records on [date]. The Complainant states that the bank [provided them / provided some of them / declined to provide them / has not answered]. |
 | B-12 | Bank letter | I asked for these records on [date]. [I have received them. / I have received only some of them. / You declined to provide them. / I have not had an answer.] |
 
 ### U-6: token approval and 3-D Secure
