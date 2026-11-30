@@ -74,15 +74,15 @@ Where they print: "The institution's record of logins, devices and alerts" (Time
 
 **W-12. Account status and credit records (approved 30 Nov, 14:51; the packs say "the institution's letter", see the rule under W-13b):** the status in the letter's own words in quotation marks, "as at [date]"; "the bank's letter"; "Date not given".
 
-**W-13. Bank dispute pack: two new headings and two requests**
+**W-13. Bank dispute pack: two new headings and two requests** (the first heading and both requests are replaced by W-13b, approved; only the last heading here is still open)
 - Heading: "Records I ask the bank to provide"
 - "Please give me the bank's record of the logins to my account, the devices used or registered, any digital token activation, the IP addresses recorded, and the alerts and one-time codes sent, around the time of the disputed payments."
 - "Please give me the bank's record of how each disputed card payment was approved: the authentication used (for example 3-D Secure with a one-time code or a digital token), where any code was sent, the device or token that approved it, and any card added to a mobile wallet."
 - Heading: "What the E-Payments User Protection Guidelines say while a transaction is disputed"
 
-**W-13b. The requests checked against the FIDReC pack, and a fuller list (reviewer, 30 Nov; awaiting approval).** Each line of the FIDReC pack that can end in "the record does not show" was set against the two requests above. The two requests leave these out: the time of each payment from the account and how it was approved (the second request covers card payments only); changes to the account (payee, limit, notifications, contact details); where each alert or code was sent; how a login was authenticated and how a token activation was verified; the type of each device; any payment held or declined and when access was blocked; when the institution recorded the report; the balance before the first disputed payment; and what the record's codes mean.
+**W-13b. The eleven records requests of the bank letter (approved by Elena, 30 Nov, 15:25; requirement U-22).** These are the heading, the opening line and requests 1 to 11 listed below. How they were arrived at: Each line of the FIDReC pack that can end in "the record does not show" was set against the two requests above. The two requests leave these out: the time of each payment from the account and how it was approved (the second request covers card payments only); changes to the account (payee, limit, notifications, contact details); where each alert or code was sent; how a login was authenticated and how a token activation was verified; the type of each device; any payment held or declined and when access was blocked; when the institution recorded the report; the balance before the first disputed payment; and what the record's codes mean.
 
-Proposed in place of the two requests, and of D-5 to D-7 in Part 7. The letter speaks to the institution as "you".
+Approved in place of the two requests of W-13, and of D-5 to D-7 in Part 7. The letter speaks to the institution as "you".
 
 - Heading: "Records I ask you to provide"
 - Opening: "Please give me your records for my account and card from [date] to [date], covering each point below. Where you hold no record for a point, or will not provide it, please say so for that point."
@@ -102,7 +102,7 @@ Dates (decided by Elena, 30 Nov, 15:19): from 24 hours before the first disputed
 
 **Rule, Elena, 30 Nov, 14:51: the packs say "the institution", not "the bank", throughout.** On screen "your bank" stays. The Bank dispute pack's letter speaks to the institution as "you". This changes the proposed wording in Part 4 (A-1 to A-17) and Part 5 (B-9 to B-12) from "the bank" to "the institution" where it prints in a pack.
 
-**W-14. Other**
+**W-14. Other (approved 30 Nov, 15:25).** The refunds line on the pricing page is Elena's exception to her rule of 27 Nov that no screen offers a refund; the rule stands for every other screen.
 - Heading of the list of clauses cited: "Documents cited in the sections above"
 - Pricing page: "Prices in Singapore dollars. No GST is added."
 - Pricing page: "Paid packs are made for your case on demand, so they aren’t normally refundable once made. If a pack fails, has an error caused by our systems, or you were charged twice, email info@guidebuoyai.sg within 14 days and we’ll put it right or refund you."
@@ -244,9 +244,9 @@ Failing tests first: a scheme statement unreviewed for an edition does not print
 | D-2 | Same, where the record gives no device type | "The record does not state what type of device each ID identifies." |
 | D-3 | Same | "The record shows a digital token activated at [time][ and at [time]]. It shows no token activation for [n] of the [n] device IDs." |
 | D-4 | Same, for the first login of each device ID | "First login from device ID ending [last 4]: [time]. The record shows [an alert sent to the Complainant at [time] / no alert or approval request sent to the Complainant]." |
-| D-5 | Bank letter, added to "Records I ask the bank to provide" | "For each device ID in your records, please tell me what it identifies: the type of device, whether it is an installation of your app or a browser, when it was first registered, and whether a digital token was activated on it." |
-| D-6 | Bank letter, same list (U-19) | "For each login in your records, please tell me how it was authenticated: with the digital token, a one-time password, or another way." |
-| D-7 | Bank letter, same list (U-19) | "For each digital token activation in your records, please tell me how it was verified, and whether Singpass Face Verification was carried out." |
+| D-5 (replaced by W-13b, request 2) | Bank letter, added to "Records I ask the bank to provide" | "For each device ID in your records, please tell me what it identifies: the type of device, whether it is an installation of your app or a browser, when it was first registered, and whether a digital token was activated on it." |
+| D-6 (replaced by W-13b, request 1) | Bank letter, same list (U-19) | "For each login in your records, please tell me how it was authenticated: with the digital token, a one-time password, or another way." |
+| D-7 (replaced by W-13b, request 3) | Bank letter, same list (U-19) | "For each digital token activation in your records, please tell me how it was verified, and whether Singpass Face Verification was carried out." |
 
 The pack states what the record shows and asks the question. It does not say what kind of device an ID is from the look of the ID.
 
