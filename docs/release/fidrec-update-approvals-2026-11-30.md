@@ -163,6 +163,12 @@ These are the steps that record Elena's verifications of 25 Nov in the repo, so 
 
 **A-18.** The credit bureau suggestion is approved wording that nothing shows today. Pack form proposed: "If the institution reported the disputed amount to a credit bureau, a copy of the Complainant's credit bureau report can show it. This is optional." Approved, and to be shown.
 
+**A-19, label for an optional item (approved 1 Dec, 00:35).** In a pack's checklist an optional item that is not provided is labelled "Optional:", not "Missing:". This covers A-18 (the credit bureau suggestion) and A-15 (the police's reply).
+
+**A-20, whose device, as a pack prints it (approved 1 Dec, 00:35).** The three answers print as "the Complainant's", "not the Complainant's" and "the Complainant is not sure". On screen the customer still chooses "mine", "not mine" or "I'm not sure".
+
+**Rule kept:** screens say "you"; only printed packs say "the Complainant". The FIDReC checklist on screen must therefore read "you" (the build of 1 Dec changed it by mistake; to be fixed). A-18 also shows in that on-screen checklist, in its "you" wording, and not in the free evaluation.
+
 ## Part 5. New sentences for section 15
 
 ### U-1, already filed with FIDReC (B-1, B-2 and the two points under them approved by Elena, 1 Dec, 00:31)
