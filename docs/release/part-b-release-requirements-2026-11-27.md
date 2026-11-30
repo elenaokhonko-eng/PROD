@@ -1574,3 +1574,21 @@ The Bank dispute pack takes "Remedy sought" in place of "Requested resolution" a
 **Comparison labels, final (Elena, 30 Nov, 11:46):** "Factual Record", "Applicable Standard", "Side by side". "Applicable Standard" replaces "Regulator Expected" and closes the open point above: it is used on every line, whether the source is MAS, an industry code or a card scheme. The source and paragraph are printed under the label, as the update already does. The four endings say "the document expects" today; versions that say "the standard sets out" are to be proposed for Elena's approval.
 
 **The four endings, approved (Elena, 30 Nov, 11:53):** as listed under W-3 in `fidrec-update-approvals-2026-11-30.md`. "Differs" reads "The record differs from what [paragraph] sets out." Requirement U-11: where the SRF Guidelines and the EUPG both cover a point, the same fact is set against both, one comparison for each standard.
+
+### 15.3 Alert screenshots as a record of times and events (U-12; Elena, 30 Nov, 12:02)
+
+**Decision.** A file of payment alerts (SMS or app screenshots) is read in the update for times and events only. Section 14's L-1 and L-2 stay postponed: alerts are not a source of payments and are not matched to statement rows.
+
+**Requirement U-12**
+1. A file of alert screenshots is treated as a record of events, not as a statement. Its entries go to "The institution's record of logins, devices and alerts" under the existing entry types (alert sent, digital token activated, transaction limit changed, login recorded as from a new device, and the rest of `ACCESS_EVENT_WORDS`).
+2. From it the pack takes the time of each such event, the time of the first and of the last payment alert, and the number of payment alerts. Nothing matches one alert to one payment.
+3. Payments, their amounts and their total still come only from statements (12.44).
+4. Lines read from such a file do not count toward the 180 payment lines.
+5. Where the times are available this way, the sentences that need them use them: the 12 hours after a token was activated, the chronology, and the fraud surveillance comparisons (U-11).
+6. If the file cannot be read in full, the pack says the times are not shown. It does not print part of a sequence as if it were whole.
+
+**Proof before it is used on a real case:** the made-up alerts file in `C:\guidebuoy-backups\page-limit-test\real-shape-v2\` (29 image pages, 143 alerts, each with its own time) is read ten times with the same first time, last time and count. Images are read by the AI, and an empty part still occurs (12.41), so this is the unproven step.
+
+**Fallbacks, in order:** the institution's own technical disclosure, where it gives times as text; then a question to the person for the time of the first and last disputed payment, printed as stated by the Complainant.
+
+**Start here:** access events in `facts/extraction.ts` and `facts/update/registry.ts` (`access_records`); `paymentTime` and `fraudSurveillance` in `facts/rules/duty-time-checks.ts`; the line count `paymentRows` in `lib/server/facts/document-parts.ts`.
