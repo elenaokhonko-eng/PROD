@@ -1432,6 +1432,16 @@ The walkthrough sheet is rewritten for `c20d89d`. Elena's walkthrough is also he
 
 **Forecast (12.51) was wrong:** it missed (a) and (b); the 28 Nov changes had not been through any gate run.
 
+### 12.53 Abandoned direct checkout (Elena, 30 Nov); hand tests of the unexplained failures
+
+**Decision (Elena).** A case is valid if it has a story or a payment. A record with neither is a shell: (1) hidden: not shown in My cases and does not trigger the "go to My cases" rule; (2) reused: a new checkout by the same person uses the existing shell, never a second one; (3) not deleted in #121, because a Stripe page can still be paid for up to 24 hours. A clean-up job for shells older than 7 days is a later item needing her go.
+
+**Confirmed on staging (`d7346cf`).** Leaving bank checkout left case `93d3d3c3`, shown as "Waiting for your story"; the FIDReC button then opened My cases; a second checkout reused the same record.
+
+**Hand tests of 12.52 (d)-(f).** (d) a real fault: for about 1 s a paid FIDReC case shows the six-question screen before the four-question one; Continue pressed then is refused (cases `419e4f1d`, `93d3d3c3`). (e) not reproduced in 8 tries (case `103ddb93`, and `888be8c3` once). (f) not reproduced: facts reopened after 4 s (case `888be8c3`); cause of the gate failure not established.
+
+**On branch `fix/part-b-round6` (not deployed).** The (d) fix; the shell rule (only records opened by a pack button can be shells; a payment means paid, partly refunded, refunded or disputed); test data and tests brought up to the 28 and 29 Nov changes.
+
 ## 13. What one real case needs (counts only, 29 Nov)
 
 A former client's document set, used with her consent, was measured by the reviewer outside the repository. Nothing from the documents is recorded here except counts and layout types: no names, file names, amounts, dates or references. The set is the case this release and the update have to be able to process on production.
