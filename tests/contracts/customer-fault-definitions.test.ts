@@ -59,7 +59,7 @@ test('account case: EUPG then SRF account statements, in brief order; no card st
 test('card-only case: the EUPG and SRF card exclusions and the card code; no EUPG Section 5 statement', async () => {
   const r = await buildCustomerFaultDefinitions({ ...cardOnlyCase.data, provider: fake })
   const keys = statements(r).map((s) => s.statementKey)
-  assert.deepEqual(keys, ['eupg.fault.cards', 'srf.fault.cards', ...CARD_STATEMENT_KEYS.abs, 'mas.reply.20250107.3ds'])
+  assert.deepEqual(keys, ['eupg.fault.cards', 'srf.fault.cards', ...CARD_STATEMENT_KEYS.abs])
   for (const k of CARD_SECTION5) assert.ok(!keys.includes(k as never), k)
   assert.ok(!keys.includes('mas.reply.20250107.no3ds'), 'no payment without authentication')
 })
@@ -120,12 +120,17 @@ test('eupg.fault.examples is followed by footnote 20 printed from the corpus', a
   assert.ok(r.citations.some((c) => c.clauseKey === 'mas.eupg/fn20'))
 })
 
+// U-6: a token on a device that is not theirs brings in no MAS 3-D Secure reply, so tests of how the reply prints use
+// the card-only case with the device answered as their own.
+const ownCard = structuredClone(cardOnlyCase.data)
+for (const device of ownCard.facts.device_recognition!.value!) (device as { answer: string }).answer = 'mine'
+
 test('the closing line prints only when both the card code and the MAS reply statements print', async () => {
   const abs = statement('abs.fault.term', 'abs_card_code', [['abs.card_code/5', H.abs5]])
   const reply = statement('mas.reply.20250107.3ds', 'mas_reply', [['mas.reply.20250107/3(a).3ds', H.reply]])
-  const both = await buildCustomerFaultDefinitions({ ...cardOnlyCase.data, provider: createFakeClauseProvider(lane4Corpus([abs, reply])) })
+  const both = await buildCustomerFaultDefinitions({ ...ownCard, provider: createFakeClauseProvider(lane4Corpus([abs, reply])) })
   assert.ok(texts(both).includes(ABS_MAS_REPLY_CLOSING_LINE))
-  const one = await buildCustomerFaultDefinitions({ ...cardOnlyCase.data, provider: createFakeClauseProvider(lane4Corpus([abs])) })
+  const one = await buildCustomerFaultDefinitions({ ...ownCard, provider: createFakeClauseProvider(lane4Corpus([abs])) })
   assert.ok(!texts(one).includes(ABS_MAS_REPLY_CLOSING_LINE))
 })
 
@@ -174,7 +179,7 @@ test('Decision 6: the MAS reply is read as of the day the pack is generated, wit
   const provider = createFakeClauseProvider(lane4Corpus([reply]))
   const build = (i: Parameters<typeof buildCustomerFaultDefinitions>[0]) => buildCustomerFaultDefinitions({ ...i, generatedOn: '2026-11-24' })
   // Payments in September 2025, after the reply: read on the generation day, no after-the-events date.
-  const r = await build({ ...cardOnlyCase.data, provider })
+  const r = await build({ ...ownCard, provider })
   const s = statements(r).find((x) => x.statementKey === 'mas.reply.20250107.3ds')!
   assert.equal(s.onDate, '2026-11-24')
   assert.equal(s.text, 'Synthetic wording of mas.reply.20250107.3ds, revision 1.')
@@ -183,8 +188,8 @@ test('Decision 6: the MAS reply is read as of the day the pack is generated, wit
   assert.ok(statements(r).filter((x) => x.statementKey.startsWith('abs.')).every((x) => x.onDate === '2025-09-12'))
   // Every event before 7 January 2025: the reply still prints, marked as dated after the events.
   const early = cardOnlyCase.data.payments.map((p) => ({ ...p, date: '2024-11-02' }))
-  const facts = { ...cardOnlyCase.data.facts, reported_to_bank: { value: { value: 'yes' as const, date: '2024-11-03', reference: null, channel: 'hotline' }, label: 'confirmed' as const } }
-  const r2 = await build({ ...cardOnlyCase.data, payments: early, facts: facts as typeof cardOnlyCase.data.facts, provider })
+  const facts = { ...ownCard.facts, reported_to_bank: { value: { value: 'yes' as const, date: '2024-11-03', reference: null, channel: 'hotline' }, label: 'confirmed' as const } }
+  const r2 = await build({ ...ownCard, payments: early, facts: facts as typeof ownCard.facts, provider })
   const s2 = statements(r2).find((x) => x.statementKey === 'mas.reply.20250107.3ds')!
   assert.equal(s2.text, 'Synthetic wording of mas.reply.20250107.3ds, revision 1.')
   assert.equal(s2.documentDatedAfterEvents, '2025-01-07')

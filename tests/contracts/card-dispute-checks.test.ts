@@ -136,6 +136,14 @@ const lineText = (l: SectionLine): string[] => {
   }
 }
 
+// U-6: a token on a device that is not theirs brings in no 3-D Secure statement, so tests of how those statements
+// print use the same case with the devices answered as their own.
+function ownDevices(data: CaseSectionData): CaseSectionData {
+  const copy = structuredClone(data)
+  for (const device of copy.facts.device_recognition?.value ?? []) device.answer = 'mine'
+  return copy
+}
+
 /** The card-only case with each card payment event changed. */
 function withPayments(data: CaseSectionData, patch: Partial<CardAuthEvent>, extra: Partial<CaseSectionData['facts']> = {}): CaseSectionData {
   const events = data.facts.card_auth_events!.value!.map((e) => (e.transactionIndex === null ? e : { ...e, ...patch }))
@@ -157,6 +165,23 @@ test('calendar days count whole days across months', () => {
   assert.equal(calendarDaysBetween('2025-09-12', '2025-09-14'), 2)
   assert.equal(calendarDaysBetween('2025-01-31', '2025-03-01'), 29)
   assert.equal(calendarDaysBetween('2024-01-31', '2024-03-01'), 30)
+})
+
+test('U-6: their own token still brings in the 3-D Secure statement; one that is not theirs does not', async () => {
+  const answered = (answer: 'mine' | 'not_mine' | 'not_sure') => {
+    const data: CaseSectionData = structuredClone(cardOnlyCase.data)
+    for (const device of data.facts.device_recognition!.value!) device.answer = answer
+    return data
+  }
+  for (const answer of ['mine', 'not_sure'] as const) {
+    const r = await run(answered(answer))
+    assert.deepEqual(statementKeys(r), ['visa.3ds.authenticated'], 'printed once for the three payments')
+    const statement = r.lines.find((l) => l.kind === 'statement')
+    assert.ok(statement && statement.kind === 'statement')
+    assert.equal(statement.statement.text, 'Placeholder statement visa.3ds.authenticated.')
+    assert.equal(statement.statement.onDate, '2025-09-12')
+  }
+  assert.deepEqual(statementKeys(await run(answered('not_mine'))), [])
 })
 
 test('account transfers only: the section prints nothing', async () => {
@@ -190,11 +215,8 @@ test('card-only case: 3-D Secure payments approved with a token are set beside t
     assert.equal(time.outcome, 'matches')
     assert.equal(reported.outcome, 'not_shown')
   }
-  assert.deepEqual(statementKeys(r), ['visa.3ds.authenticated'], 'printed once for the three payments')
-  const statement = r.lines.find((l) => l.kind === 'statement')
-  assert.ok(statement && statement.kind === 'statement')
-  assert.equal(statement.statement.text, 'Placeholder statement visa.3ds.authenticated.')
-  assert.equal(statement.statement.onDate, '2025-09-12')
+  // U-6: the token was set up on a device that is not theirs, so nothing about 3-D Secure approval is brought in.
+  assert.deepEqual(statementKeys(r), [])
 
   assert.ok(texts(r).includes('The complainant asked the institution to dispute these payments on 14 September 2025.'))
   assert.ok(texts(r).includes("The institution's letter states that it did not raise a dispute because 'the payments were authenticated with the registered digital token'."))
@@ -273,7 +295,7 @@ test('payments before the scheme version held: "not held" and a clause_not_held 
 })
 
 test('a statement with no approved revision prints without text and flags the run', async () => {
-  const r = await run(cardOnlyCase.data, corpus({ draftStatements: ['visa.3ds.authenticated'] }))
+  const r = await run(ownDevices(cardOnlyCase.data), corpus({ draftStatements: ['visa.3ds.authenticated'] }))
   const statement = r.lines.find((l) => l.kind === 'statement')
   assert.ok(statement && statement.kind === 'statement')
   assert.equal(statement.statement.text, null)
@@ -324,7 +346,7 @@ test('mixed case (Mastercard debit card): ineligible payments print the guide st
 })
 
 test('Visa payments are compared before Mastercard payments', async () => {
-  const data = cardOnlyCase.data
+  const data = ownDevices(cardOnlyCase.data)
   const events = data.facts.card_auth_events!.value!.map((e) => (e.transactionIndex === 0 ? { ...e, cardScheme: 'mastercard' as const } : e))
   const r = await run({ ...data, facts: { ...data.facts, card_auth_events: { value: events, label: 'confirmed' } } })
   const keys = comparisons(r).map((l) => l.clauseKey)

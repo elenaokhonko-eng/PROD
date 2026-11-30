@@ -30,6 +30,7 @@ import {
   SCHEME_STANDING_SENTENCE,
   SectionWriter,
 } from "../update/section-writer.ts";
+import { approvedWithAnothersToken } from "./account-access-sequence.ts";
 
 /** The scheme sections this file cites, by role. Visa keys match CLAUSE_KEYS.card_dispute_comparison. */
 export const CARD_DISPUTE_CLAUSE_KEYS = {
@@ -271,14 +272,14 @@ async function visaPayment(w: SectionWriter, input: SectionInput, row: PaymentRo
   );
 
   let shown = true;
-  if (cardAbsent) shown = invalidListLine(w, row, clause, statements) && shown;
+  if (cardAbsent) shown = invalidListLine(w, input, row, clause, statements) && shown;
   shown = timeLine(w, input, row, clause, `Under ${sectionRef(clause)}, the time limit for ${condition} is ${formatCalendarDays(SCHEME_DISPUTE_DAYS)} from the date the payment was processed.`) && shown;
   reportedLine(w, clause, "visa");
   return { conditionsShown: shown };
 }
 
 /** Visa 11.8.5, invalid disputes: Visa Secure authentication, attempted authentication, authenticated token payments. */
-function invalidListLine(w: SectionWriter, row: PaymentRow, clause: ClauseAsOf, statements: Map<StatementKey, IsoDate>): boolean {
+function invalidListLine(w: SectionWriter, input: SectionInput, row: PaymentRow, clause: ClauseAsOf, statements: Map<StatementKey, IsoDate>): boolean {
   const e = row.event!;
   const expected =
     `Under ${sectionRef(clause)}, the invalid disputes for Dispute Condition 10.4 include payments authenticated through Visa Secure, ` +
@@ -298,7 +299,8 @@ function invalidListLine(w: SectionWriter, row: PaymentRow, clause: ClauseAsOf, 
     const key: StatementKey = token
       ? "visa.token.authenticated"
       : e.authenticationResult === "attempted" ? "visa.3ds.attempted" : "visa.3ds.authenticated";
-    if (!statements.has(key)) statements.set(key, row.onDate!);
+    // U-6: a token set up on a device that is not theirs is not the cardholder's 3-D Secure.
+    if (!approvedWithAnothersToken(e, input) && !statements.has(key)) statements.set(key, row.onDate!);
     return false;
   }
   const shownAs = e.authentication === "none_recorded" || e.authentication === "pin"
@@ -364,7 +366,7 @@ async function mastercardPayment(w: SectionWriter, input: SectionInput, row: Pay
       "differs",
       evidence,
     );
-    if (!statements.has("mc.authenticated")) statements.set("mc.authenticated", onDate);
+    if (!approvedWithAnothersToken(e, input) && !statements.has("mc.authenticated")) statements.set("mc.authenticated", onDate);
     shown = false;
   } else {
     const shownAs = e.authentication === "none_recorded" ? AUTH_LABEL[e.authentication] : `${AUTH_LABEL[e.authentication]}, result '${e.authenticationResult}'`;

@@ -130,7 +130,6 @@ Side by side: The payment is dated 13 September 2025; the Complainant asked the 
 Record: The records provided do not show whether the institution reported this payment to Visa as fraud. (E2)
 Expected: Section 11.8.5 of the Synthetic scheme rules V, version Synthetic edition: "Under Synthetic scheme rules V, section 11.8.5, edition Synthetic edition, the issuer is to report the payment to Visa as fraud before raising the dispute." (R1)
 Side by side: The records provided do not show whether what section 11.8.5 of the Synthetic scheme rules V (R1) sets out took place.
-A reviewed summary of this point is not yet available.
 The Complainant asked the institution to dispute these payments on 14 September 2025. (E5)
 The institution's letter states that it did not raise a dispute because 'the payments were authenticated with the registered digital token'. (E2)
 ## customer_fault_definitions: What each framework says about customer fault
@@ -159,7 +158,6 @@ R4 abs.card_code/5 version 2024 edition on 2025-09-12
 duty_time_checks srf.highrisk.definition r1 on 2025-09-12
 duty_time_checks eupg.highrisk.definition r1 on 2025-09-12
 ## flags
-account_access_sequence statement_under_review visa.3ds.authenticated 2025-09-12
 account_access_sequence statement_under_review visa.cardholder 2025-09-12
 account_access_sequence statement_under_review bridge.card_loss_sharing 2025-09-12
 duty_time_checks statement_under_review eupg.section4.cards 2025-09-12
@@ -175,7 +173,6 @@ mas_notice_comparison statement_under_review bridge.mas_requirement.cards 2025-0
 mas_notice_comparison clause_not_held mas.fsm-n05/9 2025-09-12
 industry_practice_comparison statement_under_review mas.reply.20260113.wallet 2025-09-12
 industry_practice_comparison statement_under_review bridge.card_loss_sharing 2025-09-12
-card_dispute_comparison statement_under_review visa.3ds.authenticated 2025-09-12
 customer_fault_definitions statement_under_review eupg.fault.cards 2025-09-12
 customer_fault_definitions statement_under_review eupg.fault.cards 2025-09-13
 customer_fault_definitions statement_under_review srf.fault.cards 2025-09-12
@@ -190,4 +187,3 @@ customer_fault_definitions statement_under_review abs.fault.effect 2025-09-12
 customer_fault_definitions statement_under_review abs.fault.effect 2025-09-13
 customer_fault_definitions statement_under_review abs.fault.status 2025-09-12
 customer_fault_definitions statement_under_review abs.fault.status 2025-09-13
-customer_fault_definitions statement_under_review mas.reply.20250107.3ds 2026-11-24
