@@ -20,6 +20,8 @@ export interface ReportJson {
   /** Bank pack (bank_pack_v1): built from the confirmed facts, never by the model. */
   total_loss?: string | null
   rules_assessment?: string
+  /** The bank pack's checklist in the screen's words. */
+  screen_checklist?: Array<{ label: string; present: boolean; differs?: boolean; optional?: boolean }>
   /** U-2, switch on only. */
   remedy_sought?: string[]
   [extra: string]: unknown

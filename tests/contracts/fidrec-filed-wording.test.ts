@@ -1,13 +1,12 @@
 // U-1 (requirements 15), with B-1 and B-2 approved by Elena, 1 Dec 2026: a case already filed with FIDReC states the
 // filing date and reference beside the final reply, and is told neither that the six months have ended nor that FIDReC
-// must still receive it. The question on screen is built and kept off until its wording is confirmed. Synthetic values.
+// must still receive it. It is asked once, by the journey question (filed-case-and-screens.test.ts). Synthetic values.
 
 import assert from 'node:assert/strict'
 import test from 'node:test'
 
 import { assembleFidrecPack, fidrecPackFallback, fidrecRouteFromFacts, fidrecRouteText } from '../../supabase/functions/_shared/facts/fidrec-pack.ts'
 import type { SnapshotFacts } from '../../supabase/functions/_shared/facts/validate-output.ts'
-import { FIDREC_FILED_QUESTION_ON, fidrecTimelineResponses, readFidrecTimeline, type FidrecTimeline } from '../../lib/journey/fidrec-timeline.ts'
 import { accountSrfCase } from '../fixtures/fidrec-update/index.ts'
 
 const route = { available: true, route: 'final_reply', deadline: '2027-02-01' } as never
@@ -32,10 +31,10 @@ test('B-1 and B-2: the filing date and reference beside the final reply, within 
   }
 })
 
-test('a filed case with no filing date states no date, and is still not told to file', () => {
+test('B-2a: a filed case with no filing date, still not told to file', () => {
   const said = text('2027-06-01', { ...filed, date: null })
-  assert.ok(said.startsWith(`${DATED} `), said)
-  assert.doesNotMatch(said, /filed with FIDReC on|must receive|ended on/)
+  assert.ok(said.startsWith(`${DATED} The Complainant states the complaint has been filed with FIDReC. `), said)
+  assert.doesNotMatch(said, /must receive|ended on/)
 })
 
 test('with no dated final reply, the filing sentence follows and "must receive" goes', () => {
@@ -56,27 +55,4 @@ test('in the pack: with the switch on only', () => {
   const on = assembleFidrecPack({ ...base, update: { sections: [], citations: [], statements: [], flags: [], generatedOn: '2026-12-01' } })
   assert.ok(on.route.includes(B1), on.route)
   assert.ok(!assembleFidrecPack(base).route.includes('filed with FIDReC on'))
-})
-
-const timeline: FidrecTimeline = { complained: false, complaintDate: null, answered: null, replyDate: null, final: null }
-const rows = (t: FidrecTimeline) => Object.fromEntries(fidrecTimelineResponses(t).map((r) => [r.question_key, r.response_value]))
-
-test('the question on screen is off until its wording is confirmed', () => {
-  assert.equal(FIDREC_FILED_QUESTION_ON, false)
-})
-
-test('while it is off, saving the timeline leaves an earlier answer about filing alone', () => {
-  assert.ok(!Object.keys(rows(timeline)).some((key) => key.startsWith('journey_fidrec_')))
-})
-
-test('asked, the answer is saved as the journey answer and read back', () => {
-  const answered = { ...timeline, filed: true, filedDate: '2026-10-05', filedReference: 'FDR/EX/0001' }
-  const saved = rows(answered)
-  assert.equal(saved.journey_fidrec_filed, 'yes')
-  assert.equal(saved.journey_fidrec_date, '2026-10-05')
-  assert.equal(saved.journey_fidrec_reference, 'FDR/EX/0001')
-  const no = rows({ ...timeline, filed: false })
-  assert.deepEqual([no.journey_fidrec_filed, no.journey_fidrec_date, no.journey_fidrec_reference], ['no', '', ''])
-  const back = readFidrecTimeline(fidrecTimelineResponses(answered), true)
-  assert.deepEqual(back, answered)
 })

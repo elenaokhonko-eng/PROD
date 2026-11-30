@@ -7,7 +7,7 @@
 import { bankReplySentence } from "./approved-wording.ts";
 import { differenceNote } from "./difference.ts";
 import { formatDate, formatFactValue, formatMoney, paymentsByDocument, summariseTransactions, transactionRows } from "./display.ts";
-import { type EvidenceFinding, evidenceLists } from "./free-sections.ts";
+import { CREDIT_BUREAU_REPORT_SUGGESTION, type EvidenceFinding, evidenceLists } from "./free-sections.ts";
 import type { BankReply, FactKey, Money, ReportedEvent, Transaction } from "./keys.ts";
 import { ACCOUNT_SENTENCE_RULE, moneyTakenFrom, withAccountSentence, withCapitalComplainant, withoutAccountFact } from "./pack-voice.ts";
 import { assessSrf, srfAssessmentText, srfFactsFromSnapshot } from "./rules/srf.ts";
@@ -227,6 +227,8 @@ export interface BankPackReport {
   disputed_transactions: Array<Record<string, string>>;
   total_loss: string | null;
   evidence_checklist: Array<{ label: string; present: boolean; differs?: boolean; optional?: boolean }>;
+  /** The same list for the screen, which speaks to "you" (Elena, 1 Dec 2026). Only printed packs use the other. */
+  screen_checklist: Array<{ label: string; present: boolean; differs?: boolean; optional?: boolean }>;
   /** How the rules may apply, per portion of the loss: the free evaluation's server-written section (rules/srf.ts). */
   rules_assessment: string;
   /** Only with the switch on: "Remedy sought", which stands in place of "Requested resolution" (U-2). */
@@ -270,7 +272,14 @@ export function assembleBankPack(args: {
       update_generated_on: args.update.generatedOn,
     }
     : {};
-  const report = withCapitalComplainant<BankPackReport>({
+  // The screen's list, in the screen's words; added after the pack's wording rules so they stay as written.
+  const screen = evidenceLists(facts, args.findings);
+  const screenChecklist = [
+    ...screen.shown.map((label) => ({ label, present: true, ...(screen.differs.includes(label) ? { differs: true } : {}) })),
+    ...screen.missing.map((label) => ({ label, present: false })),
+    ...(args.update?.creditBureauSuggestion ? [{ label: CREDIT_BUREAU_REPORT_SUGGESTION, present: false, optional: true }] : []),
+  ];
+  const report = withCapitalComplainant<Omit<BankPackReport, "screen_checklist">>({
     report_version: BANK_PACK_VERSION,
     ...args.prose,
     executive_summary: withAccountSentence(args.prose.executive_summary, moneyTakenFrom(facts, "me")),
@@ -288,5 +297,5 @@ export function assembleBankPack(args: {
     prose_source: args.source,
   });
   // The update's lines are the person's own requests and reviewed statements: neither is reworded.
-  return { ...report, ...printed, ...pinned };
+  return { ...report, screen_checklist: screenChecklist, ...printed, ...pinned };
 }

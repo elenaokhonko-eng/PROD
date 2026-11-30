@@ -797,11 +797,14 @@ export function fidrecRouteText(
 ): string {
   const fee = `If the case goes to adjudication, FIDReC charges individuals a S$${FIDREC_RULES.adjudicationFeeSgd.individual} case fee.`;
   // U-1: a complaint already filed is told neither that the six months have ended nor that FIDReC must still receive
-  // it. B-1 and B-2 (Elena, 1 Dec 2026) state the filing where its date is known.
+  // it. B-1, B-2 and B-2a (Elena, 1 Dec 2026) state the filing.
   const filed = filing?.value === "yes";
-  const filedLine = filed && filing?.date
+  // B-2a: filed, with no date given.
+  const filedLine = !filed
+    ? null
+    : filing?.date
     ? `The Complainant states the complaint was filed with FIDReC on ${formatDate(filing.date)}${filing.reference ? `, reference ${filing.reference}` : ""}.`
-    : null;
+    : "The Complainant states the complaint has been filed with FIDReC.";
   const lines = (...parts: Array<string | null>) => parts.filter(Boolean).join(" ");
   // Part B walk-through (25 Nov). PB-24: a confirmed final reply read from a letter carries no "qualifies" answer, so
   // the route fell back to "the complaint is not resolved" and the deadline a customer acts on was left out; it is now
