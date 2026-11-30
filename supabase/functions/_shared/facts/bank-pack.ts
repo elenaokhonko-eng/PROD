@@ -232,6 +232,8 @@ export interface BankPackReport {
   /** Only with FIDREC_UPDATE_SECTIONS_ENABLED on (absent otherwise, so the report is as before): the requests for
    * missing technical records (brief v5, decision 9). */
   update_record_requests?: string[];
+  /** Only with the switch on: the line above those requests, with the period asked for (W-13b). */
+  update_requests_opening?: string | null;
   /** Only with the switch on: what EUPG Section 8 says, for a dispute reported on or after 16 June 2025 (Decision 8). */
   update_section8?: BankPackUpdate["section8"];
   /** Only with the switch on: pinned citations and statement revisions (3.2 rule 4), and run flags. */
@@ -253,7 +255,7 @@ export function assembleBankPack(args: {
   const { shown, missing, differs } = evidenceLists(facts, args.findings, { voice: "complainant" });
   const loss = confirmedValue<Money>(facts, "total_loss");
   const printed = args.update
-    ? { update_record_requests: args.update.requests, update_section8: args.update.section8 }
+    ? { update_record_requests: args.update.requests, update_requests_opening: args.update.requestsOpening, update_section8: args.update.section8 }
     : {};
   // Pinned records, kept exactly as read from the corpus: never reworded.
   const pinned = args.update

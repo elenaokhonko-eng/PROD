@@ -9,9 +9,9 @@ import type { ReportJson } from "@/lib/types/report"
 // date and the paid packs' notice (stage2-plan decision 8). It is written once and made into a PDF or a Word file, so
 // the two hold the same content. The PDF has Unicode fonts, as the free evaluation does, so names print as written.
 
-// wording awaiting Elena's approval: the headings of the update's lines in the bank pack.
+// W-13 and W-13b, approved by Elena, 30 Nov 2026.
 export const BANK_UPDATE_HEADINGS = {
-  requests: "Records I ask the bank to provide",
+  requests: "Records I ask you to provide",
   section8: "What the E-Payments User Protection Guidelines say while a transaction is disputed",
 } as const
 
@@ -59,7 +59,8 @@ async function writeBankPack(builder: PackDocument, report: ReportJson, createdA
   const requests = Array.isArray(report.update_record_requests) ? (report.update_record_requests as string[]) : []
   if (requests.length) {
     await builder.addSubHeading(BANK_UPDATE_HEADINGS.requests)
-    for (const request of requests) await builder.addBullet(request)
+    if (typeof report.update_requests_opening === "string") await builder.addParagraph(report.update_requests_opening)
+    for (const [i, request] of requests.entries()) await builder.addParagraph(`${i + 1}. ${request}`)
   }
   const section8 = Array.isArray(report.update_section8) ? (report.update_section8 as Array<{ text: string; references: string }>) : []
   if (section8.length) {

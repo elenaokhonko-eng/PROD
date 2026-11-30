@@ -202,8 +202,8 @@ function reportedLine(w: SectionWriter, clause: ClauseAsOf, scheme: Scheme): voi
   );
 }
 
-/** The result as the record has it; "attempted" with its meaning (U-21). */
-const resultWords = (result: string) => (result === "attempted" ? ATTEMPTED_WORDS : result);
+/** The result in words: "attempted" with its meaning (U-21); no code ever prints. */
+const resultWords = (result: string) => (result === "attempted" ? ATTEMPTED_WORDS : result === "not_known" ? "not stated in the record" : result);
 
 function recordRow(w: SectionWriter, input: SectionInput, row: PaymentRow): void {
   const e = row.event;

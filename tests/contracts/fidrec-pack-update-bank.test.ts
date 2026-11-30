@@ -42,15 +42,14 @@ const section8 = createFakeClauseProvider(lane4Corpus([
   statement('eupg.section8.outofscope', 'eupg', [['mas.eupg/5.2', H.eupg52]], { text: 'Synthetic wording of eupg.section8.outofscope.' }),
 ]))
 
-test('bank pack: a case with no technical record asks for one; a card case without a card record asks for that too', async () => {
+test('bank pack: every case with a disputed payment asks for the whole list of records (U-22)', async () => {
   const byId = Object.fromEntries(FIDREC_UPDATE_CASES.map((c) => [c.id, c]))
   const run = (c: FidrecUpdateCase, documentTypes: string[] = []) =>
     buildBankPackUpdate({ facts: snapshotFacts(c), documentTypes, provider: section8, generatedOn: GENERATED_ON })
-  assert.deepEqual((await run(byId['no-technical-records'])).requests, [RECORD_REQUESTS.access])
-  assert.deepEqual((await run(byId['card-only'])).requests, [], 'both records are in the facts')
-  const withoutCardRecord = { ...byId['card-only'], data: { ...byId['card-only'].data, facts: { ...byId['card-only'].data.facts, card_auth_events: undefined } } } as FidrecUpdateCase
-  assert.deepEqual((await run(withoutCardRecord)).requests, [RECORD_REQUESTS.card])
-  assert.deepEqual((await run(withoutCardRecord, ['CARD_AUTHENTICATION_RECORD'])).requests, [], 'an uploaded record still being read counts')
+  // U-22: every case with a disputed payment asks for the whole list, whether or not it holds a record already.
+  for (const id of ['no-technical-records', 'card-only']) {
+    assert.deepEqual((await run(byId[id])).requests, [...RECORD_REQUESTS], id)
+  }
 })
 
 test('bank pack: Section 8 prints for a dispute reported on or after 16 June 2025, credit records only for credit cards', async () => {
@@ -71,7 +70,7 @@ test('bank pack: Section 8 prints for a dispute reported on or after 16 June 202
   // The report keeps them only with the switch on.
   const report = assembleBankPack({ prose: { title: 't', executive_summary: 's', requested_resolution: 'r' }, source: 'model', facts: at('2025-07-01'), findings: [], update: { ...none, section8: from } })
   assert.equal(report.update_section8?.length, 3)
-  assert.deepEqual(report.update_record_requests, [])
+  assert.deepEqual(report.update_record_requests, [...RECORD_REQUESTS])
 })
 
 test('bank pack: with the switch on, records stay out of the model input', () => {
@@ -89,6 +88,6 @@ test("the bank PDF prints the update's lines only when the report has them", asy
   const bank = assembleBankPack({ prose: PROSE, source: 'model', facts: snapshotFacts(c), findings: [], update: null })
   const plain = await buildBankPackPdf({ ...bank }, null)
   assert.ok(plain.length > 0)
-  const withLines = await buildBankPackPdf({ ...bank, update_record_requests: [RECORD_REQUESTS.card], update_section8: [{ statementKey: 'eupg.section8.charges', text: 'Synthetic wording.', references: 'paragraph 8.1' }] }, null)
+  const withLines = await buildBankPackPdf({ ...bank, update_record_requests: [RECORD_REQUESTS[6]], update_section8: [{ statementKey: 'eupg.section8.charges', text: 'Synthetic wording.', references: 'paragraph 8.1' }] }, null)
   assert.ok(withLines.length > plain.length)
 })

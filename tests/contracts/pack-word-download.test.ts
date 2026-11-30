@@ -77,7 +77,7 @@ const bare = (s: string) => s.replace(/[\s•]+/g, '')
 const packs = [
   { name: 'bank dispute pack', pdf: () => buildBankPackPdf(bank as never, CREATED), word: () => buildBankPackDocx(bank as never, CREATED),
     sections: ['Executive summary', 'Timeline', 'Disputed transactions', 'How the rules may apply', 'Requested resolution',
-      'Records I ask the bank to provide', 'What the E-Payments User Protection Guidelines say while a transaction is disputed', 'Evidence checklist'] },
+      'Records I ask you to provide', 'What the E-Payments User Protection Guidelines say while a transaction is disputed', 'Evidence checklist'] },
   { name: 'FIDReC pack', pdf: () => buildFidrecPackPdf(fidrec as never, CREATED), word: () => buildFidrecPackDocx(fidrec as never, CREATED),
     // A report with the update's sections: the order of requirement U-10.
     sections: ['Executive summary', 'The Complainant’s position', 'The institution’s position', 'Filing with FIDReC', 'Chronology',
