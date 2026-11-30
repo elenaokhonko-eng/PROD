@@ -23,6 +23,7 @@ import {
   type CardAuthEvent,
   type ClauseAsOf,
   type ComparisonOutcome,
+  deviceOwnership,
   type DisputedPayment,
   type IsoDate,
   NAMED_CLAUSE_KEYS,
@@ -56,6 +57,103 @@ import {
   type PaymentGroup,
   paymentsIn,
 } from "./link-statements.ts";
+
+// U-19 (requirements 15.6) and the June 2022 release, 2(i) (Elena, 30 November 2026): an announced measure set beside
+// the bank's record. One comparison for each release, with the release's introducing paragraph once above it. A line is
+// for events after the period the release gives for the change (the three-month rule, approved 13:47). Both switches
+// stay off until Elena says to turn the lines on.
+export const RELEASE_MEASURE_LINES_ON: boolean = false;
+export const JUNE_2022_LINE_ON: boolean = false;
+
+interface ReleaseRow {
+  record: string;
+  outcome: ComparisonOutcome;
+}
+
+interface ReleaseMeasure {
+  clauseKey: string;
+  introKey: string;
+  /** The last day of the period the release gives. A line is for later events only. */
+  periodEnd: IsoDate;
+  events: readonly AccessEvent["kind"][];
+  on: boolean;
+  /** `events` are all timed and in order. */
+  row: (events: readonly AccessEvent[], access: readonly AccessEvent[], input: SectionInput) => ReleaseRow;
+}
+
+// A word that denies or undoes what is beside it: the record then does not name the measure as carried out.
+const DENIED = /\b(?:no|not|without|fail\w*|skip\w*|bypass\w*)\b/i;
+const namesToken = (by: string) => /digital token/i.test(by) && !/\b(?:otp|sms|one[- ]time)\b/i.test(by) && !DENIED.test(by);
+const namesFaceCheck = (by: string) => /\bface verification\b|\bSFV\b/i.test(by) && !DENIED.test(by);
+
+/** One sentence for each event, in the forms already used for one. */
+const eventSentences = (events: readonly AccessEvent[]) =>
+  events.map((e) => `The record shows ${eventWords(e)}${e.authorisedBy ? `, authorised by ${e.authorisedBy}` : ""}.`).join(" ");
+
+/**
+ * The Complainant's token was active before a time: the latest activation the record shows before it is on a device the
+ * Complainant states is theirs. The record alone cannot say whose a token is.
+ */
+function ownTokenActiveBefore(at: number, access: readonly AccessEvent[], input: SectionInput): boolean {
+  const latest = activationBefore(access, at - 1);
+  return Boolean(latest) && deviceOwnership(input.facts.device_recognition, latest) === "mine";
+}
+
+/** The logins counted in one line (Elena's two sentences); one login keeps the sentences used for one. */
+export function loginRecord(logins: readonly AccessEvent[]): string {
+  if (logins.length === 1) {
+    return logins[0].authorisedBy ? eventSentences(logins) : `${eventSentences(logins)} The record does not show how the login was authenticated.`;
+  }
+  const methods = new Map<string, number>();
+  for (const e of logins) if (e.authorisedBy) methods.set(e.authorisedBy, (methods.get(e.authorisedBy) ?? 0) + 1);
+  const stated = [...methods.values()].reduce((a, b) => a + b, 0);
+  const head = `The record shows ${logins.length} logins between ${formatTime(logins[0].timestamp!)} and ${formatTime(logins[logins.length - 1].timestamp!)}.`;
+  return stated
+    ? `${head} It states how ${stated} of them were authenticated: ${[...methods].map(([method, n]) => `${method}, ${n}`).join("; ")}.`
+    : `${head} It does not state how they were authenticated.`;
+}
+
+export const RELEASE_MEASURES: readonly ReleaseMeasure[] = [
+  {
+    clauseKey: NAMED_CLAUSE_KEYS.release2024OtpLogin,
+    introKey: NAMED_CLAUSE_KEYS.release2024OtpLoginIntro,
+    periodEnd: "2024-10-09",
+    events: ["login", "new_device_login"],
+    on: RELEASE_MEASURE_LINES_ON,
+    row: (logins, access, input) => {
+      const other = logins.filter((e) => e.authorisedBy && !namesToken(e.authorisedBy));
+      const outcome: ComparisonOutcome = other.some((e) => ownTokenActiveBefore(ms(e.timestamp)!, access, input))
+        ? "differs"
+        : logins.every((e) => e.authorisedBy && namesToken(e.authorisedBy))
+        ? "matches"
+        : other.length ? "not_applicable" : "not_shown";
+      return { record: loginRecord(logins), outcome };
+    },
+  },
+  {
+    // Never "differs": the release speaks of higher-risk situations and does not define them.
+    clauseKey: NAMED_CLAUSE_KEYS.release2024FaceVerification,
+    introKey: NAMED_CLAUSE_KEYS.release2024FaceVerificationIntro,
+    periodEnd: "2024-12-18",
+    events: ["token_activated"],
+    on: RELEASE_MEASURE_LINES_ON,
+    row: (activations) => ({
+      record: eventSentences(activations),
+      outcome: activations.every((e) => e.authorisedBy && namesFaceCheck(e.authorisedBy))
+        ? "matches"
+        : activations.some((e) => e.authorisedBy && !namesFaceCheck(e.authorisedBy)) ? "not_applicable" : "not_shown",
+    }),
+  },
+  {
+    // Whether a change was significant, or a confirmation additional, is not in a record: neither "matches" nor "differs".
+    clauseKey: NAMED_CLAUSE_KEYS.release2022Confirmation,
+    introKey: NAMED_CLAUSE_KEYS.release2022JuneIntro,
+    periodEnd: "2022-10-31",
+    events: ["contact_details_changed", "payee_added", "limit_changed"],
+    on: JUNE_2022_LINE_ON,
+    row: (changes) => ({ record: eventSentences(changes), outcome: changes.some((e) => e.authorisedBy) ? "not_applicable" : "not_shown" }),
+  },
+];
 
 /** The clause each check compares against; null until the measure is loaded and keyed. */
 export interface IndustryPracticeClauseKeys {
@@ -121,6 +219,8 @@ export interface IndustryPracticeCheckOptions {
   clauseKeys?: Partial<IndustryPracticeClauseKeys>;
   /** The configured term requests (Lane 4's source). None by default: Part A then prints the "not held" line. */
   termRequests?: TermRequestSource;
+  /** Turns every release line on or off. Default: each measure's own switch. */
+  releaseMeasureLines?: boolean;
   // The day the pack is generated, for documents read whatever the event date (Decision 6), is
   // `SectionInput.generatedOn` (Lane 6, assembly).
 }
@@ -218,6 +318,28 @@ export function createIndustryPracticeChecks(options: IndustryPracticeCheckOptio
           await w.compare({ clauseKey: delayKey, onDate, record, outcome, evidenceIds: accessEv, group: tokenGroup, payments: tokenPayments });
         }
       }
+    }
+
+    // The releases speak of banks, and only of events the bank's own record shows.
+    const institutionType = input.institution?.type ?? factValue(input.facts, "institution_names")?.[0]?.type ?? null;
+    for (const measure of institutionType === "bank" ? RELEASE_MEASURES : []) {
+      if (!(options.releaseMeasureLines ?? measure.on)) continue;
+      const own = (access ?? []).filter((e) => measure.events.includes(e.kind));
+      // With a time missing, what falls in the period cannot be counted, and a part is never shown as the whole.
+      if (own.some((e) => ms(e.timestamp) === null)) continue;
+      const events = own.filter((e) => localDate(e.timestamp!) > measure.periodEnd).sort((x, y) => ms(x.timestamp)! - ms(y.timestamp)!);
+      if (!events.length) continue;
+      const onDate = localDate(events[0].timestamp!);
+      if (!(await input.provider.getClauseAsOf(measure.clauseKey, onDate))) continue;
+      await w.quotation({
+        documentKey: measure.clauseKey.split("/")[0],
+        clauseKeys: [measure.introKey],
+        eventDate: onDate,
+        generatedOn,
+        caseEventDates: input.payments.map((p) => p.date),
+        evidenceIds: accessEv,
+      });
+      await w.compare({ clauseKey: measure.clauseKey, onDate, ...measure.row(events, access!, input), evidenceIds: accessEv, group: tokenGroup, payments: tokenPayments, introducedByTitle: true });
     }
 
     // Card added to a mobile wallet.

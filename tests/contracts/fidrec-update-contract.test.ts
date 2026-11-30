@@ -252,6 +252,11 @@ test('every rule clause key matches the standard_clauses key pattern and names a
     'mas.fsm-n07',
     'abs.card_code',
     'abs.media_2025_02_card_provisioning',
+    // U-19 (30 Nov 2026): the releases of 9 July and 18 September 2024, committed as manifests.
+    'mas.media_2024_07_otp_login',
+    'mas.media_2024_09_singpass_face_verification',
+    // The release of 2 June 2022, paragraph 2(i) (30 Nov 2026).
+    'mas.media_2022_06_digital_banking',
     'mas.reply.20250107',
     'visa.core_rules',
     'mastercard.chargeback_guide',
