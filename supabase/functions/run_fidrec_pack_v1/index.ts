@@ -23,7 +23,7 @@ import {
   routeClauses,
   chatJson,
   describeReferenceSource,
-  documentedFacts,
+  documentedWithStatements,
   type EvidenceFinding,
   evidenceIdFailures,
   allDocumentsRead,
@@ -238,7 +238,7 @@ Deno.serve(async (req) => {
     });
     const checks = {
       ...fidrecPackChecks(checkDates, quotables),
-      documented: documentedFacts(findings ?? []),
+      documented: documentedWithStatements(facts, findings ?? []),
     };
     const user = `INPUT JSON:
 ${JSON.stringify(input, null, 2)}`;

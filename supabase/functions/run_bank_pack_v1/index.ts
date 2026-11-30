@@ -18,7 +18,7 @@ import {
   buildBankPackInput,
   chatJson,
   describeReferenceSource,
-  documentedFacts,
+  documentedWithStatements,
   type EvidenceFinding,
   mapBankPackProse,
   parseBankPackProse,
@@ -142,7 +142,7 @@ Deno.serve(async (req) => {
     };
 
     const input = buildBankPackInput({ facts, findings: findings ?? [], storyText: storyRow?.story_text ?? null });
-    const checks = { ...BANK_PACK_CHECKS, documented: documentedFacts(findings ?? []) };
+    const checks = { ...BANK_PACK_CHECKS, documented: documentedWithStatements(facts, findings ?? []) };
     const user = `INPUT JSON:
 ${JSON.stringify(input, null, 2)}`;
     const deadline = Date.now() + BANK_PACK_BUDGET_MS;

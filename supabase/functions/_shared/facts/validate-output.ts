@@ -247,6 +247,7 @@ function qualified(sentence: string, key: FactKey): boolean {
 // A police report number confirmed from a document shows the report was made, even when the "reported to police"
 // answer itself came without one (staging, 8 Nov): saying so needs no "You told us that".
 function documentedElsewhere(facts: SnapshotFacts, key: FactKey, documented: readonly FactKey[] = []): boolean {
+  if (key === "total_loss") return documented.includes("total_loss");
   return key === "reported_to_police" && facts.police_report_number?.label === "confirmed" && documented.includes("police_report_number");
 }
 

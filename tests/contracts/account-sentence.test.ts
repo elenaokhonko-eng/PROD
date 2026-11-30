@@ -26,7 +26,7 @@ test('the approved words for each account, in each voice', () => {
 })
 
 test('no sentence where a choice has no approved words, or the person is not sure', () => {
-  assert.equal(moneyTakenFrom(facts(['savings_or_current', 'investment']), 'me'), null)
+  assert.equal(moneyTakenFrom(facts(['savings_or_current', 'other']), 'complainant'), null)
   assert.equal(moneyTakenFrom({ account_types: { value: null, label: 'not_sure' } } as any, 'me'), null)
   assert.equal(moneyTakenFrom({} as any, 'me'), null)
 })
@@ -52,7 +52,7 @@ test('the model is not given the menu label and is told not to name the account'
     assert.equal(input.confirmed_facts.account_types, undefined)
     assert.equal(input.account_sentence_added, true)
   }
-  const kept = buildBankPackInput({ facts: facts(['investment']), findings: [], storyText: null }) as any
+  const kept = buildFidrecPackInput({ facts: facts(['other']), findings: [], storyText: null, finalReplyText: null, evidenceIndex: [] }) as any
   assert.ok(kept.confirmed_facts.account_types)
   assert.equal(kept.account_sentence_added, false)
   for (const system of [bankPackSystem(null), fidrecPackSystem(null)]) assert.match(system, /account_sentence_added/)

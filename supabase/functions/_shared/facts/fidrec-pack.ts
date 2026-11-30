@@ -474,7 +474,7 @@ export function buildFidrecPackInput(args: {
 // The prompts ask for them not to be used; where one still appears it is put in ordinary words. The FIDReC pack is
 // about the Complainant; the bank letter is written as the person, so it says "me" (Elena, 30 Nov 2026).
 const SUMMARY_WORDS =
-  /(?<!['’]s )\b(?:(?:a|an|the|this|that|its|their) )?(?:(?:payment|case) summary|confirmed (?:case )?(?:information|account)|confirmed payment information)\b( (?:records|shows|states|gives|says|reports|indicates|lists|confirms|does|is|has|was))?/gi;
+  /(?<!['’]s )\b(?:(?:a|an|the|this|that|its|their) )?(?:(?:payment|case) summary|confirmed (?:case )?(?:information|account)|confirmed payment (?:information|records))\b( (?:records|shows|states|gives|says|reports|indicates|lists|confirms|does|is|has|was))?/gi;
 const PLURAL: Record<string, string> = { does: "do", is: "are", has: "have", was: "were" };
 
 const asWritten = (match: string, put: string) => (/^[A-Z]/.test(match) ? put[0].toUpperCase() + put.slice(1) : put);

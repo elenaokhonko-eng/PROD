@@ -67,14 +67,16 @@ const ACCOUNT_WORDS: Partial<Record<string, string>> = {
   credit_card: "credit card",
   debit_card: "debit card",
   ewallet: "e-wallet or payment app",
+  investment: "investment account",
 };
 
 export function moneyTakenFrom(facts: Partial<Record<FactKey, { value: unknown; label: string }>>, voice: "me" | "complainant"): string | null {
   const fact = facts.account_types;
   if (!fact || (fact.label !== "confirmed" && fact.label !== "claimant_only") || !Array.isArray(fact.value) || !fact.value.length) return null;
-  const words = (fact.value as string[]).map((type) => ACCOUNT_WORDS[type]);
-  if (words.some((word) => !word)) return null;
-  const named = words.map((word) => `${voice === "me" ? "my" : "the Complainant's"} ${word}`);
+  // "Another account of mine" has its words for the bank letter only (Elena, 30 Nov 2026).
+  const named = (fact.value as string[]).map((type) =>
+    ACCOUNT_WORDS[type] ? `${voice === "me" ? "my" : "the Complainant's"} ${ACCOUNT_WORDS[type]}` : type === "other" && voice === "me" ? "another account of mine" : null);
+  if (named.some((words) => !words)) return null;
   const list = named.length === 1 ? named[0] : `${named.slice(0, -1).join(", ")} and ${named[named.length - 1]}`;
   return `The money was taken from ${list}.`;
 }
