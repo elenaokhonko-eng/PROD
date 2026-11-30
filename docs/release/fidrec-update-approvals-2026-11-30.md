@@ -52,7 +52,7 @@ Where they print: "The institution's record of logins, devices and alerts" (Time
 
 **W-8. Names of documents in a line (approved 30 Nov, 14:11):** MAS Notice FSM-N05, FSM-N06, FSM-N07, FSM-N08; The ABS media statement of 17 February 2025; The MAS–ABS media release of 19 January 2022; MAS's written reply of 13 January 2026; The Visa Core Rules; The Mastercard Chargeback Guide.
 
-**W-9. What each line of the bank's access record is called** (the "Entry" value in the record of logins, devices and alerts; the fixed list of kinds a line is sorted into, `ACCESS_EVENT_KINDS` in `update/contract.ts`)**:** Login; Login recorded as from a new device; Digital token activated; Device registered; Payee added; Transaction limit changed; Transaction notifications disabled; Contact details changed; One-time code sent; Alert sent; Payment authenticated; Access blocked; Other entry.
+**W-9 (approved 30 Nov, 15:32). What each line of the institution's access record is called** (the "Entry" value in the record of logins, devices and alerts; the fixed list of kinds a line is sorted into, `ACCESS_EVENT_KINDS` in `update/contract.ts`)**:** Login; Login recorded as from a new device; Digital token activated; Device registered; Payee added; Transaction limit changed; Transaction notifications disabled; Contact details changed; One-time code sent; Alert sent; Payment authenticated; Access blocked; Other entry.
 
 **W-10. Card record words (approved 30 Nov, 14:39):** chip; contactless; card details keyed in; online; mobile wallet. Result: authenticated; attempted; failed. Wallet approval: SMS one-time code; in-app approval; digital token.
 
@@ -66,6 +66,12 @@ Where they print: "The institution's record of logins, devices and alerts" (Time
 | The conduct the records show | "The record shows [n card payments] authenticated by [method] (authentication attempted (the authentication was requested and not completed))[device][sent to]." | "The record shows [n card payments] with [method], authentication attempted (the authentication was requested and not completed)[device][sent to]." |
 | Card scheme rules | "The record shows the payment authenticated by [method], result 'attempted (the authentication was requested and not completed)'." | "The record shows the payment with [method], result 'attempted (the authentication was requested and not completed)'." |
 
+**W-10b, the reviewer's single form (awaiting Elena's approval).** One sentence pattern in place of the agent's three above, for an attempted payment only, in all three places:
+
+> "The record shows [n card payments] [when]. It marks the [method] authentication as attempted (the authentication was requested and not completed)."
+
+Example with invented values: "The record shows 3 card payments on 3 March 2026 between 14:10 and 14:22. It marks the 3-D Secure authentication as attempted (the authentication was requested and not completed)." It says what the record marks, in the record's own term, with the meaning approved in W-10a. Where the sentence carries a device or where a code was sent, those follow as they do today.
+
 **W-11. The police's reply (CR-1) (approved 30 Nov, 14:43)**
 - Fact name: "The police's reply on the outcome of the investigation"
 - Document name: "the police's reply on the investigation (uploaded)"
@@ -74,7 +80,7 @@ Where they print: "The institution's record of logins, devices and alerts" (Time
 
 **W-12. Account status and credit records (approved 30 Nov, 14:51; the packs say "the institution's letter", see the rule under W-13b):** the status in the letter's own words in quotation marks, "as at [date]"; "the bank's letter"; "Date not given".
 
-**W-13. Bank dispute pack: two new headings and two requests** (the first heading and both requests are replaced by W-13b, approved; only the last heading here is still open)
+**W-13. Bank dispute pack: two new headings and two requests** (the first heading and both requests are replaced by W-13b; the last heading here was approved 30 Nov, 15:32)
 - Heading: "Records I ask the bank to provide"
 - "Please give me the bank's record of the logins to my account, the devices used or registered, any digital token activation, the IP addresses recorded, and the alerts and one-time codes sent, around the time of the disputed payments."
 - "Please give me the bank's record of how each disputed card payment was approved: the authentication used (for example 3-D Secure with a one-time code or a digital token), where any code was sent, the device or token that approved it, and any card added to a mobile wallet."
@@ -102,7 +108,7 @@ Dates (decided by Elena, 30 Nov, 15:19): from 24 hours before the first disputed
 
 **Rule, Elena, 30 Nov, 14:51: the packs say "the institution", not "the bank", throughout.** On screen "your bank" stays. The Bank dispute pack's letter speaks to the institution as "you". This changes the proposed wording in Part 4 (A-1 to A-17) and Part 5 (B-9 to B-12) from "the bank" to "the institution" where it prints in a pack.
 
-**W-14. Other (first two lines approved 30 Nov, 15:25; the refunds line is removed, Elena, 15:28: no screen offers a refund, no exceptions).** The third line below must come off the pricing page. Proposed in its place, awaiting approval: "Paid packs are made for your case on demand. If a pack fails or has an error caused by our systems, or you were charged twice, email info@guidebuoyai.sg within 14 days and we’ll put it right."
+**W-14. Other (first two lines approved 30 Nov, 15:25; the refunds line is removed, Elena, 15:28: no screen offers a refund, no exceptions).** The third line below must come off the pricing page. In its place, approved 30 Nov, 15:32: "Paid packs are made for your case on demand. If a pack fails or has an error caused by our systems, or you were charged twice, email info@guidebuoyai.sg within 14 days and we’ll put it right."
 - Heading of the list of clauses cited: "Documents cited in the sections above"
 - Pricing page: "Prices in Singapore dollars. No GST is added."
 - Pricing page: "Paid packs are made for your case on demand, so they aren’t normally refundable once made. If a pack fails, has an error caused by our systems, or you were charged twice, email info@guidebuoyai.sg within 14 days and we’ll put it right or refund you."
