@@ -181,7 +181,9 @@ async function loadCorpus(client: pg.Client, corpus: FakeCorpus): Promise<{ stat
       await client.query(
         `update public.standard_document_versions
          set status = 'verified', source_url = coalesce($2, 'https://example.test/synthetic.pdf'), snapshot_path = 'synthetic/' || $1::text,
-             content_sha256 = repeat('d', 64), retrieved_at = now(), verified_by = 'synthetic reviewer', verified_at = now()
+             content_sha256 = repeat('d', 64), retrieved_at = now(), verified_by = 'synthetic reviewer', verified_at = now(),
+             -- A version holding selected sections only is verified against its manifest (standard_versions_verified_complete).
+             manifest_path = case when coverage = 'full' then manifest_path else 'synthetic/' || $1::text || '.json' end
          where id = $1`,
         [versionId, v.source_url],
       )
