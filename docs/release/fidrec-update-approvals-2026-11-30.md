@@ -261,7 +261,9 @@ None is confirmed today: no outcome or term is filled in.
 
 Failing tests first: a scheme statement unreviewed for an edition does not print for it; a bank version with an unreviewed request is refused; a record that no longer matches its hashes is refused. Then a run on a throwaway local database. Loading a hosted database stays your decision.
 
-## Part 7. Devices in the institution's record (U-14 to U-16; sentences awaiting approval)
+## Part 7. Devices in the institution's record (U-14 to U-16; approved by Elena, 1 Dec, 01:20)
+
+**D-1 to D-4 are approved and are built as worded.** D-5 to D-7 were approved in their later form: they are requests 1 to 3 of W-13b in Part 1, which replaced them. One point for the build, awaiting Elena's word: D-4 names a device by the end of its ID, while W-7a numbers devices ("Device 1"). The reviewer suggests D-4 carry both, "First login from Device 1 (ID ending [last 4]): [time].", so the reader can match it to the record lines.
 
 | No. | Where | Proposed |
 |---|---|---|
