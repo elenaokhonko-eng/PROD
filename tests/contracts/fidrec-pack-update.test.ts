@@ -277,20 +277,24 @@ test('end to end: the decided lines (Decisions 1, 4, Lane 3 issue 6) come out as
   assert.match(accountBlock[named + 1], /Payee added/)
   assert.ok(!section('no-technical-records', 'duty_time_checks').includes('The 12 hours after the digital token was activated'))
   // The block carries no comparison ending.
-  const block = cardBlock.slice(cardBlock.indexOf('The 12 hours after the digital token was activated'), cardBlock.findIndex((t) => t.startsWith('Record: ')))
+  const block = cardBlock.slice(cardBlock.indexOf('The 12 hours after the digital token was activated'), cardBlock.findIndex((t) => t.startsWith('Factual Record: ')))
   assert.ok(block.every((t) => !t.startsWith('Side by side:')))
   // Decision 1: no conduct line carries an outcome or an ending.
   for (const id of Object.keys(byId)) {
     for (const t of section(id, 'customer_conduct_comparison')) {
-      assert.doesNotMatch(t, /matches|as the document expects|differs|^Side by side:/, `${id}: ${t}`)
+      assert.doesNotMatch(t, /matches|as the standard sets out|differs|^Side by side:/, `${id}: ${t}`)
     }
   }
   assert.deepEqual([...NO_OUTCOME_LINE_KINDS], ['conduct', 'twelve_hours', 'quotation', 'account_status'])
-  // Lane 3 issue 6: an SRF line and an EUPG line on the same record print once, with two clause references.
+  // U-11 (it replaces Lane 3 issue 6): the same record set against the SRF and the EUPG is two comparisons, each with its
+  // own Factual Record, Applicable Standard and ending.
   const duty = section('account-srf', 'duty_time_checks')
-  const pair = duty.findIndex((t, i) => t.startsWith('Expected: Paragraph 4.2.1') && duty[i + 1]?.startsWith('Expected: Paragraph 4.7'))
-  assert.ok(pair > 0, 'one record, two Expected lines')
-  assert.match(duty[pair + 2], /^Side by side: The documents expect what paragraph 4\.2\.1 of .* and paragraph 4\.7 of .* \(R\d+, R\d+\) set out\./)
+  const srf = duty.findIndex((t) => t.startsWith('Applicable Standard: Paragraph 4.2.1'))
+  const eupg = duty.findIndex((t) => t.startsWith('Applicable Standard: Paragraph 4.7'))
+  assert.ok(srf > 0 && eupg > srf)
+  assert.equal(duty[srf - 1], duty[eupg - 1], 'the same fact')
+  for (const at of [srf, eupg]) assert.match(duty[at + 1], /^Side by side: /)
+  assert.ok(!duty.some((t) => /^Side by side: .*paragraph 4\.2\.1 .*paragraph 4\.7 /.test(t)), 'no ending names both')
   // Neutral pronouns and no verdict wording anywhere the server prints.
   for (const id of Object.keys(byId)) {
     for (const t of printedText({ sections: byId[id].update_sections ?? [] })) {

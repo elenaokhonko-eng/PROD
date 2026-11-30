@@ -119,30 +119,28 @@ export const LAYER_STANDING_SENTENCES: Partial<Record<SectionId, string>> = {
   industry_practice_comparison: "An industry code, announced industry measures and MAS's stated positions. They are not legislation.",
 };
 
-// wording awaiting Elena's approval: the labels of the comparison form (brief section 4 names "Record", "Expected"
-// and "Side by side").
-export const COMPARISON_LABELS = { record: "Record", expected: "Expected", sideBySide: "Side by side" } as const;
+// Approvals sheet W-2, approved by Elena, 30 Nov 2026: used on every line, whoever the source is. The source and
+// paragraph are printed under "Applicable Standard".
+export const COMPARISON_LABELS = { record: "Factual Record", expected: "Applicable Standard", sideBySide: "Side by side" } as const;
 
-// wording awaiting Elena's approval: how the brief's four endings are filled in. The brief gives "The document expects
-// [X]. The record shows [Y]." / "The record shows [X], as the document expects." / "The records provided do not show
-// whether [X]." / "The document's condition for this duty is [C]. The record shows [Y]."; here [X] and [C] name the
-// paragraph (its wording is printed under Expected) and [Y] is the record line.
+// W-3, the four endings, approved by Elena, 30 Nov 2026. [ref] names the paragraph (its wording is printed under
+// "Applicable Standard"), [record] is the record line. One comparison, and so one ending, for each standard (U-11).
 export const ENDINGS = {
-  differs: (refs: string, plural: boolean, record: string) => `The document${plural ? "s expect" : " expects"} what ${refs} set${plural ? "" : "s"} out. ${record}`,
-  matches: (record: string, plural: boolean) => {
-    const expects = plural ? "the documents expect" : "the document expects";
-    return /^The record shows /.test(record) ? `${record.replace(/\.\s*$/, "")}, as ${expects}.` : `${record} The record shows this, as ${expects}.`;
-  },
-  not_shown: (refs: string, plural: boolean) => `The records provided do not show whether what ${refs} set${plural ? "" : "s"} out took place.`,
-  not_applicable: (refs: string, record: string) => `The document's condition for this duty is in ${refs}. ${record}`,
+  differs: (ref: string, record: string) => `The record differs from what ${ref} sets out. ${record}`,
+  // A record that does not open "The record shows" is followed by a sentence saying that it does.
+  matches: (record: string) =>
+    /^The record shows /.test(record)
+      ? `${record.replace(/\.\s*$/, "")}, as the standard sets out.`
+      : `${record} The record shows this, as the standard sets out.`,
+  not_shown: (ref: string) => `The records provided do not show whether what ${ref} sets out took place.`,
+  not_applicable: (ref: string, record: string) => `The standard's condition for this duty is in ${ref}. ${record}`,
 } as const;
 
-// wording awaiting Elena's approval
+// W-4, approved by Elena, 30 Nov 2026: a safety net. The corpus check (U-13) exists so that neither reaches a customer.
 export const CLAUSE_NOT_HELD_LINE = (reference: string, onDate: IsoDate | null) =>
-  `The text of ${reference}${onDate ? ` in force on ${formatDate(onDate)}` : ""} is not held in a verified version.`;
+  `The text of ${reference}${onDate ? ` in force on ${formatDate(onDate)}` : ""} is not available in this pack.`;
 
-// wording awaiting Elena's approval
-export const STATEMENT_UNDER_REVIEW_LINE = "A reviewed summary of this point is not yet available.";
+export const STATEMENT_UNDER_REVIEW_LINE = "A summary of this point is not yet available.";
 
 // wording awaiting Elena's approval: the 12-hour block's lines (headings are Decision 4's own).
 export const TWELVE_HOUR_WORDING = {
@@ -290,9 +288,6 @@ const refs = (ids: ReadonlyArray<string | null | undefined>) => {
   return list.length ? ` (${list.join(", ")})` : "";
 };
 
-const joinWords = (items: string[]) =>
-  items.length <= 1 ? items.join("") : `${items.slice(0, -1).join(", ")} and ${items[items.length - 1]}`;
-
 // ---------------------------------------------------------------------------------------------------------------
 // Line kinds
 // ---------------------------------------------------------------------------------------------------------------
@@ -309,30 +304,26 @@ function ownWords(text: string): string {
   return text.split(QUOTED_SPAN).map((part, i) => (i % 2 ? part : part.replace(/\bcomplainant\b/g, "Complainant"))).join("");
 }
 
-/** One comparison, or an SRF and an EUPG comparison on the same record printed together. */
-function comparisonLines(group: ComparisonLine[], r: SectionRefs): PrintedLine[] {
-  const [first] = group;
-  const out: PrintedLine[] = [{ kind: "paragraph", text: `${COMPARISON_LABELS.record}: ${ownWords(first.record)}${refs(first.evidenceIds)}` }];
-  const cited: Array<{ line: ComparisonLine; pinned: PinnedCitation | null }> = group.map((line) => ({ line, pinned: r.find(line.clauseKey, line.onDate) }));
-  for (const { line, pinned } of cited) {
-    const where = reference(line.clauseKey, pinned);
-    const text = line.expected && pinned
-      ? `${capitalise(where)}, version ${pinned.versionLabel}: "${line.expected}"${refs([pinned.id])}`
-      : CLAUSE_NOT_HELD_LINE(where, line.onDate ?? null);
-    out.push({ kind: "paragraph", text: `${COMPARISON_LABELS.expected}: ${text}` });
-  }
-  const plural = group.length > 1;
-  const where = joinWords(cited.map(({ line, pinned }) => reference(line.clauseKey, pinned))) +
-    refs(cited.map(({ pinned }) => pinned?.id));
-  const ending = first.outcome === "differs"
-    ? ENDINGS.differs(where, plural, first.record)
-    : first.outcome === "matches"
-    ? ENDINGS.matches(first.record, plural)
-    : first.outcome === "not_shown"
-    ? ENDINGS.not_shown(where, plural)
-    : ENDINGS.not_applicable(where, first.record);
-  out.push({ kind: "paragraph", text: `${COMPARISON_LABELS.sideBySide}: ${ownWords(ending)}` });
-  return out;
+/** One comparison: the record, the standard's own words, and how the one sits beside the other. */
+function comparisonLines(line: ComparisonLine, r: SectionRefs): PrintedLine[] {
+  const pinned = r.find(line.clauseKey, line.onDate);
+  const where = reference(line.clauseKey, pinned);
+  const standard = line.expected && pinned
+    ? `${capitalise(where)}, version ${pinned.versionLabel}: "${line.expected}"${refs([pinned.id])}`
+    : CLAUSE_NOT_HELD_LINE(where, line.onDate ?? null);
+  const cited = `${where}${refs([pinned?.id])}`;
+  const ending = line.outcome === "differs"
+    ? ENDINGS.differs(cited, line.record)
+    : line.outcome === "matches"
+    ? ENDINGS.matches(line.record)
+    : line.outcome === "not_shown"
+    ? ENDINGS.not_shown(cited)
+    : ENDINGS.not_applicable(cited, line.record);
+  return [
+    { kind: "paragraph", text: `${COMPARISON_LABELS.record}: ${ownWords(line.record)}${refs(line.evidenceIds)}` },
+    { kind: "paragraph", text: `${COMPARISON_LABELS.expected}: ${standard}` },
+    { kind: "paragraph", text: `${COMPARISON_LABELS.sideBySide}: ${ownWords(ending)}` },
+  ];
 }
 
 function statementLines(s: StatementLine, r: SectionRefs): PrintedLine[] {
@@ -405,46 +396,14 @@ function recordLine(fields: Record<string, string | null>, evidenceIds: string[]
 
 const capitalise = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
 
-const isSrf = (key: string) => key.startsWith("mas.srf/");
-const isEupg = (key: string) => key.startsWith("mas.eupg/");
-
-/** Lane 3 prints an SRF line, perhaps its link statement, then an EUPG line with the same record: one record. */
-function pairedEupg(lines: readonly SectionLine[], i: number): number | null {
-  const a = lines[i];
-  if (a.kind !== "comparison" || !isSrf(a.comparison.clauseKey)) return null;
-  let j = i + 1;
-  while (j < lines.length && lines[j].kind === "statement") j++;
-  const b = lines[j];
-  if (!b || b.kind !== "comparison" || !isEupg(b.comparison.clauseKey)) return null;
-  const same = a.comparison.record === b.comparison.record && a.comparison.outcome === b.comparison.outcome &&
-    a.comparison.evidenceIds.join() === b.comparison.evidenceIds.join();
-  return same ? j : null;
-}
-
 function renderSection(result: SectionResult, citations: Citations, cards: readonly CardAuthEvent[]): PrintedLine[] {
   const r = sectionRefs(result, citations);
   const out: PrintedLine[] = [];
-  const lines = result.lines;
-  const used = new Set<number>();
-  for (let i = 0; i < lines.length; i++) {
-    if (used.has(i)) continue;
-    const line = lines[i];
+  for (const line of result.lines) {
     switch (line.kind) {
-      case "comparison": {
-        const j = pairedEupg(lines, i);
-        if (j !== null) {
-          used.add(j);
-          out.push(...comparisonLines([line.comparison, (lines[j] as Extract<SectionLine, { kind: "comparison" }>).comparison], r));
-          // The link statements between the two print after the record, as they would have.
-          for (let k = i + 1; k < j; k++) {
-            used.add(k);
-            out.push(...statementLines((lines[k] as Extract<SectionLine, { kind: "statement" }>).statement, r));
-          }
-        } else {
-          out.push(...comparisonLines([line.comparison], r));
-        }
+      case "comparison":
+        out.push(...comparisonLines(line.comparison, r));
         break;
-      }
       case "statement":
         out.push(...statementLines(line.statement, r));
         break;

@@ -24,92 +24,114 @@ An IP location is the provider's estimate of where the network is registered or 
 - 9. The Complainant reported to the institution on 22 May 2025. The record shows access to the account blocked at 09:15 on 22 May 2025. (E4)
 Card scheme rules are an agreement between the card scheme and the card issuer. The cardholder is not a party to them. They are shown here as the process available to the issuer.
 This pack holds selected sections of Mastercard's rules, edition dated 1 March 2025, on how unauthorised payments are handled. It does not hold the full rules. (R1)
-A reviewed summary of this point is not yet available.
+A summary of this point is not yet available.
 The institution's letters do not say whether it raised a dispute.
 ## duty_time_checks: Time-stamped points in the SRF Guidelines and the E-Payments User Protection Guidelines
 MAS guidelines that set out the duties of institutions and account holders and how losses are shared.
-Record: The record shows no digital token activation. (E4)
-Expected: Paragraph 4.2.1 of the Synthetic SRF Guidelines, version Issued 2024: "Placeholder text of 4.2.1." (R2)
-Expected: Paragraph 4.7 of the Synthetic EUPG, version A: "Placeholder text of 4.7, version A." (R3)
-Side by side: The document's condition for this duty is in paragraph 4.2.1 of the Synthetic SRF Guidelines and paragraph 4.7 of the Synthetic EUPG (R2, R3). The record shows no digital token activation.
-Record: The record shows a transaction limit changed at 10:05 on 20 May 2025 from a device labelled 'Browser on laptop EX-LT'. The record shows no alert between this event and the next recorded event. (E4)
-Expected: The text of paragraph 4.2.2 of the Shared Responsibility Framework Guidelines in force on 20 May 2025 is not held in a verified version.
-Expected: The text of paragraph 4.9 of the E-Payments User Protection Guidelines in force on 20 May 2025 is not held in a verified version.
-Side by side: The documents expect what paragraph 4.2.2 of the Shared Responsibility Framework Guidelines and paragraph 4.9 of the E-Payments User Protection Guidelines set out. The record shows a transaction limit changed at 10:05 on 20 May 2025 from a device labelled 'Browser on laptop EX-LT'. The record shows no alert between this event and the next recorded event.
-A reviewed summary of this point is not yet available.
+Factual Record: The record shows no digital token activation. (E4)
+Applicable Standard: Paragraph 4.2.1 of the Synthetic SRF Guidelines, version Issued 2024: "Placeholder text of 4.2.1." (R2)
+Side by side: The standard's condition for this duty is in paragraph 4.2.1 of the Synthetic SRF Guidelines (R2). The record shows no digital token activation.
+Factual Record: The record shows no digital token activation. (E4)
+Applicable Standard: Paragraph 4.7 of the Synthetic EUPG, version A: "Placeholder text of 4.7, version A." (R3)
+Side by side: The standard's condition for this duty is in paragraph 4.7 of the Synthetic EUPG (R3). The record shows no digital token activation.
+Factual Record: The record shows a transaction limit changed at 10:05 on 20 May 2025 from a device labelled 'Browser on laptop EX-LT'. The record shows no alert between this event and the next recorded event. (E4)
+Applicable Standard: The text of paragraph 4.2.2 of the Shared Responsibility Framework Guidelines in force on 20 May 2025 is not available in this pack.
+Side by side: The record differs from what paragraph 4.2.2 of the Shared Responsibility Framework Guidelines sets out. The record shows a transaction limit changed at 10:05 on 20 May 2025 from a device labelled 'Browser on laptop EX-LT'. The record shows no alert between this event and the next recorded event.
+A summary of this point is not yet available.
+Factual Record: The record shows a transaction limit changed at 10:05 on 20 May 2025 from a device labelled 'Browser on laptop EX-LT'. The record shows no alert between this event and the next recorded event. (E4)
+Applicable Standard: The text of paragraph 4.9 of the E-Payments User Protection Guidelines in force on 20 May 2025 is not available in this pack.
+Side by side: The record differs from what paragraph 4.9 of the E-Payments User Protection Guidelines sets out. The record shows a transaction limit changed at 10:05 on 20 May 2025 from a device labelled 'Browser on laptop EX-LT'. The record shows no alert between this event and the next recorded event.
 Placeholder statement link.eupg_s4, revision 1. (R3, E4)
-Record: The records provided do not show the alert threshold that applied to payment 1 of S$4,000 on 20 May 2025. (E1, E4)
-Expected: The text of paragraph 4.2.3 of the Shared Responsibility Framework Guidelines in force on 20 May 2025 is not held in a verified version.
-Expected: The text of paragraph 4.10 of the E-Payments User Protection Guidelines in force on 20 May 2025 is not held in a verified version.
-Side by side: The records provided do not show whether what paragraph 4.2.3 of the Shared Responsibility Framework Guidelines and paragraph 4.10 of the E-Payments User Protection Guidelines set out took place.
-Record: The records provided do not show the alert threshold that applied to payment 2 of S$5,000 on 20 May 2025. (E1, E4)
-Expected: The text of paragraph 4.2.3 of the Shared Responsibility Framework Guidelines in force on 20 May 2025 is not held in a verified version.
-Expected: The text of paragraph 4.10 of the E-Payments User Protection Guidelines in force on 20 May 2025 is not held in a verified version.
-Side by side: The records provided do not show whether what paragraph 4.2.3 of the Shared Responsibility Framework Guidelines and paragraph 4.10 of the E-Payments User Protection Guidelines set out took place.
-Record: The Complainant reported to the institution on 22 May 2025 (branch). The record shows access blocked at 09:15 on 22 May 2025. The record shows no disputed payment after the report or the block. (E1, E4)
-Expected: The text of paragraph 4.2.4 of the Shared Responsibility Framework Guidelines in force on 20 May 2025 is not held in a verified version.
-Expected: The text of paragraph 4.14 of the E-Payments User Protection Guidelines in force on 20 May 2025 is not held in a verified version.
-Side by side: The Complainant reported to the institution on 22 May 2025 (branch). The record shows access blocked at 09:15 on 22 May 2025. The record shows no disputed payment after the report or the block. The record shows this, as the documents expect.
-Record: The first disputed payment from the account is dated 20 May 2025. (E1)
-Expected: The text of paragraph 4.4 of the Shared Responsibility Framework Guidelines in force on 20 May 2025 is not held in a verified version.
-Expected: The text of paragraph 4.21 of the E-Payments User Protection Guidelines in force on 16 June 2025 is not held in a verified version.
-Side by side: The document's condition for this duty is in paragraph 4.4 of the Shared Responsibility Framework Guidelines and paragraph 4.21 of the E-Payments User Protection Guidelines. The first disputed payment from the account is dated 20 May 2025.
-Record: The Complainant reported to the institution on 22 May 2025. The records provided do not show a final reply. (E2)
-Expected: The text of paragraph 7.9 of the Shared Responsibility Framework Guidelines in force on 20 May 2025 is not held in a verified version.
-Expected: The text of paragraph 4.26 of the E-Payments User Protection Guidelines in force on 20 May 2025 is not held in a verified version.
-Side by side: The records provided do not show whether what paragraph 7.9 of the Shared Responsibility Framework Guidelines and paragraph 4.26 of the E-Payments User Protection Guidelines set out took place.
-Record: The records provided do not show a final reply from the institution. (E2)
-Expected: The text of paragraph 7.10 of the Shared Responsibility Framework Guidelines in force on 20 May 2025 is not held in a verified version.
-Expected: The text of paragraph 7.7 of the E-Payments User Protection Guidelines in force on 20 May 2025 is not held in a verified version.
-Side by side: The records provided do not show whether what paragraph 7.10 of the Shared Responsibility Framework Guidelines and paragraph 7.7 of the E-Payments User Protection Guidelines set out took place.
-Record: The records show the Complainant did not ask the institution for its records of the payments. (E4)
-Expected: The text of paragraph 7.5 of the Shared Responsibility Framework Guidelines in force on 20 May 2025 is not held in a verified version.
-Expected: The text of paragraph 4.25 of the E-Payments User Protection Guidelines in force on 20 May 2025 is not held in a verified version.
-Side by side: The document's condition for this duty is in paragraph 7.5 of the Shared Responsibility Framework Guidelines and paragraph 4.25 of the E-Payments User Protection Guidelines. The records show the Complainant did not ask the institution for its records of the payments.
-Record: The record shows no alert. (E4)
-Expected: The text of paragraph 7.3 of the Shared Responsibility Framework Guidelines in force on 20 May 2025 is not held in a verified version.
-Expected: The text of paragraph 3.14 of the E-Payments User Protection Guidelines in force on 20 May 2025 is not held in a verified version.
-Side by side: The records provided do not show whether what paragraph 7.3 of the Shared Responsibility Framework Guidelines and paragraph 3.14 of the E-Payments User Protection Guidelines set out took place.
-Record: The records provided do not show when supporting information was given to the institution. (E4)
-Expected: The text of paragraph 7.3 of the Shared Responsibility Framework Guidelines in force on 20 May 2025 is not held in a verified version.
-Expected: The text of paragraph 3.14 of the E-Payments User Protection Guidelines in force on 20 May 2025 is not held in a verified version.
-Side by side: The records provided do not show whether what paragraph 7.3 of the Shared Responsibility Framework Guidelines and paragraph 3.14 of the E-Payments User Protection Guidelines set out took place.
-Record: The records provided do not show the alert threshold that applied to payment 3 of S$860 on 20 May 2025. (E1, E4)
-Expected: The text of paragraph 4.10 of the E-Payments User Protection Guidelines in force on 20 May 2025 is not held in a verified version.
+Factual Record: The records provided do not show the alert threshold that applied to payment 1 of S$4,000 on 20 May 2025. (E1, E4)
+Applicable Standard: The text of paragraph 4.2.3 of the Shared Responsibility Framework Guidelines in force on 20 May 2025 is not available in this pack.
+Side by side: The records provided do not show whether what paragraph 4.2.3 of the Shared Responsibility Framework Guidelines sets out took place.
+Factual Record: The records provided do not show the alert threshold that applied to payment 1 of S$4,000 on 20 May 2025. (E1, E4)
+Applicable Standard: The text of paragraph 4.10 of the E-Payments User Protection Guidelines in force on 20 May 2025 is not available in this pack.
 Side by side: The records provided do not show whether what paragraph 4.10 of the E-Payments User Protection Guidelines sets out took place.
-Record: The records provided do not show the alert threshold that applied to payment 4 of S$415.50 on 21 May 2025. (E1, E4)
-Expected: The text of paragraph 4.10 of the E-Payments User Protection Guidelines in force on 21 May 2025 is not held in a verified version.
+Factual Record: The records provided do not show the alert threshold that applied to payment 2 of S$5,000 on 20 May 2025. (E1, E4)
+Applicable Standard: The text of paragraph 4.2.3 of the Shared Responsibility Framework Guidelines in force on 20 May 2025 is not available in this pack.
+Side by side: The records provided do not show whether what paragraph 4.2.3 of the Shared Responsibility Framework Guidelines sets out took place.
+Factual Record: The records provided do not show the alert threshold that applied to payment 2 of S$5,000 on 20 May 2025. (E1, E4)
+Applicable Standard: The text of paragraph 4.10 of the E-Payments User Protection Guidelines in force on 20 May 2025 is not available in this pack.
 Side by side: The records provided do not show whether what paragraph 4.10 of the E-Payments User Protection Guidelines sets out took place.
-Record: The records provided do not show the alert threshold that applied to payment 5 of S$1,240 on 21 May 2025. (E1, E4)
-Expected: The text of paragraph 4.10 of the E-Payments User Protection Guidelines in force on 21 May 2025 is not held in a verified version.
+Factual Record: The Complainant reported to the institution on 22 May 2025 (branch). The record shows access blocked at 09:15 on 22 May 2025. The record shows no disputed payment after the report or the block. (E1, E4)
+Applicable Standard: The text of paragraph 4.2.4 of the Shared Responsibility Framework Guidelines in force on 20 May 2025 is not available in this pack.
+Side by side: The Complainant reported to the institution on 22 May 2025 (branch). The record shows access blocked at 09:15 on 22 May 2025. The record shows no disputed payment after the report or the block. The record shows this, as the standard sets out.
+Factual Record: The Complainant reported to the institution on 22 May 2025 (branch). The record shows access blocked at 09:15 on 22 May 2025. The record shows no disputed payment after the report or the block. (E1, E4)
+Applicable Standard: The text of paragraph 4.14 of the E-Payments User Protection Guidelines in force on 20 May 2025 is not available in this pack.
+Side by side: The Complainant reported to the institution on 22 May 2025 (branch). The record shows access blocked at 09:15 on 22 May 2025. The record shows no disputed payment after the report or the block. The record shows this, as the standard sets out.
+Factual Record: The first disputed payment from the account is dated 20 May 2025. (E1)
+Applicable Standard: The text of paragraph 4.4 of the Shared Responsibility Framework Guidelines in force on 20 May 2025 is not available in this pack.
+Side by side: The standard's condition for this duty is in paragraph 4.4 of the Shared Responsibility Framework Guidelines. The first disputed payment from the account is dated 20 May 2025.
+Factual Record: The first disputed payment from the account is dated 20 May 2025. (E1)
+Applicable Standard: The text of paragraph 4.21 of the E-Payments User Protection Guidelines in force on 16 June 2025 is not available in this pack.
+Side by side: The standard's condition for this duty is in paragraph 4.21 of the E-Payments User Protection Guidelines. The first disputed payment from the account is dated 20 May 2025.
+Factual Record: The Complainant reported to the institution on 22 May 2025. The records provided do not show a final reply. (E2)
+Applicable Standard: The text of paragraph 7.9 of the Shared Responsibility Framework Guidelines in force on 20 May 2025 is not available in this pack.
+Side by side: The records provided do not show whether what paragraph 7.9 of the Shared Responsibility Framework Guidelines sets out took place.
+Factual Record: The Complainant reported to the institution on 22 May 2025. The records provided do not show a final reply. (E2)
+Applicable Standard: The text of paragraph 4.26 of the E-Payments User Protection Guidelines in force on 20 May 2025 is not available in this pack.
+Side by side: The records provided do not show whether what paragraph 4.26 of the E-Payments User Protection Guidelines sets out took place.
+Factual Record: The records provided do not show a final reply from the institution. (E2)
+Applicable Standard: The text of paragraph 7.10 of the Shared Responsibility Framework Guidelines in force on 20 May 2025 is not available in this pack.
+Side by side: The records provided do not show whether what paragraph 7.10 of the Shared Responsibility Framework Guidelines sets out took place.
+Factual Record: The records provided do not show a final reply from the institution. (E2)
+Applicable Standard: The text of paragraph 7.7 of the E-Payments User Protection Guidelines in force on 20 May 2025 is not available in this pack.
+Side by side: The records provided do not show whether what paragraph 7.7 of the E-Payments User Protection Guidelines sets out took place.
+Factual Record: The records show the Complainant did not ask the institution for its records of the payments. (E4)
+Applicable Standard: The text of paragraph 7.5 of the Shared Responsibility Framework Guidelines in force on 20 May 2025 is not available in this pack.
+Side by side: The standard's condition for this duty is in paragraph 7.5 of the Shared Responsibility Framework Guidelines. The records show the Complainant did not ask the institution for its records of the payments.
+Factual Record: The records show the Complainant did not ask the institution for its records of the payments. (E4)
+Applicable Standard: The text of paragraph 4.25 of the E-Payments User Protection Guidelines in force on 20 May 2025 is not available in this pack.
+Side by side: The standard's condition for this duty is in paragraph 4.25 of the E-Payments User Protection Guidelines. The records show the Complainant did not ask the institution for its records of the payments.
+Factual Record: The record shows no alert. (E4)
+Applicable Standard: The text of paragraph 7.3 of the Shared Responsibility Framework Guidelines in force on 20 May 2025 is not available in this pack.
+Side by side: The records provided do not show whether what paragraph 7.3 of the Shared Responsibility Framework Guidelines sets out took place.
+Factual Record: The record shows no alert. (E4)
+Applicable Standard: The text of paragraph 3.14 of the E-Payments User Protection Guidelines in force on 20 May 2025 is not available in this pack.
+Side by side: The records provided do not show whether what paragraph 3.14 of the E-Payments User Protection Guidelines sets out took place.
+Factual Record: The records provided do not show when supporting information was given to the institution. (E4)
+Applicable Standard: The text of paragraph 7.3 of the Shared Responsibility Framework Guidelines in force on 20 May 2025 is not available in this pack.
+Side by side: The records provided do not show whether what paragraph 7.3 of the Shared Responsibility Framework Guidelines sets out took place.
+Factual Record: The records provided do not show when supporting information was given to the institution. (E4)
+Applicable Standard: The text of paragraph 3.14 of the E-Payments User Protection Guidelines in force on 20 May 2025 is not available in this pack.
+Side by side: The records provided do not show whether what paragraph 3.14 of the E-Payments User Protection Guidelines sets out took place.
+Factual Record: The records provided do not show the alert threshold that applied to payment 3 of S$860 on 20 May 2025. (E1, E4)
+Applicable Standard: The text of paragraph 4.10 of the E-Payments User Protection Guidelines in force on 20 May 2025 is not available in this pack.
 Side by side: The records provided do not show whether what paragraph 4.10 of the E-Payments User Protection Guidelines sets out took place.
-Record: The Complainant reported to the institution on 22 May 2025 (branch). The record shows access blocked at 09:15 on 22 May 2025. The record shows no disputed payment after the report or the block. (E1, E4)
-Expected: The text of paragraph 4.14 of the E-Payments User Protection Guidelines in force on 20 May 2025 is not held in a verified version.
-Side by side: The Complainant reported to the institution on 22 May 2025 (branch). The record shows access blocked at 09:15 on 22 May 2025. The record shows no disputed payment after the report or the block. The record shows this, as the document expects.
+Factual Record: The records provided do not show the alert threshold that applied to payment 4 of S$415.50 on 21 May 2025. (E1, E4)
+Applicable Standard: The text of paragraph 4.10 of the E-Payments User Protection Guidelines in force on 21 May 2025 is not available in this pack.
+Side by side: The records provided do not show whether what paragraph 4.10 of the E-Payments User Protection Guidelines sets out took place.
+Factual Record: The records provided do not show the alert threshold that applied to payment 5 of S$1,240 on 21 May 2025. (E1, E4)
+Applicable Standard: The text of paragraph 4.10 of the E-Payments User Protection Guidelines in force on 21 May 2025 is not available in this pack.
+Side by side: The records provided do not show whether what paragraph 4.10 of the E-Payments User Protection Guidelines sets out took place.
+Factual Record: The Complainant reported to the institution on 22 May 2025 (branch). The record shows access blocked at 09:15 on 22 May 2025. The record shows no disputed payment after the report or the block. (E1, E4)
+Applicable Standard: The text of paragraph 4.14 of the E-Payments User Protection Guidelines in force on 20 May 2025 is not available in this pack.
+Side by side: The Complainant reported to the institution on 22 May 2025 (branch). The record shows access blocked at 09:15 on 22 May 2025. The record shows no disputed payment after the report or the block. The record shows this, as the standard sets out.
 ## disputed_amount_charges: Charges and credit records while a transaction is disputed
-Record: The Complainant reported the disputed transactions to the institution on 22 May 2025.
-Expected: The text of paragraph 8.1 of the E-Payments User Protection Guidelines in force on 16 June 2025 is not held in a verified version.
-Side by side: The document's condition for this duty is in paragraph 8.1 of the E-Payments User Protection Guidelines. The Complainant reported the disputed transactions to the institution on 22 May 2025.
-Record: The Complainant reported the disputed transactions to the institution on 22 May 2025.
-Expected: The text of paragraph 8.2 of the E-Payments User Protection Guidelines in force on 16 June 2025 is not held in a verified version.
-Side by side: The document's condition for this duty is in paragraph 8.2 of the E-Payments User Protection Guidelines. The Complainant reported the disputed transactions to the institution on 22 May 2025.
+Factual Record: The Complainant reported the disputed transactions to the institution on 22 May 2025.
+Applicable Standard: The text of paragraph 8.1 of the E-Payments User Protection Guidelines in force on 16 June 2025 is not available in this pack.
+Side by side: The standard's condition for this duty is in paragraph 8.1 of the E-Payments User Protection Guidelines. The Complainant reported the disputed transactions to the institution on 22 May 2025.
+Factual Record: The Complainant reported the disputed transactions to the institution on 22 May 2025.
+Applicable Standard: The text of paragraph 8.2 of the E-Payments User Protection Guidelines in force on 16 June 2025 is not available in this pack.
+Side by side: The standard's condition for this duty is in paragraph 8.2 of the E-Payments User Protection Guidelines. The Complainant reported the disputed transactions to the institution on 22 May 2025.
 ## mas_notice_comparison: MAS notices
 MAS notices set requirements that MAS imposes on the institution. This section sets the institution's records beside those requirements. It does not say whether a requirement was met.
-A reviewed summary of this point is not yet available.
-Record: The institution's record shows a login at 10:02 on 20 May 2025 from a device labelled 'Browser on laptop EX-LT'. The Complainant states that this device is not theirs. The record shows the login was authorised by password and SMS one-time code. (E4)
-Expected: The text of paragraph 9 of MAS Notice FSM-N05 in force on 20 May 2025 is not held in a verified version.
-Side by side: The document expects what paragraph 9 of MAS Notice FSM-N05 sets out. The institution's record shows a login at 10:02 on 20 May 2025 from a device labelled 'Browser on laptop EX-LT'. The Complainant states that this device is not theirs. The record shows the login was authorised by password and SMS one-time code.
-Record: The institution's record shows a transaction limit changed at 10:05 on 20 May 2025 from a device labelled 'Browser on laptop EX-LT'. The Complainant states that this device is not theirs. The record shows no alert between this change and the next recorded event. (E4)
-Expected: The text of paragraph 9 of MAS Notice FSM-N05 in force on 20 May 2025 is not held in a verified version.
-Side by side: The document expects what paragraph 9 of MAS Notice FSM-N05 sets out. The institution's record shows a transaction limit changed at 10:05 on 20 May 2025 from a device labelled 'Browser on laptop EX-LT'. The Complainant states that this device is not theirs. The record shows no alert between this change and the next recorded event.
+A summary of this point is not yet available.
+Factual Record: The institution's record shows a login at 10:02 on 20 May 2025 from a device labelled 'Browser on laptop EX-LT'. The Complainant states that this device is not theirs. The record shows the login was authorised by password and SMS one-time code. (E4)
+Applicable Standard: The text of paragraph 9 of MAS Notice FSM-N05 in force on 20 May 2025 is not available in this pack.
+Side by side: The record differs from what paragraph 9 of MAS Notice FSM-N05 sets out. The institution's record shows a login at 10:02 on 20 May 2025 from a device labelled 'Browser on laptop EX-LT'. The Complainant states that this device is not theirs. The record shows the login was authorised by password and SMS one-time code.
+Factual Record: The institution's record shows a transaction limit changed at 10:05 on 20 May 2025 from a device labelled 'Browser on laptop EX-LT'. The Complainant states that this device is not theirs. The record shows no alert between this change and the next recorded event. (E4)
+Applicable Standard: The text of paragraph 9 of MAS Notice FSM-N05 in force on 20 May 2025 is not available in this pack.
+Side by side: The record differs from what paragraph 9 of MAS Notice FSM-N05 sets out. The institution's record shows a transaction limit changed at 10:05 on 20 May 2025 from a device labelled 'Browser on laptop EX-LT'. The Complainant states that this device is not theirs. The record shows no alert between this change and the next recorded event.
 ## industry_practice_comparison: Industry codes, announced measures and MAS's stated positions
 An industry code, announced industry measures and MAS's stated positions. They are not legislation.
 Card added to a mobile wallet (E6)
 The record shows the card ending 0002 added to a mobile wallet at 11:00 on 20 May 2025 on a device labelled 'Phone model EX-400', authorised by an SMS one-time code (E6). (E6)
 Example Bank A's published practice on adding cards to mobile wallets is not held.
-A reviewed summary of this point is not yet available.
+A summary of this point is not yet available.
 The definitions of high-risk activities in the SRF Guidelines and the E-Payments User Protection Guidelines are set out under 'The 12 hours after the digital token was activated'.
-A reviewed summary of this point is not yet available.
+A summary of this point is not yet available.
 ## card_dispute_comparison: Card scheme rules on disputing the card payments
 Card scheme rules are an agreement between the card scheme and the card issuer. The cardholder is not a party to them. They are shown here as the process available to the issuer.
 This pack holds selected sections of Mastercard's rules (Synthetic scheme rules M), edition dated Synthetic edition, on how unauthorised payments are handled. It does not hold the full rules. (R1)
@@ -120,7 +142,7 @@ The Complainant asked the institution to dispute these payments on 22 May 2025. 
 The institution's letters do not say whether it raised a dispute.
 ## customer_fault_definitions: What each framework says about customer fault
 Placeholder statement eupg.fault.term, revision 1. (R4)
-A reviewed summary of this point is not yet available.
+A summary of this point is not yet available.
 Example Bank A's terms in force on 20 May 2025 are not held.
 ## customer_conduct_comparison: The conduct the records show, and what each document refers to
 The Complainant states that they entered their credentials, card details or a one-time code on a fake website or app.

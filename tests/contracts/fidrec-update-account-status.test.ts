@@ -72,7 +72,7 @@ test("the line (approved 25 Nov 2026): the account as the document names it, the
   w.accountStatus(named, 'mas.eupg/8.3', ['E7'])
   const printed = renderUpdateSections([w.result()]).sections[0].lines.map((l) => l.text)
   assert.deepEqual(printed, ["The credit bureau report from Example Credit Information Bureau shows Example Bank A credit card ending 0001 as '30 days overdue' as at 15 October 2025. (E7)"])
-  assert.ok(printed.every((t) => !/Side by side|as the documents? expects?|differs/.test(t)))
+  assert.ok(printed.every((t) => !/Side by side|as the standard sets out|differs/.test(t)))
 })
 
 // Changed by Lane 3 (review of 25 Nov 2026): `dispute` is required, so every reading is scoped to the disputed account
