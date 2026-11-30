@@ -98,7 +98,7 @@ Proposed in place of the two requests, and of D-5 to D-7 in Part 7. The letter s
 10. "The balance of my account immediately before the first disputed payment."
 11. "The meaning of each column and code in the records you provide, and whether the records are complete for the dates above."
 
-Open choice: the dates. Proposed: from 7 days before the first disputed payment to the day access was blocked or, where that is not known, the day of the report.
+Dates (decided by Elena, 30 Nov, 15:19): from 24 hours before the first disputed payment to the day access was blocked or, where that is not known, the day of the report. In her real cases the token is activated within 24 hours of the loss.
 
 **Rule, Elena, 30 Nov, 14:51: the packs say "the institution", not "the bank", throughout.** On screen "your bank" stays. The Bank dispute pack's letter speaks to the institution as "you". This changes the proposed wording in Part 4 (A-1 to A-17) and Part 5 (B-9 to B-12) from "the bank" to "the institution" where it prints in a pack.
 
