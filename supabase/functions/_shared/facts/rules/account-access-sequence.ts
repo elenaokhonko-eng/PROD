@@ -157,13 +157,22 @@ export const ATTEMPTED_METHOD: Record<CardAuthentication, string | null> = {
   not_known: null,
 };
 
+/** A payment the record marks as not authenticated: it is never described or counted as authenticated. */
+export const unsuccessful = (result: CardAuthEvent["authenticationResult"]): result is "attempted" | "failed" =>
+  result === "attempted" || result === "failed";
+
 /**
- * W-10b, the single form (Elena, 30 Nov 2026): the only sentence for an attempted payment, in the sequence, the conduct
+ * W-10b and W-10c, the single form (Elena, 30 Nov 2026): the only sentence for an attempted payment, in the sequence, the conduct
  * and the card scheme rules. No full stop: a device and where a code was sent follow it. Only for a method that has a
  * name (`ATTEMPTED_METHOD`).
  */
-export function attemptedSentence(payments: string, timestamps: ReadonlyArray<string | null>, authentication: CardAuthentication): string {
-  return `The record shows ${payments}${whenWords(timestamps)}. It marks the ${ATTEMPTED_METHOD[authentication]} authentication as ${ATTEMPTED_WORDS}`;
+export function attemptedSentence(
+  payments: string,
+  timestamps: ReadonlyArray<string | null>,
+  authentication: CardAuthentication,
+  result: "attempted" | "failed" = "attempted",
+): string {
+  return `The record shows ${payments}${whenWords(timestamps)}. It marks the ${ATTEMPTED_METHOD[authentication]} authentication as ${result === "failed" ? "failed" : ATTEMPTED_WORDS}`;
 }
 
 /**
@@ -275,7 +284,7 @@ export function schemeStatementKeys(scheme: HeldScheme, events: CardAuthEvent[])
       } else if (authenticated) add("mc.authenticated");
     } else if (e.entryMode === "wallet_token" && e.authentication === "wallet_device" && authenticated) {
       add(scheme === "visa" ? "visa.token.authenticated" : "mc.authenticated");
-    } else if (scheme === "mastercard" && e.authentication === "pin") {
+    } else if (scheme === "mastercard" && e.authentication === "pin" && !unsuccessful(e.authenticationResult)) {
       add("mc.pin");
     }
     if (e.authentication === "none_recorded") {
@@ -398,9 +407,8 @@ async function buildSequence(input: SectionInput): Promise<SectionResult> {
     const paid = cardPaymentEvents(cardEvents, input.payments);
     const groups = new Map<string, CardAuthEvent[]>();
     for (const e of paid) {
-      // A token payment that failed is not counted with the approved ones.
-      const apart = e.authenticationResult === "attempted" || (e.authentication === "three_ds_digital_token" && e.authenticationResult === "failed");
-      const key = `${e.authentication}|${apart ? e.authenticationResult : ""}`;
+      // An attempted or failed payment is never counted with the others.
+      const key = `${e.authentication}|${unsuccessful(e.authenticationResult) ? e.authenticationResult : ""}`;
       groups.set(key, [...(groups.get(key) ?? []), e]);
     }
     for (const group of groups.values()) {
@@ -422,8 +430,8 @@ async function buildSequence(input: SectionInput): Promise<SectionResult> {
         : first.authentication === "none_recorded"
         ? `, with no authentication recorded.`
         : `. The record does not show how ${n === 1 ? "it was" : "they were"} authenticated.`;
-      const sentence = method && first.authenticationResult === "attempted"
-        ? `${attemptedSentence(what, times, first.authentication)}${onDevice}.`
+      const sentence = method && unsuccessful(first.authenticationResult)
+        ? `${attemptedSentence(what, times, first.authentication, first.authenticationResult)}${onDevice}.`
         : `The record shows ${what}${when}${how}`;
       out.text(sentence, { step: 7, evidenceIds: cardIds, at: times[0] });
     }
