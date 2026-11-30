@@ -8,6 +8,7 @@ import { cutPdf } from "../_shared/pdf-parts.ts";
 import { getDocumentProxy } from "npm:unpdf@1.9.1";
 import { amountMismatch, linesFromPieces, ownTextCoversPages } from "../_shared/pdf-text.ts";
 import { type Piece, readStatementRows, type RowPayment } from "../_shared/statement-rows.ts";
+import { readCreditLimit } from "../_shared/credit-limit.ts";
 import {
   backoffMs,
   dailyBreaker,
@@ -428,7 +429,7 @@ async function filesOfParts(bytes: Uint8Array, mime_type: string) {
 }
 
 /** The PDF's own text, or null for a scan, an unreadable file or a library failure (the AI reading then stands alone). */
-async function textFromPdf(bytes: Uint8Array): Promise<{ text: string; rows: RowPayment[] | null } | null> {
+async function textFromPdf(bytes: Uint8Array): Promise<{ text: string; rows: RowPayment[] | null; creditLimit: number | null } | null> {
   try {
     const pdf = await getDocumentProxy(bytes.slice());
     const pages: string[] = [];
@@ -444,7 +445,8 @@ async function textFromPdf(bytes: Uint8Array): Promise<{ text: string; rows: Row
     if (!ownTextCoversPages(pages)) return null;
     // Payment rows read by ordinary code, by where each cell sits (requirements 12.2); null leaves them to the AI.
     const reading = readStatementRows(cells);
-    return { text: pages.join("\n"), rows: "payments" in reading ? reading.payments : null };
+    // U-3: the limit in a card statement's heading; used only where the document is a card statement.
+    return { text: pages.join("\n"), rows: "payments" in reading ? reading.payments : null, creditLimit: UPDATE_SECTIONS ? readCreditLimit(cells) : null };
   } catch (error) {
     console.warn(`[evidence_processed_v2] direct text not available: ${safeErrorText(error)}`);
     return null;
@@ -509,7 +511,7 @@ Return STRICT JSON only: {"raw_text": "<every line of these pages>"}`;
     }
   }
   const rawText = direct ?? aiText;
-  const parsed = { ...results[0].parsed, raw_text: rawText, page_count: pageCount, pages_read: pagesRead, text_source: direct ? "pdf" : "model", statement_rows: own?.rows ?? null };
+  const parsed = { ...results[0].parsed, raw_text: rawText, page_count: pageCount, pages_read: pagesRead, text_source: direct ? "pdf" : "model", statement_rows: own?.rows ?? null, ...(UPDATE_SECTIONS ? { statement_credit_limit: own?.creditLimit ?? null } : {}) };
   return { parsed, rawText, rawOutput: rawText };
 }
 // -------------------- Core Worker --------------------

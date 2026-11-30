@@ -11,7 +11,9 @@ import { formatDate, formatMoney } from "./display.ts";
 import { DOCUMENT_CONFIDENCE_THRESHOLD } from "./extraction.ts";
 import { COMPLAINANT_ITEM_LABELS, DOCUMENT_LABELS, documentsShowing, type EvidenceFinding, evidenceLists, labelInPackVoice, CREDIT_BUREAU_REPORT_SUGGESTION, POLICE_REPLY_SUGGESTION, POLICE_REPLY_SUGGESTION_PACK, suggestsCreditBureauReport } from "./free-sections.ts";
 import { isCreditBureauReportType } from "./rules/dispute-charges-checks.ts";
-import { type BankReply, FACT_LABELS, type FactKey, type Instrument, type Money, type ReportedEvent, type Transaction } from "./keys.ts";
+import { creditLimitLine, remedyLines } from "./remedy.ts";
+import type { ChargeOnDisputedAmount } from "./update/contract.ts";
+import { type AccountType, type BankReply, FACT_LABELS, type FactKey, type Instrument, type Money, type ReportedEvent, type Transaction } from "./keys.ts";
 import { ACCOUNT_SENTENCE_RULE, moneyTakenFrom, withAccountSentence, givenWords, keepingGivenWords, theInstitution, withCapitalComplainant, withoutAccountFact } from "./pack-voice.ts";
 import { appliesToCase, appliesToLabel, instrumentsOf } from "./rules/instrument-scope.ts";
 import { type FidrecPackCheck, fidrecPackCheck, FIDREC_RULES } from "./rules/fidrec.ts";
@@ -859,6 +861,9 @@ export interface FidrecPackReport {
   total_loss: string | null;
   evidence_index: Array<{ id: string; document: string }>;
   evidence_checklist: Array<{ label: string; present: boolean; differs?: boolean; optional?: boolean }>;
+  /** Only with the switch on: "Remedy sought" (U-2) and the credit limit line (U-3). */
+  remedy_sought?: string[];
+  credit_limit_line?: string | null;
   /** The same list for the screen, which speaks to "you" (Elena, 1 Dec 2026). Only printed packs use the other. */
   screen_checklist: Array<{ label: string; present: boolean; differs?: boolean; optional?: boolean }>;
   route: string;
@@ -903,9 +908,11 @@ export function assembleFidrecPack(args: {
   finalReplyUsed: boolean;
   clauses?: readonly RegulatoryClause[];
   /** The rendered update sections, when FIDREC_UPDATE_SECTIONS_ENABLED is on. Absent: the report is unchanged. */
-  update?: (RenderedUpdate & { generatedOn: string }) | null;
+  update?: (RenderedUpdate & { generatedOn: string; remedySrfLine?: string | null }) | null;
   /** CR-1, switch on only: the E-numbers of the documents read as the police's reply (`policeReplyEvidenceIds`). */
   policeReplyEvidenceIds?: readonly string[];
+  /** U-3: the credit limit the card statements show (`cardStatementLimit`). */
+  creditLimit?: number | null;
   /** The kinds of the case's documents (`verified_document_type`), for A-18. */
   documentTypes?: ReadonlyArray<string | null>;
   /** Singapore date (YYYY-MM-DD), to say whether the six months after the final reply have passed. */
@@ -983,5 +990,16 @@ export function assembleFidrecPack(args: {
   });
   // The update's sections arrive already in the pack's voice, with their quotations untouched (update/render.ts).
   // Added after the pack's wording rules: the screen's words stay the screen's.
-  return { ...report, screen_checklist: screenChecklist, ...printed, ...pinned };
+  const payments = confirmedValue<Transaction[]>(facts, "transactions") ?? [];
+  const srfApplies = srf.portions.some((p) => p.kind === "srf" && p.assessment === "likely_in_scope");
+  const remedy = args.update
+    ? {
+      remedy_sought: [
+        ...remedyLines("complainant", payments, confirmedValue<ChargeOnDisputedAmount[]>(facts, "charges_on_disputed_amount") ?? []),
+        ...(srfApplies && args.update.remedySrfLine ? [args.update.remedySrfLine] : []),
+      ],
+      credit_limit_line: creditLimitLine(args.creditLimit ?? null, payments, confirmedValue<AccountType[]>(facts, "account_types") ?? []),
+    }
+    : {};
+  return { ...report, screen_checklist: screenChecklist, ...remedy, ...printed, ...pinned };
 }

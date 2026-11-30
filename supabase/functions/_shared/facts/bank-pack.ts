@@ -229,6 +229,8 @@ export interface BankPackReport {
   evidence_checklist: Array<{ label: string; present: boolean; differs?: boolean; optional?: boolean }>;
   /** How the rules may apply, per portion of the loss: the free evaluation's server-written section (rules/srf.ts). */
   rules_assessment: string;
+  /** Only with the switch on: "Remedy sought", which stands in place of "Requested resolution" (U-2). */
+  remedy_sought?: string[];
   /** "model" or "fallback" (the fixed-wording version). */
   prose_source: "model" | "fallback";
   /** Only with FIDREC_UPDATE_SECTIONS_ENABLED on (absent otherwise, so the report is as before): the requests for
@@ -257,7 +259,7 @@ export function assembleBankPack(args: {
   const { shown, missing, differs } = evidenceLists(facts, args.findings, { voice: "complainant" });
   const loss = confirmedValue<Money>(facts, "total_loss");
   const printed = args.update
-    ? { update_record_requests: args.update.requests, update_requests_opening: args.update.requestsOpening, update_section8: args.update.section8 }
+    ? { remedy_sought: args.update.remedy, update_record_requests: args.update.requests, update_requests_opening: args.update.requestsOpening, update_section8: args.update.section8 }
     : {};
   // Pinned records, kept exactly as read from the corpus: never reworded.
   const pinned = args.update

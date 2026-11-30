@@ -1,9 +1,10 @@
 // The figures behind "Remedy sought" (requirements U-2) and the credit limit check (U-3). Arithmetic only, in cents.
 //
-// Not connected yet: nothing is printed from these until the sentences are approved.
+// The sentences are B-3 to B-8 of the approvals document, approved by Elena on 1 Dec 2026, with the points under them.
 
-import type { Money, Transaction } from "./keys.ts";
-import type { ChargeOnDisputedAmount } from "./update/contract.ts";
+import { formatMoney } from "./display.ts";
+import type { AccountType, Money, Transaction } from "./keys.ts";
+import type { ChargeOnDisputedAmount, ClauseAsOf } from "./update/contract.ts";
 
 export interface RemedyFigures {
   currency: string;
@@ -51,3 +52,68 @@ export function remedyFigures(payments: readonly Transaction[], charges: readonl
  */
 export const chargesOverLimit = (limit: number, disputedCardTotal: number): true | null =>
   Math.round(disputedCardTotal * 100) > Math.round(limit * 100) ? true : null;
+
+const money = (amount: number, currency: string) => formatMoney({ amount, currency } as Money);
+
+/** "Remedy sought", for the FIDReC pack ("complainant") or the bank letter ("me"). */
+export function remedyLines(voice: "complainant" | "me", payments: readonly Transaction[], charges: readonly ChargeOnDisputedAmount[]): string[] {
+  const mine = voice === "me";
+  const opening = mine
+    ? "I ask for a full refund of all the disputed payments"
+    : "The Complainant seeks a full refund of all the disputed payments";
+  const figures = remedyFigures(payments, charges);
+  // More than one currency: no total is made; the payments table stands.
+  if (!figures) return [`${opening}.`];
+  const { currency } = figures;
+  const parts = [
+    figures.account > 0 ? `${money(figures.account, currency)} from ${mine ? "my" : "the"} bank account` : null,
+    figures.card > 0 ? `${money(figures.card, currency)} by card` : null,
+    figures.other > 0 ? `${money(figures.other, currency)} from other sources` : null,
+  ].filter((part): part is string => part !== null);
+  const listed = parts.length > 1 ? `${parts.slice(0, -1).join(", ")} and ${parts[parts.length - 1]}` : parts[0];
+  const lines = [`${opening}, totalling ${money(figures.total, currency)}: ${listed}.`];
+  if (figures.charges > 0) {
+    lines.push(
+      `${mine ? "I also ask" : "The Complainant also seeks"} ${mine ? "for " : ""}a refund of the finance charges and bank fees of ` +
+        `${money(figures.charges, currency)} charged on top: ${money(figures.withCharges, currency)} in all.`,
+    );
+  }
+  return lines;
+}
+
+// B-3a. The clause's quoted term is singular, "seemingly authorised transaction", and the approved sentence is plural:
+// the line stays off until Elena has seen that.
+export const REMEDY_SRF_LINE_ON: boolean = false;
+export const SRF_TERM_CLAUSE_KEY = "mas.srf/2.1(seemingly-authorised-transaction)";
+
+/** The term and the paragraph number are the clause's own, never typed here. Null where the clause gives neither. */
+export function srfTermSentence(clause: Pick<ClauseAsOf, "clause_ref" | "text_content"> | null): string | null {
+  const term = clause?.text_content.match(/[“"]([^”"]+)[”"]/)?.[1];
+  const paragraph = clause?.clause_ref?.match(/^\d+(?:\.\d+)*/)?.[0];
+  return term && paragraph ? `The SRF Guidelines call payments of this kind '${term}s' (paragraph ${paragraph}).` : null;
+}
+
+/** U-3: the limit the card statements show: from card statements only, and only where they agree on one. */
+export function cardStatementLimit(documents: ReadonlyArray<{ evidenceType: string | null; creditLimit: number | null }>): number | null {
+  const limits = new Set(
+    documents
+      .filter((d) => d.evidenceType === "CREDIT_CARD_STATEMENT_SHOWING_TRANSACTIONS")
+      .map((d) => d.creditLimit)
+      .filter((limit): limit is number => typeof limit === "number" && limit > 0),
+  );
+  return limits.size === 1 ? [...limits][0] : null;
+}
+
+/**
+ * B-7 or B-8. Nothing where the statement shows no limit, or where the charges may not belong to that card: a debit
+ * card could be among them, they name two cards, or they are not all in Singapore dollars.
+ */
+export function creditLimitLine(limit: number | null, payments: readonly Transaction[], accountTypes: readonly AccountType[]): string | null {
+  if (limit === null || !accountTypes.includes("credit_card") || accountTypes.includes("debit_card")) return null;
+  const cards = payments.filter((p) => p.instrument === "sg_card");
+  if (!cards.length || cards.some((p) => p.amount.currency !== "SGD")) return null;
+  if (new Set(cards.map((p) => p.last4).filter(Boolean)).size > 1) return null;
+  const total = cards.reduce((sum, p) => sum + cents(p.amount), 0) / 100;
+  const said = `The card statement shows a credit limit of ${money(limit, "SGD")}. The disputed card charges total ${money(total, "SGD")}`;
+  return chargesOverLimit(limit, total) ? `${said}, which is more than the limit.` : `${said}.`;
+}

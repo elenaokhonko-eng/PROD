@@ -51,6 +51,7 @@ export function FidrecPackView({ pack, createdAt, onDownload, onDownloadWord }: 
       </p>
 
       {pack.executive_summary ? <Section title="Executive summary"><Prose>{pack.executive_summary}</Prose></Section> : null}
+      {pack.remedy_sought?.length ? <Section title="Remedy sought"><Prose>{pack.remedy_sought.join('\n')}</Prose></Section> : null}
       {pack.route ? <Section title="Filing with FIDReC"><Prose>{pack.route}</Prose></Section> : null}
 
       <Section title="Chronology">
@@ -79,6 +80,7 @@ export function FidrecPackView({ pack, createdAt, onDownload, onDownloadWord }: 
           {pack.total_loss ? <><span className="font-medium">Amount lost: </span>{pack.total_loss}</> : APPROVED.noTotal}
         </p>
       </Section>
+      {pack.credit_limit_line ? <p className="text-sm">{pack.credit_limit_line}</p> : null}
 
       {pack.claimant_position ? <Section title="The Complainant’s position"><Prose>{pack.claimant_position}</Prose></Section> : null}
       {pack.institution_position ? <Section title="The institution’s position"><Prose>{pack.institution_position}</Prose></Section> : null}

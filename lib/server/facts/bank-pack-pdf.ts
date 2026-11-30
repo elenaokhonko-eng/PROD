@@ -39,6 +39,12 @@ async function writeBankPack(builder: PackDocument, report: ReportJson, createdA
     await builder.addSubHeading("Executive summary")
     await builder.addParagraph(report.executive_summary)
   }
+  // U-2 (switch on only): "Remedy sought", on the first page, in place of "Requested resolution".
+  const remedy = Array.isArray(report.remedy_sought) ? (report.remedy_sought as string[]) : []
+  if (remedy.length) {
+    await builder.addSubHeading("Remedy sought")
+    for (const line of remedy) await builder.addParagraph(line)
+  }
   await builder.addSubHeading("Timeline")
   if (!report.timeline?.length) await builder.addParagraph(APPROVED.noDatedEvents)
   else {
@@ -52,7 +58,7 @@ async function writeBankPack(builder: PackDocument, report: ReportJson, createdA
     await builder.addSubHeading("How the rules may apply")
     await builder.addParagraph(report.rules_assessment)
   }
-  if (report.requested_resolution) {
+  if (report.requested_resolution && !remedy.length) {
     await builder.addSubHeading("Requested resolution")
     await builder.addParagraph(report.requested_resolution)
   }
