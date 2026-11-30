@@ -1649,7 +1649,8 @@ The sentences are D-1 to D-5 in Part 7 of `fidrec-update-approvals-2026-11-30.md
 
 - **No new wording.** The quotation is introduced by W-6 ("[Title], dated [date]:"), the paragraph's own words print under "Applicable Standard", and the ending is one of the four approved in W-3. Where the record is silent the ending is "Not shown".
 - **Both are announcements, not instruments.** Each says the banks will do this over the three months after its date. The pack prints those words and adds no date of its own.
-- **Decision for Elena:** the line prints only for events after those three months (after 9 October 2024 and after 18 December 2024). Before that the measure may not have been in place at the institution, and the line is left out.
+- **Approved by Elena, 30 Nov, 13:47:** the line prints only for events after those three months (after 9 October 2024 and after 18 December 2024). Before that the measure may not have been in place at the institution, and the line is left out.
 - The September release speaks of "higher-risk" situations and does not define them. The pack does not say whether the Complainant's case was one.
 - The release of 2 June 2022 is also held and uncited. Which of its measures bear on logins, devices and alerts is for the agent to list; none is built until Elena chooses.
 - Follows U-18: nothing is inferred about a device or about who activated a token.
+- **Bank letter (wording awaiting approval, Part 7 of the approvals document, D-6 and D-7):** the letter also asks how each login was authenticated and how each token activation was verified, so the record can answer what these two releases speak of.

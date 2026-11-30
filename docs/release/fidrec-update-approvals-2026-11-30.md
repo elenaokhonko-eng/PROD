@@ -209,6 +209,8 @@ Failing tests first: a scheme statement unreviewed for an edition does not print
 | D-3 | Same | "The record shows a digital token activated at [time][ and at [time]]. It shows no token activation for [n] of the [n] device IDs." |
 | D-4 | Same, for the first login of each device ID | "First login from device ID ending [last 4]: [time]. The record shows [an alert sent to the Complainant at [time] / no alert or approval request sent to the Complainant]." |
 | D-5 | Bank letter, added to "Records I ask the bank to provide" | "For each device ID in your records, please tell me what it identifies: the type of device, whether it is an installation of your app or a browser, when it was first registered, and whether a digital token was activated on it." |
+| D-6 | Bank letter, same list (U-19) | "For each login in your records, please tell me how it was authenticated: with the digital token, a one-time password, or another way." |
+| D-7 | Bank letter, same list (U-19) | "For each digital token activation in your records, please tell me how it was verified, and whether Singpass Face Verification was carried out." |
 
 The pack states what the record shows and asks the question. It does not say what kind of device an ID is from the look of the ID.
 
