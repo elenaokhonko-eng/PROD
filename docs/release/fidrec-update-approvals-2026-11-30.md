@@ -234,7 +234,7 @@ The agent's three questions, with the reviewer's view (built this way unless Ele
 
 Nothing is built and nothing is marked verified. **Reviewer's view:** approve the card scheme design (C-1) and the proof (C-3). Hold the bank terms (C-2): by the agent's count 152 of 174 pairs have no clause carrying the tag the request asks for, so the tagging has to be checked first, and bank terms can follow in a later release.
 
-### C-1. Card scheme statements (14 statements, 8 editions)
+### C-1. Card scheme statements (14 statements, 8 editions) (approved by Elena, 1 Dec, 01:01; the new migration it names is written and tested locally only, and applying it to staging or production is a separate go)
 
 - **Load:** the seed step also reads `seeds/statements/schemes/`, as drafts.
 - **Tie to an edition:** a statement counts for an edition only where your review of that statement against that edition is recorded (the existing `statement_reviews` record: edition, statement, `unchanged`, `reworded` or `retired`). A rewording becomes a new revision for that edition.
