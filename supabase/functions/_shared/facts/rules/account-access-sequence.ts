@@ -145,12 +145,24 @@ export function whenWords(timestamps: ReadonlyArray<string | null>): string {
   return first === last ? ` at ${formatDateTime(first)}` : ` between ${formatDateTime(first)} and ${formatDateTime(last)}`;
 }
 
+/** The method in the single form, in the words approved in W-10 (Elena, 30 Nov 2026). */
+export const ATTEMPTED_METHOD: Record<CardAuthentication, string | null> = {
+  three_ds_otp: "one-time code",
+  three_ds_in_app: "in-app approval",
+  three_ds_digital_token: "digital token",
+  wallet_device: "mobile wallet",
+  pin: "PIN",
+  none_recorded: null,
+  not_known: null,
+};
+
 /**
  * W-10b, the single form (Elena, 30 Nov 2026): the only sentence for an attempted payment, in the sequence, the conduct
- * and the card scheme rules. No full stop: a device and where a code was sent follow it.
+ * and the card scheme rules. No full stop: a device and where a code was sent follow it. Only for a method that has a
+ * name (`ATTEMPTED_METHOD`).
  */
-export function attemptedSentence(payments: string, timestamps: ReadonlyArray<string | null>, method: string): string {
-  return `The record shows ${payments}${whenWords(timestamps)}. It marks the ${method.replace(/^the /, "")} authentication as ${ATTEMPTED_WORDS}`;
+export function attemptedSentence(payments: string, timestamps: ReadonlyArray<string | null>, authentication: CardAuthentication): string {
+  return `The record shows ${payments}${whenWords(timestamps)}. It marks the ${ATTEMPTED_METHOD[authentication]} authentication as ${ATTEMPTED_WORDS}`;
 }
 
 const WALLET_METHOD: Record<WalletProvisioningAuthentication, string | null> = {
@@ -393,7 +405,7 @@ async function buildSequence(input: SectionInput): Promise<SectionResult> {
         ? `, with no authentication recorded.`
         : `. The record does not show how ${n === 1 ? "it was" : "they were"} authenticated.`;
       const sentence = method && first.authenticationResult === "attempted"
-        ? `${attemptedSentence(what, times, method)}${onDevice}.`
+        ? `${attemptedSentence(what, times, first.authentication)}${onDevice}.`
         : `The record shows ${what}${when}${how}`;
       out.text(sentence, { step: 7, evidenceIds: cardIds, at: times[0] });
     }

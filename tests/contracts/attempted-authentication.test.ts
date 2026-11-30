@@ -72,7 +72,7 @@ test('a card row with no known result prints no result at all', async () => {
 
 // W-10b, the single form (Elena, 30 Nov 2026, 15:37): for an attempted payment only, no sentence says "authenticated by".
 const SPAN = 'between 20:48 on 12 September 2025 and 00:15 on 13 September 2025'
-const MARKS = `It marks the 3-D Secure with a one-time code authentication as ${MEANING}`
+const MARKS = `It marks the one-time code authentication as ${MEANING}`
 
 const eventsAs = (patch: Partial<CardAuthEvent>, which: (e: CardAuthEvent) => boolean = () => true) => {
   const data = structuredClone(cardOnlyCase.data)
@@ -132,4 +132,18 @@ test('where none is authenticated, nothing is counted', async () => {
   const none = await counted(['attempted', 'attempted', 'attempted'])
   assert.ok(none.includes(NONE_COUNTED), none)
   assert.doesNotMatch(none, /of these payments/)
+})
+
+test('W-10b: the method is named with the W-10 words', async () => {
+  for (const [authentication, word] of [
+    ['three_ds_otp', 'one-time code'],
+    ['three_ds_in_app', 'in-app approval'],
+    ['three_ds_digital_token', 'digital token'],
+    ['wallet_device', 'mobile wallet'],
+    ['pin', 'PIN'],
+  ] as const) {
+    const said = await paymentLines(buildAccountAccessSequence, eventsAs({ authentication, authenticationResult: 'attempted' }))
+    assert.ok(said.includes(`It marks the ${word} authentication as ${MEANING}`), `${authentication}: ${said}`)
+    assert.doesNotMatch(said, /3-D Secure/)
+  }
 })

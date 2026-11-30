@@ -211,7 +211,7 @@ function approvedRecord(input: SectionInput, events: CardAuthEvent[]): string {
     const sent = e.sentTo ? `, sent to ${e.sentTo}` : "";
     const method = CARD_AUTH_METHOD[e.authentication]!;
     const opening = e.authenticationResult === "attempted"
-      ? attemptedSentence(n, group.map((g) => g.timestamp), method)
+      ? attemptedSentence(n, group.map((g) => g.timestamp), e.authentication)
       : `The record shows ${n} authenticated by ${method}`;
     parts.push(`${opening}${device}${sent}.`);
     const answer = e.deviceRef || e.deviceLabel ? recognitionAnswerFor(recognition, e) : null;
