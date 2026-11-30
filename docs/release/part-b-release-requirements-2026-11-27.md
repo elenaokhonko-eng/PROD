@@ -1531,3 +1531,38 @@ The reviewer compared a FIDReC report Elena wrote by hand for a client with what
 | U-6 token or 3DS | `CARD_AUTH_METHOD` in `facts/rules/account-access-sequence.ts`; `card-dispute-checks.ts`; the words in `AUTHENTICATION_RESULT_WORDS` and `WALLET_AUTHENTICATION_WORDS` (`facts/update/registry.ts`) |
 | U-7 loader | `scripts/standards/seed.ts`, `confirmations.ts`, `confirm.ts`; `tests/contracts/standards-confirmations.test.ts` |
 | Section order and headings | `SECTION_IDS` in `facts/update/contract.ts`; `SECTION_HEADINGS` in `facts/update/render.ts` |
+
+### 15.2 Order of the FIDReC pack with the update (Elena, 30 Nov; awaiting her approval of this list)
+
+Requirement U-10. Today's order is in `lib/server/facts/fidrec-pack-pdf.ts`; the update's sections follow `SECTION_IDS` in `facts/update/contract.ts`. Elena asked for sections that repeat each other to be merged and for the ask and both sides' cases to come first.
+
+| # | Section | Made from |
+|---|---|---|
+| | Title, date generated, the automated-output notice | As today |
+| 1 | Executive summary | As today |
+| 2 | Remedy sought | New (U-2) |
+| 3 | The Complainant's position | "The complainant's position" and "Points for the complainant", merged |
+| 4 | The institution's position | "The institution's position" and "Points for the institution", merged |
+| 5 | Filing with FIDReC | As today, with U-1 |
+| 6 | Chronology | "Chronology" and "The sequence the records show", merged into one dated list |
+| 7 | Disputed transactions, then "Amount lost" | As today |
+| 8 | The institution's record of logins, devices and alerts | Update |
+| 9 | The institution's record of how the card payments were approved | Update |
+| 10 | Where the IP addresses in the records are registered | Update |
+| 11 | The institution's duties and what the records show | "Time-stamped points in the SRF Guidelines and the EUPG", "The institution's duties and what the records show" and "How the rules may apply", merged |
+| 12 | Charges and credit records while a transaction is disputed | Update |
+| 13 | MAS notices | Update |
+| 14 | Industry codes, announced measures and MAS's stated positions | Update |
+| 15 | Card scheme rules on disputing the card payments | Update |
+| 16 | What each framework says about customer fault | Update |
+| 17 | The conduct the records show, and what each document refers to | Update |
+| 18 | Police investigation | Update |
+| 19 | Evidence index: A. The Complainant's documents. B. Documents cited in the sections above | "Evidence index" and "Documents cited in the sections above", merged |
+
+**Leaves the pack:** the evidence checklist. It is for the Complainant only, so it stays on the screen and is not printed in the pack. "Other standards" prints nothing until it has content.
+
+**Two points the reviewer read one way, for Elena to confirm**
+1. The institution's position, merged with the points for the institution, sits at 4, beside the Complainant's. She also said the points for the institution could come at the end.
+2. Merging in section 11 keeps every comparison line and every clause reference; only the three headings become one.
+
+The Bank dispute pack takes "Remedy sought" in place of "Requested resolution" and is otherwise unchanged by this list.
