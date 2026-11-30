@@ -6,7 +6,7 @@ Prepared 30 Nov 2026 by the reviewer, from `feat/fidrec-update` at `f87abd8`. Ev
 
 ## Part 1. Wording (14 items)
 
-**W-1. Headings of the new pack sections** (`update/render.ts`)
+**W-1. Headings of the new pack sections** (`update/render.ts`) **(settled by the pack order Elena approved on 30 Nov, 11:42: requirements 15.2 gives the headings that print; this list is kept for reference only)**
 1. The institution's record of logins, devices and alerts
 2. The institution's record of how the card payments were approved
 3. Where the IP addresses in the records are registered
@@ -102,7 +102,7 @@ Dates (decided by Elena, 30 Nov, 15:19): from 24 hours before the first disputed
 
 **Rule, Elena, 30 Nov, 14:51: the packs say "the institution", not "the bank", throughout.** On screen "your bank" stays. The Bank dispute pack's letter speaks to the institution as "you". This changes the proposed wording in Part 4 (A-1 to A-17) and Part 5 (B-9 to B-12) from "the bank" to "the institution" where it prints in a pack.
 
-**W-14. Other (approved 30 Nov, 15:25).** The refunds line on the pricing page is Elena's exception to her rule of 27 Nov that no screen offers a refund; the rule stands for every other screen.
+**W-14. Other (first two lines approved 30 Nov, 15:25; the refunds line is removed, Elena, 15:28: no screen offers a refund, no exceptions).** The third line below must come off the pricing page. Proposed in its place, awaiting approval: "Paid packs are made for your case on demand. If a pack fails or has an error caused by our systems, or you were charged twice, email info@guidebuoyai.sg within 14 days and we’ll put it right."
 - Heading of the list of clauses cited: "Documents cited in the sections above"
 - Pricing page: "Prices in Singapore dollars. No GST is added."
 - Pricing page: "Paid packs are made for your case on demand, so they aren’t normally refundable once made. If a pack fails, has an error caused by our systems, or you were charged twice, email info@guidebuoyai.sg within 14 days and we’ll put it right or refund you."
