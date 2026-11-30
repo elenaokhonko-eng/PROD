@@ -123,9 +123,9 @@ const NONE_COUNTED = 'The records provided do not show which device or token aut
 
 test('the token count takes authenticated payments only', async () => {
   const mixed = await counted(['authenticated', 'authenticated', 'attempted'])
-  assert.ok(mixed.includes('On the records provided, 2 of these payments were authenticated through 3-D Secure using the digital token activated at 20:10 on 12 September 2025.'), mixed)
+  assert.ok(mixed.includes("On the records provided, 2 of these payments were approved with the digital token activated at 20:10 on 12 September 2025 on the device labelled 'Phone model EX-300'."), mixed)
   const one = await counted(['authenticated', 'failed', 'not_known'])
-  assert.ok(one.includes('On the records provided, 1 of these payments was authenticated'), one)
+  assert.ok(one.includes('On the records provided, 1 of these payments was approved with the digital token'), one)
 })
 
 test('where none is authenticated, nothing is counted', async () => {

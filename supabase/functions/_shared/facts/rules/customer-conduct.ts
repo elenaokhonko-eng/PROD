@@ -49,6 +49,8 @@ import {
 import {
   attemptedSentence,
   CARD_AUTH_METHOD,
+  isTokenApproval,
+  TOKEN_APPROVED_WITH_THE,
   CREDENTIALS_STATED,
   earliestDate,
   evidenceFor,
@@ -225,6 +227,8 @@ function approvedRecord(input: SectionInput, events: CardAuthEvent[]): string {
     const method = CARD_AUTH_METHOD[e.authentication]!;
     const opening = e.authenticationResult === "attempted"
       ? attemptedSentence(n, group.map((g) => g.timestamp), e.authentication)
+      : isTokenApproval(e)
+      ? `The record shows ${n} ${TOKEN_APPROVED_WITH_THE}`
       : `The record shows ${n} authenticated by ${method}`;
     parts.push(`${opening}${device}${sent}.`);
     const answer = e.deviceRef || e.deviceLabel ? recognitionAnswerFor(recognition, e) : null;

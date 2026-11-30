@@ -11,7 +11,7 @@
 //
 // Plain TypeScript for Deno and Node: relative imports with .ts extensions, no npm imports.
 
-import { ATTEMPTED_WORDS } from "../update/contract.ts";
+import { ATTEMPTED_WORDS, deviceOwnership } from "../update/contract.ts";
 import { deviceNaming } from "../update/devices.ts";
 import type {
   CardAuthEvent,
@@ -32,7 +32,7 @@ import {
   SCHEME_STANDING_SENTENCE,
   SectionWriter,
 } from "../update/section-writer.ts";
-import { approvedWithAnothersToken, ATTEMPTED_METHOD, attemptedSentence } from "./account-access-sequence.ts";
+import { approvedWithAnothersToken, ATTEMPTED_METHOD, attemptedSentence, isTokenApproval, recordMethod, TOKEN_APPROVED_WITH_A } from "./account-access-sequence.ts";
 
 /** The scheme sections this file cites, by role. Visa keys match CLAUSE_KEYS.card_dispute_comparison. */
 export const CARD_DISPUTE_CLAUSE_KEYS = {
@@ -151,6 +151,16 @@ function deviceStatement(input: SectionInput, event: CardAuthEvent | null): stri
   return deviceRecognitionSentence(match.answer, event.deviceLabel);
 }
 
+/**
+ * Where the token approval was on a device stated not to be the complainant's, the comparison still prints, and says so
+ * (U-6, the reviewer's third answer).
+ */
+function anothersDevice(input: SectionInput, event: CardAuthEvent): string {
+  if (!isTokenApproval(event) || deviceOwnership(input.facts.device_recognition, event) !== "not_mine") return "";
+  const said = deviceStatement(input, event);
+  return said ? ` ${said}` : "";
+}
+
 /** The request to dispute, else the report to the institution: the date the time limit is measured to. */
 function requestDate(input: SectionInput): { date: IsoDate; source: "card_dispute_requested" | "reported_to_bank" } | null {
   const asked = input.facts.card_dispute_requested?.value;
@@ -227,7 +237,7 @@ function recordRow(w: SectionWriter, input: SectionInput, row: PaymentRow): void
       last4: row.payment.last4,
       cardScheme: e ? (e.cardScheme === "visa" ? "Visa" : e.cardScheme === "mastercard" ? "Mastercard" : null) : null,
       entryMode: e ? ENTRY_LABEL[e.entryMode] : null,
-      authentication: e ? AUTH_LABEL[e.authentication] : null,
+      authentication: e ? recordMethod(e, AUTH_LABEL[e.authentication]) : null,
       authenticationResult: e && e.authenticationResult !== "not_known" ? resultWords(e.authenticationResult) : null,
       deviceLabel: device?.words ?? null,
     },
@@ -265,6 +275,8 @@ async function visaPayment(w: SectionWriter, input: SectionInput, row: PaymentRo
       clause,
       attempted
         ? `The record shows the card was ${ENTRY_LABEL[row.event!.entryMode]}. ${attempted}`
+        : isTokenApproval(row.event!)
+        ? `The record shows the card was ${ENTRY_LABEL[row.event!.entryMode]}, ${TOKEN_APPROVED_WITH_A}.`
         : `The record shows the card was ${ENTRY_LABEL[row.event!.entryMode]}, authenticated by ${AUTH_LABEL[row.event!.authentication]}.`,
       `Under ${sectionRef(clause)}, Dispute Condition 10.3 covers key-entered payments in a card-present environment; Dispute Condition 10.4 covers payments in a card-absent environment.`,
       "not_applicable",
@@ -313,8 +325,10 @@ function invalidListLine(w: SectionWriter, input: SectionInput, row: PaymentRow,
   }
   if ((threeDs || token) && (e.authenticationResult === "authenticated" || e.authenticationResult === "attempted")) {
     const how = `${AUTH_LABEL[e.authentication]}, result '${resultWords(e.authenticationResult)}'`;
-    const shows = attemptedShows(e) ?? `The record shows the payment authenticated by ${how}.`;
-    compare(w, clause, `${shows} ${caveat}`, expected, "differs", evidence);
+    const shows = attemptedShows(e) ?? (isTokenApproval(e)
+      ? `The record shows the payment ${TOKEN_APPROVED_WITH_A}, result '${resultWords(e.authenticationResult)}'.`
+      : `The record shows the payment authenticated by ${how}.`);
+    compare(w, clause, `${shows} ${caveat}${anothersDevice(input, e)}`, expected, "differs", evidence);
     const key: StatementKey = token
       ? "visa.token.authenticated"
       : e.authenticationResult === "attempted" ? "visa.3ds.attempted" : "visa.3ds.authenticated";
@@ -325,7 +339,10 @@ function invalidListLine(w: SectionWriter, input: SectionInput, row: PaymentRow,
   const shownAs = e.authentication === "none_recorded" || e.authentication === "pin"
     ? AUTH_LABEL[e.authentication]
     : `${AUTH_LABEL[e.authentication]}, result '${resultWords(e.authenticationResult)}'`;
-  compare(w, clause, attemptedShows(e) ?? `The record shows ${shownAs}.`, expected, "matches", evidence);
+  const plain = isTokenApproval(e)
+    ? `The record shows the payment ${TOKEN_APPROVED_WITH_A}, result '${resultWords(e.authenticationResult)}'.`
+    : `The record shows ${shownAs}.`;
+  compare(w, clause, attemptedShows(e) ?? plain, expected, "matches", evidence);
   if (!statements.has("visa.no3ds")) statements.set("visa.no3ds", row.onDate!);
   return true;
 }
@@ -373,6 +390,8 @@ async function mastercardPayment(w: SectionWriter, input: SectionInput, row: Pay
     const attempted = attemptedShows(e);
     const read = attempted
       ? `The record shows the card was ${ENTRY_LABEL[e.entryMode]}. ${attempted}`
+      : isTokenApproval(e)
+      ? `The record shows the card was ${ENTRY_LABEL[e.entryMode]}, ${TOKEN_APPROVED_WITH_A}.`
       : `The record shows the card was ${ENTRY_LABEL[e.entryMode]}, with ${AUTH_LABEL[e.authentication]}.`;
     compare(w, 
       ineligible,
@@ -387,7 +406,7 @@ async function mastercardPayment(w: SectionWriter, input: SectionInput, row: Pay
   } else if ((e.authentication.startsWith("three_ds_") && e.authenticationResult === "authenticated") || (walletVerified && e.entryMode === "ecommerce")) {
     compare(w, 
       ineligible,
-      `The record shows the payment authenticated by ${AUTH_LABEL[e.authentication]}, result 'authenticated'. The record does not show the security level indicator sent with the authorisation.`,
+      `The record shows the payment ${isTokenApproval(e) ? TOKEN_APPROVED_WITH_A : `authenticated by ${AUTH_LABEL[e.authentication]}`}, result 'authenticated'. The record does not show the security level indicator sent with the authorisation.${anothersDevice(input, e)}`,
       expected,
       "differs",
       evidence,
@@ -399,6 +418,8 @@ async function mastercardPayment(w: SectionWriter, input: SectionInput, row: Pay
     const attempted = attemptedShows(e);
     const record = attempted
       ? `The record shows the payment was ${ENTRY_LABEL[e.entryMode]}. ${attempted}`
+      : isTokenApproval(e)
+      ? `The record shows the payment was ${ENTRY_LABEL[e.entryMode]}, ${TOKEN_APPROVED_WITH_A}, result '${resultWords(e.authenticationResult)}'.`
       : `The record shows the payment was ${ENTRY_LABEL[e.entryMode]}, with ${shownAs}.`;
     compare(w, ineligible, record, expected, "matches", evidence);
   }

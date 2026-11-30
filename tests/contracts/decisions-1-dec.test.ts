@@ -102,7 +102,7 @@ test('attempted only: the sentence and the device statement stay, with no topic 
 test('mixed: the attempted payment comes first, then the topic, which is about the authenticated ones only', async () => {
   const { lines } = await conduct(['authenticated', 'authenticated', 'attempted'])
   const attempted = lines.findIndex((l) => l.includes(MARKS))
-  const authenticated = lines.findIndex((l) => l.startsWith('The record shows 2 card payments authenticated by'))
+  const authenticated = lines.findIndex((l) => l.startsWith('The record shows 2 card payments approved with the digital token'))
   assert.ok(attempted >= 0 && authenticated > attempted, lines.join('\n'))
   assert.doesNotMatch(lines[authenticated], /attempted/)
 })

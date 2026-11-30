@@ -10,7 +10,7 @@
 // Plain TypeScript for Deno and Node: relative imports with .ts extensions, no npm imports.
 
 import { formatMoney } from "../display.ts";
-import { buildAccountAccessSequence, CARD_AUTH_METHOD, factValue } from "../rules/account-access-sequence.ts";
+import { buildAccountAccessSequence, CARD_AUTH_METHOD, factValue, recordMethod } from "../rules/account-access-sequence.ts";
 import { buildCardDisputeComparison } from "../rules/card-dispute-checks.ts";
 import { createCustomerConductBuilder } from "../rules/customer-conduct.ts";
 import { createCustomerFaultDefinitionsBuilder } from "../rules/customer-fault-definitions.ts";
@@ -147,7 +147,7 @@ export const buildCardAuthenticationRecords: SectionBuilder = (input: SectionInp
       amount_in_record: e.amount ? formatMoney(e.amount) : null,
       card_scheme: e.cardScheme === "visa" ? "Visa" : e.cardScheme === "mastercard" ? "Mastercard" : null,
       entry_mode: ENTRY_MODE_WORDS[e.entryMode] ?? null,
-      authentication: CARD_AUTH_METHOD[e.authentication] ?? null,
+      authentication: recordMethod(e, CARD_AUTH_METHOD[e.authentication] ?? null),
       result: AUTHENTICATION_RESULT_WORDS[e.authenticationResult] ?? null,
       sent_to: e.sentTo,
       device: device?.words ?? null,
