@@ -83,8 +83,9 @@ const GAP_SAVE_ERROR = "We couldn't save your answers. Please try again; if it k
 export default function DashboardClient({ caseId, initialCaseSnapshot, priceLabels }: DashboardClientProps) {
   const router = useRouter()
   const searchParams = useSearchParams()
-  // A pack button brought the person to this case (?pack=): the offer shows whatever step the case is on. Only the
-  // address says so, nothing is remembered, and nothing is bought until the button is pressed.
+  // A pack button brought the person to this case (?pack=). A case with the bank pack offers the FIDReC pack on its
+  // steps; an unfinished free evaluation shows no pack card until it is finished, and its results offer the packs (12.6).
+  // Only the address says so; nothing is remembered or bought until the button is pressed.
   const askedPack = parsePack(searchParams.get('pack'))
   const { getToken } = useAuth()
   const [checkoutError, setCheckoutError] = useState<string | null>(null)
@@ -545,7 +546,7 @@ export default function DashboardClient({ caseId, initialCaseSnapshot, priceLabe
   return (
     <div className="min-h-screen bg-background">
       <main className="container mx-auto max-w-5xl px-4 py-8" data-harbor-node={node} data-harbor-ready={stateReady ? 'true' : 'false'}>
-        {askedPack && ['S1-Journey', 'S1-IntakeForm', 'S1-GapLoop', 'S1-EvidenceUpload', 'S1-Tier0DraftPending', 'L2-ConfirmBankFacts'].includes(node) ? (
+        {askedPack && reportCapability?.entitled === true && ['S1-Journey', 'S1-IntakeForm', 'S1-GapLoop', 'S1-EvidenceUpload', 'S1-Tier0DraftPending', 'L2-ConfirmBankFacts'].includes(node) ? (
           <div className="mb-8" data-asked-pack={askedPack}>
             {askedPack === 'fidrec' ? (
               showFidrecOffer ? fidrecOffer : null

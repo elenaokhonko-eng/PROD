@@ -7,10 +7,10 @@ import { myCasesNotice, packDestinationForCases } from '../../lib/journey/pack-c
 const storied = (id: string) => ({ id, primary_narrative: 'Synthetic story.', pack_first_at: null })
 const empty = { id: 'waiting', primary_narrative: null, pack_first_at: '2026-11-27T00:00:00Z' }
 
-test('a pack button: no case with a story buys first, one goes to that case, several choose with no payment', () => {
+test('a pack button: no case buys first, any case opens My cases with no payment (12.6, replaces 27 Nov)', () => {
   assert.equal(packDestinationForCases([], 'bank'), null)
-  assert.equal(packDestinationForCases([empty], 'bank'), null)
-  assert.equal(packDestinationForCases([empty, storied('a')], 'bank'), '/app/case/a/dashboard?pack=bank')
+  assert.equal(packDestinationForCases([empty], 'bank'), '/app?pack=bank')
+  assert.equal(packDestinationForCases([storied('a')], 'fidrec'), '/app?pack=fidrec')
   assert.equal(packDestinationForCases([storied('a'), storied('b')], 'fidrec'), '/app?pack=fidrec')
   const page = readFileSync('app/(case)/app/pack/[pack]/page.tsx', 'utf8')
   assert.match(page, /packDestinationForCases\(/)
@@ -46,15 +46,6 @@ test('My cases reports a payment only from the recorded purchase', () => {
   const page = readFileSync('app/(case)/app/page.tsx', 'utf8')
   assert.match(page, /\.from\('case_purchases'\)/)
   assert.match(page, /\.eq\('payment_status', 'paid'\)/)
-})
-
-// The gap: a case with the FIDReC pack shows no bank offer, so a bank button must not end there.
-test('a bank button for the only case that already has the FIDReC pack goes to My cases', () => {
-  assert.equal(packDestinationForCases([storied('a')], 'bank', { bankOfferHidden: true }), '/app?pack=bank')
-  assert.equal(packDestinationForCases([storied('a')], 'fidrec', { bankOfferHidden: true }), '/app/case/a/dashboard?pack=fidrec')
-  const page = readFileSync('app/(case)/app/pack/[pack]/page.tsx', 'utf8')
-  assert.match(page, /bankOfferHidden/)
-  assert.match(page, /'fidrec_tier2_pack'/)
 })
 
 test('"No saved draft found" says what happened, in the approved words', () => {

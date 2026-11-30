@@ -63,19 +63,23 @@ const PACK_TITLE: Record<PaidPack, string> = { bank: 'Bank dispute pack', fidrec
 type CaseRow = { id: string; pack_first_at?: string | null; primary_narrative?: string | null }
 
 /**
- * Elena, 27 Nov 2026: a person is never charged on an empty case when they already have a real one. Where a pack button
- * takes a signed-in person who has cases with a story: that case if there is one, My cases to choose if there are
- * several. Null: none has a story, so the pack-first step runs.
+ * Requirements 12.6 (Elena, 29 Nov 2026): a signed-in person with any case who presses a pack button lands on "My cases"
+ * to choose one or add one, never straight in a case, so they are never charged on an empty case when they already have
+ * a real one. Null: no case yet, so the pack-first step runs.
  */
-export function packDestinationForCases(
-  cases: readonly CaseRow[],
-  pack: PaidPack,
-  // The one case with a story shows no offer for this pack (it has the FIDReC pack, and the bank pack is asked for).
-  { bankOfferHidden = false }: { bankOfferHidden?: boolean } = {},
-): string | null {
-  const storied = cases.filter((c) => c.primary_narrative?.trim())
-  if (storied.length === 1 && !(pack === 'bank' && bankOfferHidden)) return `/app/case/${storied[0].id}/dashboard?pack=${pack}`
-  return storied.length ? `/app?pack=${pack}` : null
+export function packDestinationForCases(cases: readonly CaseRow[], pack: PaidPack): string | null {
+  return cases.length ? `/app?pack=${pack}` : null
+}
+
+/**
+ * A case with a story whose free evaluation was never finished, with no pack bought on it: choosing it returns to the
+ * step left, and the pack's payment step follows the finished evaluation (12.6).
+ */
+export function unfinishedEvaluation(
+  row: Omit<CaseRow, 'id'>,
+  { evaluated, bankOwned, fidrecOwned }: { evaluated: boolean; bankOwned: boolean; fidrecOwned: boolean },
+): boolean {
+  return Boolean(row.primary_narrative?.trim()) && !evaluated && !bankOwned && !fidrecOwned
 }
 
 /** The product_code a paid purchase is recorded under (case_purchases). */
