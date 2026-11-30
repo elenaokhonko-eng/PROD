@@ -1318,6 +1318,21 @@ Build 2 is on `fix/part-b-build2`, from `34b2cec`, so that fixes still owed to B
 - 13.3: more document kinds (bank alert, device or login log) are not in the reading; C-7, C-8, C-10 (asking on the confirm screen) open. C-2, C-3, C-6, C-9, C-12 are covered by Build 1.
 - Section 14 (L-1 to L-3): after both releases.
 
+### 12.44 Elena's decisions of 30 Nov, 09:38
+
+**Where payments come from: closed by design.** A payment is read only from a bank or card statement, and later from screenshots of payment alerts (section 14, L-1 and L-2). Every other document, such as a police report or a bank letter, repeats what those two hold, so payments are not taken from them and nothing has to be offered from them on the confirm screen. The reviewer's proposal of 30 Nov, that any payment read from any document be offered for ticking, is not adopted. What matters is that a statement is recognised as a statement and read in full; the I1 fix in `aa73215` serves that and stays. The three alert-only payments of 12.38 fault 6 are closed with this decision until L-1 is built.
+
+**Decided**
+- "Amount lost": a correction replaces the earlier figure. It does not add to it.
+- Nothing ticked: Continue stays off until the person ticks a payment or chooses "I'm not sure". Approved sentence: "You have not ticked any payment. Tick the payments that are part of this dispute, or choose 'I'm not sure'."
+- A file that no part calls a statement takes its kind from its heading: agreed.
+- These two fixes, and the statement table that still says "Not known" after the method question is answered, go into Build 2. They are listed as known faults on the walkthrough sheet.
+
+**Order of work from here**
+1. `aa73215` goes on staging on Elena's go. The agent checks I1 and one statement case there, and Elena starts her walkthrough of Build 1. No full run of the sheet is repeated for this change.
+2. Build 2 starts at once, on its own branch.
+3. In parallel, `feat/fidrec-update` is prepared so it can follow #121 without delay: the Build 1 line and the 34 commits from `main` are merged into a branch off it, every conflict is resolved (12 files, 34 places at the count of 12.43), and the tests, type check and build are run. Nothing is pushed to `feat/fidrec-update` itself; Elena merges the pull request. Where both sides changed a sentence, the wording approved in this file stands, and the update's own features (the police investigation section, verified sources) are kept. Anything unclear is listed for Elena, not guessed.
+
 ## 13. What one real case needs (counts only, 29 Nov)
 
 A former client's document set, used with her consent, was measured by the reviewer outside the repository. Nothing from the documents is recorded here except counts and layout types: no names, file names, amounts, dates or references. The set is the case this release and the update have to be able to process on production.
