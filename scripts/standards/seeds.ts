@@ -40,13 +40,20 @@ export function readInstitutions(path = INSTITUTIONS_FILE): SeedInstitution[] {
   return (JSON.parse(readFileSync(path, "utf8")) as { institutions: SeedInstitution[] }).institutions
 }
 
+/** The card scheme statements' folder, under the statements folder (U-7). */
+export const SCHEME_STATEMENTS_SUBDIR = "schemes"
+
 export function readStatements(dir = STATEMENTS_DIR): Array<SeedStatement & { file: string }> {
-  return readdirSync(dir)
-    .filter((f) => f.endsWith(".json"))
-    .sort()
-    .flatMap((file) =>
-      (JSON.parse(readFileSync(join(dir, file), "utf8")) as { statements: SeedStatement[] }).statements.map((s) => ({ ...s, file }))
-    )
+  const jsonIn = (sub: string) => {
+    try {
+      return readdirSync(join(dir, sub)).filter((f) => f.endsWith(".json")).sort().map((f) => (sub ? `${sub}/${f}` : f))
+    } catch {
+      return []
+    }
+  }
+  return [...jsonIn(""), ...jsonIn(SCHEME_STATEMENTS_SUBDIR)].flatMap((file) =>
+    (JSON.parse(readFileSync(join(dir, file), "utf8")) as { statements: SeedStatement[] }).statements.map((s) => ({ ...s, file }))
+  )
 }
 
 /** Every clause held by a committed manifest, with the scope it is loaded with (null: the document's). */

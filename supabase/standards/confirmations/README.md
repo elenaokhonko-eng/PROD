@@ -50,9 +50,12 @@ The command fails, and writes or applies nothing, while any record is malformed,
 `scripts/standards/seed.ts --psql` applies the records after seeding, so a reloaded database gets its confirmations
 back (load every confirmed version first; `--no-confirm` leaves the step out).
 
+Card scheme statements (`seeds/statements/schemes`) are seeded as drafts (U-7). Each counts for an edition only where
+a `statement_reviews` entry names that edition, even where the edition changes none of its clauses, so a card scheme
+version waits on every statement resting on a clause it holds. `load.ts --sheet-dir` writes, beside each edition's
+verification sheet, a `.statements.html` sheet setting each statement beside its clauses.
+
 Not covered yet:
-- Card scheme statements (`seeds/statements/schemes`). The seed step does not load them, because each needs a check
-  per edition; a result recorded for one is reported as an error.
 - A reworded statement. "Change" needs a new revision in the seed file first; the old revision's review is then
   recorded as `reworded` and the new revision is approved on its own.
 - Reviews of bank term requests. A version with a term request resting on it is refused by the database until that

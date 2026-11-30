@@ -78,6 +78,9 @@ BEGIN
     IF v_by IS DISTINCT FROM ${sqlLiteral(v.by)} OR v_at IS DISTINCT FROM ${timestamp(v.at)} THEN
       RAISE NOTICE 'confirm: % was already verified by % at %; left as it is', ${name}, v_by, v_at;
     END IF;
+    -- A review recorded since (a new revision of a card scheme statement, say) is added. One already there is left; a
+    -- different result for it is refused by the database.
+${v.reviews.map((r) => reviewSql(v, r)).join("\n\n")}
     RETURN;
   END IF;
   IF v_status <> 'draft' THEN

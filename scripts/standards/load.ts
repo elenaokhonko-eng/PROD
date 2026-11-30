@@ -24,6 +24,8 @@ import { fileSha256, sourcePages } from "./extract.ts"
 import { formatManifest, type Manifest, validateManifest } from "./manifest.ts"
 import { buildStream, cutClauses, hashMismatches, pageAt } from "./segment.ts"
 import { buildSheet } from "./sheet.ts"
+import { readStatements } from "./seeds.ts"
+import { buildStatementSheet, statementsOfEdition } from "./statement-sheet.ts"
 import { buildLoadSql } from "./sql.ts"
 
 const STAGING_OR_PRODUCTION = /yqqkkftfddxuxmpxwbcj|ottnvtqltxinxasedbjp|supabase\.co|pooler\.supabase\.com/i
@@ -124,6 +126,13 @@ function loadOne(manifestFile: string, o: Options): { changed: string | null } {
       generatedAt: new Date().toISOString(),
     }), "utf8")
     console.log(`${label}: verification sheet ${sheetFile}`)
+    // U-7, C-1: a card scheme edition also gets its statements beside its clauses, to be reviewed against it.
+    const statements = readStatements()
+    if (statementsOfEdition(manifest, statements).length) {
+      const file = sheetFile.replace(/\.html$/, ".statements.html")
+      writeFileSync(file, buildStatementSheet({ manifest, statements, cut, generatedAt: new Date().toISOString() }), "utf8")
+      console.log(`${label}: statement review sheet ${file}`)
+    }
   }
 
   const sql = buildLoadSql(manifest, cut, repoPath)
