@@ -15,7 +15,7 @@ import { clauseWords, type RenderedUpdate, renderUpdateSections } from "./render
 import { type IndexedDocumentText, sectionInputFromSnapshot } from "./section-input.ts";
 
 export interface FidrecUpdate {
-  rendered: RenderedUpdate & { generatedOn: IsoDate };
+  rendered: RenderedUpdate & { generatedOn: IsoDate; remedySrfLine: string | null };
   prompt: FidrecPromptUpdate;
   results: SectionResult[];
 }
