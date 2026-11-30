@@ -64,13 +64,35 @@ Where they print: "The institution's record of logins, devices and alerts" (Time
 - Suggestion when none is uploaded: "The police's reply on the outcome of the investigation: if the police have replied to you by email or letter about the investigation, you can add a copy. This is optional."
 - In the pack: "Dated [date]" followed by the reply's own words in quotation marks; "[Fact]: shown by the police's reply on the investigation (uploaded)."
 
-**W-12. Account status and credit records:** the status in the letter's own words in quotation marks, "as at [date]"; "the bank's letter"; "Date not given".
+**W-12. Account status and credit records (approved 30 Nov, 14:51; the packs say "the institution's letter", see the rule under W-13b):** the status in the letter's own words in quotation marks, "as at [date]"; "the bank's letter"; "Date not given".
 
 **W-13. Bank dispute pack: two new headings and two requests**
 - Heading: "Records I ask the bank to provide"
 - "Please give me the bank's record of the logins to my account, the devices used or registered, any digital token activation, the IP addresses recorded, and the alerts and one-time codes sent, around the time of the disputed payments."
 - "Please give me the bank's record of how each disputed card payment was approved: the authentication used (for example 3-D Secure with a one-time code or a digital token), where any code was sent, the device or token that approved it, and any card added to a mobile wallet."
 - Heading: "What the E-Payments User Protection Guidelines say while a transaction is disputed"
+
+**W-13b. The requests checked against the FIDReC pack, and a fuller list (reviewer, 30 Nov; awaiting approval).** Each line of the FIDReC pack that can end in "the record does not show" was set against the two requests above. The two requests leave these out: the time of each payment from the account and how it was approved (the second request covers card payments only); changes to the account (payee, limit, notifications, contact details); where each alert or code was sent; how a login was authenticated and how a token activation was verified; the type of each device; any payment held or declined and when access was blocked; when the institution recorded the report; the balance before the first disputed payment; and what the record's codes mean.
+
+Proposed in place of the two requests, and of D-5 to D-7 in Part 7. The letter speaks to the institution as "you".
+
+- Heading: "Records I ask you to provide"
+- Opening: "Please give me your records for my account and card from [date] to [date], covering each point below. Where you hold no record for a point, or will not provide it, please say so for that point."
+1. "Logins: for each login, the date and time, the device ID, the IP address, whether it was through your app or a browser, and how it was authenticated (digital token, one-time password or another way)."
+2. "Devices: for each device ID, the type of device, whether it is an installation of your app or a browser, and when it was first registered on my account."
+3. "Digital token: each activation or registration, with the date and time, the device ID, how it was verified, whether Singpass Face Verification was carried out, and where any activation code was sent."
+4. "Changes to my account: each payee added, transaction limit changed, notification setting changed and contact detail changed, with the date and time, the device ID and how it was authorised."
+5. "Alerts and codes: each alert, one-time code and approval request you sent, with the date and time, what it was about, how it was sent, and the phone number, email address or device it went to. Also the amount above which you sent me payment alerts at the time."
+6. "Payments from my account: for each disputed payment, the date and time, the device ID, the IP address, whether it was through your app or a browser, how it was authenticated and the result."
+7. "Card payments: for each disputed card payment, the date and time, the merchant, how the card details were entered, the authentication used (for example 3-D Secure with a one-time code or a digital token), the result, where any code was sent, and the device or token that approved it. For any card added to a mobile wallet: when, on which device, how it was verified and when it was removed."
+8. "Holds and blocks: whether any of the disputed payments was held, declined or flagged for review, and the date and time access to my account or card was blocked."
+9. "My report: the date and time you recorded my report of the disputed payments, and how I made it."
+10. "The balance of my account immediately before the first disputed payment."
+11. "The meaning of each column and code in the records you provide, and whether the records are complete for the dates above."
+
+Open choice: the dates. Proposed: from 7 days before the first disputed payment to the day access was blocked or, where that is not known, the day of the report.
+
+**Rule, Elena, 30 Nov, 14:51: the packs say "the institution", not "the bank", throughout.** On screen "your bank" stays. The Bank dispute pack's letter speaks to the institution as "you". This changes the proposed wording in Part 4 (A-1 to A-17) and Part 5 (B-9 to B-12) from "the bank" to "the institution" where it prints in a pack.
 
 **W-14. Other**
 - Heading of the list of clauses cited: "Documents cited in the sections above"
