@@ -1,8 +1,9 @@
 import { notFound, redirect } from 'next/navigation'
 import { getCurrentUser } from '@/lib/auth'
 import { loadProductReadiness, productSwitchedOn } from '@/lib/billing/product-readiness'
-import { nothingToBuy, PACK_PRODUCT, packDestinationForCases, parsePack, realCases, unfinishedEvaluation } from '@/lib/journey/pack-case'
+import { isAwaitingStory, nothingToBuy, PACK_PRODUCT, packDestinationForCases, parsePack, realCases, unfinishedEvaluation } from '@/lib/journey/pack-case'
 import { PRODUCT_CATALOGUE } from '@/lib/payments/product-catalogue'
+import { confirmWaitingCheckouts } from '@/lib/server/confirm-checkouts'
 import { linkNewAccount } from '@/lib/server/current-user'
 import { createUserClient } from '@/lib/supabase/server'
 import { createServiceClient } from '@/lib/supabase/service'
@@ -33,6 +34,8 @@ export default async function PackFirstPage({
     .select('id, primary_narrative, pack_first_at')
     .eq('user_id', user.supabaseUuid)
   if (error) throw new Error('The case list could not be loaded.')
+  // A checkout Stripe has taken but not confirmed to us is recorded first, so it is never sold a second time.
+  const stripeShown = await confirmWaitingCheckouts(supabase, (cases ?? []).filter(isAwaitingStory).map((c) => c.id))
   let chosen: { id: string; primary_narrative: string | null } | null = null
   if (chosenCase && chosenCase !== 'new') {
     chosen = (cases ?? []).find((c) => c.id === chosenCase) ?? null
@@ -56,7 +59,7 @@ export default async function PackFirstPage({
     // A checkout that was left is not a case: it does not send the person to My cases.
     const purchases = await supabase.from('case_purchases').select('case_id, payment_status').in('case_id', (cases ?? []).map((c) => c.id))
     if (purchases.error) throw new Error('The case list could not be loaded.')
-    const destination = packDestinationForCases(realCases(cases ?? [], purchases.data ?? []), pack)
+    const destination = packDestinationForCases(realCases(cases ?? [], purchases.data ?? [], stripeShown), pack)
     if (destination) redirect(destination)
   }
 

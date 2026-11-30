@@ -36,10 +36,10 @@ test('with only a shell, a pack button goes to its payment step, not to My cases
 
 test('the pack step and My cases both leave shells out, and a failed read stops', () => {
   const pack = readFileSync('app/(case)/app/pack/[pack]/page.tsx', 'utf8')
-  assert.match(pack, /packDestinationForCases\(realCases\(cases \?\? \[\], purchases\.data \?\? \[\]\), pack\)/)
+  assert.match(pack, /packDestinationForCases\(realCases\(cases \?\? \[\], purchases\.data \?\? \[\], stripeShown\), pack\)/)
   assert.match(pack, /if \(purchases\.error\) throw/)
   const list = readFileSync('app/(case)/app/page.tsx', 'utf8')
-  assert.match(list, /const shown = realCases\(cases \?\? \[\], purchases\.data \?\? \[\]\)/)
+  assert.match(list, /const shown = realCases\(cases \?\? \[\], purchases\.data \?\? \[\], stripeShown\)/)
   assert.match(list, /shown\.map\(/)
   assert.doesNotMatch(list, /cases\.map\(/)
 })

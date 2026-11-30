@@ -127,7 +127,9 @@ test('checkout and the capabilities API both apply readiness, and the database a
 })
 
 test('paying for the bank pack grants it; it is generated only after the bank facts are confirmed', () => {
-  const webhook = readFileSync('app/api/payments/webhook/route.ts', 'utf8')
+  // The webhook's database calls are in lib/payments/stripe-fulfilment.ts, shared with the check that asks Stripe.
+  assert.match(readFileSync('app/api/payments/webhook/route.ts', 'utf8'), /fulfilmentDeps\(supabase\)/)
+  const webhook = readFileSync('lib/payments/stripe-fulfilment.ts', 'utf8')
   assert.match(webhook, /grantReportEntitlement: async[\s\S]*?rpc\("grant_self_serve_report_capability_v1"/)
   assert.doesNotMatch(webhook, /enqueue_post_payment_report_generation/)
   const reconcile = migration.slice(migration.indexOf('FUNCTION public.reconcile_established_case_purchase_fulfilment_v1'))
