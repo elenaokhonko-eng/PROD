@@ -69,13 +69,15 @@ const MONEY_TAKEN: ReadonlySet<string> = new Set(['paid', 'partially_refunded', 
  * A case has a story or a payment (Elena, 30 Nov 2026). A record opened for a pack with neither is a shell, left by a
  * checkout that was not finished: it is not listed and does not count. It stays in the database, because its Stripe page
  * can still be paid for 24 hours, and the next checkout uses it again (open_pack_case_v1).
+ * takenAtStripe: cases whose pending checkout Stripe reports paid, or could not be asked (confirmWaitingCheckouts).
  */
 export function realCases<T extends CaseRow>(
   cases: readonly T[],
   purchases: ReadonlyArray<{ case_id: string; payment_status: string }>,
+  takenAtStripe: ReadonlySet<string> = new Set(),
 ): T[] {
   const paid = new Set(purchases.filter((p) => MONEY_TAKEN.has(p.payment_status)).map((p) => p.case_id))
-  return cases.filter((row) => !isAwaitingStory(row) || paid.has(row.id))
+  return cases.filter((row) => !isAwaitingStory(row) || paid.has(row.id) || takenAtStripe.has(row.id))
 }
 
 /**

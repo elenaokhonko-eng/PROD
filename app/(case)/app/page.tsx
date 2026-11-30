@@ -5,6 +5,7 @@ import { Button } from '@/components/ui/button'
 import { getCurrentUser } from '@/lib/auth'
 import { RefreshWhileConfirming } from '@/components/journey/refresh-while-confirming'
 import { CONFIRMING_PAYMENT, isAwaitingStory, myCasesNotice, myCasesPackHref, parsePack, realCases } from '@/lib/journey/pack-case'
+import { confirmWaitingCheckouts } from '@/lib/server/confirm-checkouts'
 import { linkNewAccount } from '@/lib/server/current-user'
 import { createUserClient } from '@/lib/supabase/server'
 
@@ -30,6 +31,8 @@ export default async function CasesPage({
   // Requirements 10.1: reached by a pack button, both choices lead to that pack's payment step first.
   const addCaseHref = wanted ? myCasesPackHref(wanted, 'new') : '/app/case/new'
   const waiting = (cases ?? []).filter(isAwaitingStory).map((c) => c.id)
+  // A checkout Stripe has taken but not confirmed to us is recorded now (1 Dec 2026), before the purchases are read.
+  const stripeShown = await confirmWaitingCheckouts(supabase, waiting)
   const purchases = waiting.length
     ? await supabase.from('case_purchases').select('case_id, product_code, payment_status').in('case_id', waiting)
     : { data: [] as Array<{ case_id: string; product_code: string; payment_status: string }>, error: null }
@@ -40,7 +43,7 @@ export default async function CasesPage({
     paidProducts: (purchases.data ?? []).filter((p) => p.payment_status === 'paid').map((p) => p.product_code as string),
   })
   // A checkout that was left is not listed (realCases).
-  const shown = realCases(cases ?? [], purchases.data ?? [])
+  const shown = realCases(cases ?? [], purchases.data ?? [], stripeShown)
 
   return (
     <main className="gb-container py-8 sm:py-12">

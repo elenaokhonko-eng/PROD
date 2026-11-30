@@ -1106,6 +1106,9 @@ describe("Pattern C ownership hygiene in payment sources", () => {
       "lib/payments/fulfil-checkout-session.ts",
       "app/api/payments/create-checkout-session/route.ts",
       "app/api/payments/webhook/route.ts",
+      "lib/payments/stripe-fulfilment.ts",
+      "lib/payments/confirm-pending-checkouts.ts",
+      "lib/server/confirm-checkouts.ts",
     ]
     for (const rel of files) {
       const text = readFileSync(path.join(process.cwd(), rel), "utf8")
