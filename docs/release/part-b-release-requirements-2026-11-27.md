@@ -1378,6 +1378,22 @@ Build 1 (`aa73215`) is merged into the Build 2 branch with no conflicts. Each ch
 
 **To deploy:** web, worker, `bright-function`, `run_bank_pack_v1`, `run_fidrec_pack_v1`, `run_case_extract_v4`, `run_case_decision_v1`, `run_report_selfserve_v1`. No database or settings change on staging. To go back: `aa73215`. For production later: two migrations are not on `main` (`pack_first_cases`, `fidrec_sold_upfront`).
 
+### 12.48 Run on `ec84f58` (30 Nov), Elena's decisions on it, and the next build
+
+**Deployed** on Elena's go: web, worker and six functions. **Passed** (case IDs): "My cases" (pack buttons, unfinished, finished, new, bank-pack case on to FIDReC); A1 to A4, A6, A7, B1's account sentence (`7e270fef`); C1 (`274393c2`); D1, D2 (`a3d0a064`); E1 to E3 (`d622fc99`, `1f57b82c`, `d1b1988c`); A5 with the statement table, and O-3 (`d622fc99`); G1, G2 (`d1b1988c`).
+
+**Failed: B1 and B2.** Both packs' text said there was no document for the total loss while their checklists said the statements showed it. Both also used "payment records".
+
+**Found:** a file with payment lines that is not treated as a statement was passed over with no message (`1f57b82c`).
+
+**Not yet run:** B3 (the agent chose "Phone call" as the contact on that case), F1 to F3, G3, G4, H1, H2, I1, J1, J2. The staging case limit is a rolling 24 hours and stopped new cases; Elena has saved higher limits, to take effect with the next deploy.
+
+**Elena's decisions:** an unfinished evaluation returns to its step and the finished one offers both packs: as built. Account words: "my investment account", "another account of mine", and in the FIDReC pack "another account of the Complainant's". Notice on the confirm screen: "[file name] has lines that look like payments. We did not read them as payments because it does not look like a bank or card statement. If it is one, please upload the statement as downloaded from your bank."
+
+**Built and merged:** `c20d89d` on `release/part-b-fixes` (from `fix/part-b-round4`, `5adc8d8`): the two faults, the account words and the notice. The notice names a file with two or more payment lines (one line, such as a letter naming a refund, does not). To deploy: web, worker, `bright-function`, `run_bank_pack_v1`, `run_fidrec_pack_v1`. No database or settings change. To go back: `ec84f58`.
+
+**After the deploy:** run the rest of the sheet and recheck B1, B2 and B3, B3 with a message or email as the contact.
+
 ## 13. What one real case needs (counts only, 29 Nov)
 
 A former client's document set, used with her consent, was measured by the reviewer outside the repository. Nothing from the documents is recorded here except counts and layout types: no names, file names, amounts, dates or references. The set is the case this release and the update have to be able to process on production.
