@@ -279,6 +279,8 @@ export function assembleBankPack(args: {
     evidence_checklist: [
       ...shown.map((label) => ({ label, present: true, ...(differs.includes(label) ? { differs: true } : {}) })),
       ...missing.map((label) => ({ label, present: false })),
+      // A-18, switch on only.
+      ...(args.update?.creditBureauSuggestion ? [{ label: args.update.creditBureauSuggestion, present: false }] : []),
     ],
     rules_assessment: srfAssessmentText(assessSrf(srfFactsFromSnapshot(facts)), "complainant"),
     prose_source: args.source,
