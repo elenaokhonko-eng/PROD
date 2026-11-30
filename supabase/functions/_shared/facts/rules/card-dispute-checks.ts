@@ -360,15 +360,13 @@ async function mastercardPayment(w: SectionWriter, input: SectionInput, row: Pay
     "and card-read payments at an attended terminal.";
   const evidence = w.evidence("card_auth_events");
   const walletVerified = e?.authentication === "wallet_device" && e.authenticationResult === "authenticated";
+  // Elena, 1 Dec 2026: an attempted PIN payment is never treated as PIN-verified.
+  const attemptedPin = e?.authentication === "pin" && e.authenticationResult === "attempted";
   if (!e || e.authentication === "not_known" || (e.entryMode === "not_known" && e.authentication !== "none_recorded")) {
     compare(w, ineligible, "The records provided do not show how this payment was made or authenticated.", expected, "not_shown", evidence);
     shown = false;
-  } else if (e.authentication === "pin" || (walletVerified && e.entryMode !== "ecommerce")) {
-    const attempted = attemptedShows(e);
-    const record = attempted
-      ? `The record shows the payment was ${ENTRY_LABEL[e.entryMode]}. ${attempted}`
-      : `The record shows the payment was ${ENTRY_LABEL[e.entryMode]}, authenticated by ${AUTH_LABEL[e.authentication]}.`;
-    compare(w, ineligible, record, expected, "differs", evidence);
+  } else if ((e.authentication === "pin" && !attemptedPin) || (walletVerified && e.entryMode !== "ecommerce")) {
+    compare(w, ineligible, `The record shows the payment was ${ENTRY_LABEL[e.entryMode]}, authenticated by ${AUTH_LABEL[e.authentication]}.`, expected, "differs", evidence);
     if (!statements.has("mc.pin")) statements.set("mc.pin", onDate);
     shown = false;
   } else if (e.entryMode === "chip" || e.entryMode === "contactless") {
@@ -380,10 +378,11 @@ async function mastercardPayment(w: SectionWriter, input: SectionInput, row: Pay
       ineligible,
       `${read} The records do not show whether the terminal was attended.`,
       expected,
-      "differs",
+      // With no PIN verification, what is left is a card read at a terminal, and whether it was attended is not shown.
+      attemptedPin ? "not_shown" : "differs",
       evidence,
     );
-    if (!statements.has("mc.pin")) statements.set("mc.pin", onDate);
+    if (!attemptedPin && !statements.has("mc.pin")) statements.set("mc.pin", onDate);
     shown = false;
   } else if ((e.authentication.startsWith("three_ds_") && e.authenticationResult === "authenticated") || (walletVerified && e.entryMode === "ecommerce")) {
     compare(w, 

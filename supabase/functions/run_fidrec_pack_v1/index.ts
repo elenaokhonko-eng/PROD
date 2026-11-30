@@ -409,6 +409,7 @@ ${JSON.stringify(input, null, 2)}`;
       clauses,
       update: update?.rendered ?? null,
       policeReplyEvidenceIds: policeReplyIds,
+      documentTypes: caseDocuments.map((d) => d.evidenceType),
       today,
     });
     const { data: committed, error: commitErr } = await supabase.rpc("commit_fidrec_pack_v1", {
