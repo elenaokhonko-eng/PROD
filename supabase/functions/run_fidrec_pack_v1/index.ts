@@ -36,7 +36,9 @@ import {
   fidrecRouteFromFacts,
   mapFidrecPackProse,
   parseFidrecPackProse,
+  plainWords,
   produceChecked,
+  tidyPackTitle,
   referenceKinds,
   qualifyingFinalReplyDocumentId,
   type SnapshotFacts,
@@ -284,6 +286,8 @@ ${JSON.stringify(input, null, 2)}`;
         ),
     });
 
+    result.output.title = tidyPackTitle(result.output.title);
+
     // Review log: IDs, check names and the release only, never the story, the letter or the generated text.
     const review = {
       case_id,
@@ -398,7 +402,7 @@ async function retrieveClauses(
 
 // The old report's wording rule, kept: "disputed", never "unauthorised" (run_report_selfserve_v1).
 function sanitizeProse(text: string): string {
-  return text.replace(/\bunauthori[sz]ed\b/gi, "disputed").replace(/[ \t]{2,}/g, " ").trim();
+  return plainWords(text.replace(/\bunauthori[sz]ed\b/gi, "disputed")).replace(/[ \t]{2,}/g, " ").trim();
 }
 
 function json(obj: unknown, status = 200) {

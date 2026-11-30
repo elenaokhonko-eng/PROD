@@ -26,7 +26,7 @@ const log = logger.withContext({ module: "facts-reconcile" })
 
 import { DISPUTED_PAYMENTS_KEY, METHOD_ANSWER_KEY, type MethodAnswers, methodAnswers, rowCandidate, textWithoutRows, tickedPayments, withMethods, withTickedPayments } from "./statement-payments"
 import type { RowPayment } from "../../../supabase/functions/_shared/statement-rows"
-import { inBatches, limitLines, mergeDocumentParts, paymentRows, PaymentsMissingError, readDocumentParts } from "./document-parts"
+import { documentTypeFromParts, inBatches, limitLines, mergeDocumentParts, paymentRows, PaymentsMissingError, readDocumentParts } from "./document-parts"
 
 const STORY_LIMIT = 20_000
 // "All transactions must be pulled" (Elena, 27 Nov 2026): the whole of a long statement is read, and the answer has
@@ -427,8 +427,8 @@ export async function ensureReconciled(
         answers = [await read(source.text)]
         keep(source.text, answers[0])
       }
-      // The first part says what kind of document it is; later pages are read as that kind.
-      const kind = answers[0]?.document_type
+      // One kind for the whole document, usually the first part's; later pages are read as that kind.
+      const kind = documentTypeFromParts(answers.map((a) => a?.document_type), source.text)
       const parsed = mergeDocumentParts(answers.map((raw, i) =>
         parseFactExtraction({ ...raw, document_type: kind }, parts[i], { sourceType: source.sourceType, sourceRef: source.sourceRef })))
       // A source with no facts records a marker so it is not sent to the model again.

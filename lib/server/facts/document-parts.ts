@@ -114,6 +114,22 @@ export function documentKind(heading: string): string {
   return "a document"
 }
 
+/**
+ * What kind a document read in parts is. The first part says so. Where it names none, a later part that does, or the
+ * file's own heading over payment lines, decides: a statement whose first pages are only notes was taken as no kind,
+ * and the payments read from its later pages were then neither listed nor offered (staging, 30 Nov 2026).
+ */
+export function documentTypeFromParts(declared: readonly unknown[], text: string): unknown {
+  const first = declared[0]
+  if (first && first !== "other") return first
+  const later = declared.find((type) => type === "bank_statement" || type === "card_statement")
+  if (later) return later
+  const heading = paymentRows(text) ? documentKind(headingLines(text)) : null
+  if (heading === "a bank statement") return "bank_statement"
+  if (heading === "a card statement") return "card_statement"
+  return first
+}
+
 export async function inBatches<T, R>(items: T[], size: number, fn: (item: T, index: number) => Promise<R>): Promise<R[]> {
   const results: R[] = []
   for (let i = 0; i < items.length; i += size) {

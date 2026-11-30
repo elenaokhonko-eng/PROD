@@ -186,7 +186,8 @@ export const OUTPUT_CAPS = {
   bank_pack: 1_600,
   // The FIDReC pack's prose and arguments: up to 1,600 words of JSON.
   fidrec_pack: 3_000,
-  case_extraction: 400,
+  // 400 was too small: with 11 files the reply was cut off (staging, 29 Nov 2026).
+  case_extraction: 800,
   evidence: 8_192,
   transcription: 2_000,
   router: 1_000,

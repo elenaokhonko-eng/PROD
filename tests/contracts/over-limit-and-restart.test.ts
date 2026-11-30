@@ -134,3 +134,19 @@ test('the upload screen is told when the files are over the limit, without any A
   assert.match(panel, /usePaymentLimit\(/)
   assert.match(panel, /APPROVED\.tooManyPayments/)
 })
+
+// Elena, 30 Nov 2026 (F2): files that arrive first may be read; no reading starts once the total passes the limit.
+test('no reading starts after the total passes the limit', async () => {
+  const tables = caseWith(lines(60))
+  const service = database(tables)
+  let calls = 0
+  const extract = async () => (calls++, {})
+  await ensureReconciled(service, 'case-1', extract).catch(() => {})
+  const before = calls
+  assert.ok(before > 0, 'a case under the limit is read')
+  Object.assign(tables, caseWith(lines(60), lines(121, 61)))
+  const runs = (tables.case_fact_reconcile_runs ?? []).length
+  await assert.rejects(ensureReconciled(service, 'case-1', extract), FactsTooManyPaymentsError)
+  assert.equal(calls, before)
+  assert.equal((tables.case_fact_reconcile_runs ?? []).length, runs)
+})

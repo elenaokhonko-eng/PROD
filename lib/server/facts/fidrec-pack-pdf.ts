@@ -30,10 +30,10 @@ export async function buildFidrecPackPdf(pack: FidrecPackJson, createdAt: string
   if (!pack.disputed_transactions?.length) await builder.addParagraph(APPROVED.noPayments)
   await builder.addTable(pack.disputed_transactions ?? [])
   await builder.addParagraph(pack.total_loss ? `Amount lost: ${pack.total_loss}` : APPROVED.noTotal)
-  await section("The complainant’s position", pack.claimant_position)
+  await section("The Complainant’s position", pack.claimant_position)
   await section("The institution’s position", pack.institution_position)
   for (const [title, items, none] of [
-    ["Points for the complainant", pack.arguments_for_claimant, null],
+    ["Points for the Complainant", pack.arguments_for_claimant, null],
     ["Points for the institution", pack.arguments_for_institution, APPROVED.noInstitutionPoint],
   ] as const) {
     if (!items?.length && !none) continue

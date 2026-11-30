@@ -59,3 +59,11 @@ export const PACK_PROOF: Partial<Record<FactKey, string>> = {
   written_complaint_sent: "a copy of the complaint the Complainant sent, with proof of when it was sent",
   credentials_or_otp_shared: "screenshots of the fake website or app, or of the message the Complainant replied to",
 };
+
+/** A pack writes "the Complainant" throughout (Elena, 30 Nov 2026), whoever wrote the words: every text in it. */
+export function withCapitalComplainant<T>(value: T): T {
+  if (typeof value === "string") return value.replace(/\bcomplainant\b/g, "Complainant") as T;
+  if (Array.isArray(value)) return value.map((item) => withCapitalComplainant(item)) as T;
+  if (!value || typeof value !== "object") return value;
+  return Object.fromEntries(Object.entries(value).map(([key, item]) => [key, withCapitalComplainant(item)])) as T;
+}

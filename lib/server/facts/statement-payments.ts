@@ -67,6 +67,10 @@ export function withTickedPayments(candidates: readonly FactCandidate[], ticked:
   ]
 }
 
+/** Whether any payment is listed as disputed before the person ticks one (from the story, an answer or a document). */
+export const paymentsPreListed = (candidates: ReadonlyArray<{ fact_key: string; value: unknown; source_ref: unknown }>) =>
+  candidates.some((c) => c.fact_key === "transactions" && (c.source_ref as Ref | null)?.context !== true && Array.isArray(c.value) && c.value.length > 0)
+
 export interface OtherPayment {
   id: string
   document: string

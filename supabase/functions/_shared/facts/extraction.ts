@@ -62,6 +62,29 @@ const POLICE_REPORT_NUMBER = /\breport\s+(?:no\.?|number)\s*[:#.]?\s*([A-Z]{0,2}
 // Words that make an amount a total rather than one payment: "totalling S$2,549", "S$2,549 in total", "a total of".
 const STATES_A_TOTAL = /\btotal(?:l)?ing\b|\bin total\b|\ba total of\b/i;
 
+// The quoted words must speak of the thing they are given for (Elena, 29 Nov 2026): being somewhere in the source is
+// not enough. "Money then left my account" was accepted as "not told the bank" (staging). What is dropped here is
+// asked of the person.
+const TOLD = /\b(told|tell|report(ed|ing|s)?|call(ed|ing|s)?|phone[ds]?|phoning|inform(ed|ing|s)?|notif(y|ied|ies)|contact(ed|ing|s)?|rang|alert(ed|s)?|complain(ed|t|ts|ing|s)?|wrote|written|e-?mail(ed|s)?|spoke|visited|reached|hotline|dispute[ds]?)\b/i;
+const SPEAKS_OF: Record<string, RegExp> = {
+  reported_to_bank: TOLD,
+  reported_to_police: /\bpolice\b|\bSPF\b|\breport\s*(no\b|number)/i,
+  written_complaint_sent: /complain|dispute|\bletter\b|\bwrote\b|\bwritten\b|e-?mail|submitted|\bform\b|appeal/i,
+  bank_reply: /repl(y|ied|ies)|respon|answer|\bletter\b|decid|decision|reject|declin|refus|offer|refund|reimburs|credit|acknowledg|outcome|investigat|\bfinal\b|regret|unable|not able|received your|got back|\bheard\b|\binterim\b|bank (has )?(said|says|told|wrote|emailed|called)/i,
+};
+// "No", and "no reply yet", need words that say so.
+const SAYS_NOT = /\b(no|not|never|nothing|none|without|yet|awaiting|waiting|pending|still|nor|neither|interim)\b|n['’]t\b|further time|more time/i;
+
+function statesIt(factKey: string, quote: string, negative: boolean, documentType: DocumentType | null = null): boolean {
+  // A police report is itself the report, and a bank's letter is itself the reply: their words need not name it.
+  if (!negative && ((documentType === "police_report" && factKey === "reported_to_police") || (documentType === "bank_correspondence" && factKey === "bank_reply"))) return true;
+  // From a document that cannot state this fact the value is kept for the record only and never compared (A7).
+  if (documentType && !DOCUMENT_FACTS[documentType].has(factKey as FactCandidate["factKey"])) return true;
+  if (!SPEAKS_OF[factKey].test(quote) || (negative && !SAYS_NOT.test(quote))) return false;
+  // "I made a police report" says nothing about the bank.
+  return !(factKey === "reported_to_bank" && /\bpolice\b/i.test(quote) && !/\b(bank|issuer|hotline|institution)\b/i.test(quote));
+}
+
 // The kinds of document each checklist item can be (evidence-minimums.ts); the first is used for a marked document
 // the model read as something else.
 const MARKED_DOCUMENT_TYPES: Record<EvidenceItem, readonly DocumentType[]> = {
@@ -204,11 +227,11 @@ export function parseFactExtraction(
   const documentType: DocumentType | null = typeFromMark ? markedTypes![0] : readType;
   // A document value outside what that kind of document can state, or below the confidence threshold, is kept as
   // context: stored for the record, never compared (finding A7).
-  const add = (factKey: FactCandidate["factKey"], value: unknown, quotes: string[], items: unknown[] = []) => {
+  const add = (factKey: FactCandidate["factKey"], value: unknown, quotes: string[], items: unknown[] = [], offered = false) => {
     const confidences = items.map(confidenceOf).filter((c): c is number => c !== null);
     const confidence = confidences.length ? Math.min(...confidences) : null;
     const document = documentType
-      ? { documentType, confidence, context: !documentCanContradict(documentType, factKey, confidence), ...(typeFromMark ? { typeFromMark: true } : {}) }
+      ? { documentType, confidence, context: offered || !documentCanContradict(documentType, factKey, confidence), ...(typeFromMark ? { typeFromMark: true } : {}) }
       : {};
     candidates.push({
       factKey,
@@ -271,15 +294,11 @@ export function parseFactExtraction(
     transactionQuotes.push(quote);
     transactionItems.push(t);
   }
-  // A statement's payments are scored one by one (12.3): those tied to the scam are compared; the rest are kept apart
-  // for the person to tick, never set aside by one low score. Other documents are judged as a whole, as before.
-  if (documentType === "bank_statement" || documentType === "card_statement") {
-    const tied = transactionItems.map((item) => (confidenceOf(item) ?? 0) >= DOCUMENT_CONFIDENCE_THRESHOLD);
-    for (const wanted of [true, false]) {
-      const of = <T>(list: T[]) => list.filter((_, i) => tied[i] === wanted);
-      if (of(transactions).length) add("transactions", of(transactions), of(transactionQuotes), of(transactionItems));
-    }
-  } else if (transactions.length) add("transactions", transactions, transactionQuotes, transactionItems);
+  // Nothing from a statement is pre-listed as disputed (Elena, 30 Nov 2026; it replaces the row-by-row score of 12.3):
+  // which rows the AI chose changed from run to run. The person ticks, with "Tick all". Other documents are judged as
+  // a whole, as before.
+  const isStatement = documentType === "bank_statement" || documentType === "card_statement";
+  if (transactions.length) add("transactions", transactions, transactionQuotes, transactionItems, isStatement);
 
   const money = (item: Record<string, unknown> | null) =>
     item ? normaliseMoney(typeof item.amount === "number" ? item.amount : String(item.amount ?? ""), typeof item.currency === "string" ? item.currency.toUpperCase() : "SGD") : null;
@@ -305,10 +324,12 @@ export function parseFactExtraction(
     const item = out[field] as Record<string, unknown> | null;
     const quote = quoted(sourceText, item);
     const value = normaliseYesNo(item?.value);
-    if (!quote || !value || value === "unsure") continue;
+    if (!quote || !value || value === "unsure" || !statesIt(factKey, quote, value === "no", documentType)) continue;
+    // A date a bank letter gives for the written complaint is not when the bank was first told.
+    const complaintDate = factKey === "reported_to_bank" && documentType === "bank_correspondence" && /complain|dispute|\bwritten\b/i.test(quote);
     add(factKey, {
       value,
-      date: normaliseDate(item?.date),
+      date: complaintDate ? null : normaliseDate(item?.date),
       reference: typeof item?.reference === "string" && item.reference.trim() ? item.reference.trim().slice(0, 80) : null,
       channel: null,
     }, [quote], [item]);
@@ -329,7 +350,7 @@ export function parseFactExtraction(
   const reply = out.bank_reply as Record<string, unknown> | null;
   const replyStatus = oneOf(REPLY_STATUSES, reply?.status);
   const replyQuote = quoted(sourceText, reply);
-  if (replyStatus && replyQuote) {
+  if (replyStatus && replyQuote && statesIt("bank_reply", replyQuote, replyStatus === "none" || replyStatus === "not_final", documentType)) {
     add("bank_reply", {
       status: replyStatus,
       date: normaliseDate(reply?.date),

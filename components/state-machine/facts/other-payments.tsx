@@ -1,14 +1,18 @@
 import type { OtherPayment } from '@/lib/server/facts/statement-payments'
 
-// The statement's other payments, for the person to tick (12.3). Sentence approved by Elena on 29 Nov 2026. One action
-// ticks or unticks every row of a statement and saves once (13, C-9).
-export function OtherPayments({ payments, saving, onChange }: { payments: OtherPayment[]; saving: boolean; onChange: (ticked: string[]) => void }) {
+// The statement's other payments, for the person to tick (12.3). Sentences approved by Elena: 29 Nov 2026, and 30 Nov
+// for where no payment was listed beforehand. One action ticks or unticks every row of a statement and saves once (13, C-9).
+export function OtherPayments({ payments, preListed, saving, onChange }: { payments: OtherPayment[]; preListed: boolean; saving: boolean; onChange: (ticked: string[]) => void }) {
   if (!payments.length) return null
   const ticked = payments.filter((p) => p.ticked).map((p) => p.id)
   const documents = [...new Set(payments.map((p) => p.document))]
   return (
     <div className="space-y-3 rounded-lg border p-4 text-sm" data-other-payments>
-      <p className="font-medium">These payments are also in your statement. Tick any that are part of this dispute.</p>
+      <p className="font-medium">
+        {preListed
+          ? 'These payments are also in your statement. Tick any that are part of this dispute.'
+          : 'These payments are in your statement. Tick the ones that are part of this dispute.'}
+      </p>
       {documents.map((document) => {
         const rows = payments.filter((p) => p.document === document)
         const own = new Set(rows.map((p) => p.id))

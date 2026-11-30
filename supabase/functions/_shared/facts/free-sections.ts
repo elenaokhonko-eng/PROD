@@ -186,6 +186,13 @@ const documentsInPackVoice = (line: string) =>
     .replace(/from your bank/g, "from the bank")
     .replace(/by the complainant/g, "by the Complainant");
 
+// A document's name in a pack's evidence list, which goes to FIDReC (Elena, 29 Nov 2026).
+export const labelInPackVoice = (label: string) =>
+  label
+    .replace(/from your bank/g, "from the bank")
+    .replace(/\byour /g, "the ")
+    .replace(/by the complainant/g, "by the Complainant");
+
 // The same two lists as items, for the paid packs' evidence checklist.
 export function evidenceLists(
   facts: Facts,

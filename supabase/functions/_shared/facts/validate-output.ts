@@ -439,7 +439,7 @@ export function describeReferenceSource(reference: string, sources: ReferenceSou
   const own = sources.voice === "first_person";
   const document = sources.documents.find((d) => holds(d.text));
   if (document) {
-    const marked = document.label.startsWith("a document identified by the complainant");
+    const marked = /^a document identified by the complainant/i.test(document.label);
     const kind = marked ? null : REFERENCE_DOCUMENT_KINDS.find(([type]) => type.test(document.type ?? ""));
     if (own) return `the reference shown in ${kind ? kind[2] : "my uploaded document"}`;
     const named = kind ? kind[1] : marked ? document.label.replace(/^a /, "the ") : "an uploaded document";

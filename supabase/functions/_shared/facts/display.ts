@@ -214,7 +214,8 @@ export function paymentsByDocument(findings: readonly PaymentFinding[]): Array<{
       if (source.sourceType !== "document") continue;
       const documentId = String(source.sourceRef?.documentId ?? "");
       const entry = byDocument.get(documentId) ?? { documentId, documentType: String(source.sourceRef?.documentType ?? ""), payments: [] };
-      entry.payments.push(...((value.value ?? []) as Transaction[]));
+      // Where statements were added together, each keeps its own rows.
+      entry.payments.push(...((source.sourceRef?.payments ?? value.value ?? []) as Transaction[]));
       byDocument.set(documentId, entry);
     }
   }

@@ -104,8 +104,8 @@ function scripted(...outputs: Array<FidrecPackProse | ProviderFailure>) {
 
 test('the evidence index numbers the documents behind confirmed facts, by kind, never by file name', () => {
   assert.deepEqual(index.map((e) => [e.id, e.documentId, e.label]), [
-    ['E1', 'doc-letter', 'a letter or email from your bank (uploaded)'],
-    ['E2', 'doc-statement', 'your bank statement (uploaded)'],
+    ['E1', 'doc-letter', 'a letter or email from the bank (uploaded)'],
+    ['E2', 'doc-statement', 'the bank statement (uploaded)'],
   ])
   assert.doesNotMatch(JSON.stringify(index), /synthetic\.pdf/)
 })
@@ -170,7 +170,7 @@ test('the model sees the letter only when given, and the evidence index; the pro
   assert.deepEqual(input.evidence_index.map((e) => e.id), ['E1', 'E2'])
   assert.ok(!('fidrec_check' in input))
   assert.equal(buildFidrecPackInput({ facts, findings, storyText: null, finalReplyText: null, evidenceIndex: [] }).final_reply_letter, null)
-  assert.match(fidrecPackSystem(null), /third person: "the complainant" and "the institution"/)
+  assert.match(fidrecPackSystem(null), /third person: "the Complainant" and "the institution"/)
 })
 
 test('every other section is built from the confirmed facts', () => {
@@ -179,16 +179,16 @@ test('every other section is built from the confirmed facts', () => {
   // PB-13 (wording chosen by Elena, 25 Nov) and PB-10's date form: whose date it is and how the deadline was counted.
   assert.equal(
     report.route,
-    'You told us the final reply is dated 1 Sep 2026. Counted from that date, FIDReC must receive the complaint by 1 Mar 2027 (six months after the final reply). If the case goes to adjudication, FIDReC charges individuals a S$50 case fee.',
+    'The Complainant states the final reply is dated 1 Sep 2026. Counted from that date, FIDReC must receive the complaint by 1 Mar 2027 (six months after the final reply). If the case goes to adjudication, FIDReC charges individuals a S$50 case fee.',
   )
   assert.deepEqual(report.timeline.map((t) => t.event), [
     'Payment of S$3,000',
-    'The complainant reported the scam to the institution',
-    'The complainant reported the scam to the police',
-    'The complainant sent a written complaint',
+    'The Complainant reported the scam to the institution',
+    'The Complainant reported the scam to the police',
+    'The Complainant sent a written complaint',
     'The institution gave its final reply',
   ])
-  assert.deepEqual(report.evidence_index, [{ id: 'E1', document: 'a letter or email from your bank (uploaded)' }, { id: 'E2', document: 'your bank statement (uploaded)' }])
+  assert.deepEqual(report.evidence_index, [{ id: 'E1', document: 'a letter or email from the bank (uploaded)' }, { id: 'E2', document: 'the bank statement (uploaded)' }])
   assert.equal(report.final_reply_used, true)
 })
 
@@ -228,8 +228,8 @@ const clauses = numberClauses([
 test('every ready document is evidence, after those behind the facts; the model gets each one whole', () => {
   const index = buildEvidenceIndex(findings, [{ id: 'doc-letter', evidenceType: null, text: 'x' }, accessLog])
   assert.deepEqual(index.map((e) => [e.id, e.label]), [
-    ['E1', 'a letter or email from your bank (uploaded)'],
-    ['E2', 'your bank statement (uploaded)'],
+    ['E1', 'a letter or email from the bank (uploaded)'],
+    ['E2', 'the bank statement (uploaded)'],
     ['E3', 'the bank’s login, device and IP records (uploaded)'.replace('’', "'")],
   ])
   const excerpts = documentExcerpts(index, [accessLog, { id: 'doc-letter', evidenceType: null, text: 'y'.repeat(9_000) }])
@@ -371,7 +371,7 @@ test('the filing section counts the deadline from a confirmed final reply, whoev
 
   const noFinalReply: SnapshotFacts = { ...facts, bank_reply: { value: { ...finalReply, status: 'acknowledged', date: null }, label: 'confirmed' } }
   const fourWeeks = assembleFidrecPack({ prose: GOOD, source: 'model', facts: noFinalReply, findings: [], evidenceIndex: index, route: fidrecRouteFromFacts(noFinalReply, '2026-11-25'), finalReplyUsed: false })
-  assert.match(fourWeeks.route, /^The complainant complained in writing more than four weeks ago and the complaint is not resolved\./)
+  assert.match(fourWeeks.route, /^The Complainant complained in writing more than four weeks ago and the complaint is not resolved\./)
 })
 
 // PB-23 (wording chosen by Elena, 25 Nov): a case outside the SRF says so before the SRF duties.
