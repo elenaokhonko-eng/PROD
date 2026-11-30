@@ -1635,3 +1635,21 @@ The Bank dispute pack takes "Remedy sought" in place of "Requested resolution" a
 The sentences are D-1 to D-5 in Part 7 of `fidrec-update-approvals-2026-11-30.md`, awaiting approval. The pack does not infer a device's type from the form of its ID; only the institution can say what an ID identifies.
 
 **U-18, read together and stated as fact (Elena, 30 Nov, 13:01).** The institution's technical record and the alert messages are considered alongside each other. The section states only what they show: the number of device IDs and IP addresses; the device type only where a record gives it, and otherwise that it is not given; the number of token activations the records show, taking the alerts into account, and the number of device IDs with none shown. Where the institution later gives device types, or the alerts show more activations, the section states that. Nothing is inferred.
+
+### 15.6 The 2024 releases on logins and token setup (U-19; Elena, 30 Nov, 13:42)
+
+**What was found.** The corpus already holds both releases, and Elena's confirmation of 25 Nov covers them: `mas.media_2024_07_otp_login.2024-07-09.json` and `mas.media_2024_09_singpass_face_verification.2024-09-18.json` (six clauses each). Nothing cites them: neither has a statement, and "Industry codes, announced measures and MAS's stated positions" reads only the release of 19 January 2022, paragraph 3(c) (`rules/industry-practice-checks.ts`). So no new document is needed; the section has to use what is held.
+
+**U-19.** Where the records show the event a release speaks of, the industry section sets that release beside the record, in the same form as the 12-hour delay.
+
+| Release | Paragraph | Printed where the records show | Factual Record |
+|---|---|---|---|
+| MAS and ABS, 9 July 2024 | 2 (digital token users log in with the token, without a one-time password) | a login by the Complainant's account | what the record gives for how each login was authenticated, or that it does not say |
+| MAS and ABS, 18 September 2024 | 2 (Singpass Face Verification before a digital token is activated, in higher-risk situations) | a digital token activated | what the record gives for how the activation was verified, or that it does not say |
+
+- **No new wording.** The quotation is introduced by W-6 ("[Title], dated [date]:"), the paragraph's own words print under "Applicable Standard", and the ending is one of the four approved in W-3. Where the record is silent the ending is "Not shown".
+- **Both are announcements, not instruments.** Each says the banks will do this over the three months after its date. The pack prints those words and adds no date of its own.
+- **Decision for Elena:** the line prints only for events after those three months (after 9 October 2024 and after 18 December 2024). Before that the measure may not have been in place at the institution, and the line is left out.
+- The September release speaks of "higher-risk" situations and does not define them. The pack does not say whether the Complainant's case was one.
+- The release of 2 June 2022 is also held and uncited. Which of its measures bear on logins, devices and alerts is for the agent to list; none is built until Elena chooses.
+- Follows U-18: nothing is inferred about a device or about who activated a token.
