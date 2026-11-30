@@ -44,9 +44,13 @@ These are a safety net. Requirement U-13 adds a check so that neither prints for
 
 **W-6. A quotation with no approved introduction (approved 30 Nov):** "[Title], dated [date]:"
 
-**W-7. Column labels of the record tables:** Date; Card ending; Payment; Card scheme; Entry mode; Result; Device; Time; Entry; Device reference; IP address; Channel; Authorised by; Sent to; Token reference; Merchant; Amount in the record; Authentication; Added to a mobile wallet; Wallet device; Wallet authentication; Removed from the wallet.
+**W-7. Labels of the record lines (approved 30 Nov, 14:11, with one change: "Result" becomes "Authentication result"):** Date; Card ending; Payment; Card scheme; Entry mode; Authentication result; Device; Time; Entry; Device reference; IP address; Channel; Authorised by; Sent to; Token reference; Merchant; Amount in the record; Authentication; Added to a mobile wallet; Wallet device; Wallet authentication; Removed from the wallet; Source (see E-7).
 
-**W-8. Names of documents in a line:** MAS Notice FSM-N05, FSM-N06, FSM-N07, FSM-N08; The ABS media statement of 17 February 2025; The MAS–ABS media release of 19 January 2022; MAS's written reply of 13 January 2026; The Visa Core Rules; The Mastercard Chargeback Guide.
+Where they print: "The institution's record of logins, devices and alerts" (Time, Entry, Device, Device reference, IP address, Channel, Authorised by, Sent to, Token reference, Source); "The institution's record of how the card payments were approved" (Payment, Merchant, Amount in the record, Card scheme, Entry mode, Authentication, Authentication result, and the four wallet labels); "Card scheme rules" (Date, Card ending, Payment, Card scheme, Entry mode, Authentication result, Device). Each line prints "Label: value" for the labels the record gives. The payments table keeps its own columns.
+
+**W-7a. "Device" where the record gives a device reference and no device type (Elena, 30 Nov, 14:11).** The line still prints "Device". Each distinct device reference is numbered in the order it first appears, and the type is stated as not disclosed: "Device 1, type not disclosed by the institution", "Device 2, type not disclosed by the institution". The same number is used for that reference everywhere in the pack. Nothing about the type is inferred (U-18).
+
+**W-8. Names of documents in a line (approved 30 Nov, 14:11):** MAS Notice FSM-N05, FSM-N06, FSM-N07, FSM-N08; The ABS media statement of 17 February 2025; The MAS–ABS media release of 19 January 2022; MAS's written reply of 13 January 2026; The Visa Core Rules; The Mastercard Chargeback Guide.
 
 **W-9. What each line of the bank's access record is called:** Login; Login recorded as from a new device; Digital token activated; Device registered; Payee added; Transaction limit changed; Transaction notifications disabled; Contact details changed; One-time code sent; Alert sent; Payment authenticated; Access blocked; Other entry.
 
@@ -236,6 +240,6 @@ The agent's numbers D-1 to D-5 are G-1 to G-5 here, because Part 7 already uses 
 | E-4 | Chronology | The first payment alert in the screenshots was at [time]. / The last was at [time]. | |
 | E-5 | Fraud surveillance comparison (record line) | The screenshots show [n] payment alerts between [time] and [time]. | |
 | E-6 | Evidence index (today: "an uploaded document") | screenshots of payment alerts (uploaded) | |
-| E-7 | Record table | A "Source" column on every row: "Institution's record" or "Complainant's screenshot". Without it a reader takes a screenshot row for the institution's own record | |
+| E-7 | Record table | A "Source" column on every row: "Institution's record" or "Complainant's screenshot". Without it a reader takes a screenshot row for the institution's own record | **Approved 30 Nov, 14:11** |
 
 E-7 also carries U-18: the two sources are read together, and each row says which one it came from.
