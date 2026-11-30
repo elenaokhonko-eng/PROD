@@ -1358,6 +1358,16 @@ Build 1 (`aa73215`) is merged into the Build 2 branch with no conflicts. Each ch
 
 **To deploy, when Elena says:** web, worker, `bright-function`, `run_bank_pack_v1`, `run_fidrec_pack_v1`, `run_case_extract_v4`, `run_case_decision_v1`, `run_report_selfserve_v1`. No database or settings change.
 
+### 12.46 Elena's decisions of 30 Nov on 12.45; `aa73215` on staging
+
+**Decided**
+- Payments are not taken from a police report, a bank letter or any document that is not a statement. Only the payments list: those documents still supply their other facts. A case with no statement then says no document shows the payments; that is correct.
+- "The money was taken from [account]." Bank pack: "my bank account", "my credit card", "my debit card", "my e-wallet or payment app". FIDReC pack: "the Complainant's …".
+- Adding and editing payments moves to after the update (14, L-4). Not built now.
+- Build 2 is then: the two items above, 12.6, and a browser check of all of Build 2 once staging is free.
+
+**Staging:** `aa73215` deployed on Elena's go (web, worker, `bright-function`, `run_bank_pack_v1`, `run_fidrec_pack_v1`). I1 passed (`a1410d01`: both payments listed for ticking). One statement case passed (`f0f07478`: 146 payments, S$36,255.58, nothing pre-ticked, free evaluation 146 rows). Elena starts her walkthrough of Build 1. To go back: `06ff102`.
+
 ## 13. What one real case needs (counts only, 29 Nov)
 
 A former client's document set, used with her consent, was measured by the reviewer outside the repository. Nothing from the documents is recorded here except counts and layout types: no names, file names, amounts, dates or references. The set is the case this release and the update have to be able to process on production.
@@ -1430,6 +1440,7 @@ Requirements recorded now and built after both releases. Not to be built in #121
 | L-1 | **One source for each payment.** Where a bank statement and payment alerts (SMS or screenshots) show the same payments, the two are compared with each other. The bank statement is the primary source. An alert is used as the source only where the statement is missing. A payment is listed once, and the outputs name the documents that show it | 13.2 C-7 |
 | L-2 | **Payments read from images at scale.** A file of alerts holding over 100 payments is read reliably by the AI, with the same proof as a statement (12.2), or serves only as a supporting document for statement rows | 13.2 C-8 |
 | L-3 | **A file whose name or mark does not match its content.** The kind is taken from the content. Where the person's mark or the file name says another kind, the person is told and asked on the confirm screen | 13.2 C-10 |
+| L-4 | **Adding and editing payments.** A person can add a payment no statement shows, or correct one, on the confirm screen. A new screen: it needs wording, building and browser testing. Until then a difference from the amount lost is confirmed with the tick box, and statement payments are ticked | 12.46 (Elena, 30 Nov) |
 
 ### 12.33 Reviewer's check of the proposed fix for protected PDFs (29 Nov, 19:25)
 
