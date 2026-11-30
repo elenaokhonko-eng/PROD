@@ -128,7 +128,11 @@ None is confirmed today: no outcome or term is filled in.
 
 Failing tests first: a scheme statement unreviewed for an edition does not print for it; a bank version with an unreviewed request is refused; a record that no longer matches its hashes is refused. Then a run on a throwaway local database. Loading a hosted database stays your decision.
 
-## D. Recorded on the requirements branch after your message: confirm before I build
+## D. Recorded on the requirements branch after your message (to `ff9436b`): not built
 
-1. **15.2 (U-10), the new order of the FIDReC pack**, approved 30 Nov 11:42. Shall I build it?
-2. **W-2 labels** "Factual Record", "Regulator Expected", "Side by side". What should the second label say on lines comparing with the ABS code, industry announcements or card scheme rules?
+You asked me to build approvals only as you give them to me. These are recorded as approved on the requirements branch. Tell me to build them.
+
+1. **15.2 (U-10):** the new order of the FIDReC pack.
+2. **W-2:** the labels "Factual Record", "Applicable Standard", "Side by side".
+3. **W-3:** the four comparison endings. (The fourth, "not shown", is not in the new list: it stays as it is unless you say otherwise.)
+4. **U-11:** where the SRF Guidelines and the E-Payments User Protection Guidelines both cover a point, one comparison for each. I have not yet checked that this holds everywhere.
