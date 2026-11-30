@@ -232,7 +232,7 @@ The agent's three questions, with the reviewer's view (built this way unless Ele
 
 ## Part 6. Loading card scheme statements and bank terms (U-7, design only)
 
-Nothing is built and nothing is marked verified. **Decided:** C-1 approved; C-2 approved for DBS only, with the tag check first (by the agent's count 152 of 174 pairs across the three banks have no clause carrying the tag the request asks for); C-3 awaits Elena's word.
+Nothing is built and nothing is marked verified. **Decided:** C-1 approved; C-2 approved for DBS only, with the tag check first (by the agent's count 152 of 174 pairs across the three banks have no clause carrying the tag the request asks for); C-3 approved.
 
 ### C-1. Card scheme statements (14 statements, 8 editions) (approved by Elena, 1 Dec, 01:01; the new migration it names is written and tested locally only, and applying it to staging or production is a separate go)
 
@@ -254,7 +254,7 @@ None is confirmed today: no outcome or term is filled in.
 - **Size, and a problem to settle first:** 174 request-and-version pairs over 14 documents. By my count from the files, **152 of them have no clause carrying the tag the request asks for.** Before you review anything, the manifests' tags need checking: otherwise you would be confirming "not found" for clauses that exist but are not tagged.
 - A changed manifest or request makes its record stale, as for statements today.
 
-### C-3. Proof before any version is marked verified
+### C-3. Proof before any version is marked verified (approved by Elena, 1 Dec, 01:07; Part 6 is now decided)
 
 Failing tests first: a scheme statement unreviewed for an edition does not print for it; a bank version with an unreviewed request is refused; a record that no longer matches its hashes is refused. Then a run on a throwaway local database. Loading a hosted database stays your decision.
 
