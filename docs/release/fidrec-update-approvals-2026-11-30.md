@@ -190,7 +190,7 @@ Reviewer's proposal, which works for every kind of scam because it names the pay
 | No. | Pack | Proposed |
 |---|---|---|
 | B-3 | FIDReC | "The Complainant seeks a full refund of all the disputed payments, totalling [total]: [account amount] from the bank account and [card amount] by card." |
-| B-3a | FIDReC, where "The SRF applies to this type of scam" | "The SRF Guidelines call payments of this kind 'seemingly authorised transactions' (paragraph 2.1)." |
+| B-3a | FIDReC, where "The SRF applies to this type of scam" | "The SRF Guidelines call a payment of this kind a 'seemingly authorised transaction' (paragraph 2.1)." (singular, approved 1 Dec, 00:57: the verified clause's own term is singular, and a quotation is never altered) |
 | B-4 | FIDReC, with charges | "The Complainant also seeks a refund of the finance charges and bank fees of [charges] charged on top: [total with charges] in all." |
 | B-5 | Bank letter | "I ask for a full refund of all the disputed payments, totalling [total]: [account amount] from my bank account and [card amount] by card." |
 | B-6 | Bank letter, with charges | "I also ask for a refund of the finance charges and bank fees of [charges] charged on top: [total with charges] in all." |
@@ -198,6 +198,7 @@ Reviewer's proposal, which works for every kind of scam because it names the pay
 - Payments the person made themselves: B-3 and B-5 hold as written, since they say "disputed", not "unauthorised".
 - Money from an e-wallet or a source not known: "[amount] from other sources".
 - More than one currency: no total; the payments table stands.
+- The bank letter is not reduced (Elena, 1 Dec, 00:57): the existing approved sentence that asks for the findings of the investigation stays, after the refund sentence. What it used to ask about alerts, checks and holds is now in requests 5 and 8 of W-13b.
 - B-3a quotes the SRF Guidelines. The quoted term and the paragraph number are taken from the verified clause in the corpus, not typed into the code; if the clause's words differ from "seemingly authorised transactions", the agent reports it before the line prints.
 - The two facts stay apart elsewhere in the pack: what the records show about the token being activated, and that the Complainant states the payments were not made by the Complainant.
 
