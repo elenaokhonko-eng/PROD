@@ -11,6 +11,7 @@ import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { PAID_PACK_NOTICE } from '@/lib/legal/automated-output-notice'
 import type { FidrecPackJson } from '@/lib/types/report'
 import { APPROVED } from '@/lib/facts'
+import { PaymentsTable } from '@/components/state-machine/facts/payments-table'
 
 export interface FidrecPackViewProps {
   pack: FidrecPackJson
@@ -20,7 +21,7 @@ export interface FidrecPackViewProps {
 
 export function FidrecPackView({ pack, createdAt, onDownload }: FidrecPackViewProps) {
   const generated = createdAt
-    ? new Date(createdAt).toLocaleString(undefined, { dateStyle: 'medium', timeStyle: 'short' })
+    ? new Date(createdAt).toLocaleString(undefined, { dateStyle: 'medium', timeStyle: 'short', timeZone: 'Asia/Singapore' })
     : null
   return (
     <div className="space-y-4" data-fidrec-pack>
@@ -59,11 +60,7 @@ export function FidrecPackView({ pack, createdAt, onDownload }: FidrecPackViewPr
 
       <Section title="Disputed transactions">
         {pack.disputed_transactions?.length ? (
-          <ul className="space-y-1 text-sm">
-            {pack.disputed_transactions.map((row, i) => (
-              <li key={i}>{Object.entries(row).map(([column, cell]) => `${column.replace(/_/g, ' ')}: ${String(cell)}`).join(' · ')}</li>
-            ))}
-          </ul>
+          <PaymentsTable rows={pack.disputed_transactions} />
         ) : (
           <p className="text-sm">{APPROVED.noPayments}</p>
         )}
@@ -73,10 +70,10 @@ export function FidrecPackView({ pack, createdAt, onDownload }: FidrecPackViewPr
         </p>
       </Section>
 
-      {pack.claimant_position ? <Section title="The complainant’s position"><Prose>{pack.claimant_position}</Prose></Section> : null}
+      {pack.claimant_position ? <Section title="The Complainant’s position"><Prose>{pack.claimant_position}</Prose></Section> : null}
       {pack.institution_position ? <Section title="The institution’s position"><Prose>{pack.institution_position}</Prose></Section> : null}
 
-      <Arguments title="Points for the complainant" items={pack.arguments_for_claimant} />
+      <Arguments title="Points for the Complainant" items={pack.arguments_for_claimant} />
       <Arguments title="Points for the institution" items={pack.arguments_for_institution} none={APPROVED.noInstitutionPoint} />
 
         <Section title="The institution’s duties and what the records show">
@@ -120,7 +117,7 @@ export function FidrecPackView({ pack, createdAt, onDownload }: FidrecPackViewPr
         {pack.evidence_checklist?.length ? (
           <ul className="space-y-1 text-sm">
             {pack.evidence_checklist.map((item, i) => (
-              <li key={i} className={item.present ? '' : 'text-muted-foreground'}>{item.present ? 'Shown' : 'Missing'}: {item.label}</li>
+              <li key={i} className={item.present ? '' : 'text-muted-foreground'}>{item.differs ? 'Differs' : item.present ? 'Shown' : 'Missing'}: {item.label}</li>
             ))}
           </ul>
         ) : (

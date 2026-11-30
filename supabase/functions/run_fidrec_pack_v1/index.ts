@@ -26,7 +26,7 @@ import {
   documentedFacts,
   type EvidenceFinding,
   evidenceIdFailures,
-  evidenceIndexWithReadingNotes,
+  allDocumentsRead,
   listLengthFailures,
   factDates,
   fidrecPackChecks,
@@ -36,7 +36,9 @@ import {
   fidrecRouteFromFacts,
   mapFidrecPackProse,
   parseFidrecPackProse,
+  plainWords,
   produceChecked,
+  tidyPackTitle,
   referenceKinds,
   qualifyingFinalReplyDocumentId,
   type SnapshotFacts,
@@ -195,6 +197,11 @@ Deno.serve(async (req) => {
 
     const evidenceIndex = buildEvidenceIndex(findings ?? [], caseDocuments);
     const excerpts = documentExcerpts(evidenceIndex, caseDocuments);
+    // Requirements 8.1: never written from part of the documents.
+    if (!allDocumentsRead(evidenceIndex, excerpts, caseDocuments)) {
+      console.warn(`FIDReC pack not completed: documents_too_long ${case_id}`);
+      return json({ ok: false, reason: "output_validation_failed", error: "The FIDReC pack could not be completed", fault: "documents_too_long", checks: [] }, 422);
+    }
 
     const usageEnv = usageEnvironment(Deno.env.toObject());
     const usageClient = supabase as unknown as UsageClient;
@@ -263,6 +270,8 @@ ${JSON.stringify(input, null, 2)}`;
             system: fidrecPackSystem(previousFailures),
             user,
             deadline,
+            // Whole documents take longer to read than excerpts did.
+            callTimeoutMs: 90_000,
             onCall: (call) =>
               recordModelUsage(usageClient, usageEnv, {
                 ...meter,
@@ -276,6 +285,8 @@ ${JSON.stringify(input, null, 2)}`;
           parseFidrecPackProse,
         ),
     });
+
+    result.output.title = tidyPackTitle(result.output.title);
 
     // Review log: IDs, check names and the release only, never the story, the letter or the generated text.
     const review = {
@@ -321,7 +332,7 @@ ${JSON.stringify(input, null, 2)}`;
         values: (f.values ?? []) as EvidenceFinding["values"],
         resolution: f.resolution as EvidenceFinding["resolution"],
       })),
-      evidenceIndex: evidenceIndexWithReadingNotes(evidenceIndex, excerpts, caseDocuments),
+      evidenceIndex,
       route,
       finalReplyUsed: Boolean(finalReplyText),
       clauses,
@@ -391,7 +402,7 @@ async function retrieveClauses(
 
 // The old report's wording rule, kept: "disputed", never "unauthorised" (run_report_selfserve_v1).
 function sanitizeProse(text: string): string {
-  return text.replace(/\bunauthori[sz]ed\b/gi, "disputed").replace(/[ \t]{2,}/g, " ").trim();
+  return plainWords(text.replace(/\bunauthori[sz]ed\b/gi, "disputed")).replace(/[ \t]{2,}/g, " ").trim();
 }
 
 function json(obj: unknown, status = 200) {

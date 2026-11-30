@@ -102,11 +102,14 @@ export async function confirmFactsInDashboard(page: Page, caseId: string, stage:
 }
 
 // Synthetic journey: told the bank by phone, no written complaint yet, no reply, police report made, no FIDReC.
-export async function answerJourney(page: Page) {
+// After a FIDReC pack's timeline questionnaire, the complaint and reply questions are not asked again.
+export async function answerJourney(page: Page, { afterTimeline = false } = {}) {
   await expect(page.getByText('Where are you with your bank?')).toBeVisible({ timeout: 120_000 })
   await page.locator('#journey-bank-yes').check()
-  await page.locator('#journey-complaint-no').check()
-  await page.locator('#journey-reply-none').check()
+  if (!afterTimeline) {
+    await page.locator('#journey-complaint-no').check()
+    await page.locator('#journey-reply-none').check()
+  }
   await page.locator('#journey-police-yes').check()
   await page.locator('#journey-fidrec-no').check()
   await page.getByRole('button', { name: 'Continue' }).click()
@@ -213,6 +216,14 @@ export async function resolveOpenFindings(
   }
   await settled()
   if (rounds < 20) return
+  // With no payment listed beforehand, the person ticks the statement's payments or says they are not sure before
+  // going on (Elena, 30 Nov 2026).
+  if (await page.getByText('You have not ticked any payment.').count()) {
+    const saved = page.waitForResponse((r) => r.url().includes(`/api/cases/${caseId}/facts?stage=${stage}`) && r.request().method() === 'GET', { timeout: 120_000 })
+    await page.locator('[data-other-payments]').getByText('I’m not sure', { exact: true }).click()
+    await saved
+    await settled()
+  }
   await expect(page.getByText('Everything is confirmed.')).toBeVisible()
 }
 

@@ -20,6 +20,7 @@ import {
   type Transaction,
 } from "../keys.ts";
 import { formatMoney } from "../display.ts";
+import { rulesInPackVoice } from "../pack-voice.ts";
 import type { BankReply } from "../keys.ts";
 import { finalReplyWindowClosed } from "./fidrec.ts";
 
@@ -267,8 +268,8 @@ export function srfFactsFromSnapshot(
 }
 
 const ASSESSMENT_HEADINGS: Record<ScopeAssessment, string> = {
-  likely_in_scope: "Likely covered by the SRF",
-  likely_out_of_scope: "Likely not covered by the SRF",
+  likely_in_scope: "The SRF applies to this type of scam",
+  likely_out_of_scope: "The SRF likely does not apply",
   unclear: "Not clear yet",
 };
 
@@ -292,9 +293,30 @@ function srfPortionLabel(instruments: readonly Instrument[]): string {
   return "Your payments";
 }
 
+// Wording approved by Elena, 29 Nov 2026, following the approved statement srf.fault.allocation.
+const LOSS_ALLOCATION =
+  "This does not decide who bears the loss. Under Section 6 of the SRF Guidelines, the bank bears a loss that arises from not meeting one of its duties, or from its own fraud or negligence (paragraphs 6.2 and 6.3). If the bank met its duties and the scam came by SMS, the mobile operator bears a loss that arises from not meeting one of its duties (paragraph 6.4). Otherwise the account holder bears the loss and may seek recourse, such as FIDReC (paragraphs 6.7, 6.8 and 7.11).";
+
+// Every document the text cites is on the "Sources" line (12.17 O-10).
+const ALWAYS_CITED = [
+  "MAS/IMDA Guidelines on Shared Responsibility Framework (effective 16 Dec 2024)",
+  "MAS E-Payments User Protection Guidelines",
+];
+const CITED_WHEN_NAMED: Array<[RegExp, string]> = [
+  [/ABS Code of Practice/, "ABS Code of Practice for Banks – Credit Cards"],
+  [/Response to Consultation/, "MAS and IMDA Response to Consultation"],
+  [/written reply to Parliament/, "MAS written reply to Parliament, 7 January 2025"],
+  [/workflow for the SRF/, "MAS's workflow for the SRF"],
+];
+
 // The free evaluation's "How the rules may apply" section, written by the server (never by the model): each part of
 // the loss under the framework that applies to it (finding C3).
-export function srfAssessmentText(assessment: SrfAssessment): string {
+export function srfAssessmentText(assessment: SrfAssessment, voice: "you" | "complainant" = "you"): string {
+  const text = screenAssessmentText(assessment);
+  return voice === "you" ? text : rulesInPackVoice(text);
+}
+
+function screenAssessmentText(assessment: SrfAssessment): string {
   const lines: string[] = [
     "This is based only on the facts you confirmed. It is not a decision; your bank assesses which rules apply.",
   ];
@@ -304,6 +326,8 @@ export function srfAssessmentText(assessment: SrfAssessment): string {
     const heading = portion.kind === "card" ? "Card rules apply, not the SRF" : ASSESSMENT_HEADINGS[portion.assessment];
     lines.push("", `${label}${amount}: ${heading}`);
     for (const reason of portion.reasons) lines.push(`- ${reason.text}`);
+    // Said once, under the first part of the loss the SRF applies to.
+    if (portion.kind !== "card" && portion.assessment === "likely_in_scope" && !lines.includes(LOSS_ALLOCATION)) lines.push(LOSS_ALLOCATION);
   }
   if (assessment.telco) lines.push("", assessment.telco.text);
   if (assessment.remedies) lines.push("", assessment.remedies.text);
@@ -312,7 +336,7 @@ export function srfAssessmentText(assessment: SrfAssessment): string {
   return [
     body,
     "",
-    "Sources: MAS/IMDA Guidelines on Shared Responsibility Framework (effective 16 Dec 2024); MAS E-Payments User Protection Guidelines.",
+    `Sources: ${[...ALWAYS_CITED, ...CITED_WHEN_NAMED.filter(([name]) => name.test(body)).map(([, source]) => source)].join("; ")}.`,
     ...(terms.length ? ["", "Terms used:", ...terms] : []),
   ].join("\n");
 }

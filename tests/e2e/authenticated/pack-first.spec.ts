@@ -95,7 +95,7 @@ test.describe('pack first', () => {
     }
   }
 
-  // Where each pack button ends up (Elena, 27 Nov 2026). The address is printed so the run's log shows it. A visit to
+  // Where each pack button ends up (requirements 12.6, 29 Nov 2026: with any case, My cases). The address is printed so the run's log shows it. A visit to
   // "/" is not judged on its own: the home page can report one by itself after it loads (gate run 45867707804).
   for (const cases of ['no case', 'one case'] as const) {
     test(`signed in with ${cases}, every pack button ends inside the dashboard`, async ({ page }) => {
@@ -117,7 +117,7 @@ test.describe('pack first', () => {
         ] as const
         const ended = (url: URL, pack: 'bank' | 'fidrec') =>
           caseId
-            ? url.pathname === `/app/case/${caseId}/dashboard` && url.searchParams.get('pack') === pack
+            ? url.pathname === '/app' && url.searchParams.get('pack') === pack
             : pack === 'bank'
               ? url.hostname === 'checkout.stripe.com'
               : url.pathname === '/app/pack/fidrec'
@@ -127,19 +127,19 @@ test.describe('pack first', () => {
           await page.waitForURL((url) => ended(url, pack), { timeout: 120_000 })
           const address = new URL(page.url())
           console.log(`pack button: ${cases}: "${name}" on ${from} -> ${address.hostname}${address.hostname === 'checkout.stripe.com' ? '' : address.pathname + address.search}`)
-          if (caseId) await expect(page.locator(`[data-asked-pack="${pack}"]`)).toBeVisible({ timeout: 120_000 })
+          if (caseId) await expect(page.locator('[data-my-cases-notice]')).toContainText('Choose the case your', { timeout: 120_000 })
           else if (pack === 'fidrec') await expect(page.locator('[data-pack-first="fidrec"] [data-fidrec-offer]')).toBeVisible({ timeout: 120_000 })
         }
-        // Back from Stripe: no stuck "Redirecting to secure payment" screen. With a case, the buy button on it opens
-        // Stripe and Back returns to that case; with none, Back is My cases.
+        // Back from Stripe: no stuck "Redirecting to secure payment" screen, and Back is My cases. With a case, "Add a new
+        // case" on My cases leads to the payment step.
         await page.goto('/pricing', { waitUntil: 'networkidle' })
         await page.getByRole('link', { name: PACK_ACTION.bank, exact: true }).first().click()
         if (caseId) {
-          await page.locator('[data-asked-pack="bank"]').getByRole('button', { name: /Get Bank dispute pack/ }).click()
+          await page.getByRole('link', { name: 'Add a new case' }).first().click()
         }
         await page.waitForURL(/checkout\.stripe\.com/, { timeout: 120_000 })
         await page.goBack()
-        await page.waitForURL((url) => url.pathname === (caseId ? `/app/case/${caseId}/dashboard` : '/app'), { timeout: 60_000 })
+        await page.waitForURL((url) => url.pathname === '/app', { timeout: 60_000 })
         await expect(page.getByText('Redirecting to secure payment')).toHaveCount(0)
       } finally {
         await deleteClerkUser(account.clerkUserId)

@@ -1,7 +1,7 @@
 import { notFound, redirect } from 'next/navigation'
 import { getCurrentUser } from '@/lib/auth'
 import { loadProductReadiness, productSwitchedOn } from '@/lib/billing/product-readiness'
-import { PACK_PRODUCT, packDestinationForCases, parsePack } from '@/lib/journey/pack-case'
+import { nothingToBuy, PACK_PRODUCT, packDestinationForCases, parsePack, unfinishedEvaluation } from '@/lib/journey/pack-case'
 import { PRODUCT_CATALOGUE } from '@/lib/payments/product-catalogue'
 import { linkNewAccount } from '@/lib/server/current-user'
 import { createUserClient } from '@/lib/supabase/server'
@@ -10,9 +10,17 @@ import { PackFirstClient } from './_components/pack-first-client'
 
 // CR-2, pack first: where a pack button brings a signed-in person, inside the dashboard. The bank pack goes straight to
 // Stripe; the FIDReC pack asks its route question first. While the pack is switched off, nothing is created or sold.
-export default async function PackFirstPage({ params }: { params: Promise<{ pack: string }> }) {
+export default async function PackFirstPage({
+  params,
+  searchParams,
+}: {
+  params: Promise<{ pack: string }>
+  searchParams: Promise<{ case?: string }>
+}) {
   const pack = parsePack((await params).pack)
   if (!pack) notFound()
+  // Requirements 10.1: the case chosen on "My cases" ("new" for a new one), carried in the address.
+  const chosenCase = (await searchParams).case ?? null
 
   // A new account that is not linked yet is linked here, as on My cases.
   const user = (await getCurrentUser()) ?? (await linkNewAccount())
@@ -25,23 +33,35 @@ export default async function PackFirstPage({ params }: { params: Promise<{ pack
     .select('id, primary_narrative, pack_first_at')
     .eq('user_id', user.supabaseUuid)
   if (error) throw new Error('The case list could not be loaded.')
-  // A case with the FIDReC pack shows no bank offer (Elena, 27 Nov), so a bank button must not end on it.
-  const storied = (cases ?? []).filter((c) => c.primary_narrative?.trim())
-  let bankOfferHidden = false
-  if (pack === 'bank' && storied.length === 1) {
+  let chosen: { id: string; primary_narrative: string | null } | null = null
+  if (chosenCase && chosenCase !== 'new') {
+    chosen = (cases ?? []).find((c) => c.id === chosenCase) ?? null
+    if (!chosen) redirect('/app')
     const service = createServiceClient()
-    const [fidrec, bank] = await Promise.all([
-      loadProductReadiness(service, storied[0].id, 'fidrec_tier2_pack'),
-      loadProductReadiness(service, storied[0].id, 'self_serve_report'),
+    const [bank, fidrec] = await Promise.all([
+      loadProductReadiness(service, chosen.id, 'self_serve_report'),
+      loadProductReadiness(service, chosen.id, 'fidrec_tier2_pack'),
     ])
-    bankOfferHidden = fidrec.reason === 'already_purchased' && bank.reason !== 'already_purchased'
+    const owned = { bankOwned: bank.reason === 'already_purchased', fidrecOwned: fidrec.reason === 'already_purchased' }
+    // Nothing more to pay: to the case. Where a waiting FIDReC pack needs the bank pack, the case itself offers it.
+    if (nothingToBuy(pack, owned)) redirect(`/app/case/${chosen.id}/dashboard`)
+    // 12.6: an unfinished free evaluation is finished first, on the step the person left.
+    const evaluation = await supabase.from('case_narratives').select('id').eq('case_id', chosen.id).eq('narrative_type', 'tier0_summary').limit(1)
+    if (evaluation.error) throw new Error('The case list could not be loaded.')
+    const evaluated = Boolean(evaluation.data?.length)
+    if (unfinishedEvaluation(chosen, { evaluated, ...owned })) redirect(`/app/case/${chosen.id}/dashboard?pack=${pack}`)
   }
-  const destination = packDestinationForCases(cases ?? [], pack, { bankOfferHidden })
-  if (destination) redirect(destination)
+
+  if (!chosenCase) {
+    const destination = packDestinationForCases(cases ?? [], pack)
+    if (destination) redirect(destination)
+  }
 
   return (
     <PackFirstClient
       pack={pack}
+      chosenCaseId={chosen?.id ?? null}
+      continueToStory={chosenCase === 'new' || Boolean(chosen && !chosen.primary_narrative?.trim())}
       available={productSwitchedOn(PACK_PRODUCT[pack])}
       priceLabel={`S$${PRODUCT_CATALOGUE[PACK_PRODUCT[pack]].amountSgd}`}
     />

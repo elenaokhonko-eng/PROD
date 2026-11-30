@@ -11,6 +11,7 @@
  */
 
 import { Check, Download, X } from 'lucide-react'
+import { PaymentsTable } from '@/components/state-machine/facts/payments-table'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import type { CaseDecisionRunRow } from '@/lib/types/decision'
@@ -40,6 +41,7 @@ export function ReportView({ report, onDownload, actionsSlot }: ReportViewProps)
     ? new Date(report.created_at).toLocaleString(undefined, {
         dateStyle: 'medium',
         timeStyle: 'short',
+        timeZone: 'Asia/Singapore',
       })
     : null
 
@@ -91,42 +93,7 @@ export function ReportView({ report, onDownload, actionsSlot }: ReportViewProps)
 
       {Array.isArray(json.disputed_transactions) && json.disputed_transactions.length > 0 ? (
         <Section title="Disputed transactions">
-          <div className="grid gap-3 md:hidden">
-            {json.disputed_transactions.map((row, rowIndex) => (
-              <dl key={rowIndex} className="rounded-control border bg-background p-4 text-sm">
-                {Object.entries(row).map(([column, cell]) => (
-                  <div key={column} className="grid gap-1 border-b py-2 first:pt-0 last:border-0 last:pb-0">
-                    <dt className="font-medium capitalize text-muted-foreground">{column.replace(/_/g, ' ')}</dt>
-                    <dd className="break-words">{String(cell)}</dd>
-                  </div>
-                ))}
-              </dl>
-            ))}
-          </div>
-          <div className="hidden overflow-x-auto md:block">
-            <table className="w-full text-sm">
-              <thead>
-                <tr className="border-b text-left">
-                  {Object.keys(json.disputed_transactions[0] ?? {}).map((column) => (
-                    <th key={column} className="py-2 pr-4 font-medium capitalize">
-                      {column.replace(/_/g, ' ')}
-                    </th>
-                  ))}
-                </tr>
-              </thead>
-              <tbody>
-                {json.disputed_transactions.map((row, rowIndex) => (
-                  <tr key={rowIndex} className="border-b last:border-0">
-                    {Object.values(row).map((cell, cellIndex) => (
-                      <td key={cellIndex} className="max-w-72 break-words py-2 pr-4 align-top">
-                        {String(cell)}
-                      </td>
-                    ))}
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
+          <PaymentsTable rows={json.disputed_transactions as Array<Record<string, string>>} />
         </Section>
       ) : empty('Disputed transactions', APPROVED.noPayments)}
 
@@ -156,12 +123,12 @@ export function ReportView({ report, onDownload, actionsSlot }: ReportViewProps)
           <ul className="space-y-1.5">
             {json.evidence_checklist.map((item, i) => (
               <li key={i} className="flex items-center gap-2 text-sm">
-                {item.present ? (
+                {item.present && !item.differs ? (
                   <Check className="h-4 w-4 text-harbor-sage" aria-hidden />
                 ) : (
                   <X className="h-4 w-4 text-muted-foreground" aria-hidden />
                 )}
-                <span className={item.present ? '' : 'text-muted-foreground'}>{item.label}</span>
+                <span className={item.present ? '' : 'text-muted-foreground'}>{item.differs ? 'Differs: ' : ''}{item.label}</span>
               </li>
             ))}
           </ul>

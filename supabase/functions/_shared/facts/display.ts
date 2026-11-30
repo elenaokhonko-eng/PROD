@@ -9,6 +9,7 @@ import {
   type CredentialsShared,
   type FactKey,
   type Institution,
+  type Instrument,
   type LossPortion,
   type Money,
   PHISHING_CHANNEL_OPTIONS,
@@ -20,7 +21,9 @@ import {
   type Transaction,
 } from "./keys.ts";
 import { FACT_LABELS } from "./keys.ts";
+import { APPROVED } from "./approved-wording.ts";
 import { normaliseInstitution } from "./institutions.ts";
+import { matchTransactions } from "./reconcile.ts";
 import { normaliseDate, normaliseMoney, normaliseYesNo } from "./normalise.ts";
 import { DATE_PATTERN } from "./validate-output.ts";
 
@@ -80,6 +83,11 @@ const REPLY_TEXT: Record<BankReply["status"], string> = {
   not_final: "No final reply yet",
 };
 
+/** A moment as its Singapore date, "28 Nov 2026" (requirements 10.4). */
+export function formatSingaporeDate(iso: string): string {
+  return formatDate(new Date(Date.parse(iso) + 8 * 3_600_000).toISOString().slice(0, 10))!;
+}
+
 export function formatDate(iso: string | null): string | null {
   if (!iso) return null;
   const [y, m, d] = iso.split("-").map(Number);
@@ -111,6 +119,123 @@ function formatLoss(loss: TotalLoss): string {
     return `${formatMoney(loss)} in total: ${loss.portions.map((p) => `${p.account ? `${ACCOUNT_TEXT[p.account]} ` : ""}${formatMoney(p.amount)}`).join(", ")}`;
   }
   return loss.account ? `${ACCOUNT_TEXT[loss.account]}: ${formatMoney(loss)}` : formatMoney(loss);
+}
+
+// Elena, 27 Nov 2026: payments are shown in a table; summaries give only how many there are and their total.
+export function summariseTransactions(list: readonly Transaction[]): string {
+  const totals = new Map<string, number>();
+  for (const t of list) totals.set(t.amount.currency, (totals.get(t.amount.currency) ?? 0) + t.amount.amount);
+  const total = [...totals].map(([currency, amount]) =>
+    formatMoney({ amount: Math.round(amount * 100) / 100, currency, amountSgd: currency === "SGD" ? amount : null })).join(" and ");
+  const period = paymentPeriod(list);
+  return `${list.length} payment${list.length === 1 ? "" : "s"}, ${total} in total${period ? `, ${period}` : ""}`;
+}
+
+// "1 to 28 Oct 2026": for money drained quickly, the period matters most (Elena, 27 Nov 2026).
+function paymentPeriod(list: readonly Transaction[]): string | null {
+  const dates = list.map((t) => t.date).filter((d): d is string => Boolean(d)).sort();
+  if (!dates.length) return null;
+  const first = formatDate(dates[0])!;
+  const last = formatDate(dates[dates.length - 1])!;
+  if (first === last) return first;
+  const [fromDay, fromMonth, fromYear] = first.split(" ");
+  const [, toMonth, toYear] = last.split(" ");
+  const from = fromYear !== toYear ? first : fromMonth !== toMonth ? `${fromDay} ${fromMonth}` : fromDay;
+  return `${from} to ${last}`;
+}
+
+/** A fact as a person reads it in a summary. The model, and the table, get every payment. */
+export function displayFactValue(key: FactKey, value: unknown): string {
+  return key === "transactions" && Array.isArray(value) && value.length
+    ? summariseTransactions(value as Transaction[])
+    : formatFactValue(key, value);
+}
+
+// Approved by Elena, 29 Nov 2026: each is the name of the choice a person makes (12.17 O-13).
+const METHOD_LABELS: Record<Instrument, string> = {
+  account_transfer: "Bank transfer",
+  sg_card: "Card",
+  ewallet: "E-wallet or payment app",
+  other: "Something else",
+};
+
+/** The documents' payments together: one that two documents both show is one payment. */
+export function documentedPayments(lists: ReadonlyArray<readonly Transaction[]>): Transaction[] {
+  const all: Transaction[] = [];
+  for (const list of lists) {
+    const { unmatchedA } = matchTransactions(list, all);
+    all.push(...unmatchedA.sort((a, b) => a - b).map((i) => list[i]));
+  }
+  return all;
+}
+
+/** The table's rows. Rows no document shows are marked, when a document lists payments at all (9.4). */
+export function transactionRows(list: readonly Transaction[], documents: ReadonlyArray<readonly Transaction[]> = []): Array<Record<string, string>> {
+  const shown = documentedPayments(documents);
+  const unshown = new Set(shown.length ? matchTransactions(list, shown).unmatchedA : []);
+  // In date order, rows with no date last (12.17 O-4).
+  const order = list.map((_, i) => i).sort((a, b) => {
+    const x = list[a].date;
+    const y = list[b].date;
+    return x && y ? x.localeCompare(y) : x ? -1 : y ? 1 : 0;
+  });
+  return order.map((i) => [list[i], i] as const).map(([t, i]) => ({
+    Date: formatDate(t.date) ?? "Not known",
+    Amount: formatMoney(t.amount),
+    "Paid to": t.payee ?? "Not known",
+    Method: t.channel ?? (t.instrument ? METHOD_LABELS[t.instrument] : null) ?? "Not known",
+    ...(unshown.size ? { [APPROVED.notShownMark]: unshown.has(i) ? "✓" : "" } : {}),
+  }));
+}
+
+const PAYMENT_COLUMNS = ["Date", "Amount", "Paid to", "Method"];
+
+/**
+ * The table's columns in one order everywhere (12.17 O-13). A saved pack does not keep the order its rows were built
+ * in. Any other column, such as the mark for a payment no document shows, follows.
+ */
+export function paymentColumns(row: Record<string, string>): string[] {
+  const place = (column: string) => (PAYMENT_COLUMNS.includes(column) ? PAYMENT_COLUMNS.indexOf(column) : PAYMENT_COLUMNS.length);
+  return Object.keys(row).sort((a, b) => place(a) - place(b));
+}
+
+type PaymentFinding = {
+  factKey?: string;
+  fact_key?: string;
+  values: unknown;
+};
+
+/** What each document lists as payments, from the findings: one list per document. */
+export function paymentsByDocument(findings: readonly PaymentFinding[]): Array<{ documentId: string; documentType: string; payments: Transaction[] }> {
+  const finding = findings.find((f) => (f.factKey ?? f.fact_key) === "transactions");
+  const byDocument = new Map<string, { documentId: string; documentType: string; payments: Transaction[] }>();
+  for (const value of (finding?.values ?? []) as Array<{ value: unknown; sources?: Array<{ sourceType?: string; sourceRef?: Record<string, unknown> }> }>) {
+    for (const source of value.sources ?? []) {
+      if (source.sourceType !== "document") continue;
+      const documentId = String(source.sourceRef?.documentId ?? "");
+      const entry = byDocument.get(documentId) ?? { documentId, documentType: String(source.sourceRef?.documentType ?? ""), payments: [] };
+      // Where statements were added together, each keeps its own rows.
+      entry.payments.push(...((source.sourceRef?.payments ?? value.value ?? []) as Transaction[]));
+      byDocument.set(documentId, entry);
+    }
+  }
+  return [...byDocument.values()];
+}
+
+/** The free evaluation's payments table as stored, and read back. Null when no payment is confirmed. */
+export function paymentsTable(facts: Partial<Record<FactKey, { value: unknown; label: string }>>, findings: readonly PaymentFinding[] = []): string | null {
+  const fact = facts.transactions;
+  if (!fact || (fact.label !== "confirmed" && fact.label !== "claimant_only") || !Array.isArray(fact.value) || !fact.value.length) return null;
+  return JSON.stringify(transactionRows(fact.value as Transaction[], paymentsByDocument(findings).map((d) => d.payments)));
+}
+
+export function parsePaymentsTable(text: string): Array<Record<string, string>> | null {
+  try {
+    const rows = JSON.parse(text) as unknown;
+    return Array.isArray(rows) && rows.length ? (rows as Array<Record<string, string>>) : null;
+  } catch {
+    return null;
+  }
 }
 
 export function formatFactValue(key: FactKey, value: unknown): string {
@@ -279,8 +404,8 @@ export function factsYouConfirmed(
       const text =
         fact.label === "not_sure" ? "Not sure"
           : fact.label === "not_known" ? "Not known"
-          : fact.label === "claimant_only" ? `${formatFactValue(key, fact.value)} (no supporting document provided)`
-          : formatFactValue(key, fact.value);
+          : fact.label === "claimant_only" ? `${displayFactValue(key, fact.value)} (no supporting document provided)`
+          : displayFactValue(key, fact.value);
       return { factKey: key, label: FACT_LABELS[key], text };
     });
 }

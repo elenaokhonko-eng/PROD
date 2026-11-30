@@ -1,4 +1,4 @@
-import { APPROVED } from "@/lib/facts"
+import { APPROVED, formatSingaporeDate } from "@/lib/facts"
 import { PAID_PACK_NOTICE } from "@/lib/legal/automated-output-notice"
 import { PdfBuilder } from "@/lib/server/fidrec/build-case-pack-pdf"
 import type { ReportJson } from "@/lib/types/report"
@@ -13,7 +13,7 @@ export async function buildBankPackPdf(report: ReportJson, createdAt: string | n
 
   await builder.addHeading(report.title ?? "Your bank dispute pack")
   await builder.addParagraph(
-    `Generated: ${createdAt ? new Date(createdAt).toLocaleDateString("en-SG", { day: "numeric", month: "short", year: "numeric" }) : "n/a"}`,
+    `Generated: ${createdAt ? formatSingaporeDate(createdAt) : "n/a"}`,
   )
   await builder.addParagraph(PAID_PACK_NOTICE)
 
@@ -28,11 +28,7 @@ export async function buildBankPackPdf(report: ReportJson, createdAt: string | n
   }
   await builder.addSubHeading("Disputed transactions")
   if (!report.disputed_transactions?.length) await builder.addParagraph(APPROVED.noPayments)
-  else {
-    for (const row of report.disputed_transactions) {
-      await builder.addBullet(Object.entries(row).map(([column, cell]) => `${column.replace(/_/g, " ")}: ${String(cell)}`).join("; "))
-    }
-  }
+  else await builder.addTable(report.disputed_transactions as Array<Record<string, string>>)
   await builder.addParagraph(typeof report.total_loss === "string" && report.total_loss ? `Amount lost: ${report.total_loss}` : APPROVED.noTotal)
   if (typeof report.rules_assessment === "string" && report.rules_assessment) {
     await builder.addSubHeading("How the rules may apply")
@@ -45,7 +41,7 @@ export async function buildBankPackPdf(report: ReportJson, createdAt: string | n
   await builder.addSubHeading("Evidence checklist")
   if (!report.evidence_checklist?.length) await builder.addParagraph(APPROVED.noDocuments)
   else {
-    for (const item of report.evidence_checklist) await builder.addBullet(`${item.present ? "Shown" : "Missing"}: ${item.label}`)
+    for (const item of report.evidence_checklist) await builder.addBullet(`${item.differs ? "Differs" : item.present ? "Shown" : "Missing"}: ${item.label}`)
   }
   return builder.bytes()
 }

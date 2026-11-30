@@ -1,7 +1,10 @@
 // The free-evaluation summary's input, prompt and checks, shared by bright-function and the corpus
 // (scripts/tier0-corpus) so the corpus measures exactly what production runs (hardening item 2, 8 Nov).
 
-import { formatFactValue } from "./display.ts";
+import { CONFIRMED_DIFFERENCE, UNSURE_DIFFERENCE } from "./difference.ts";
+import { formatFactValue, summariseTransactions } from "./display.ts";
+import { documentedFacts } from "./snapshot.ts";
+import { CONFIRMED_DATES } from "./dates.ts";
 import type { FactKey, Institution, Money, Transaction } from "./keys.ts";
 import type { SnapshotFacts, ValidateOptions } from "./validate-output.ts";
 
@@ -30,12 +33,23 @@ export const TIER0_CHECKS: ValidateOptions = {
   userFacing: { minWords: TIER0_MIN_WORDS, maxWords: TIER0_MAX_WORDS },
 };
 
+// A summary may not say no total is stated when the payments add up to one that is shown (Elena, 27 Nov 2026).
+const NO_TOTAL_SAID = /\b(?:not (?:state|record|show|give|mention|provide)s?|no)\b[^.]{0,20}\btotal\b/i;
+
+export function tier0Checks(facts: SnapshotFacts): ValidateOptions {
+  const paid = facts.transactions?.value as Transaction[] | null | undefined;
+  if (!paid?.length) return TIER0_CHECKS;
+  return { ...TIER0_CHECKS, forbidden: [...(TIER0_CHECKS.forbidden ?? []), { pattern: NO_TOTAL_SAID, detail: "the payments have a total; state payments_summary instead" }] };
+}
+
 export interface Tier0Finding {
   fact_key: string;
   finding_type: string;
   values: unknown;
   resolution: unknown;
 }
+
+const DOCUMENT_EXPECTED_FACTS = ["transactions", "total_loss", "reported_to_police", "bank_reply"];
 
 export function buildTier0Input(args: {
   facts: SnapshotFacts;
@@ -59,6 +73,23 @@ export function buildTier0Input(args: {
   });
 
   const institutions = (facts.institution_names?.value as Institution[] | null) ?? [];
+  // What is saved about a difference between the two figures is not a fact to write about.
+  // Where a document is expected, "no document" is decided from the sources, whatever the label: a figure typed or
+  // chosen by the person is confirmed by them but shown by nothing (12.17 O-9).
+  const documented = new Set<string>(documentedFacts((args.findings ?? []) as Parameters<typeof documentedFacts>[0]));
+  if (documented.has("police_report_number")) documented.add("reported_to_police");
+  const claims = (key: string, value: unknown) => {
+    if (key === "reported_to_police") return (value as { value?: string } | null)?.value === "yes";
+    if (key === "bank_reply") return !["none", "not_final"].includes(String((value as { status?: string } | null)?.status));
+    return DOCUMENT_EXPECTED_FACTS.includes(key);
+  };
+  const factEntries = Object.entries(facts)
+    .filter(([key]) => key !== CONFIRMED_DIFFERENCE && key !== UNSURE_DIFFERENCE && key !== CONFIRMED_DATES)
+    .map(([key, fact]) =>
+      fact!.label === "confirmed" && DOCUMENT_EXPECTED_FACTS.includes(key) && claims(key, fact!.value) && !documented.has(key)
+        ? [key, { ...fact!, label: "claimant_only" as const }] as const
+        : [key, fact] as const
+    );
   const loss = (facts.total_loss?.value as Money | null) ?? null;
   const transactions = (facts.transactions?.value as Transaction[] | null) ?? [];
   const firstDate = transactions.map((t) => t.date).filter((d): d is string => Boolean(d)).sort()[0] ?? null;
@@ -72,7 +103,7 @@ export function buildTier0Input(args: {
       incident_datetime: null,
     },
     confirmed_facts: Object.fromEntries(
-      Object.entries(facts).map(([key, fact]) => [
+      factEntries.map(([key, fact]) => [
         key,
         {
           status: fact!.label,
@@ -81,12 +112,14 @@ export function buildTier0Input(args: {
       ]),
     ),
     // Spelled out per fact: the model does not reliably apply the status rule to facts it also reads in the story.
-    facts_without_document: Object.entries(facts)
+    facts_without_document: factEntries
       .filter(([, fact]) => fact!.label === "claimant_only")
       .map(([key, fact]) => `${key}: ${formatFactValue(key as FactKey, fact!.value)}`),
-    facts_not_confirmed: Object.entries(facts)
+    facts_not_confirmed: factEntries
       .filter(([, fact]) => fact!.label === "not_sure" || fact!.label === "not_known")
       .map(([key]) => key),
+    // The calculated number, total and dates of the confirmed payments.
+    payments_summary: transactions.length ? summariseTransactions(transactions) : null,
     primary_narrative: storyOverruled ? null : args.storyText,
     fidrec_check: args.fidrecCheck,
   };
@@ -104,6 +137,7 @@ FIDREC_CHECK (optional object in input JSON)
 The fidrec_check block is a soft, reference-list signal only. Do not mention FIDReC eligibility.
 
 SUMMARY HARD RULES
+Use the person's own answers in plain words. Never use system words such as "classified as" or "recorded as". Do not use an abbreviation unless you also write out what it stands for.
 Do not add personal circumstances, location, family context, emotions, or surrounding scene details unless explicitly stated in the input. Do not add inferred context such as where the person was, what device they used, or what they were doing at the time, unless the input explicitly says so. If a fact is not explicitly in the input, do not include it.
 
 OUTPUT
@@ -125,6 +159,7 @@ start with "You told us that". facts_not_confirmed lists facts that are not conf
 Never state a date, amount, institution or yes/no fact that differs from confirmed_facts. primary_narrative is the
 user's own story: use it only for the order of events and context, never for a fact that confirmed_facts covers.
 If primary_narrative is null, the user corrected their story; write only from confirmed_facts.
+Never list the payments one by one: payments_summary gives their number, total and dates; state those. When payments_summary is present, never say that no total is stated.
 A fact listed in facts_not_confirmed, or missing from confirmed_facts, has no value in the summary even when
 primary_narrative mentions one: do not state that amount, date, institution or reference.
 Write neutrally: do not overstate or understate.

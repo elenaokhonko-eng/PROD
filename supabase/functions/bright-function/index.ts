@@ -11,6 +11,7 @@ import {
   APPROVED,
   assessSrf,
   chatSummary,
+  differenceNote,
   type EvidenceFinding,
   evidenceListsText,
   type FactKey,
@@ -20,9 +21,10 @@ import {
   ProviderFailure,
   buildTier0Input,
   documentedFacts,
-  TIER0_CHECKS,
+  tier0Checks,
   tier0System,
   reportItNowText,
+  paymentsTable,
   type SnapshotFacts,
   srfAssessmentText,
   srfFactsFromSnapshot,
@@ -149,7 +151,7 @@ Deno.serve(async (req) => {
     const fidrecCheck = await checkFidrecSubscription(supabase, institutions[0]?.name ?? null);
     // Input, prompt and checks are shared with the corpus (scripts/tier0-corpus), so it measures exactly this.
     const input = buildTier0Input({ facts, findings: findings ?? [], storyText: storyRow?.story_text ?? null, fidrecCheck });
-    const checks = { ...TIER0_CHECKS, documented: documentedFacts(findings ?? []) };
+    const checks = { ...tier0Checks(facts), documented: documentedFacts(findings ?? []) };
     // The evidence checklist shown is the server's (C2); the model writes only the summary. A checker rejection or a
     // provider failure ends in the summary version, never in "failed" (summary-ladder.ts).
     const user = `INPUT JSON:
@@ -260,7 +262,7 @@ ${JSON.stringify(input, null, 2)}`;
       case_id,
       narrative_type: "tier0_confirmed_facts",
       title: "Facts you confirmed",
-      text_content: factsYouConfirmed(facts).map((f) => `${f.label}: ${f.text}`).join("\n"),
+      text_content: [...factsYouConfirmed(facts).map((f) => `${f.label}: ${f.text}`), differenceNote(facts, "you")].filter(Boolean).join("\n"),
       source_ref,
       version: 1,
       language: lang,
@@ -268,6 +270,26 @@ ${JSON.stringify(input, null, 2)}`;
       intake_id,
       fact_snapshot_id,
     });
+
+    // The confirmed payments as a table (Elena, 27 Nov 2026); the other sections give their number and total.
+    const payments = paymentsTable(facts, findings ?? []);
+    if (payments) {
+      await upsertNarrative({
+        supabase,
+        case_id,
+        narrative_type: "tier0_transactions",
+        title: "The payments you dispute",
+        text_content: payments,
+        source_ref,
+        version: 1,
+        language: lang,
+        audience: "user",
+        intake_id,
+        fact_snapshot_id,
+      });
+    } else {
+      await supabase.from("case_narratives").delete().eq("case_id", case_id).eq("narrative_type", "tier0_transactions");
+    }
 
     // Server-only SRF assessment from the confirmed facts and the cited rules; the model never produces one.
     await upsertNarrative({

@@ -68,7 +68,7 @@ test('C3: each part of the loss is assessed under the rules that apply to it, wi
   })
   const text = srfAssessmentText(assessSrf(facts))
   // Labelled by what the portion holds: here a bank account only (walkthrough, 8 Nov).
-  assert.match(text, /^Bank account payments \(S\$2,400\): Likely covered by the SRF$/m)
+  assert.match(text, /^Bank account payments \(S\$2,400\): The SRF applies to this type of scam$/m)
   assert.doesNotMatch(text, /e-wallet payments \(/)
   assert.match(text, /^Card payments \(S\$1,100\): Card rules apply, not the SRF$/m)
   assert.match(text, /E-Payments User Protection Guidelines \(EUPG\)/)

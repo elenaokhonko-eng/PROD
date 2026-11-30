@@ -8,6 +8,9 @@
 // - `temperature` is refused unless the effort is "none".
 // - Chat Completions refuses `max_tokens`; the cap is `max_completion_tokens`. Responses keeps `max_output_tokens`.
 // - Older models take temperature and the classic caps, and have no reasoning parameter.
+//
+// Every request says store: false, so OpenAI does not keep what was sent or answered (Elena, 30 Nov 2026). Embedding
+// requests have no such setting.
 
 export type ReasoningEffort = "none" | "low" | "medium" | "high"
 
@@ -29,6 +32,7 @@ type Options = {
 export function responsesParams(model: string, { effort, temperature, maxOutputTokens }: Options): Record<string, unknown> {
   const reasoning = isReasoningModel(model)
   return {
+    store: false,
     ...(reasoning ? { reasoning: { effort } } : {}),
     ...(temperature !== undefined && (!reasoning || effort === "none") ? { temperature } : {}),
     ...(maxOutputTokens ? { max_output_tokens: maxOutputTokens } : {}),
@@ -39,6 +43,7 @@ export function responsesParams(model: string, { effort, temperature, maxOutputT
 export function chatParams(model: string, { effort, temperature, maxOutputTokens }: Options): Record<string, unknown> {
   const reasoning = isReasoningModel(model)
   return {
+    store: false,
     ...(reasoning ? { reasoning_effort: effort } : {}),
     ...(temperature !== undefined && (!reasoning || effort === "none") ? { temperature } : {}),
     ...(maxOutputTokens ? { [reasoning ? "max_completion_tokens" : "max_tokens"]: maxOutputTokens } : {}),

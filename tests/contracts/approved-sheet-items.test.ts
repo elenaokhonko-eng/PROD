@@ -4,10 +4,7 @@ import test from 'node:test'
 import {
   APPROVED,
   bankPackTimeline,
-  buildEvidenceIndex,
   describeReferenceSource,
-  documentExcerpts,
-  evidenceIndexWithReadingNotes,
   evidenceLists,
   fidrecChronology,
   parseFidrecPackProse,
@@ -31,7 +28,7 @@ test('item 6: a document that shows another value is described beside the confir
   const typed = findings as never
   assert.ok(evidenceLists(facts, typed).shown.includes('You confirmed S$900. Your bank statement (uploaded) shows S$700.'))
   const forFidrec = evidenceLists(facts, typed, { voice: 'complainant', evidenceId: (id) => (id === 'doc-1' ? 'E2' : null) })
-  assert.ok(forFidrec.shown.includes('The complainant states S$900. Your bank statement (uploaded) (E2) shows S$700.'), forFidrec.shown.join(' | '))
+  assert.ok(forFidrec.shown.includes('The Complainant states S$900. The bank statement (uploaded) (E2) shows S$700.'), forFidrec.shown.join(' | '))
 })
 
 test('item 7: a fact with no document and no example of proof is still listed as missing one', () => {
@@ -43,7 +40,8 @@ test('item 8 and 9: the free evaluation is never delivered as a summary version,
   const screen = read('components/state-machine/facts/confirm-and-evaluate.tsx')
   assert.ok(screen.includes('We couldn’t complete your free evaluation this time. You can try again now. If it still doesn’t work, email info@guidebuoyai.sg.'))
   assert.doesNotMatch(screen, /notified/)
-  assert.equal(APPROVED.evaluationCap, 'We can’t prepare more evaluations today. Your answers are saved; please try again tomorrow.')
+  // Replaced by the wording approved with section 8.3 (limits-and-faults.test.ts).
+  assert.match(APPROVED.evaluationCap, /come back tomorrow/)
   const fn = read('supabase/functions/bright-function/index.ts')
   const refusal = fn.indexOf('if (result.source === "fallback") {')
   assert.ok(refusal > 0 && refusal < fn.indexOf('await upsertNarrative('), 'refused before anything is saved')
@@ -88,15 +86,9 @@ test('item 19: an unreadable file is refused with a request to upload it again',
   const panel = read('components/state-machine/layer1/evidence-upload-panel.tsx')
   assert.ok(panel.includes('APPROVED.unreadableFile'))
   assert.doesNotMatch(panel, /could not be processed/)
-  assert.ok(panel.includes('APPROVED.readingLimits'), 'item 20: the limits are said where files are uploaded')
 })
 
-test('item 20: a document read only in part says so, and a long list is rewritten, not cut', () => {
-  const documents = [{ id: 'a', evidenceType: null, text: 'x'.repeat(5_000) }, { id: 'b', evidenceType: null, text: 'short' }]
-  const index = buildEvidenceIndex([], documents)
-  const noted = evidenceIndexWithReadingNotes(index, documentExcerpts(index, documents), documents)
-  assert.ok(noted[0].label.endsWith(`. ${APPROVED.partlyRead}`), noted[0].label)
-  assert.ok(!noted[1].label.includes('read when'))
+test('item 20: a long list is rewritten, not cut', () => {
   const argument = { text: 'p', evidence_ids: [] }
   const prose = parseFidrecPackProse({
     title: 't', executive_summary: 'e', claimant_position: 'c', institution_position: 'i',
@@ -119,7 +111,7 @@ test('the bank pack names the institution’s letter in the customer’s voice',
 
 test('every payment is read: the reading step has room for a long statement', () => {
   const reconcile = read('lib/server/facts/run-reconcile.ts')
-  assert.match(reconcile, /const DOCUMENT_LIMIT = 100_000/)
+  assert.match(reconcile, /const DOCUMENT_PART_CHARS = 5_000/)
   assert.match(reconcile, /const DOCUMENT_OUTPUT_CAP = 8_192/)
   assert.match(reconcile, /maxOutputTokens: schemaName === "facts_document" \? DOCUMENT_OUTPUT_CAP : OUTPUT_CAPS\.fact_extraction/)
 })

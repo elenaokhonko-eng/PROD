@@ -117,7 +117,8 @@ test('every other section is built from the confirmed facts, not by the model', 
   assert.equal(report.disputed_transactions[1]['Paid to'], 'Not known')
   assert.deepEqual(Object.keys(report.disputed_transactions[0]), ['Date', 'Amount', 'Paid to', 'Method'])
   assert.ok(report.disputed_transactions.every((t) => !/_/.test(t.Method)), 'no system value such as account_transfer')
-  assert.deepEqual(report.timeline.map((t) => t.date ?? null), ['2 Oct 2026', '2 Oct 2026', '3 Oct 2026', '3 Oct 2026', '4 Oct 2026'])
+  assert.deepEqual(report.timeline.map((t) => t.date ?? null), [null, '3 Oct 2026', '3 Oct 2026', '4 Oct 2026'])
+  assert.equal(report.timeline[0].event, '2 payments, S$3,000 in total, 2 Oct 2026')
   assert.ok(report.evidence_checklist.every((item) => item.present === false), 'no document was uploaded')
   assert.match(report.rules_assessment, /It is not a decision/)
   assert.equal(report.prose_source, 'model')
@@ -167,7 +168,7 @@ test('the payments table names how each payment was made in words', () => {
     },
   } as typeof facts
   const rows = assembleBankPack({ prose: GOOD, source: 'model', facts: withMethods, findings: [] }).disputed_transactions
-  assert.deepEqual(rows.map((r) => r.Method), ['Card payment', 'Bank account payment', 'FAST transfer'])
+  assert.deepEqual(rows.map((r) => r.Method), ['Card', 'Bank transfer', 'FAST transfer'])
   assert.deepEqual(rows.map((r) => r.Date), ['12 Oct 2026', '12 Oct 2026', 'Not known'])
   assert.equal(rows[0]['Paid to'], 'ONLINE MERCHANT ONE')
 })
