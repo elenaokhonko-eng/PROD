@@ -50,8 +50,8 @@ export function FidrecPackView({ pack, createdAt, onDownload, onDownloadWord }: 
         {PAID_PACK_NOTICE}
       </p>
 
-      {pack.executive_summary ? <Section title="Executive summary"><Prose>{pack.executive_summary}</Prose></Section> : null}
       {pack.remedy_sought?.length ? <Section title="Remedy sought"><Prose>{pack.remedy_sought.join('\n')}</Prose></Section> : null}
+      {pack.executive_summary ? <Section title="Executive summary"><Prose>{pack.executive_summary}</Prose></Section> : null}
       {pack.route ? <Section title="Filing with FIDReC"><Prose>{pack.route}</Prose></Section> : null}
 
       <Section title="Chronology">

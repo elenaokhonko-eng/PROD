@@ -89,7 +89,8 @@ test('the limit is taken from card statements only', () => {
   assert.match(readFileSync('supabase/functions/run_fidrec_pack_v1/index.ts', 'utf8'), /cardStatementLimit\(/)
 })
 
-test('the printed FIDReC pack: "Remedy sought" second, the limit after the amount lost', async () => {
+// Elena, 1 Dec 2026: above the executive summary, so it is on page one whatever the summary's length.
+test('the printed FIDReC pack: "Remedy sought" first, the limit after the amount lost', async () => {
   const said: string[] = []
   const builder = {
     addHeading: async (t: string) => void said.push(`# ${t}`), addSubHeading: async (t: string) => void said.push(`## ${t}`),
@@ -99,16 +100,16 @@ test('the printed FIDReC pack: "Remedy sought" second, the limit after the amoun
   assert.equal(pack.credit_limit_line, 'The card statement shows a credit limit of S$200. The disputed card charges total S$250, which is more than the limit.')
   await fidrecPackBody(builder as never, { ...pack, update_sections: [] } as never, 'Documents')
   const headings = said.filter((l) => l.startsWith('## '))
-  assert.deepEqual(headings.slice(0, 2), ['## Executive summary', '## Remedy sought'])
+  assert.deepEqual(headings.slice(0, 2), ['## Remedy sought', '## Executive summary'])
   assert.ok(said.indexOf(pack.credit_limit_line!) > said.findIndex((l) => l.startsWith('Amount lost') || l.startsWith('No total')), said.join('\n'))
 })
 
 test('bank letter files and both screens show "Remedy sought" in the same place', () => {
   const bank = readFileSync('lib/server/facts/bank-pack-pdf.ts', 'utf8')
-  assert.ok(bank.indexOf('"Remedy sought"') > bank.indexOf('"Executive summary"') && bank.indexOf('"Remedy sought"') < bank.indexOf('"Timeline"'))
+  assert.ok(bank.indexOf('"Remedy sought"') > 0 && bank.indexOf('"Remedy sought"') < bank.indexOf('"Executive summary"'))
   for (const path of ['components/state-machine/layer2/report-view.tsx', 'components/state-machine/layer3/fidrec-pack-view.tsx']) {
     const view = readFileSync(path, 'utf8')
-    assert.ok(view.indexOf('Remedy sought') > view.indexOf('Executive summary'), path)
+    assert.ok(view.indexOf('title="Remedy sought"') > 0 && view.indexOf('title="Remedy sought"') < view.indexOf('title="Executive summary"'), path)
     assert.match(view, /remedy_sought/, path)
   }
 })

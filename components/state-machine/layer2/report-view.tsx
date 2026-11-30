@@ -80,15 +80,15 @@ export function ReportView({ report, onDownload, onDownloadWord, actionsSlot }: 
         {PAID_PACK_NOTICE}
       </p>
 
-      {json.executive_summary ? (
-        <Section title="Executive summary">
-          <Prose>{json.executive_summary}</Prose>
-        </Section>
-      ) : null}
-
       {json.remedy_sought?.length ? (
         <Section title="Remedy sought">
           <Prose>{json.remedy_sought.join('\n')}</Prose>
+        </Section>
+      ) : null}
+
+      {json.executive_summary ? (
+        <Section title="Executive summary">
+          <Prose>{json.executive_summary}</Prose>
         </Section>
       ) : null}
 

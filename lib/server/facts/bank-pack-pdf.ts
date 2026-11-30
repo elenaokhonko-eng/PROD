@@ -35,15 +35,16 @@ async function writeBankPack(builder: PackDocument, report: ReportJson, createdA
   await builder.addParagraph(PAID_PACK_NOTICE)
   await builder.addFormatNotice()
 
-  if (report.executive_summary) {
-    await builder.addSubHeading("Executive summary")
-    await builder.addParagraph(report.executive_summary)
-  }
-  // U-2 (switch on only): "Remedy sought", on the first page, in place of "Requested resolution".
+  // U-2 (switch on only): "Remedy sought", in place of "Requested resolution", above the executive summary so that it
+  // is on the first page whatever the summary's length (Elena, 1 Dec 2026).
   const remedy = Array.isArray(report.remedy_sought) ? (report.remedy_sought as string[]) : []
   if (remedy.length) {
     await builder.addSubHeading("Remedy sought")
     for (const line of remedy) await builder.addParagraph(line)
+  }
+  if (report.executive_summary) {
+    await builder.addSubHeading("Executive summary")
+    await builder.addParagraph(report.executive_summary)
   }
   await builder.addSubHeading("Timeline")
   if (!report.timeline?.length) await builder.addParagraph(APPROVED.noDatedEvents)

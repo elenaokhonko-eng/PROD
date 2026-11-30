@@ -6,7 +6,7 @@ import test from 'node:test'
 
 import { assembleBankPack, bankPackFallback } from '../../supabase/functions/_shared/facts/bank-pack.ts'
 import { assembleFidrecPack, fidrecPackFallback, fidrecRouteFromFacts } from '../../supabase/functions/_shared/facts/fidrec-pack.ts'
-import { BANK_REQUEST_SENTENCE, srfTermSentence } from '../../supabase/functions/_shared/facts/remedy.ts'
+import { BANK_FINDINGS_SENTENCE, BANK_REQUEST_SENTENCE, srfTermSentence } from '../../supabase/functions/_shared/facts/remedy.ts'
 import { buildFidrecUpdate } from '../../supabase/functions/_shared/facts/update/assemble.ts'
 import { buildBankPackUpdate } from '../../supabase/functions/_shared/facts/update/bank-pack-update.ts'
 import { createFakeClauseProvider, type FakeCorpus } from '../../supabase/functions/_shared/facts/update/contract.ts'
@@ -54,11 +54,14 @@ test('not where the SRF does not apply', async () => {
 
 const EXISTING = 'I ask you to review the disputed payments and restore my funds, to give me the findings of your investigation, and to confirm which alerts, checks or holds applied to these payments.'
 
-test('the bank letter keeps the approved request, after the refund sentence', async () => {
+// The shorter line, approved by Elena on 1 Dec 2026, so the letter does not ask for the money twice. Without "Remedy
+// sought" the letter's request is the full sentence, as before.
+test('the bank letter asks for the findings after the refund sentence, without asking for the money twice', async () => {
+  assert.equal(BANK_FINDINGS_SENTENCE, 'I also ask you to give me the findings of your investigation, and to confirm which alerts, checks or holds applied to these payments.')
   assert.equal(BANK_REQUEST_SENTENCE, EXISTING)
   const facts = { transactions: { value: [{ date: '2026-08-14', amount: { amount: 100, currency: 'SGD', amountSgd: 100 }, instrument: 'account_transfer', payee: 'SAMPLE' }], label: 'confirmed' } } as unknown as SnapshotFacts
   assert.equal(bankPackFallback(facts).requested_resolution, EXISTING)
   const update = await buildBankPackUpdate({ facts, documentTypes: [], provider: createFakeClauseProvider(corpus), generatedOn: '2026-12-01' })
   const report = assembleBankPack({ prose: bankPackFallback(facts), source: 'fallback', facts, findings: [], update })
-  assert.deepEqual(report.remedy_sought, ['I ask for a full refund of all the disputed payments, totalling S$100: S$100 from my bank account.', EXISTING])
+  assert.deepEqual(report.remedy_sought, ['I ask for a full refund of all the disputed payments, totalling S$100: S$100 from my bank account.', BANK_FINDINGS_SENTENCE])
 })
