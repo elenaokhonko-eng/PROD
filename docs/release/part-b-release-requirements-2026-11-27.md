@@ -1625,3 +1625,5 @@ The Bank dispute pack takes "Remedy sought" in place of "Requested resolution" a
 | U-17 | The Bank dispute pack's request for records also asks what each device ID identifies |
 
 The sentences are D-1 to D-5 in Part 7 of `fidrec-update-approvals-2026-11-30.md`, awaiting approval. The pack does not infer a device's type from the form of its ID; only the institution can say what an ID identifies.
+
+**U-18, read together and stated as fact (Elena, 30 Nov, 13:01).** The institution's technical record and the alert messages are considered alongside each other. The section states only what they show: the number of device IDs and IP addresses; the device type only where a record gives it, and otherwise that it is not given; the number of token activations the records show, taking the alerts into account, and the number of device IDs with none shown. Where the institution later gives device types, or the alerts show more activations, the section states that. Nothing is inferred.
