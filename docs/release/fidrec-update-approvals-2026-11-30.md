@@ -113,11 +113,11 @@ Dates (decided by Elena, 30 Nov, 15:19): from 24 hours before the first disputed
 - Pricing page: "Prices in Singapore dollars. No GST is added."
 - Pricing page: "Paid packs are made for your case on demand, so they aren’t normally refundable once made. If a pack fails, has an error caused by our systems, or you were charged twice, email info@guidebuoyai.sg within 14 days and we’ll put it right or refund you."
 
-**Reviewer's notes on Part 1**
-- W-1 item 5 is long. A shorter form: "Timed points in the SRF Guidelines and the EUPG".
-- W-1, W-3: under option A the packs say "the Complainant" with a capital C. The update's lines must follow it.
-- W-14, the refunds line: on 27 Nov you decided no screen offers a refund. This line does. Decide whether the pricing page is the exception.
-- W-10 fits your point of 30 Nov: a payment approved with a digital token is named as that, not as 3DS.
+**Part 1 is complete (30 Nov, 15:37).** Every item from W-1 to W-14 is approved, replaced or settled, as marked on each. The reviewer's four earlier notes are closed:
+- The long heading in W-1: settled by the pack order approved at 11:42 (requirements 15.2), which gives the headings that print.
+- "the Complainant" with a capital C: a standing rule (requirement U-8), no longer a note here.
+- The refunds line in W-14: removed, no exceptions; its replacement is approved.
+- W-10 and token approval: approved, with W-10a and W-10b.
 
 ## Part 2. Decisions that are yours
 
