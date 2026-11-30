@@ -21,11 +21,13 @@ Prepared 30 Nov 2026 by the reviewer, from `feat/fidrec-update` at `f87abd8`. Ev
 
 **W-2. Labels of each comparison (approved 30 Nov):** "Factual Record", "Applicable Standard", "Side by side".
 
-**W-3. The four endings of a comparison.** The paragraph's own wording is printed under "Applicable Standard". With that label the endings would say "the standard sets out" where they say "the document expects" below; approve or change that form.
-- Differs: "The document expects what [paragraph] sets out. [What the record shows.]"
-- Matches: "[The record shows …], as the document expects."
+**W-3. The four endings of a comparison (approved 30 Nov, 11:53).** The paragraph's own wording is printed under "Applicable Standard".
+- Differs: "The record differs from what [paragraph] sets out. [What the record shows.]"
+- Matches: "[The record shows …], as the standard sets out."
 - Not shown: "The records provided do not show whether what [paragraph] sets out took place."
-- Condition not reached: "The document's condition for this duty is in [paragraph]. [What the record shows.]"
+- Condition not reached: "The standard's condition for this duty is in [paragraph]. [What the record shows.]"
+
+Where the SRF Guidelines and the EUPG both cover a point, the same fact is set against each, one comparison per standard, each with its own ending. `duty-time-checks.ts` already does this for fraud surveillance (SRF 4.2.5 and EUPG 4.21); the agent confirms it holds for every point both documents cover.
 
 **W-4. When a clause or summary is not available**
 - "The text of [paragraph] in force on [date] is not held in a verified version."
