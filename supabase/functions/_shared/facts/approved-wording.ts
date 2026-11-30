@@ -6,6 +6,8 @@ export const APPROVED = {
   // A file with payment lines that is not treated as a statement is named, never passed over (Elena, 30 Nov 2026).
   paymentLinesNotTaken: (name: string) =>
     `${name} has lines that look like payments. We did not read them as payments because it does not look like a bank or card statement. If it is one, please upload the statement as downloaded from your bank.`,
+  // The free evaluation, for a total no document shows (Elena, 30 Nov 2026).
+  lossWithoutDocument: (amount: string) => `You told us your total loss was ${amount}. No document you uploaded shows this total.`,
   // Empty sections (items 14, 18).
   noDatedEvents: "No dated events are confirmed.",
   noPayments: "No individual payments are confirmed.",

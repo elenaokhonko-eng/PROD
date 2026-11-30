@@ -25,7 +25,7 @@ test('the free-evaluation Edge Function requires the latest free snapshot and va
   // Hardening (8 Nov): model text is shown only when it passes every check (summary-ladder.test.ts); otherwise the
   // summary version from the confirmed facts is written instead. Nothing is written before the ladder has decided.
   assert.match(fn, /const result = await produceSummary\(\{\s*facts,\s*options: checks,/)
-  assert.match(fn, /text_content: result\.summary,/)
+  assert.match(fn, /text_content: withLossSentence\(result\.summary, facts, checks\.documented\),/)
   assert.ok(fn.indexOf('await produceSummary(') < fn.indexOf('await upsertNarrative('), 'nothing is written before the summary is decided')
 })
 
