@@ -1692,3 +1692,41 @@ Changed at 14:14: the neutral form is "type not stated in the record". "Type not
 
 **U-22, the letter asks for every record the FIDReC pack reads (Elena, 30 Nov, 14:51).** The Bank dispute pack's list of records asked for must cover every point on which the FIDReC pack can print "the record does not show": logins and how each was authenticated, devices and their type, token activations and how each was verified, changes to the account, alerts and codes and where they went, each account payment's time and approval, each card payment's approval and any mobile wallet, holds and blocks, the time of the report, the balance before the first disputed payment, and the meaning of the record's codes. A test lists those points from the code and fails when the letter covers fewer. Wording: W-13b of the approvals document, awaiting approval. With it: the packs say "the institution" throughout; the letter speaks to it as "you".
 U-22's wording (W-13b: heading, opening line and eleven requests) was approved by Elena on 30 Nov at 15:25, with the period set at 24 hours before the first disputed payment. W-14's first two lines were approved at the same time. Its refunds line is removed (Elena, 15:28): no screen offers a refund, with no exceptions, and the pricing page line that offers one must be taken out.
+
+### 15.7 The two MAS documents the update cites and the corpus does not hold (U-23; reviewer, 30 Nov, 23:31)
+
+Found on the MAS website and read there by the reviewer. Nothing below is verified until Elena has checked it against the PDF, as for every other document.
+
+**Where the update cites them.** Only `rules/mas-notice-checks.ts` (section "MAS notices"). It routes by the kind of institution: a bank to FSM-N05 and FSM-N06; a card licensee to FSM-N07 and FSM-N08; a payment service provider with an e-wallet payment to `mas.circular.mpi_anti_scam`; any other payment service provider to `mas.fsm-n13` and `mas.fsm-n14`. Only the first notice of each route is compared (its paragraph on protecting customer information). No statement cites either document yet.
+
+**1. MAS Notice FSM-N13, Notice on Technology Risk Management**
+
+| Point | What the MAS pages show |
+|---|---|
+| Issued, in force | Issued 9 May 2024. Paragraph 10: in force 10 May 2024 for operators and settlement institutions of designated payment systems, and 6 November 2024 for digital payment token service providers |
+| Applies to (paragraph 1) | (a) operators and settlement institutions of designated payment systems; (b) holders of a payment services licence that carry on a digital payment token service |
+| Structure | Paragraphs 1 to 10. Paragraph 9: IT controls to protect customer information from unauthorised access or disclosure. This is the counterpart of FSM-N05 paragraph 9 and FSM-N07 paragraph 9 |
+| Amendments | None shown on the notice page (last updated 9 May 2024). MAS has a 2026 consultation paper on amending the Technology Risk Management notices; not read, to be watched |
+| Page | https://www.mas.gov.sg/regulation/notices/notice-fsm-n13 |
+
+**Finding: the route is wider than the notice.** FSM-N13 does not apply to payment service providers in general. An e-wallet provider, a remittance firm or any other licensee that is not a digital payment token provider is outside it. The code sends every payment service provider without an e-wallet payment to FSM-N13, so a pack could set a notice beside an institution it does not bind. The brief of 20 Nov left this open ("whether FSM-N13/N14 reach e-wallet providers in SRF scope"). The answer from the notices' own paragraph 1: FSM-N13 no; FSM-N14 (Cyber Hygiene) yes, since it applies to every holder of a payment services licence.
+
+**2. MAS circular on anti-scam measures for e-wallets**
+
+| Point | What the MAS page shows |
+|---|---|
+| Title | Circular on Anti-scam measures by Major Payment Institutions Providing Personal Payment Accounts that contain E-money |
+| Date | 25 October 2024. No reference number is shown |
+| Standing | A circular setting out MAS's supervisory expectations, to be read with the E-Payments User Protection Guidelines. It is not a notice |
+| Measures | In Annex A (as summarised by a law firm; the PDF itself could not be opened from the reviewer's session): a 12-hour cooling-off after a login on a new device, extra confirmation for high-risk activities, default limits, alerts for outgoing payments and for new-device logins and high-risk activities, detection and blocking of suspicious transactions, a reporting channel and a kill switch |
+| To whom, and when | Not every e-wallet provider at once. A provider that takes up the higher e-wallet caps must have the Annex A measures in place before it does; others are to consider them and bring them in over time. No fixed date |
+| Page | https://www.mas.gov.sg/regulation/circulars/circular-on-anti-scam-measures-by-major-payment-institutions |
+
+**Finding: two keys for one document.** The legacy corpus holds this circular as `mas.mpi_ewallet_antiscam` (21 legacy passages, migration `20261201120000_standards_corpus.sql`). The route asks for `mas.circular.mpi_anti_scam`. One key must be chosen and the other removed, or the corpus check (U-13) will never find it.
+
+**U-23, what is to be built**
+1. FSM-N13 prints only for an institution that is an operator or settlement institution of a designated payment system or a digital payment token provider. Any other payment service provider gets no technology risk notice comparison. If no such institution is in scope of this release, the route is switched off and the corpus check stops asking for FSM-N13.
+2. The circular is loaded under one key. Every line that cites it carries the circular's own words on its standing and on whom it reaches; the pack never says an e-wallet provider was required to have a measure, and never says whether the provider took up the higher caps unless a document shows it.
+3. For each document: the agent downloads the PDF from the MAS page into the private source store, builds the manifest (`scripts/standards/manifest.ts`, `extract.ts`), and produces the review sheet (`sheet.ts`). Elena checks the sheet against the PDF and her confirmation is recorded. Nothing is cited before that.
+
+**Decisions for Elena:** (a) whether to switch the FSM-N13 route off for this release, as the reviewer suggests; (b) whether the e-wallet circular is wanted in this release or after it, since the first workflow is bank scams under the SRF.
