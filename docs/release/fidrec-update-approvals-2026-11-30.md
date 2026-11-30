@@ -37,7 +37,7 @@ Where the SRF Guidelines and the EUPG both cover a point, the same fact is set a
 
 These are a safety net. Requirement U-13 adds a check so that neither prints for a customer.
 
-**W-5. The 12 hours after a digital token was activated**
+**W-5. The 12 hours after a digital token was activated (approved 30 Nov, 12:25)**
 - "The record shows [activity] at [time] on a device labelled '[label]'."
 - "The records provided show none."
 - "The record shows a card added to a mobile wallet. See 'Card added to a mobile wallet'."
