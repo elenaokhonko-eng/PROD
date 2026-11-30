@@ -6,6 +6,8 @@ Written 30 Nov 2026. **Not yet run.** For the agent to run on staging, and for E
 
 Expected results come from the code and the made-up files' known contents. None has been seen in a browser. Where a result depends on the AI's reading, record what it did. Build 2 (`ec84f58`) is merged into the update; its own checks are on the #121 walkthrough sheet.
 
+Wording and decisions are in one place: `docs/release/fidrec-update-approvals-2026-11-30.md` on branch `docs/part-b-walkthrough-defects`.
+
 ## 0. Files and facts
 
 All under `C:\guidebuoy-backups\page-limit-test\`.
