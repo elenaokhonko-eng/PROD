@@ -291,7 +291,9 @@ The agent's numbers D-1 to D-5 are G-1 to G-5 here, because Part 7 already uses 
 | G-4 | Chronology can say twice on one day that the Complainant reported to the institution (once from the account, once from the records) | One line where the two times are the same, naming both sources. Both lines where the times differ | |
 | G-5 | "Remedy sought" is not printed until Part 5 (U-2) is approved | Follows from Part 5 | |
 
-## Part 9. Sentences for alert screenshots (U-12, from the agent's sheet, section E; not built)
+## Part 9. Sentences for alert screenshots (U-12, from the agent's sheet, section E) (E-1 to E-7 approved by Elena, 1 Dec, 01:25)
+
+**All of Part 9 is approved and can be built.** The ten-run proof of the reading (about US$3 of AI calls, made-up files only) is still a separate go from Elena.
 
 | No. | Where | Proposed | Elena |
 |---|---|---|---|
@@ -304,3 +306,11 @@ The agent's numbers D-1 to D-5 are G-1 to G-5 here, because Part 7 already uses 
 | E-7 | Record table | A "Source" column on every row: "Institution's record" or "Complainant's screenshot". Without it a reader takes a screenshot row for the institution's own record | **Approved 30 Nov, 14:11** |
 
 E-7 also carries U-18: the two sources are read together, and each row says which one it came from.
+
+## What is still open, as of 1 Dec, 01:25
+
+Every part of this document is decided, apart from:
+- **D-4's device naming** (Part 7): whether it also carries the device number, "First login from Device 1 (ID ending [last 4])".
+- **U-19, two sentences** (requirements 15.6): logins counted in one line, "The record shows [n] logins between [time] and [time]. It states how [n] of them were authenticated: [method], [n]; [method], [n]." / "It does not state how they were authenticated."; and the condition ending for an announcement, "The condition for this measure is in [paragraph]. [What the record shows.]"
+- **Elena's separate goes:** the ten-run proof for alert screenshots; the corpus migrations and load on staging (after #121 is released); the update's switch on staging and then production.
+- **With her legal reviewer:** Terms clause 6.4, which still offers a refund.
