@@ -19,7 +19,7 @@ Prepared 30 Nov 2026 by the reviewer, from `feat/fidrec-update` at `f87abd8`. Ev
 12. Police investigation
 13. Other standards
 
-**W-2. Labels of each comparison:** "Record", "Expected", "Side by side".
+**W-2. Labels of each comparison (decided 30 Nov):** "Factual Record", "Regulator Expected", "Side by side". Open: the label for lines that compare with the ABS code, announced industry measures or card scheme rules, which are not a regulator's documents.
 
 **W-3. The four endings of a comparison.** The paragraph's own wording is printed under "Expected".
 - Differs: "The document expects what [paragraph] sets out. [What the record shows.]"

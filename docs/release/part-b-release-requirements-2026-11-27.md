@@ -1532,7 +1532,7 @@ The reviewer compared a FIDReC report Elena wrote by hand for a client with what
 | U-7 loader | `scripts/standards/seed.ts`, `confirmations.ts`, `confirm.ts`; `tests/contracts/standards-confirmations.test.ts` |
 | Section order and headings | `SECTION_IDS` in `facts/update/contract.ts`; `SECTION_HEADINGS` in `facts/update/render.ts` |
 
-### 15.2 Order of the FIDReC pack with the update (Elena, 30 Nov; awaiting her approval of this list)
+### 15.2 Order of the FIDReC pack with the update (approved by Elena, 30 Nov, 11:42)
 
 Requirement U-10. Today's order is in `lib/server/facts/fidrec-pack-pdf.ts`; the update's sections follow `SECTION_IDS` in `facts/update/contract.ts`. Elena asked for sections that repeat each other to be merged and for the ask and both sides' cases to come first.
 
@@ -1566,3 +1566,7 @@ Requirement U-10. Today's order is in `lib/server/facts/fidrec-pack-pdf.ts`; the
 2. Merging in section 11 keeps every comparison line and every clause reference; only the three headings become one.
 
 The Bank dispute pack takes "Remedy sought" in place of "Requested resolution" and is otherwise unchanged by this list.
+
+**Approved as listed, 30 Nov, 11:42.** The institution's position stays at 4, beside the Complainant's. "Charges and credit records while a transaction is disputed" and "Police investigation" keep their places among the comparison sections, and the technical records (8 to 10) stay ahead of the duties section, which refers to them.
+
+**Comparison labels (W-2), Elena's wording:** "Factual Record" in place of "Record"; "Regulator Expected" in place of "Expected"; "Side by side" unchanged. Open point from the reviewer: some lines compare with a document that is not a regulator's, namely the ABS code, the industry's announced measures and the card scheme rules. "Regulator Expected" would be wrong on those lines; Elena to say what they carry.
