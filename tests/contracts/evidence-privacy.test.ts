@@ -66,10 +66,13 @@ test('Lane 2 code writes no fact value to the logs', () => {
     'app/(case)/app/case/[id]/facts/_components/device-answers.ts',
   ]
   for (const file of files) assert.doesNotMatch(read(file), /console\.|logger\.|log\.(?:info|warn|error|debug)\(/, file)
-  // The one log in the reconcile run carries the case, the run and a scrubbed error.
+  // The reconcile run's logs carry the case, the run and at most a scrubbed error.
   const run = read('lib/server/facts/run-reconcile.ts')
   const logs = run.match(/log\.\w+\([^\r\n]*/g) ?? []
-  assert.deepEqual(logs, ['log.error("Fact reconciliation failed", { caseId, runId, error: safeErrorText(error) })'])
+  assert.deepEqual(logs, [
+    'log.error("Fact reconciliation failed", { caseId, runId, error: safeErrorText(error) })',
+    'log.error("Could not keep what a failed run read", { caseId, runId })',
+  ])
   // A scrubbed error keeps no IPv4 address.
   assert.doesNotMatch(scrubErrorText('insert failed for 203.0.113.24'), /203\.0\.113\.24/)
 })

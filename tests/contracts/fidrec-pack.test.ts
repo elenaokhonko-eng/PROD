@@ -104,8 +104,8 @@ function scripted(...outputs: Array<FidrecPackProse | ProviderFailure>) {
 
 test('the evidence index numbers the documents behind confirmed facts, by kind, never by file name', () => {
   assert.deepEqual(index.map((e) => [e.id, e.documentId, e.label]), [
-    ['E1', 'doc-letter', 'a letter or email from your bank (uploaded)'],
-    ['E2', 'doc-statement', 'your bank statement (uploaded)'],
+    ['E1', 'doc-letter', 'a letter or email from the bank (uploaded)'],
+    ['E2', 'doc-statement', 'the bank statement (uploaded)'],
   ])
   assert.doesNotMatch(JSON.stringify(index), /synthetic\.pdf/)
 })
@@ -120,11 +120,11 @@ test('the final reply letter is used only when read as a bank letter with confid
   assert.equal(qualifyingFinalReplyDocumentId(statement), null)
 })
 
-test('decision 7: the route comes from the confirmed facts; past six months after the final reply, nothing is generated', () => {
+test('decision 7 as amended by CR-2: the route comes from the confirmed facts, and a late final reply still generates', () => {
   assert.deepEqual(route, { available: true, route: 'final_reply', deadline: '2027-03-01', daysLeft: 137, deadlineSoon: false })
-  assert.equal(fidrecRouteFromFacts(facts, '2027-03-02').available, false)
+  assert.equal(fidrecRouteFromFacts(facts, '2027-03-02').available, true)
   const early: SnapshotFacts = { ...facts, bank_reply: { value: { status: 'none', date: null, outcome: null, qualifies: null, reference: null }, label: 'confirmed' } }
-  assert.deepEqual(fidrecRouteFromFacts(early, '2026-08-20'), { available: false, reason: 'fidrec_too_early', availableFrom: '2026-09-02' })
+  assert.deepEqual(fidrecRouteFromFacts(early, '2026-08-20'), { available: false, reason: 'fidrec_too_early', availableFrom: '2026-09-02', complaintDate: '2026-08-05' })
   const fn = readFileSync('supabase/functions/run_fidrec_pack_v1/index.ts', 'utf8')
   assert.ok(fn.indexOf('if (!route.available)') < fn.indexOf('chatJson('), 'refused before any model call')
 })
@@ -140,7 +140,7 @@ test('a faithful pack is delivered as written, in the third person, with every a
 test('an unknown or missing evidence ID is regenerated with the problem fed back, then replaced by fixed wording', async () => {
   const unknownId = { ...GOOD, arguments_for_claimant: [{ text: GOOD.arguments_for_claimant[0].text, evidence_ids: ['E9'] }] }
   const noId = { ...GOOD, arguments_for_institution: [{ text: GOOD.arguments_for_institution[0].text, evidence_ids: [] }] }
-  assert.deepEqual(evidenceIdFailures(unknownId, index).map((f) => f.check), ['reference'])
+  assert.deepEqual(evidenceIdFailures(unknownId, index).map((f) => f.check), ['evidence_id_unknown'])
   const model = scripted(unknownId, noId)
   const result = await ladder(model.generate)
   assert.equal(result.source, 'fallback')
@@ -170,22 +170,25 @@ test('the model sees the letter only when given, and the evidence index; the pro
   assert.deepEqual(input.evidence_index.map((e) => e.id), ['E1', 'E2'])
   assert.ok(!('fidrec_check' in input))
   assert.equal(buildFidrecPackInput({ facts, findings, storyText: null, finalReplyText: null, evidenceIndex: [] }).final_reply_letter, null)
-  assert.match(fidrecPackSystem(null), /third person: "the complainant" and "the institution"/)
+  assert.match(fidrecPackSystem(null), /third person: "the Complainant" and "the institution"/)
 })
 
 test('every other section is built from the confirmed facts', () => {
   const report = assembleFidrecPack({ prose: GOOD, source: 'model', facts, findings: [], evidenceIndex: index, route, finalReplyUsed: true })
   assert.equal(report.report_version, 'fidrec_pack_v1')
-  assert.match(report.route, /must receive the complaint by 2027-03-01/)
-  assert.match(report.route, /charges individuals a S\$50 case fee/)
+  // PB-13 (wording chosen by Elena, 25 Nov) and PB-10's date form: whose date it is and how the deadline was counted.
+  assert.equal(
+    report.route,
+    'The Complainant states the final reply is dated 1 Sep 2026. Counted from that date, FIDReC must receive the complaint by 1 Mar 2027 (six months after the final reply). If the case goes to adjudication, FIDReC charges individuals a S$50 case fee.',
+  )
   assert.deepEqual(report.timeline.map((t) => t.event), [
     'Payment of S$3,000',
-    'The complainant reported the scam to the institution',
-    'The complainant reported the scam to the police',
-    'The complainant sent a written complaint',
+    'The Complainant reported the scam to the institution',
+    'The Complainant reported the scam to the police',
+    'The Complainant sent a written complaint',
     'The institution gave its final reply',
   ])
-  assert.deepEqual(report.evidence_index, [{ id: 'E1', document: 'a letter or email from your bank (uploaded)' }, { id: 'E2', document: 'your bank statement (uploaded)' }])
+  assert.deepEqual(report.evidence_index, [{ id: 'E1', document: 'a letter or email from the bank (uploaded)' }, { id: 'E2', document: 'the bank statement (uploaded)' }])
   assert.equal(report.final_reply_used, true)
 })
 
@@ -222,15 +225,15 @@ const clauses = numberClauses([
   { clause_ref: '7', title: 'Access control', text_content: 'A financial institution shall implement controls to detect unauthorised access.', source: 'MAS Notice FSM-N06 (2024)' },
 ])
 
-test('every ready document is evidence, after those behind the facts; the model gets capped excerpts', () => {
+test('every ready document is evidence, after those behind the facts; the model gets each one whole', () => {
   const index = buildEvidenceIndex(findings, [{ id: 'doc-letter', evidenceType: null, text: 'x' }, accessLog])
   assert.deepEqual(index.map((e) => [e.id, e.label]), [
-    ['E1', 'a letter or email from your bank (uploaded)'],
-    ['E2', 'your bank statement (uploaded)'],
+    ['E1', 'a letter or email from the bank (uploaded)'],
+    ['E2', 'the bank statement (uploaded)'],
     ['E3', 'the bank’s login, device and IP records (uploaded)'.replace('’', "'")],
   ])
   const excerpts = documentExcerpts(index, [accessLog, { id: 'doc-letter', evidenceType: null, text: 'y'.repeat(9_000) }])
-  assert.equal(excerpts.find((e) => e.id === 'E1')?.excerpt.length, 4_000, 'capped per document')
+  assert.equal(excerpts.find((e) => e.id === 'E1')?.excerpt.length, 9_000, 'whole')
   assert.equal(excerpts.find((e) => e.id === 'E3')?.excerpt, accessLog.text)
 })
 
@@ -254,7 +257,7 @@ test('duties cite retrieved clauses and evidence, may name the frameworks, but n
   const checks = fidrecPackChecks([])
   assert.deepEqual(dutyFailures({ ...GOOD, institution_duties: [duty] }, clauses, facts, checks), [])
   const unknownClause = dutyFailures({ ...GOOD, institution_duties: [{ ...duty, clause_ids: ['R9'] }] }, clauses, facts, checks)
-  assert.deepEqual(unknownClause.map((f) => f.check), ['reference'])
+  assert.deepEqual(unknownClause.map((f) => f.check), ['clause_unknown'])
   const conclusion = dutyFailures({ ...GOOD, institution_duties: [{ ...duty, text: 'The institution is liable and must refund the complainant.' }] }, clauses, facts, checks)
   assert.ok(conclusion.some((f) => f.check === 'forbidden'))
   // Outside the duties section the SRF assessment stays the server's.
@@ -342,4 +345,72 @@ test("a regulation's own issue and effective dates may be stated (measured 20 No
   assert.deepEqual(dutyFailures({ ...GOOD, institution_duties: [duty] }, [abs], facts, fidrecPackChecks(abs.dates)).filter((f) => f.check === 'date'), [])
   const fn = readFileSync('supabase/functions/run_fidrec_pack_v1/index.ts', 'utf8')
   assert.match(fn, /\.\.\.clauses\.flatMap\(\(c\) => c\.dates\)/)
+})
+
+// Part B walk-through, case B (25 Nov), PB-24: a final reply read from a letter has no "qualifies" answer, so the
+// filing section said the complaint "is not resolved" and left out the deadline. It now counts from any confirmed
+// final reply, and names the document that shows the date (PB-13, wording chosen by Elena).
+test('the filing section counts the deadline from a confirmed final reply, whoever states its date', () => {
+  const fromLetter = { ...finalReply, date: '2026-11-10', qualifies: null }
+  const caseB: SnapshotFacts = { ...facts, bank_reply: { value: fromLetter, label: 'confirmed' } }
+  const caseBRoute = fidrecRouteFromFacts(caseB, '2026-11-25')
+  assert.equal(caseBRoute.available && caseBRoute.route, 'final_reply', 'a dated reply read from a letter opens the route (Elena, 26 Nov)')
+  // doc-letter is E1 in the evidence index.
+  const letter = [{ factKey: 'bank_reply' as const, values: [{ value: fromLetter, sources: [{ sourceType: 'document', sourceRef: { documentId: 'doc-letter', documentType: 'bank_correspondence' } }] }], resolution: { kind: 'agreed' as const } }]
+  const report = assembleFidrecPack({ prose: GOOD, source: 'model', facts: caseB, findings: letter as never, evidenceIndex: index, route: caseBRoute, finalReplyUsed: true, today: '2026-11-25' })
+  // Wording chosen by Elena (25 Nov): the pack says whose date it is and never decides whether the reply "qualifies".
+  assert.equal(
+    report.route,
+    "The institution's letter dated 10 Nov 2026 says it is its final reply (E1). Counted from that date, FIDReC must receive the complaint by 10 May 2027 (six months after the final reply). If the case goes to adjudication, FIDReC charges individuals a S$50 case fee.",
+  )
+  assert.doesNotMatch(report.route, /not resolved|qualif/)
+
+  const late = assembleFidrecPack({ prose: GOOD, source: 'model', facts: caseB, findings: letter as never, evidenceIndex: index, route: caseBRoute, finalReplyUsed: true, today: '2027-06-01' })
+  // CR-2 (27 Nov): after the six months the pack states both dates, the rules and the passage on what a final reply is.
+  assert.ok(late.route.startsWith("The institution's letter dated 10 Nov 2026 says it is its final reply (E1). Six months from that date ended on 10 May 2027 (Rule 13(1)(ii); Rule 5(vi)). FIDReC's Terms of Reference say a final reply is"), late.route)
+
+  const noFinalReply: SnapshotFacts = { ...facts, bank_reply: { value: { ...finalReply, status: 'acknowledged', date: null }, label: 'confirmed' } }
+  const fourWeeks = assembleFidrecPack({ prose: GOOD, source: 'model', facts: noFinalReply, findings: [], evidenceIndex: index, route: fidrecRouteFromFacts(noFinalReply, '2026-11-25'), finalReplyUsed: false })
+  assert.match(fourWeeks.route, /^The Complainant complained in writing more than four weeks ago and the complaint is not resolved\./)
+})
+
+// PB-23 (wording chosen by Elena, 25 Nov): a case outside the SRF says so before the SRF duties.
+test('the duties section opens with one sentence when every payment is likely outside the SRF', () => {
+  const investment: SnapshotFacts = {
+    ...facts,
+    scam_type: { value: ['investment'], label: 'confirmed' },
+    transactions: { value: [{ date: '2026-08-02', amount: sgd(3000), channel: null, payee: null, last4: null, instrument: 'account_transfer' }], label: 'confirmed' },
+  }
+  const outside = assembleFidrecPack({ prose: GOOD, source: 'model', facts: investment, findings: [], evidenceIndex: index, route, finalReplyUsed: false })
+  assert.equal(
+    outside.duties_note,
+    "This payment is likely not covered by the SRF (see 'How the rules may apply'). The duties below are listed because FIDReC can consider how the institution handled the case.",
+  )
+  const phishing: SnapshotFacts = {
+    ...facts,
+    scam_type: { value: ['phishing_sms_or_message'], label: 'confirmed' },
+    credentials_or_otp_shared: { value: 'entered_on_fake_site_or_app', label: 'confirmed' },
+    transactions: { value: [{ date: '2026-08-02', amount: sgd(3000), channel: null, payee: null, last4: null, instrument: 'account_transfer' }], label: 'confirmed' },
+  }
+  assert.equal(assembleFidrecPack({ prose: GOOD, source: 'model', facts: phishing, findings: [], evidenceIndex: index, route, finalReplyUsed: false }).duties_note, null)
+  const view = readFileSync('components/state-machine/layer3/fidrec-pack-view.tsx', 'utf8')
+  assert.match(view, /\{pack\.duties_note \? <p className="mb-3 text-sm" data-duties-note>\{pack\.duties_note\}<\/p> : null\}/)
+  assert.match(readFileSync('lib/server/facts/fidrec-pack-pdf.ts', 'utf8'), /if \(pack\.duties_note\) await builder\.addParagraph\(pack\.duties_note\)/)
+})
+
+// PB-12 (Part B walk-through, 25 Nov): points ended "(E1). (E1)".
+test('a closing citation the page adds anyway is not printed twice', () => {
+  const prose = {
+    ...GOOD,
+    arguments_for_claimant: [
+      { text: 'The statement records the S$3,000 transfer (E1).', evidence_ids: ['E1'] },
+      { text: 'The letter is about another payment (E9).', evidence_ids: ['E1'] },
+    ],
+    institution_duties: [{ text: 'The records do not show whether the payment was held (R1, R2; E1).', clause_ids: ['R1', 'R2'], evidence_ids: ['E1'] }],
+  }
+  const report = assembleFidrecPack({ prose, source: 'model', facts, findings: [], evidenceIndex: index, route, finalReplyUsed: false })
+  assert.equal(report.arguments_for_claimant[0].text, 'The statement records the S$3,000 transfer.')
+  assert.equal(report.arguments_for_claimant[1].text, 'The letter is about another payment (E9).', 'a citation the page does not add stays')
+  assert.equal(report.institution_duties[0].text, 'The records do not show whether the payment was held.')
+  assert.equal(report.timeline[0].date, '2 Aug 2026', 'PB-10: chronology dates read like the rest of the pack')
 })

@@ -3,6 +3,8 @@ export * from "./normalise.ts";
 export * from "./institutions.ts";
 export * from "./reconcile.ts";
 export * from "./snapshot.ts";
+export * from "./difference.ts";
+export * from "./dates.ts";
 export * from "./answers.ts";
 export * from "./extraction.ts";
 export * from "./display.ts";
@@ -18,3 +20,4 @@ export * from "./bank-pack.ts";
 export * from "./fidrec-pack.ts";
 // The FIDReC update's switch: one helper for the web app and the pack functions.
 export * from "./update/switch.ts";
+export * from "./approved-wording.ts";

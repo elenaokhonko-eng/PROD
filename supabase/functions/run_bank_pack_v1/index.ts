@@ -17,10 +17,12 @@ import {
   bankPackTexts,
   buildBankPackInput,
   chatJson,
+  describeReferenceSource,
   documentedFacts,
   type EvidenceFinding,
   mapBankPackProse,
   parseBankPackProse,
+  plainWords,
   produceChecked,
   type SnapshotFacts,
 } from "../_shared/facts/index.ts";
@@ -140,6 +142,31 @@ Deno.serve(async (req) => {
       }
     }
 
+    // The documents' words, so a reference the check will not print can be described by where it comes from.
+    const { data: documentRows, error: documentsErr } = await supabase
+      .from("case_documents")
+      .select("id, verified_document_type, content_latest_id")
+      .eq("case_id", case_id)
+      .eq("processing_status", "ready")
+      .order("upload_date", { ascending: true });
+    if (documentsErr) return json({ ok: false, error: "documents_unavailable", code: documentsErr.code ?? null }, 500);
+    const contentIds = (documentRows ?? []).map((d) => d.content_latest_id).filter((id): id is string => Boolean(id));
+    const { data: contents, error: contentsErr } = contentIds.length
+      ? await supabase.from("case_documents_content").select("id, text_content").in("id", contentIds)
+      : { data: [] as Array<{ id: string; text_content: string | null }>, error: null };
+    if (contentsErr) return json({ ok: false, error: "documents_unavailable", code: contentsErr.code ?? null }, 500);
+    const contentText = new Map((contents ?? []).map((c) => [c.id as string, (c.text_content as string | null) ?? null]));
+    const referenceSources = {
+      documents: (documentRows ?? []).map((d) => ({
+        id: d.id as string,
+        label: "",
+        type: (d.verified_document_type as string | null) ?? null,
+        text: d.content_latest_id ? contentText.get(d.content_latest_id as string) ?? null : null,
+      })),
+      story: (storyRow?.story_text as string | null) ?? "",
+      voice: "first_person" as const,
+    };
+
     // With the update on, records stay out of the model's input (condition B); otherwise the input is as before.
     const input = buildBankPackInput({
       facts,
@@ -161,6 +188,7 @@ ${JSON.stringify(input, null, 2)}`;
       mapText: mapBankPackProse,
       texts: bankPackTexts,
       fallback: bankPackFallback,
+      describeReference: (ref) => describeReferenceSource(ref, referenceSources),
       generate: (previousFailures) =>
         chatJson(
           {
@@ -198,12 +226,18 @@ ${JSON.stringify(input, null, 2)}`;
       model: BANK_PACK_MODEL,
       release: typeof body.release === "string" ? body.release.slice(0, 40) : null,
     };
-    if (result.source === "fallback") console.warn(`Bank pack fixed wording used: ${JSON.stringify(review)}`);
+    if (result.source === "fallback") console.warn(`Bank pack not completed: ${JSON.stringify(review)}`);
     const { error: reviewErr } = await supabase.from("analytics_events").insert({
       event_name: result.source === "fallback" ? "bank_pack_fixed_wording" : "bank_pack_generated",
       event_data: review,
     });
     if (reviewErr) console.error(`Bank pack review log failed: ${reviewErr.code ?? "unknown"}`);
+
+    // "A pack is never reduced" (Elena, 27 Nov 2026): the fixed wording leaves out the account of what happened, so it
+    // is never delivered. Nothing is committed: the person is told it could not be completed and can generate again.
+    if (result.source === "fallback") {
+      return json({ ok: false, reason: "output_validation_failed", error: "The bank pack could not be completed", checks: result.hardChecks.map((check) => ({ check })) }, 422);
+    }
 
     const report = assembleBankPack({
       prose: result.output,
@@ -237,7 +271,7 @@ ${JSON.stringify(input, null, 2)}`;
 
 // The old report's wording rule, kept: "disputed", never "unauthorised" (run_report_selfserve_v1).
 function sanitizeProse(text: string): string {
-  return text.replace(/\bunauthori[sz]ed\b/gi, "disputed").replace(/[ \t]{2,}/g, " ").trim();
+  return plainWords(text.replace(/\bunauthori[sz]ed\b/gi, "disputed"), "me").replace(/[ \t]{2,}/g, " ").trim();
 }
 
 function json(obj: unknown, status = 200) {

@@ -8,6 +8,11 @@
  * answered; the server enforces the same rule when the facts are frozen.
  */
 
+import { APPROVED, differenceOnScreen, differenceTick, transactionRows, type Transaction } from '@/lib/facts'
+import { PaymentsTable } from '@/components/state-machine/facts/payments-table'
+import { OtherPayments } from '@/components/state-machine/facts/other-payments'
+import { StatementMethods } from '@/components/state-machine/facts/statement-method'
+import { StatementChecks } from '@/components/state-machine/facts/statement-checks'
 import { useRef, useState } from 'react'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
@@ -30,8 +35,10 @@ import {
   FactsRequestError,
   type FactsView,
   type ResolutionInput,
+  factsStillChecking,
   useCaseFacts,
   useConfirmFacts,
+  useDisputedPayments,
   useResolveFinding,
 } from '@/hooks/state-machine/facts/use-case-facts'
 
@@ -59,13 +66,22 @@ export interface ConfirmFactsPanelProps {
 export function ConfirmFactsPanel({ caseId, stage, onConfirmed, showIntro = true }: ConfirmFactsPanelProps) {
   const facts = useCaseFacts(caseId, stage)
   const resolve = useResolveFinding(caseId, stage)
-  const confirm = useConfirmFacts(caseId, stage)
+  // The tick for a difference between the amount lost and the payments (12.11). It is held against the two figures, so
+  // a change to either leaves the box empty again.
+  // Untouched (undefined), a tick already saved for these figures counts, from this stage or an earlier one.
+  const [tickedFigures, setTickedFigures] = useState<string | null | undefined>(undefined)
+  const ticked = useRef<{ total: number; sum: number } | undefined>(undefined)
+  // Date pairs the person ticked as correct (12.24), each held against its own dates.
+  const [dateTicks, setDateTicks] = useState<Record<string, boolean>>({})
+  const disputed = useDisputedPayments(caseId, stage)
+  const tickedDates = useRef<string[] | undefined>(undefined)
+  const confirm = useConfirmFacts(caseId, stage, () => ticked.current, () => tickedDates.current)
   const [reviewing, setReviewing] = useState(false)
   // A double-click lands before the button re-renders as disabled; without this guard it froze the facts twice and
   // started two generations (hardening item 4, 8 Nov).
   const confirming = useRef(false)
 
-  if (facts.isPending || (facts.data && 'inProgress' in facts.data)) {
+  if (factsStillChecking(facts)) {
     return (
       <StateMachineLoading
         title="Checking your story against your answers and documents"
@@ -76,18 +92,30 @@ export function ConfirmFactsPanel({ caseId, stage, onConfirmed, showIntro = true
   if (facts.isError) {
     // The daily model budget is used up (cost-controls spec §5 B4): say so calmly; nothing is lost.
     const paused = facts.error instanceof FactsRequestError && facts.error.reason === 'daily_limit'
+    const timedOut = facts.error instanceof FactsRequestError && facts.error.reason === 'reading_timed_out'
+    // Over the payment limit (12.13): trying again would change nothing.
+    const tooMany = facts.error instanceof FactsRequestError && facts.error.reason === 'too_many_payments'
+    const ceiling = facts.error instanceof FactsRequestError && facts.error.reason === 'call_ceiling'
     return (
       <Card role="alert">
         <CardHeader>
-          <CardTitle>{paused ? 'We’ve paused new checks for today' : 'We couldn’t check your facts just now'}</CardTitle>
+          <CardTitle>{tooMany ? 'Too many payment lines' : paused ? 'We’ve paused new checks for today' : 'We couldn’t check your facts just now'}</CardTitle>
           <CardDescription>
-            {paused
-              ? 'Your story and documents are saved. Please come back tomorrow, or email info@guidebuoyai.sg and we’ll let you know when it’s ready.'
-              : 'Nothing has been lost. Please try again in a moment.'}
+            {ceiling
+              ? APPROVED.callCeiling
+              : tooMany
+              ? APPROVED.tooManyPayments
+              : paused
+              ? stage === 'free'
+                ? APPROVED.evaluationCap
+                : 'Your story and documents are saved. Please come back tomorrow, or email info@guidebuoyai.sg and we’ll let you know when it’s ready.'
+              : timedOut
+                ? APPROVED.readingTimedOut
+                : 'Nothing has been lost. Please try again in a moment.'}
           </CardDescription>
         </CardHeader>
         <CardContent>
-          <Button onClick={() => facts.refetch()}>Try again</Button>
+          {!tooMany && !ceiling && <Button onClick={() => facts.tryAgain()}>Try again</Button>}
         </CardContent>
       </Card>
     )
@@ -106,7 +134,11 @@ export function ConfirmFactsPanel({ caseId, stage, onConfirmed, showIntro = true
     }
   }
   const clashing = view.findings.filter((f) => clashes.has(f.factKey))
-  const agreed = view.findings.filter((f) => f.findingType === 'agreed' && !clashes.has(f.factKey))
+  // Where the amount lost and the payments differ, either may need correcting, so both get a card even if their
+  // sources agreed; the "Change" links above Continue jump to it.
+  const inDates = new Set(view.dates.flatMap((check) => check.factKeys))
+  const toCorrect = view.findings.filter((f) => f.findingType === 'agreed' && !clashes.has(f.factKey) && ((view.difference && (f.factKey === 'total_loss' || f.factKey === 'transactions')) || inDates.has(f.factKey)))
+  const agreed = view.findings.filter((f) => f.findingType === 'agreed' && !clashes.has(f.factKey) && !toCorrect.includes(f))
   const toCheck = view.findings.filter((f) => f.findingType !== 'agreed')
   const groups: Array<{ type: Finding['findingType']; title: string }> = [
     { type: 'conflict', title: 'Different answers' },
@@ -117,6 +149,14 @@ export function ConfirmFactsPanel({ caseId, stage, onConfirmed, showIntro = true
   // While the facts reload in the background (a document just finished, an answer was saved) the list on screen may be
   // out of date, and the server refuses a confirmation made then (facts_in_progress; 24 Nov 2026 gate run).
   const refreshing = facts.isFetching
+
+  const figures = view.difference ? `${view.difference.total}:${view.difference.sum}` : null
+  const tickedNow = figures !== null && (tickedFigures === undefined ? view.difference!.confirmed : tickedFigures === figures)
+  const dateTicked = (check: { key: string; confirmed: boolean }) => dateTicks[check.key] ?? check.confirmed
+  ticked.current = view.difference && tickedNow ? { total: view.difference.total, sum: view.difference.sum } : undefined
+  const differenceSettled = !view.difference || tickedNow
+  const datesSettled = view.dates.every((check) => check.confirmable && dateTicked(check))
+  tickedDates.current = view.dates.length ? view.dates.filter((check) => check.confirmable && dateTicked(check)).map((check) => check.key) : undefined
 
   async function handleConfirm() {
     if (confirming.current) return
@@ -135,7 +175,7 @@ export function ConfirmFactsPanel({ caseId, stage, onConfirmed, showIntro = true
         <CardHeader>
           <CardTitle>Your facts haven’t changed</CardTitle>
           <CardDescription>
-            Nothing has changed since you confirmed your facts on {new Date(view.latestSnapshot.createdAt).toLocaleDateString('en-SG')}.
+            Nothing has changed since you confirmed your facts on {new Date(view.latestSnapshot.createdAt).toLocaleDateString('en-SG', { dateStyle: 'medium', timeZone: 'Asia/Singapore' })}.
           </CardDescription>
         </CardHeader>
         <CardContent className="flex flex-wrap gap-3">
@@ -193,7 +233,7 @@ export function ConfirmFactsPanel({ caseId, stage, onConfirmed, showIntro = true
       {view.consistencyIssues.length > 0 && (
         <Card role="alert">
           <CardHeader>
-            <CardTitle>Two answers don’t fit together</CardTitle>
+            <CardTitle>{view.consistencyIssues.every((i) => i.message === APPROVED.tooManyPayments || i.message === APPROVED.tooManyPaymentsStated) ? 'Too many payment lines' : 'Two answers don’t fit together'}</CardTitle>
           </CardHeader>
           <CardContent className="space-y-3 text-sm">
             {view.consistencyIssues.map((issue) => (
@@ -213,7 +253,7 @@ export function ConfirmFactsPanel({ caseId, stage, onConfirmed, showIntro = true
         </Card>
       )}
 
-      {clashing.length > 0 && (
+      {(clashing.length > 0 || toCorrect.length > 0) && (
         <section aria-labelledby="facts-clashing" className="space-y-4">
           <h2 id="facts-clashing" className="text-lg font-semibold">Answers to check</h2>
           {clashing.map((finding) => (
@@ -227,8 +267,22 @@ export function ConfirmFactsPanel({ caseId, stage, onConfirmed, showIntro = true
               onResolve={(resolution) => resolve.mutate({ findingId: finding.id, resolution })}
             />
           ))}
+          {toCorrect.map((finding) => (
+            <FindingCard
+              key={finding.id}
+              finding={finding}
+              stageName={stageName}
+              saving={resolve.isPending && resolve.variables?.findingId === finding.id}
+              error={resolve.isError && resolve.variables?.findingId === finding.id ? errorText(resolve.error) : null}
+              onResolve={(resolution) => resolve.mutate({ findingId: finding.id, resolution })}
+            />
+          ))}
         </section>
       )}
+
+      <StatementChecks statements={view.statements} />
+      <OtherPayments payments={view.otherPayments} preListed={view.paymentsPreListed} saving={disputed.isPending || refreshing} onChange={(ids) => disputed.mutate({ ids })} />
+      <StatementMethods questions={view.methodQuestions} saving={disputed.isPending || refreshing} onChange={(methods) => disputed.mutate({ methods })} />
 
       {agreed.length > 0 && (
         <details className="rounded-lg border p-4">
@@ -237,7 +291,12 @@ export function ConfirmFactsPanel({ caseId, stage, onConfirmed, showIntro = true
             {agreed.map((f) => (
               <div key={f.id}>
                 <dt className="text-muted-foreground">{f.label}</dt>
-                <dd>{f.values[0]?.display ?? 'Not known'}</dd>
+                <dd>
+                  {f.values[0]?.display ?? 'Not known'}
+                  {f.factKey === 'transactions' && Array.isArray(f.values[0]?.value) ? (
+                    <PaymentsTable rows={transactionRows(f.values[0].value as Transaction[])} />
+                  ) : null}
+                </dd>
               </div>
             ))}
           </dl>
@@ -264,9 +323,60 @@ export function ConfirmFactsPanel({ caseId, stage, onConfirmed, showIntro = true
         )
       })}
 
+      {view.difference && (
+        <Card role="group" aria-label="Amount lost and payments" className="border-2 border-amber-500">
+          <CardContent className="space-y-3 pt-6 text-sm">
+            <p className="font-medium">{differenceOnScreen(view.difference)}</p>
+            <p className="flex flex-wrap gap-x-4 gap-y-1">
+              {(['total_loss', 'transactions'] as const).map((key) => {
+                const target = view.findings.find((f) => f.factKey === key)
+                return target ? <a key={key} href={`#finding-${target.id}`} className="font-medium underline">Change: {target.label}</a> : null
+              })}
+            </p>
+            <label className="flex items-start gap-2">
+              <input
+                type="checkbox"
+                className="mt-1 accent-primary"
+                checked={tickedNow}
+                onChange={(e) => setTickedFigures(e.target.checked ? figures : null)}
+              />
+              <span>{differenceTick(view.difference)}</span>
+            </label>
+          </CardContent>
+        </Card>
+      )}
+
+      {view.notCompared ? <p className="rounded-lg border p-4 text-sm">{APPROVED.otherCurrency}</p> : null}
+
+      {view.dates.map((check) => (
+        // A pair that can be true is only put to the person: no warning colour (Elena, 29 Nov 2026).
+        <Card key={check.key} role="group" aria-label="Dates" className={check.confirmable ? '' : 'border-2 border-amber-500'}>
+          <CardContent className="space-y-3 pt-6 text-sm">
+            <p className="font-medium">{check.sentence}</p>
+            <p className="flex flex-wrap gap-x-4 gap-y-1">
+              {check.factKeys.map((key) => {
+                const target = view.findings.find((f) => f.factKey === key)
+                return target ? <a key={key} href={`#finding-${target.id}`} className="font-medium underline">Change: {target.label}</a> : null
+              })}
+            </p>
+            {check.confirmable ? (
+              <label className="flex items-start gap-2">
+                <input
+                  type="checkbox"
+                  className="mt-1 accent-primary"
+                  checked={dateTicked(check)}
+                  onChange={(e) => setDateTicks((ticks) => ({ ...ticks, [check.key]: e.target.checked }))}
+                />
+                <span>These dates are correct.</span>
+              </label>
+            ) : null}
+          </CardContent>
+        </Card>
+      ))}
+
       <div className="flex flex-col gap-2">
         {confirm.isError && <p role="alert" className="text-sm text-destructive">{errorText(confirm.error)}</p>}
-        <Button size="lg" onClick={handleConfirm} disabled={!canContinue || confirm.isPending || refreshing}>
+        <Button size="lg" onClick={handleConfirm} disabled={!canContinue || !differenceSettled || !datesSettled || confirm.isPending || refreshing}>
           {confirm.isPending ? 'Saving…' : `Confirm and continue to your ${stageName}`}
         </Button>
         {!canContinue ? (
@@ -470,7 +580,7 @@ function FindingCard({
                 <label
                   key={box.id}
                   data-disputed={disputed || undefined}
-                  className={`relative flex cursor-pointer flex-col gap-1 rounded-md border p-3 text-sm transition-colors has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-ring ${selected ? 'border-primary bg-primary/10' : disputed ? 'border-2 border-amber-500 bg-amber-50 hover:border-primary/60 dark:bg-amber-950/30' : 'hover:border-primary/60'}`}
+                  className={`${finding.factKey === 'transactions' ? 'min-w-0 sm:col-span-2 ' : ''}relative flex cursor-pointer flex-col gap-1 rounded-md border p-3 text-sm transition-colors has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-ring ${selected ? 'border-primary bg-primary/10' : disputed ? 'border-2 border-amber-500 bg-amber-50 hover:border-primary/60 dark:bg-amber-950/30' : 'hover:border-primary/60'}`}
                 >
                   <input
                     type={inputType}
@@ -483,6 +593,10 @@ function FindingCard({
                     {box.label}
                     {selected && <span aria-hidden className="text-primary">✓</span>}
                   </span>
+                  {/* The payments behind the count and total, as a table (Elena, 27 Nov 2026). */}
+                  {finding.factKey === 'transactions' && !fixedList && Array.isArray(finding.values[Number(box.id)]?.value) ? (
+                    <PaymentsTable rows={transactionRows(finding.values[Number(box.id)].value as Transaction[])} />
+                  ) : null}
                   {disputed && <span className="text-xs font-medium text-amber-800 dark:text-amber-300">Found in your sources; doesn’t match the other answer</span>}
                   {box.sources.length > 0 && (
                     <ul className="space-y-1 text-muted-foreground">

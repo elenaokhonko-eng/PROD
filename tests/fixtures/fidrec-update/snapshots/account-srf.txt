@@ -21,13 +21,13 @@ The database lists this network as a hosting or VPN provider. (E4)
 The institution's record gives the location as Exampleland. (E4)
 An IP location is the provider's estimate of where the network is registered or used. It can differ from where the person was, for example on mobile data, a VPN or a hosting service. Addresses can be reassigned over time; this lookup used a database dated 2025-10-01.
 ## account_access_sequence: The sequence the records show
-- 1. The complainant states that they entered their credentials, card details or a one-time code on a fake website or app.
+- 1. The Complainant states that they entered their credentials, card details or a one-time code on a fake website or app.
 - 2. The institution's record shows a digital token activated at 21:06 on 3 July 2025 on a device labelled 'Phone model EX-200'. The record shows the activation was authorised by SMS one-time code, sent to registered mobile number. (E4)
-- 3. The complainant states that this device is not theirs.
+- 3. The Complainant states that this device is not theirs.
 - 4. The record shows an alert about the activation sent at 21:06 on 3 July 2025 to registered mobile number. (E4)
 - 5. The record shows a login at 21:10 on 3 July 2025 from this device, authorised by digital token. (E4)
 - 5. The record shows a payee added at 21:20 on 3 July 2025 from this device, authorised by digital token. (E4)
-- 9. The complainant reported to the institution on 4 July 2025. The record shows access to the account blocked at 09:30 on 4 July 2025. (E4)
+- 9. The Complainant reported to the institution on 4 July 2025. The record shows access to the account blocked at 09:30 on 4 July 2025. (E4)
 ## duty_time_checks: Time-stamped points in the SRF Guidelines and the E-Payments User Protection Guidelines
 MAS guidelines that set out the duties of institutions and account holders and how losses are shared.
 ### The 12 hours after the digital token was activated
@@ -57,8 +57,8 @@ Record: The record shows a payee added at 21:20 on 3 July 2025 from a device lab
 Expected: The text of paragraph 4.2.2 of the Shared Responsibility Framework Guidelines in force on 3 July 2025 is not held in a verified version.
 Expected: The text of paragraph 4.9 of the E-Payments User Protection Guidelines in force on 3 July 2025 is not held in a verified version.
 Side by side: The documents expect what paragraph 4.2.2 of the Shared Responsibility Framework Guidelines and paragraph 4.9 of the E-Payments User Protection Guidelines set out. The record shows a payee added at 21:20 on 3 July 2025 from a device labelled 'Phone model EX-200'. The record shows no alert between this event and the next recorded event.
-The institution's record shows a login at 21:35 on 3 July 2025 from a device labelled 'Browser on desktop EX-PC'. The complainant states that this device is not theirs. The record shows the login was authorised by digital token. The record shows no alert between this event and the next recorded event. The record shows this login was approved with the digital token activated at 21:06 on 3 July 2025. (E4)
-The institution's record shows a login at 07:05 on 4 July 2025 from a device labelled 'Tablet model EX-T1'. The complainant states that they are not sure whether this device is theirs. The record shows the login was authorised by digital token. The record shows no alert between this event and the next recorded event. The record shows this login was approved with the digital token activated at 21:06 on 3 July 2025. (E4)
+The institution's record shows a login at 21:35 on 3 July 2025 from a device labelled 'Browser on desktop EX-PC'. The Complainant states that this device is not theirs. The record shows the login was authorised by digital token. The record shows no alert between this event and the next recorded event. The record shows this login was approved with the digital token activated at 21:06 on 3 July 2025. (E4)
+The institution's record shows a login at 07:05 on 4 July 2025 from a device labelled 'Tablet model EX-T1'. The Complainant states that they are not sure whether this device is theirs. The record shows the login was authorised by digital token. The record shows no alert between this event and the next recorded event. The record shows this login was approved with the digital token activated at 21:06 on 3 July 2025. (E4)
 Placeholder statement srf.newdevice.bank, revision 1. (R1, R2, E4)
 Record: Payment 1 of S$12,000 on 3 July 2025 is at or above the default threshold, S$100. The record shows an alert for it sent at 21:40 on 3 July 2025 to holder@example.com. (E1, E4)
 Expected: The text of paragraph 4.2.3 of the Shared Responsibility Framework Guidelines in force on 3 July 2025 is not held in a verified version.
@@ -72,38 +72,38 @@ Record: Payment 3 of S$7,000 on 4 July 2025 is at or above the default threshold
 Expected: The text of paragraph 4.2.3 of the Shared Responsibility Framework Guidelines in force on 4 July 2025 is not held in a verified version.
 Expected: The text of paragraph 4.10 of the E-Payments User Protection Guidelines in force on 4 July 2025 is not held in a verified version.
 Side by side: The documents expect what paragraph 4.2.3 of the Shared Responsibility Framework Guidelines and paragraph 4.10 of the E-Payments User Protection Guidelines set out. Payment 3 of S$7,000 on 4 July 2025 is at or above the default threshold, S$100. The record shows no alert for it.
-Record: The complainant reported to the institution on 4 July 2025 (hotline). The record shows access blocked at 09:30 on 4 July 2025. The record shows no disputed payment after the report or the block. (E1, E4)
+Record: The Complainant reported to the institution on 4 July 2025 (hotline). The record shows access blocked at 09:30 on 4 July 2025. The record shows no disputed payment after the report or the block. (E1, E4)
 Expected: The text of paragraph 4.2.4 of the Shared Responsibility Framework Guidelines in force on 3 July 2025 is not held in a verified version.
 Expected: The text of paragraph 4.14 of the E-Payments User Protection Guidelines in force on 3 July 2025 is not held in a verified version.
-Side by side: The complainant reported to the institution on 4 July 2025 (hotline). The record shows access blocked at 09:30 on 4 July 2025. The record shows no disputed payment after the report or the block. The record shows this, as the documents expect.
+Side by side: The Complainant reported to the institution on 4 July 2025 (hotline). The record shows access blocked at 09:30 on 4 July 2025. The record shows no disputed payment after the report or the block. The record shows this, as the documents expect.
 Record: The bank statement shows a balance of S$56,000 immediately before the first disputed payment. The disputed payments out of the account total S$31,500 (3 payments), 56.25% of that balance. Payment 3, at 07:10 on 4 July 2025, brings the amount transferred out within 24 hours to S$31,500, 56.25% of the balance. The record does not show that payment 3 or any later payment was blocked or held; it shows access blocked at 09:30 on 4 July 2025. (E1, E4)
 Expected: Paragraph 4.2.5 of the Synthetic SRF Guidelines, version Issued 2024: "Placeholder text of 4.2.5." (R3)
 Side by side: The document expects what paragraph 4.2.5 of the Synthetic SRF Guidelines (R3) sets out. The bank statement shows a balance of S$56,000 immediately before the first disputed payment. The disputed payments out of the account total S$31,500 (3 payments), 56.25% of that balance. Payment 3, at 07:10 on 4 July 2025, brings the amount transferred out within 24 hours to S$31,500, 56.25% of the balance. The record does not show that payment 3 or any later payment was blocked or held; it shows access blocked at 09:30 on 4 July 2025.
 Record: The record shows 3 disputed payments from the account between 21:40 on 3 July 2025 and 07:10 on 4 July 2025. The record shows access blocked at 09:30 on 4 July 2025. (E1, E4)
 Expected: The text of paragraph 4.21 of the E-Payments User Protection Guidelines in force on 3 July 2025 is not held in a verified version.
 Side by side: The records provided do not show whether what paragraph 4.21 of the E-Payments User Protection Guidelines sets out took place.
-Record: The complainant reported to the institution on 4 July 2025. The institution's final reply is dated 28 July 2025, 16 business days later (Monday to Friday, less public holidays). (E2)
+Record: The Complainant reported to the institution on 4 July 2025. The institution's final reply is dated 28 July 2025, 16 business days later (Monday to Friday, less public holidays). (E2)
 Expected: The text of paragraph 7.9 of the Shared Responsibility Framework Guidelines in force on 3 July 2025 is not held in a verified version.
 Expected: The text of paragraph 4.26 of the E-Payments User Protection Guidelines in force on 3 July 2025 is not held in a verified version.
-Side by side: The complainant reported to the institution on 4 July 2025. The institution's final reply is dated 28 July 2025, 16 business days later (Monday to Friday, less public holidays). The record shows this, as the documents expect.
-Record: The institution's final reply dated 28 July 2025 is in the records. The reply states an outcome (rejected). It describes the complainant's conduct as 'negligent' and cites this conduct: entered the account password and a one-time code on a website reached from a message. (E2)
+Side by side: The Complainant reported to the institution on 4 July 2025. The institution's final reply is dated 28 July 2025, 16 business days later (Monday to Friday, less public holidays). The record shows this, as the documents expect.
+Record: The institution's final reply dated 28 July 2025 is in the records. The reply states an outcome (rejected). It describes the Complainant's conduct as 'negligent' and cites this conduct: entered the account password and a one-time code on a website reached from a message. (E2)
 Expected: The text of paragraph 7.10 of the Shared Responsibility Framework Guidelines in force on 3 July 2025 is not held in a verified version.
 Expected: The text of paragraph 7.7 of the E-Payments User Protection Guidelines in force on 3 July 2025 is not held in a verified version.
-Side by side: The institution's final reply dated 28 July 2025 is in the records. The reply states an outcome (rejected). It describes the complainant's conduct as 'negligent' and cites this conduct: entered the account password and a one-time code on a website reached from a message. The record shows this, as the documents expect.
-Record: The complainant asked the institution for its records on 10 July 2025. The institution's record of logins, devices and alerts is in the evidence. (E4, E5)
+Side by side: The institution's final reply dated 28 July 2025 is in the records. The reply states an outcome (rejected). It describes the Complainant's conduct as 'negligent' and cites this conduct: entered the account password and a one-time code on a website reached from a message. The record shows this, as the documents expect.
+Record: The Complainant asked the institution for its records on 10 July 2025. The institution's record of logins, devices and alerts is in the evidence. (E4, E5)
 Expected: The text of paragraph 7.5 of the Shared Responsibility Framework Guidelines in force on 3 July 2025 is not held in a verified version.
 Expected: The text of paragraph 4.25 of the E-Payments User Protection Guidelines in force on 3 July 2025 is not held in a verified version.
-Side by side: The complainant asked the institution for its records on 10 July 2025. The institution's record of logins, devices and alerts is in the evidence. The record shows this, as the documents expect.
-Record: The record shows the first alert sent at 21:06 on 3 July 2025. The complainant reported to the institution on 4 July 2025, 1 calendar day later. (E3, E4)
+Side by side: The Complainant asked the institution for its records on 10 July 2025. The institution's record of logins, devices and alerts is in the evidence. The record shows this, as the documents expect.
+Record: The record shows the first alert sent at 21:06 on 3 July 2025. The Complainant reported to the institution on 4 July 2025, 1 calendar day later. (E3, E4)
 Expected: The text of paragraph 7.3 of the Shared Responsibility Framework Guidelines in force on 3 July 2025 is not held in a verified version.
 Expected: The text of paragraph 3.14 of the E-Payments User Protection Guidelines in force on 3 July 2025 is not held in a verified version.
-Side by side: The record shows the first alert sent at 21:06 on 3 July 2025. The complainant reported to the institution on 4 July 2025, 1 calendar day later, as the documents expect.
-Record: The complainant reported to the police on 4 July 2025. The records provided do not show when supporting information was given to the institution. (E3, E4)
+Side by side: The record shows the first alert sent at 21:06 on 3 July 2025. The Complainant reported to the institution on 4 July 2025, 1 calendar day later, as the documents expect.
+Record: The Complainant reported to the police on 4 July 2025. The records provided do not show when supporting information was given to the institution. (E3, E4)
 Expected: The text of paragraph 7.3 of the Shared Responsibility Framework Guidelines in force on 3 July 2025 is not held in a verified version.
 Expected: The text of paragraph 3.14 of the E-Payments User Protection Guidelines in force on 3 July 2025 is not held in a verified version.
 Side by side: The records provided do not show whether what paragraph 7.3 of the Shared Responsibility Framework Guidelines and paragraph 3.14 of the E-Payments User Protection Guidelines set out took place.
 ## disputed_amount_charges: Charges and credit records while a transaction is disputed
-Record: The complainant reported the disputed transactions to the institution on 4 July 2025. The institution's final reply is dated 28 July 2025. The records provided do not show requests to pay the disputed amount or charges on it. (E2)
+Record: The Complainant reported the disputed transactions to the institution on 4 July 2025. The institution's final reply is dated 28 July 2025. The records provided do not show requests to pay the disputed amount or charges on it. (E2)
 Expected: The text of paragraph 8.1 of the E-Payments User Protection Guidelines in force on 4 July 2025 is not held in a verified version.
 Side by side: The records provided do not show whether what paragraph 8.1 of the E-Payments User Protection Guidelines sets out took place.
 Record: The institution's final reply is dated 28 July 2025. The reply rejects the claim. Counted from the date of the final reply, the 30 calendar days run from 28 July 2025 to 27 August 2025. The records provided do not show dispute resolution with FIDReC starting. The records provided do not show requests to pay the disputed amount or charges on it. (E2)
@@ -112,35 +112,35 @@ Side by side: The records provided do not show whether what paragraph 8.2 of the
 ## mas_notice_comparison: MAS notices
 MAS notices set requirements that MAS imposes on the institution. This section sets the institution's records beside those requirements. It does not say whether a requirement was met.
 A reviewed summary of this point is not yet available.
-Record: The institution's record shows a login at 21:10 on 3 July 2025 from a device labelled 'Phone model EX-200'. The complainant states that this device is not theirs. The record shows the login was authorised by digital token. (E4)
+Record: The institution's record shows a login at 21:10 on 3 July 2025 from a device labelled 'Phone model EX-200'. The Complainant states that this device is not theirs. The record shows the login was authorised by digital token. (E4)
 Expected: The text of paragraph 9 of MAS Notice FSM-N05 in force on 3 July 2025 is not held in a verified version.
-Side by side: The document expects what paragraph 9 of MAS Notice FSM-N05 sets out. The institution's record shows a login at 21:10 on 3 July 2025 from a device labelled 'Phone model EX-200'. The complainant states that this device is not theirs. The record shows the login was authorised by digital token.
-Record: The institution's record shows a login at 21:35 on 3 July 2025 from a device labelled 'Browser on desktop EX-PC'. The complainant states that this device is not theirs. The record shows the login was authorised by digital token. (E4)
+Side by side: The document expects what paragraph 9 of MAS Notice FSM-N05 sets out. The institution's record shows a login at 21:10 on 3 July 2025 from a device labelled 'Phone model EX-200'. The Complainant states that this device is not theirs. The record shows the login was authorised by digital token.
+Record: The institution's record shows a login at 21:35 on 3 July 2025 from a device labelled 'Browser on desktop EX-PC'. The Complainant states that this device is not theirs. The record shows the login was authorised by digital token. (E4)
 Expected: The text of paragraph 9 of MAS Notice FSM-N05 in force on 3 July 2025 is not held in a verified version.
-Side by side: The document expects what paragraph 9 of MAS Notice FSM-N05 sets out. The institution's record shows a login at 21:35 on 3 July 2025 from a device labelled 'Browser on desktop EX-PC'. The complainant states that this device is not theirs. The record shows the login was authorised by digital token.
-The record shows a login at 07:05 on 4 July 2025 from a device labelled 'Tablet model EX-T1'. The complainant states that they are not sure whether this device is theirs. (E4)
-Record: The institution's record shows a payee added at 21:20 on 3 July 2025 from a device labelled 'Phone model EX-200'. The complainant states that this device is not theirs. The record shows no alert between this change and the next recorded event. (E4)
+Side by side: The document expects what paragraph 9 of MAS Notice FSM-N05 sets out. The institution's record shows a login at 21:35 on 3 July 2025 from a device labelled 'Browser on desktop EX-PC'. The Complainant states that this device is not theirs. The record shows the login was authorised by digital token.
+The record shows a login at 07:05 on 4 July 2025 from a device labelled 'Tablet model EX-T1'. The Complainant states that they are not sure whether this device is theirs. (E4)
+Record: The institution's record shows a payee added at 21:20 on 3 July 2025 from a device labelled 'Phone model EX-200'. The Complainant states that this device is not theirs. The record shows no alert between this change and the next recorded event. (E4)
 Expected: The text of paragraph 9 of MAS Notice FSM-N05 in force on 3 July 2025 is not held in a verified version.
-Side by side: The document expects what paragraph 9 of MAS Notice FSM-N05 sets out. The institution's record shows a payee added at 21:20 on 3 July 2025 from a device labelled 'Phone model EX-200'. The complainant states that this device is not theirs. The record shows no alert between this change and the next recorded event.
+Side by side: The document expects what paragraph 9 of MAS Notice FSM-N05 sets out. The institution's record shows a payee added at 21:20 on 3 July 2025 from a device labelled 'Phone model EX-200'. The Complainant states that this device is not theirs. The record shows no alert between this change and the next recorded event.
 ## customer_fault_definitions: What each framework says about customer fault
 Placeholder statement eupg.fault.term, revision 1. (R4)
 A reviewed summary of this point is not yet available.
 Example Bank A's terms in force on 3 July 2025 are not held.
 ## customer_conduct_comparison: The conduct the records show, and what each document refers to
-The complainant states that they entered their credentials, card details or a one-time code on a fake website or app.
+The Complainant states that they entered their credentials, card details or a one-time code on a fake website or app.
 The E-Payments User Protection Guidelines do not refer to entering credentials, card details or a code on a website or app.
-The record shows 3 alerts, the first sent at 21:06 on 3 July 2025 to registered mobile number. The complainant reported to the institution on 4 July 2025, 1 calendar day after the first alert. (E4)
+The record shows 3 alerts, the first sent at 21:06 on 3 July 2025 to registered mobile number. The Complainant reported to the institution on 4 July 2025, 1 calendar day after the first alert. (E4)
 The E-Payments User Protection Guidelines refer to notifications and alerts from the institution in footnote 20 (R5).
 The record shows access blocked at 09:30 on 4 July 2025, channel recorded as 'hotline'. (E4)
 The E-Payments User Protection Guidelines do not refer to blocking access.
-The complainant reported to the police on 4 July 2025. (E3)
+The Complainant reported to the police on 4 July 2025. (E3)
 The E-Payments User Protection Guidelines do not refer to reporting to the police.
 The Shared Responsibility Framework Guidelines have no test of the account user's conduct.
-The institution's letter describes the complainant's conduct as 'negligent'. The conduct it cites is entered the account password and a one-time code on a website reached from a message. (E2)
+The institution's letter describes the Complainant's conduct as 'negligent'. The conduct it cites is entered the account password and a one-time code on a website reached from a message. (E2)
 The E-Payments User Protection Guidelines use the term 'recklessness'.
 The institution's own terms in force on 3 July 2025 are not held for that date.
 ## police_investigation: Police investigation
-FIDReC's Terms of Reference, Rule 5(iv), say FIDReC cannot take "cases under investigation by any law enforcement agency, including cases where allegations of fraud or criminal activity have been made, and where the matter has been referred to the police for investigation". A police report was made on 4 Jul 2025 (E3). The complainant did not provide a reply from the police on the outcome of the investigation.
+FIDReC's Terms of Reference, Rule 5(iv), say FIDReC cannot take "cases under investigation by any law enforcement agency, including cases where allegations of fraud or criminal activity have been made, and where the matter has been referred to the police for investigation". A police report was made on 4 Jul 2025 (E3). The Complainant did not provide a reply from the police on the outcome of the investigation.
 ## citations
 R1 mas.srf/4.2.1 version Issued 2024 on 2025-07-03
 R2 mas.eupg/4.7 version A on 2025-07-03

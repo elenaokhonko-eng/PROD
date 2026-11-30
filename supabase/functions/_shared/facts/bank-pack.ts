@@ -4,9 +4,12 @@
 // prose goes through the same ladder as the free evaluation (summary-ladder.ts produceChecked): checked, repaired,
 // regenerated once, and otherwise replaced by fixed wording, never "failed". Shared by run_bank_pack_v1 and its tests.
 
-import { formatFactValue, formatMoney } from "./display.ts";
+import { bankReplySentence } from "./approved-wording.ts";
+import { differenceNote } from "./difference.ts";
+import { formatDate, formatFactValue, formatMoney, paymentsByDocument, summariseTransactions, transactionRows } from "./display.ts";
 import { type EvidenceFinding, evidenceLists } from "./free-sections.ts";
-import type { FactKey, Money, ReportedEvent, Transaction } from "./keys.ts";
+import type { BankReply, FactKey, Money, ReportedEvent, Transaction } from "./keys.ts";
+import { withCapitalComplainant } from "./pack-voice.ts";
 import { assessSrf, srfAssessmentText, srfFactsFromSnapshot } from "./rules/srf.ts";
 import { buildTier0Input, SRF_VERDICT, TIER0_EXTRA_DATES, type Tier0Finding } from "./tier0.ts";
 import type { SnapshotFacts, ValidateOptions } from "./validate-output.ts";
@@ -17,10 +20,17 @@ export const BANK_PACK_VERSION = "bank_pack_v1";
 export const BANK_PACK_MIN_WORDS = 120;
 export const BANK_PACK_MAX_WORDS = 900;
 
+// The bank pack is itself the written complaint. A sentence saying none has been sent is rewritten by the AI, never
+// removed (Elena, 27 Nov 2026).
+const NOT_YET_COMPLAINED = /\b(?:have not|haven['’]t|did not|didn['’]t)\b[^.!?\n]*\bwritten complaint\b/i;
+
 export const BANK_PACK_CHECKS: ValidateOptions = {
   extraDates: TIER0_EXTRA_DATES,
   firstPerson: true,
-  forbidden: [{ pattern: SRF_VERDICT, detail: "the rules section is written by the server" }],
+  forbidden: [
+    { pattern: SRF_VERDICT, detail: "the rules section is written by the server" },
+    { pattern: NOT_YET_COMPLAINED, detail: "this document is itself the written complaint; rewrite without saying whether one was sent" },
+  ],
   userFacing: { minWords: BANK_PACK_MIN_WORDS, maxWords: BANK_PACK_MAX_WORDS },
 };
 
@@ -81,7 +91,10 @@ confirmed_facts holds the facts the person confirmed, each with a status.
 - status "confirmed" or "claimant_only": state as fact, in the first person.
 - status "not_sure" or "not_known": say it is not confirmed; never state a value for it.
 Never state a date, amount, institution or reference that differs from confirmed_facts. primary_narrative is the person's own story: use it only for the order of events and context, never for a fact that confirmed_facts covers. If primary_narrative is null, write only from confirmed_facts. A fact listed in facts_not_confirmed, or missing from confirmed_facts, has no value in the complaint.
+This document is itself the written complaint: never say whether a written complaint has been sent.
+Never list the payments one by one: payments_summary gives their number, total and dates, and the table shows each. When payments_summary is present, never say that no total is stated.
 Never use the input's field names or internal names; describe the facts in ordinary words.
+Never write "claimant-only", "claimant-reported", "excerpt", "payment summary", "case summary" or "confirmed case information": say "stated by me, with no document", "text" or "the confirmed facts".
 
 OUTPUT
 Return STRICT JSON only, with exactly these keys:
@@ -121,6 +134,7 @@ export function bankPackFallback(facts: SnapshotFacts): BankPackProse {
   const lines = (Object.keys(LETTER_LABELS) as FactKey[]).flatMap((key) => {
     const fact = facts[key];
     if (!fact) return [];
+    if (key === "written_complaint_sent" && (fact.value as ReportedEvent | null)?.value === "no") return [];
     const value = fact.label === "not_sure" || fact.label === "not_known" ? "not confirmed" : formatFactValue(key, fact.value);
     return [`- ${LETTER_LABELS[key]}: ${value}`];
   });
@@ -149,27 +163,46 @@ function confirmedValue<T>(facts: SnapshotFacts, key: FactKey): T | null {
 }
 
 /** Timeline from the confirmed facts: each payment, when the person found out, and who they told. Dated items first. */
+/** A single payment as a line of its own; several as their count, total and dates, which the line states itself. */
+export function paymentTimelineItem(list: readonly Transaction[]) {
+  if (!list.length) return null;
+  if (list.length === 1) {
+    const [t] = list;
+    return { item: { ...(t.date ? { date: t.date } : {}), event: `Payment of ${formatMoney(t.amount)}${t.payee ? ` to ${t.payee}` : ""}` }, summed: null };
+  }
+  const first = list.map((t) => t.date).filter((d): d is string => Boolean(d)).sort()[0];
+  const item: { date?: string; event: string } = { ...(first ? { date: first } : {}), event: summariseTransactions(list) };
+  return { item, summed: item };
+}
+
 export function bankPackTimeline(facts: SnapshotFacts): Array<{ date?: string; event: string }> {
   const items: Array<{ date?: string; event: string }> = [];
-  for (const t of confirmedValue<Transaction[]>(facts, "transactions") ?? []) {
-    items.push({ ...(t.date ? { date: t.date } : {}), event: `Payment of ${formatMoney(t.amount)}${t.payee ? ` to ${t.payee}` : ""}` });
-  }
+  const payments = paymentTimelineItem(confirmedValue<Transaction[]>(facts, "transactions") ?? []);
+  if (payments) items.push(payments.item);
   const discovered = confirmedValue<string>(facts, "date_discovered");
   if (discovered) items.push({ date: discovered, event: "I found out about the scam" });
   for (const [key, event] of REPORTED_EVENTS) {
     const reported = confirmedValue<ReportedEvent>(facts, key);
     if (reported?.value === "yes") items.push({ ...(reported.date ? { date: reported.date } : {}), event });
   }
-  return items.sort((a, b) => (a.date && b.date ? a.date.localeCompare(b.date) : a.date ? -1 : b.date ? 1 : 0));
+  // Item 15: the bank's reply, sorted by its date, which the sentence itself states.
+  const reply = confirmedValue<BankReply>(facts, "bank_reply");
+  const replyItem = reply && reply.status !== "none" && reply.status !== "not_final"
+    ? { ...(reply.date ? { date: reply.date } : {}), event: bankReplySentence(reply.status === "final_reply", formatDate(reply.date)) }
+    : null;
+  if (replyItem) items.push(replyItem);
+  items.sort((a, b) => (a.date && b.date ? a.date.localeCompare(b.date) : a.date ? -1 : b.date ? 1 : 0));
+  return items.map((item) => (item === replyItem || item === payments?.summed ? { event: item.event } : item));
 }
 
-export function bankPackTransactions(facts: SnapshotFacts): Array<Record<string, string>> {
-  return (confirmedValue<Transaction[]>(facts, "transactions") ?? []).map((t) => ({
-    date: t.date ?? "Not known",
-    amount: formatMoney(t.amount),
-    paid_to: t.payee ?? "Not known",
-    method: t.channel ?? t.instrument ?? "Not known",
-  }));
+// Part B walk-through (25 Nov). PB-10: dates read "3 Oct 2026", as everywhere else in the packs. PB-11: the payments
+// table shows words, not system values ("method: account_transfer", lower-case column names).
+export function withDisplayDates(items: Array<{ date?: string; event: string }>): Array<{ date?: string; event: string }> {
+  return items.map((item) => (item.date ? { ...item, date: formatDate(item.date) ?? item.date } : item));
+}
+
+export function bankPackTransactions(facts: SnapshotFacts, findings: readonly EvidenceFinding[] = []): Array<Record<string, string>> {
+  return transactionRows(confirmedValue<Transaction[]>(facts, "transactions") ?? [], paymentsByDocument(findings).map((d) => d.payments));
 }
 
 export interface BankPackReport {
@@ -206,30 +239,34 @@ export function assembleBankPack(args: {
   update?: BankPackUpdate | null;
 }): BankPackReport {
   const { facts } = args;
-  const { shown, missing } = evidenceLists(facts, args.findings);
+  const { shown, missing } = evidenceLists(facts, args.findings, { voice: "complainant" });
   const loss = confirmedValue<Money>(facts, "total_loss");
-  const update = args.update
+  const printed = args.update
+    ? { update_record_requests: args.update.requests, update_section8: args.update.section8 }
+    : {};
+  // Pinned records, kept exactly as read from the corpus: never reworded.
+  const pinned = args.update
     ? {
-      update_record_requests: args.update.requests,
-      update_section8: args.update.section8,
       update_citations: args.update.citations,
       update_statements: args.update.statements,
       update_flags: args.update.flags,
       update_generated_on: args.update.generatedOn,
     }
     : {};
-  return {
+  const report = withCapitalComplainant<BankPackReport>({
     report_version: BANK_PACK_VERSION,
     ...args.prose,
-    timeline: bankPackTimeline(facts),
-    disputed_transactions: bankPackTransactions(facts),
-    total_loss: loss ? formatMoney(loss) : null,
+    timeline: withDisplayDates(bankPackTimeline(facts)),
+    disputed_transactions: bankPackTransactions(facts, args.findings),
+    // A difference the person confirmed is stated beside the amount (12.11).
+    total_loss: [loss ? formatMoney(loss) : null, differenceNote(facts, "claimant")].filter(Boolean).join(". ") || null,
     evidence_checklist: [
       ...shown.map((label) => ({ label, present: true })),
       ...missing.map((label) => ({ label, present: false })),
     ],
-    rules_assessment: srfAssessmentText(assessSrf(srfFactsFromSnapshot(facts))),
+    rules_assessment: srfAssessmentText(assessSrf(srfFactsFromSnapshot(facts)), "complainant"),
     prose_source: args.source,
-    ...update,
-  };
+    ...printed,
+  });
+  return { ...report, ...pinned };
 }
