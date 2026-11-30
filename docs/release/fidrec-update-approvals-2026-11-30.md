@@ -123,7 +123,7 @@ Dates (decided by Elena, 30 Nov, 15:19): from 24 hours before the first disputed
 
 | No. | Decision | What it does | Elena, 30 Nov, 23:23 |
 |---|---|---|---|
-| D-1 | Load the standards corpus into the **staging** database | The verified clauses and approved statements become available to the pack on staging. It is on no hosted database today | **OK given, can proceed.** Before it runs, the agent reports what the load needs. If it needs a migration on staging, that migration is a separate go, and it must not disturb the #121 gate and walkthrough running on staging |
+| D-1 | Load the standards corpus into the **staging** database | The verified clauses and approved statements become available to the pack on staging. It is on no hosted database today | **OK given in principle; held until #121 is released.** The agent reported at 23:41 that the load needs seven migrations on staging, and the first edits rows that #121's FIDReC pack reads. The migrations are a separate go from Elena, after #121 is live |
 | D-2 | Switch the update's sections on, on **staging** (`FIDREC_UPDATE_SECTIONS_ENABLED`) | The new sections print in packs on staging | **Not now.** Only after #121 is live on production and signed off by Elena |
 | D-3 | The same two for **production** | The corpus and the sections on production | **Only when the FIDReC update itself goes to production**, after its gate and Elena's walkthrough |
 
