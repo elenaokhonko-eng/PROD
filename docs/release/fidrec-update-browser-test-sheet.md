@@ -58,10 +58,10 @@ The `fidrec-update` files were made for this sheet. Every name and number in the
 | 2.1 | Generate | Pack delivered. Record the time. It must not fail as "documents too long" |
 | 2.2 | "Filing with FIDReC" | "The institution's letter dated 20 Sep 2026 says it is its final reply (E#). Counted from that date, FIDReC must receive the complaint by 20 Mar 2027 (six months after the final reply)." |
 | 2.3 | Payments table | 146 rows, total S$36,255.58 |
-| 2.4 | New sections, after "The institution's position", before "Points for the Complainant" | In this order where the case supports them: "The institution's record of logins, devices and alerts"; "The institution's record of how the card payments were approved"; "Where the IP addresses in the records are registered"; "The sequence the records show"; "Time-stamped points in the SRF Guidelines and the E-Payments User Protection Guidelines"; "Charges and credit records while a transaction is disputed"; "MAS notices"; "Industry codes, announced measures and MAS's stated positions"; "Card scheme rules on disputing the card payments"; "What each framework says about customer fault"; "The conduct the records show, and what each document refers to"; "Police investigation". Record every one missing |
+| 2.4 | Order of the pack (requirement U-10) | Executive summary; The Complainant's position; The institution's position; Filing with FIDReC; Chronology; Disputed transactions; The institution's record of logins, devices and alerts; The institution's record of how the card payments were approved; Where the IP addresses in the records are registered; The institution's duties and what the records show; Charges and credit records while a transaction is disputed; MAS notices; Industry codes, announced measures and MAS's stated positions; Card scheme rules on disputing the card payments; What each framework says about customer fault; The conduct the records show, and what each document refers to; Police investigation; Evidence index (A and B). A section the case does not support is absent: record each. **No evidence checklist.** No "Remedy sought" yet |
 | 2.5 | Records table | The lines of REC and CARD as written, with their times, device references and IP address |
 | 2.6 | IP section | A line starting "IP address 203.0.113.41 — according to DB-IP Lite, [edition]:", the note that an IP location is an estimate, and "IP Geolocation by DB-IP (https://db-ip.com), licensed under CC BY 4.0". These are made-up addresses, so "no location or network owner held" is acceptable |
-| 2.7 | Sequence | Includes "The Complainant states that this device is not theirs." No finding that anyone breached a duty or was negligent |
+| 2.7 | Chronology | One dated list holding the events and the records' sequence, including "The Complainant states that this device is not theirs." directly under the token activation. Lines with no date follow the list. No finding that anyone breached a duty or was negligent |
 | 2.8 | Summary, positions, points, duties (AI-written) | No device reference, IP address or `hb-dev`. No verdict words outside quotation marks |
 | 2.9 | Whole PDF | "the Complainant" with a capital C everywhere, headings included |
 
@@ -70,9 +70,9 @@ The `fidrec-update` files were made for this sheet. Every name and number in the
 | No. | Case | Expected |
 |---|---|---|
 | 3.1 | U1 (no reply) | Heading "Police investigation". One paragraph: FIDReC's Terms of Reference, Rule 5(iv), say FIDReC cannot take "cases under investigation by any law enforcement agency, including cases where allegations of fraud or criminal activity have been made, and where the matter has been referred to the police for investigation". Then "A police report was made on 15 Aug 2026 (E#)." Then "The Complainant did not provide a reply from the police on the outcome of the investigation." |
-| 3.2 | U1 evidence checklist | "Missing: The police's reply on the outcome of the investigation: if the police have replied to you by email or letter about the investigation, you can add a copy. This is optional." (says "you": open wording point) |
+| 3.2 | U1 evidence checklist | The pack prints none. The screen's checklist is unchanged |
 | 3.3 | U2 (reply) | Same first two sentences, then: The police's reply dated 3 Oct 2026 states: "Investigations into your report are ongoing and the matter remains under investigation." (E#). No "did not provide" sentence |
-| 3.4 | U2 evidence checklist | The police's reply is shown, once. No "Missing" line for it |
+| 3.4 | U2 | The police reply appears in the "Police investigation" section only; the pack prints no checklist |
 | 3.5 | Both | The section never says in its own words whether the investigation is open or closed |
 | 3.6 | Generate with no reply | Not blocked: the reply is optional |
 
@@ -82,13 +82,25 @@ These expect the five rule reviews to be done and loaded (staging needs, section
 
 | No. | Look at | Expected |
 |---|---|---|
-| 4.1 | "Documents cited in the sections above" | Each entry: "R#: title, paragraph, version, link". R numbers do not repeat and follow on from the duty section's |
+| 4.1 | "Evidence index", part "B. Documents cited in the sections above" | Each entry: "R#: title, paragraph, version, link". R numbers do not repeat and follow on from the duties section's |
 | 4.2 | Every (R#) in the new sections and in the points | Has an entry in that list or in the duty section's list |
 | 4.3 | Three entries picked at random | The link opens, and the quoted or described words are in that paragraph of that version |
 | 4.4 | "Police investigation" | FIDReC Terms of Reference, Rule 5, is in the list |
-| 4.5 | "How the rules may apply" | Ends with a line starting "Sources: MAS/IMDA Guidelines on Shared Responsibility Framework (effective 16 Dec 2024); MAS E-Payments User Protection Guidelines". Every document named in that section's text is on the line |
+| 4.5 | The rules assessment, now inside "The institution's duties and what the records show" | Has a line starting "Sources: MAS/IMDA Guidelines on Shared Responsibility Framework (effective 16 Dec 2024); MAS E-Payments User Protection Guidelines". Every document named in that text is on the line |
 | 4.6 | Dates | A paragraph is quoted in the version in force on the date of the event. A later MAS reply is marked as after the events |
-| 4.7 | Anything not verified | Says so in words. No draft statement text is printed |
+| 4.7 | Comparisons | Each reads "Factual Record:", "Applicable Standard:", "Side by side:". Where the SRF and the E-Payments Guidelines both cover a point there are two comparisons, each with its own ending. No line says "is not available in this pack" or "A summary of this point is not yet available" (if one does, the corpus check was not clean) |
+
+## 4A. Alert screenshots (U-12)
+
+Add `real-shape-v2\01-payment-alerts-screenshots.pdf` to a copy of U3. **Run only after the ten-run reading proof has passed.**
+
+| No. | Expected |
+|---|---|
+| 4A.1 | The file is typed as payment alert screenshots, and does not count toward the payment limit |
+| 4A.2 | No payment is added from it: still 146 and S$36,255.58 |
+| 4A.3 | Its entries are in "The institution's record of logins, devices and alerts": 143 payment alerts |
+| 4A.4 | No comparison says the record shows no alert for a payment, or no token activation, on the strength of this file |
+| 4A.5 | The bank pack still asks the bank for its record of logins |
 
 ## 5. Credit bureau report, U2
 
@@ -107,7 +119,7 @@ These expect the five rule reviews to be done and loaded (staging needs, section
 | 6.3 | U1 and U3 bank packs | "What the E-Payments User Protection Guidelines say while a transaction is disputed", with paragraph references and a link. Absent if the E-Payments statements are not approved |
 | 6.4 | Both | The letter stays in "I"; the rules section and checklist say "the Complainant" |
 | 6.5 | On screen against the PDF | **Known gap:** the on-screen pack does not show the update's sections, source list or bank pack lines. They are in the PDF only. Record it; Elena to decide |
-| 6.6 | Evidence checklist, U1 | Record every line that says "you" or "your". Expected today (open wording point) |
+| 6.6 | Bank pack evidence checklist, U1 | Record every line that says "you" or "your" (open wording point). The FIDReC pack has no checklist |
 | 6.7 | Settings, download my data | Includes the uploaded documents (file name, type, upload date) and the record facts. No file contents, text or storage links. Another account's data never appears |
 | 6.8 | Free evaluation, U1 | No new section |
 

@@ -128,11 +128,27 @@ None is confirmed today: no outcome or term is filled in.
 
 Failing tests first: a scheme statement unreviewed for an edition does not print for it; a bank version with an unreviewed request is refused; a record that no longer matches its hashes is refused. Then a run on a throwaway local database. Loading a hosted database stays your decision.
 
-## D. Recorded on the requirements branch after your message (to `ff9436b`): not built
+## D. Built since (U-10, U-11, W-2, W-3, W-4, U-13): choices to confirm
 
-You asked me to build approvals only as you give them to me. These are recorded as approved on the requirements branch. Tell me to build them.
+An earlier version of this section said the fourth comparison ending was not in the approved list. That was wrong: W-3 lists all four.
 
-1. **15.2 (U-10):** the new order of the FIDReC pack.
-2. **W-2:** the labels "Factual Record", "Applicable Standard", "Side by side".
-3. **W-3:** the four comparison endings. (The fourth, "not shown", is not in the new list: it stays as it is unless you say otherwise.)
-4. **U-11:** where the SRF Guidelines and the E-Payments User Protection Guidelines both cover a point, one comparison for each. I have not yet checked that this holds everywhere.
+| No. | Choice made, or open | Your call |
+|---|---|---|
+| D-1 | Comparison source line: kept as it was ("Paragraph 4.2.1 of the …, version …: "…" (R#)"). Your example was "MAS, SRF Guidelines, paragraph 4.2.1: …" | Keep, or change to your form? |
+| D-2 | Where a record line does not begin "The record shows", the matching ending reads "… The record shows this, as the standard sets out." | Approve? |
+| D-3 | Chronology: a line about the entry before it stays under it; lines with no date follow the dated list; the card scheme lines and the bank's answer from the old sequence section stay at the end of Chronology | Keep? |
+| D-4 | Chronology can say the Complainant reported to the institution twice on one day (one line from the story, one from the records) | Merge, or keep both? |
+| D-5 | "Remedy sought" is not printed until section B is approved | |
+
+## E. U-12 sentences (not built)
+
+| No. | Where | Proposed |
+|---|---|---|
+| E-1 | Under the record table | The screenshots of payment alerts hold [n] payment alerts, the first at [time] and the last at [time]. (E#) |
+| E-2 | A file not read in full | The times in the screenshots of payment alerts are not shown: the file could not be read in full. |
+| E-3 | 12 hours after a token was activated | The screenshots show [n] payment alerts in the 12 hours after it. |
+| E-4 | Chronology | The first payment alert in the screenshots was at [time]. / The last was at [time]. |
+| E-5 | Fraud surveillance comparison (record line) | The screenshots show [n] payment alerts between [time] and [time]. |
+| E-6 | Evidence index (today: "an uploaded document") | screenshots of payment alerts (uploaded) |
+
+**A risk to decide before this goes live:** as asked, the screenshot entries print in the table headed "The institution's record of logins, devices and alerts". Nothing in a row says it came from the Complainant's screenshots, so a reader would take it for the bank's own record. Proposed: a column "Source" reading "Bank record" or "Complainant's screenshot".
