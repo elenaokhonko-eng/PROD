@@ -85,7 +85,7 @@ export const WALLET_AUTHENTICATION_WORDS: Record<WalletProvisioningAuthenticatio
  * The field names of a record row, in print order. The renderer prints each field that has a value as
  * "[label]: [value]" (RECORD_FIELD_LABELS in render.ts).
  */
-export const ACCESS_RECORD_FIELDS = ["time", "entry", "device", "device_reference", "ip_address", "channel", "authorised_by", "sent_to", "token_reference"] as const;
+export const ACCESS_RECORD_FIELDS = ["time", "entry", "device", "device_reference", "ip_address", "channel", "authorised_by", "sent_to", "token_reference", "source"] as const;
 export const CARD_RECORD_FIELDS = [
   "time",
   "payment",
@@ -107,7 +107,17 @@ export const CARD_RECORD_FIELDS = [
 
 const at = (t: string | null) => (t ? formatDateTime(t) : null);
 
-export const buildAccessRecords: SectionBuilder = (input: SectionInput): Promise<SectionResult> => {
+/**
+ * E-7: what the "Source" column says on a row of the institution's own record and on a row from the Complainant's
+ * screenshots. Neither label is approved yet, so the column does not print: it needs both.
+ */
+export interface SourceWords {
+  institution: string | null;
+  screenshot: string | null;
+}
+export const SOURCE_WORDS: SourceWords = { institution: null, screenshot: null };
+
+export const createAccessRecords = (words: SourceWords = SOURCE_WORDS): SectionBuilder => (input: SectionInput): Promise<SectionResult> => {
   const out = new SectionWriter("access_records", input);
   // The bank's own record, and the entries of any file of alert screenshots (U-12): the one place both are printed.
   const events = [...(factValue(input, "access_events") ?? []), ...(input.alertEvents ?? [])];
@@ -123,10 +133,13 @@ export const buildAccessRecords: SectionBuilder = (input: SectionInput): Promise
       authorised_by: e.authorisedBy,
       sent_to: e.sentTo,
       token_reference: e.tokenRef,
+      ...(words.institution && words.screenshot ? { source: e.fromAlerts ? words.screenshot : words.institution } : {}),
     }, evidence);
   }
   return Promise.resolve(out.result());
 };
+
+export const buildAccessRecords: SectionBuilder = createAccessRecords();
 
 export const buildCardAuthenticationRecords: SectionBuilder = (input: SectionInput): Promise<SectionResult> => {
   const out = new SectionWriter("card_authentication_records", input);

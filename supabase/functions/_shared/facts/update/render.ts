@@ -146,7 +146,7 @@ export const CLAUSE_NOT_HELD_LINE = (reference: string, onDate: IsoDate | null) 
 
 export const STATEMENT_UNDER_REVIEW_LINE = "A summary of this point is not yet available.";
 
-// wording awaiting Elena's approval: the 12-hour block's lines (headings are Decision 4's own).
+// W-5, approved by Elena, 30 Nov 2026: the 12-hour block's lines (headings are Decision 4's own).
 export const TWELVE_HOUR_WORDING = {
   activation: (what: string, at: string, device: string | null) =>
     `The record shows ${what} at ${at}${device ? ` on a device labelled '${device}'` : ""}.`,
@@ -154,7 +154,7 @@ export const TWELVE_HOUR_WORDING = {
   walletPointer: `The record shows a card added to a mobile wallet. See '${WALLET_CHECK_HEADING}'.`,
 } as const;
 
-// wording awaiting Elena's approval: a quotation whose introducing statement is not yet approved.
+// W-6, approved by Elena, 30 Nov 2026: a quotation whose introducing statement is not yet approved.
 export const QUOTATION_FALLBACK_INTRO = (title: string, date: IsoDate) => `${title}, dated ${formatDate(date)}:`;
 
 // wording awaiting Elena's approval: the field labels of the record tables, except "Date" and "Card ending", which
@@ -180,6 +180,8 @@ export const RECORD_FIELD_LABELS: Record<string, string> = {
   authorised_by: "Authorised by",
   sent_to: "Sent to",
   token_reference: "Token reference",
+  // E-7: the column's name; its two values wait for approval (SOURCE_WORDS in registry.ts).
+  source: "Source",
   payment: "Payment",
   merchant: "Merchant",
   amount_in_record: "Amount in the record",

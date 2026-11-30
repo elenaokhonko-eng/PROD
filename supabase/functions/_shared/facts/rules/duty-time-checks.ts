@@ -557,8 +557,9 @@ async function fraudSurveillance(ctx: Context, account: DisputedPayment[]): Prom
 
   // EUPG 4.21 gives no figures: the record cannot show what the institution's monitoring identified.
   const times = account.map((p) => paymentTime(p, access ?? [], ctx.cards ?? [])).filter((t): t is IsoDateTime => Boolean(t)).sort((a, b) => ms(a)! - ms(b)!);
+  // A span is stated only where every payment has a time: part of a sequence is never shown as the whole (U-12).
   const parts = [
-    times.length
+    times.length && times.length === account.length
       ? `The record shows ${account.length} disputed payment${account.length === 1 ? "" : "s"} from the account between ${formatTime(times[0])} and ${formatTime(times[times.length - 1])}.`
       : `The records show ${account.length} disputed payment${account.length === 1 ? "" : "s"} from the account.`,
     access ? (blocked ? `The record shows access blocked at ${formatTime(blocked.timestamp!)}.` : "The record does not show access being blocked.") : NO_ACCESS_RECORD,

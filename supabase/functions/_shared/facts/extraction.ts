@@ -332,7 +332,7 @@ export function buildFactExtractionPrompt(sourceType: SourceType, sourceText: st
       "  reports a token activation, a new device login or another listed kind; payment_alert true where it reports a",
       "  payment.",
       "- access_events and card_auth_events: one entry per line of such a record, in the record's order. quote is that",
-      "  line word for word. Copy device_ref, token_ref and ip exactly as written; null when the line has none.",
+      "  line word for word. Copy device_label, device_ref, token_ref and ip exactly as written; null when the line has none.",
       "  amount: the card payment's amount as the line states it; null when the line states none.",
       "  Timestamps with the offset the record gives; when it gives none, write the time as shown without an offset.",
       "- institution_fault_label: only the institution's own word or phrase for the claimant's conduct (for example",
@@ -639,7 +639,8 @@ function shortText(value: unknown, max = 120): string | null {
 }
 
 // Identifiers are personal data and the record is the only source for them: one that is not in the line's own words
-// (its quote, itself checked against the source) is dropped, never guessed or borrowed from another line.
+// (its quote, itself checked against the source) is dropped, never guessed or borrowed from another line. The same holds
+// for a device's name (U-18): its type is given only where the record gives it, never inferred from the look of an ID.
 function verbatim(line: string, value: string | null): string | null {
   return value && squash(line).includes(squash(value)) ? value : null;
 }
@@ -654,7 +655,7 @@ export function parseAccessEvent(item: unknown, sourceText: string): AccessEvent
   return {
     timestamp: normaliseDateTime(e.timestamp),
     kind,
-    deviceLabel: shortText(e.device_label),
+    deviceLabel: verbatim(line, shortText(e.device_label)),
     deviceRef: verbatim(line, shortText(e.device_ref, 80)),
     ip: verbatim(line, normaliseIpText(e.ip)),
     tokenRef: verbatim(line, shortText(e.token_ref, 80)),
@@ -696,11 +697,11 @@ export function parseCardAuthEvent(item: unknown, sourceText: string): CardAuthE
     authentication: oneOf(CARD_AUTHENTICATIONS, e.authentication) ?? "not_known",
     authenticationResult: oneOf(CARD_AUTHENTICATION_RESULTS, e.authentication_result) ?? "not_known",
     sentTo: shortText(e.sent_to),
-    deviceLabel: shortText(e.device_label),
+    deviceLabel: verbatim(line, shortText(e.device_label)),
     deviceRef: verbatim(line, shortText(e.device_ref, 80)),
     tokenRef: verbatim(line, shortText(e.token_ref, 80)),
     walletProvisionedAt,
-    walletDeviceLabel: shortText(e.wallet_device_label),
+    walletDeviceLabel: verbatim(line, shortText(e.wallet_device_label)),
     walletProvisioningAuthentication: oneOf(WALLET_PROVISIONING_AUTHENTICATIONS, e.wallet_provisioning_authentication) ??
       (walletProvisionedAt ? "not_known" : null),
     walletProvisioningSentTo: shortText(e.wallet_provisioning_sent_to),
