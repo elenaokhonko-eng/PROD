@@ -1478,6 +1478,19 @@ The walkthrough sheet is rewritten for `c20d89d`. Elena's walkthrough is also he
 1. A case that already has a story, bought from its case page, stays locked if its payment confirmation is lost.
 2. Stop asking Stripe about a shell once its checkout has expired.
 
+### 12.57 cb07979 on staging (web and worker); checks a, b, c passed; gate run started (1 Dec)
+
+**Staging.** release/part-b-fixes = cb07979 (files identical to cff6714), on web and worker. No migration. Automatic checks on it passed. To undo: redeploy both at d7346cf (web ran a6e3da8 briefly).
+
+**a (case 33a9924c): passed.** After the story, 5 reloads and 1 slow load, every draw showed the four items.
+**b (case 33a9924c): passed.** Abandoned bank checkout left "No saved cases yet"; the FIDReC button opened the S$188 offer.
+**c: passed, with the sandbox webhook off from 01:28:27 to 01:29:28 SGT.** Case 5750a0fc (return page never loaded): My cases showed the case, bank pack owned, and the bank button went to My cases, not to payment. Case bb8ba8d9 (normal return): "Payment received" with the case, bank pack owned. Both payments recorded by the new check, none by a webhook. Webhook confirmed on before the gate run.
+
+**Sign-ins.** The three secrets replaced; sessions end 8 Dec about 01:30 SGT. Local copies removed.
+**Saved test cases.** Applied: 38 recreated, all owned by the three test accounts; other cases (564), documents (693), purchases (196) and account plans (450) unchanged. The two fixture secrets updated.
+
+**Gate.** One run, no retries: 46474529377 on cb07979, started 01:32 SGT. Result to follow.
+
 ## 13. What one real case needs (counts only, 29 Nov)
 
 A former client's document set, used with her consent, was measured by the reviewer outside the repository. Nothing from the documents is recorded here except counts and layout types: no names, file names, amounts, dates or references. The set is the case this release and the update have to be able to process on production.
