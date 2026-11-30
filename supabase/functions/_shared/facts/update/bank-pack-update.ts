@@ -12,7 +12,7 @@
 
 import type { AccountType, ReportedEvent, Transaction } from "../keys.ts";
 import { letterRecordsSentence } from "../records-asked.ts";
-import { remedyLines } from "../remedy.ts";
+import { BANK_REQUEST_SENTENCE, remedyLines } from "../remedy.ts";
 import { creditCardPayments, isCreditBureauReportType, SECTION_8_FROM } from "../rules/dispute-charges-checks.ts";
 import { CREDIT_BUREAU_REPORT_SUGGESTION_PACK, suggestsCreditBureauReport } from "../free-sections.ts";
 import type { SnapshotFacts } from "../validate-output.ts";
@@ -159,7 +159,10 @@ export async function buildBankPackUpdate(args: {
 
   return { requestsOpening: requests.length ? requestsOpening : null, requests, creditBureauSuggestion,
     recordsAsked: letterRecordsSentence(usable<ReportedEvent>(facts, "access_record_requested"), formatDate),
-    remedy: remedyLines("me", usable<Transaction[]>(facts, "transactions") ?? [], usable<ChargeOnDisputedAmount[]>(facts, "charges_on_disputed_amount") ?? []),
+    remedy: [
+      ...remedyLines("me", usable<Transaction[]>(facts, "transactions") ?? [], usable<ChargeOnDisputedAmount[]>(facts, "charges_on_disputed_amount") ?? []),
+      BANK_REQUEST_SENTENCE,
+    ],
     section8, citations: w.citations, statements, flags: w.flags, generatedOn: args.generatedOn };
 }
 

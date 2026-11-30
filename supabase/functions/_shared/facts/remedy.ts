@@ -53,6 +53,14 @@ export function remedyFigures(payments: readonly Transaction[], charges: readonl
 export const chargesOverLimit = (limit: number, disputedCardTotal: number): true | null =>
   Math.round(disputedCardTotal * 100) > Math.round(limit * 100) ? true : null;
 
+/**
+ * The bank letter's approved request. "A pack is never reduced" (Elena, 1 Dec 2026): it stands after the refund
+ * sentence, though "Remedy sought" has taken the place of "Requested resolution".
+ */
+export const BANK_REQUEST_SENTENCE =
+  "I ask you to review the disputed payments and restore my funds, to give me the findings of your investigation, " +
+  "and to confirm which alerts, checks or holds applied to these payments.";
+
 const money = (amount: number, currency: string) => formatMoney({ amount, currency } as Money);
 
 /** "Remedy sought", for the FIDReC pack ("complainant") or the bank letter ("me"). */
@@ -81,16 +89,15 @@ export function remedyLines(voice: "complainant" | "me", payments: readonly Tran
   return lines;
 }
 
-// B-3a. The clause's quoted term is singular, "seemingly authorised transaction", and the approved sentence is plural:
-// the line stays off until Elena has seen that.
-export const REMEDY_SRF_LINE_ON: boolean = false;
+// B-3a, approved in the singular (Elena, 1 Dec 2026). A quotation is never altered to fit a sentence: the sentence is
+// written around the clause's own term.
 export const SRF_TERM_CLAUSE_KEY = "mas.srf/2.1(seemingly-authorised-transaction)";
 
 /** The term and the paragraph number are the clause's own, never typed here. Null where the clause gives neither. */
 export function srfTermSentence(clause: Pick<ClauseAsOf, "clause_ref" | "text_content"> | null): string | null {
   const term = clause?.text_content.match(/[“"]([^”"]+)[”"]/)?.[1];
   const paragraph = clause?.clause_ref?.match(/^\d+(?:\.\d+)*/)?.[0];
-  return term && paragraph ? `The SRF Guidelines call payments of this kind '${term}s' (paragraph ${paragraph}).` : null;
+  return term && paragraph ? `The SRF Guidelines call a payment of this kind a '${term}' (paragraph ${paragraph}).` : null;
 }
 
 /** U-3: the limit the card statements show: from card statements only, and only where they agree on one. */
