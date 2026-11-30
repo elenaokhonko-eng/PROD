@@ -4,6 +4,7 @@ import {
   APPROVED,
   buildSnapshot,
   type CurrentFinding,
+  type FactCandidate,
   type FactKey,
   displayFactValue,
   factLabel,
@@ -21,7 +22,7 @@ import {
   type DateCheck,
 } from "@/lib/facts"
 import { statementChecks, type StatementCheck } from "./document-parts"
-import { methodQuestions, type MethodQuestion, otherPayments, type OtherPayment, paymentsPreListed } from "./statement-payments"
+import { methodQuestions, type MethodQuestion, otherPayments, type OtherPayment, paymentsPreListed, withMethods } from "./statement-payments"
 import { ensureReconciled, type ExtractJson, FactsUnavailableError } from "./run-reconcile"
 
 export const STAGES: readonly Stage[] = ["free", "bank", "fidrec"]
@@ -178,7 +179,9 @@ export async function loadFactsView(
     difference: snapshot.difference
       ? { ...snapshot.difference, confirmed: !snapshot.blocks.some((b) => b.reason === "total_differs_from_transactions") }
       : null,
-    statements: statementChecks(documents, candidates),
+    // With how the person said they were paid, as in the table of the payments disputed.
+    statements: statementChecks(documents, withMethods(candidates.map((c) => ({ factKey: c.fact_key, value: c.value, sourceType: c.source_type, sourceRef: c.source_ref }) as FactCandidate), methods)
+      .map((c) => ({ fact_key: c.factKey, value: c.value, source_ref: c.sourceRef }))),
     otherPayments: otherPayments(candidates, ticked),
     paymentsPreListed: paymentsPreListed(allCandidates ?? []),
     methodQuestions: methodQuestions(candidates, methods),
