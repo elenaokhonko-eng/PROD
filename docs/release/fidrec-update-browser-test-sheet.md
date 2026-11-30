@@ -119,10 +119,10 @@ Add `real-shape-v2\01-payment-alerts-screenshots.pdf` to a copy of U3. **Run onl
 
 | No. | Step | Expected |
 |---|---|---|
-| 6.1 | U3 bank pack | Heading "Records I ask the bank to provide" with two requests: one starting "Please give me the bank's record of the logins to my account", one starting "Please give me the bank's record of how each disputed card payment was approved" |
-| 6.2 | U1 bank pack | Neither request: both records are in the case |
+| 6.1 | U3 bank pack | Heading "Records I ask you to provide"; an opening line starting "Please give me your records for my account and card from [date] to [date]", from the day before the first disputed payment to the day access was blocked or, if not known, the day of the report; then requests numbered 1 to 11 |
+| 6.2 | U1 bank pack | The same eleven requests: they print whether or not the case already holds a record |
 | 6.3 | U1 and U3 bank packs | "What the E-Payments User Protection Guidelines say while a transaction is disputed", with paragraph references and a link. Absent if the E-Payments statements are not approved |
-| 6.4 | Both | The letter stays in "I"; the rules section and checklist say "the Complainant" |
+| 6.4 | Both | The letter is in "I" and calls the institution "you"; the rules section and checklist say "the Complainant" and "the institution". No line says "the bank" or "your bank" outside quotation marks, apart from "bank statement" and "bank account" |
 | 6.5 | On screen against the PDF | **Known gap:** the on-screen pack does not show the update's sections, source list or bank pack lines. They are in the PDF only. Record it; Elena to decide |
 | 6.6 | Bank pack evidence checklist, U1 | Record every line that says "you" or "your" (open wording point). The FIDReC pack has no checklist |
 | 6.7 | Settings, download my data | Includes the uploaded documents (file name, type, upload date) and the record facts. No file contents, text or storage links. Another account's data never appears |
