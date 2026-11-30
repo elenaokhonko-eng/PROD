@@ -739,6 +739,8 @@ export interface TwelveHourActivity {
 }
 
 export interface TwelveHourBlock {
+  /** E-3: the payment alerts the screenshots show in the 12 hours. */
+  screenshotAlerts?: string | null;
   trigger: "token_activated" | "new_device_login";
   activation: {
     at: IsoDateTime;
@@ -869,6 +871,8 @@ export interface SectionInput {
   ipLocations: IpLocation[];
   /** U-12: entries from a file of alert screenshots. Only the record table reads them (update/alerts.ts). */
   alertEvents?: AccessEvent[];
+  /** E-2: screenshots of alerts were uploaded and none of their entries could be used. */
+  alertFileUnread?: boolean;
   /** The evidence IDs (E1…) of the documents behind each fact, from the pack's evidence index. */
   evidenceIds: { [K in ContractFactKey]?: string[] };
   provider: ClauseProvider;

@@ -380,6 +380,7 @@ function twelveHourLines(b: TwelveHourBlock, cards: readonly CardAuthEvent[], r:
       out.push({ kind: "bullet", text: `${ownWords(text)}${refs(a.evidenceIds)}` });
     }
   }
+  if (b.screenshotAlerts) out.push({ kind: "paragraph", text: b.screenshotAlerts });
   for (const s of b.statements) out.push(...statementLines(s, r));
   if (b.walletCheckPointer) out.push({ kind: "paragraph", text: TWELVE_HOUR_WORDING.walletPointer });
   return out;
@@ -436,7 +437,8 @@ function renderSection(result: SectionResult, citations: Citations, cards: reado
         const ids = line.clauseKeys.map((k) => r.find(k)?.id);
         const entry = `${ownWords(line.text)}${refs([...line.evidenceIds, ...ids])}`;
         out.push(line.step === null
-          ? { kind: "paragraph", text: entry }
+          // A dated line with no step (E-4) still goes into the chronology by its time.
+          ? { kind: "paragraph", text: entry, ...(line.at ? { entry, at: line.at } : {}) }
           : {
             kind: "bullet", text: `${line.step}. ${entry}`, entry,
             ...(line.at ? { at: line.at } : {}), ...(line.follows ? { follows: true } : {}),

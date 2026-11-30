@@ -1,4 +1,5 @@
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
+import { PAYMENT_ALERTS_EVIDENCE_TYPE } from "../_shared/facts/update/alerts.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.49.1";
 import {
   authorizeHarborEdgeRequest,
@@ -261,6 +262,7 @@ Deno.serve(async (req) => {
           // Each account status cites only the document it was read from (server-side matching on the quote).
           documents: evidenceIndex.map((e) => ({ id: e.id, text: caseDocuments.find((d) => d.id === e.documentId)?.text ?? null })),
           policeReplyEvidenceIds: policeReplyIds,
+          alertFileUploaded: caseDocuments.some((d) => d.evidenceType === PAYMENT_ALERTS_EVIDENCE_TYPE),
           institutionCode: await institutionCode(supabase, facts),
           ipLocations: await caseIpLocations(supabase, case_id, facts),
           provider: createDbClauseProvider((fn, args) => supabase.rpc(fn, args)),

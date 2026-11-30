@@ -15,6 +15,7 @@
 //
 // Plain TypeScript for Deno and Node: relative imports with .ts extensions, no npm imports.
 
+import { firstAlertSentence, lastAlertSentence, paymentAlertSummary } from "../update/alerts.ts";
 import { ATTEMPTED_WORDS } from "../update/contract.ts";
 import { deviceNaming } from "../update/devices.ts";
 import type {
@@ -484,6 +485,13 @@ async function buildSequence(input: SectionInput): Promise<SectionResult> {
     responseLine(out, input);
   }
 
+  // E-4: the first and last alert the screenshots show, dated into the chronology.
+  const shots = paymentAlertSummary(input.alertEvents ?? []);
+  if (shots) {
+    const shotIds = evidenceFor(input, "access_events");
+    out.text(firstAlertSentence(shots, formatDateTime), { at: shots.first, evidenceIds: shotIds });
+    if (shots.last !== shots.first) out.text(lastAlertSentence(shots, formatDateTime), { at: shots.last, evidenceIds: shotIds });
+  }
   return out.result();
 }
 
