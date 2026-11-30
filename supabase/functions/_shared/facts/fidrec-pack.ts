@@ -9,7 +9,7 @@ import { APPROVED } from "./approved-wording.ts";
 import { differenceNote } from "./difference.ts";
 import { formatDate, formatMoney } from "./display.ts";
 import { DOCUMENT_CONFIDENCE_THRESHOLD } from "./extraction.ts";
-import { COMPLAINANT_ITEM_LABELS, DOCUMENT_LABELS, documentsShowing, type EvidenceFinding, evidenceLists, labelInPackVoice, POLICE_REPLY_SUGGESTION } from "./free-sections.ts";
+import { COMPLAINANT_ITEM_LABELS, DOCUMENT_LABELS, documentsShowing, type EvidenceFinding, evidenceLists, labelInPackVoice, POLICE_REPLY_SUGGESTION_PACK } from "./free-sections.ts";
 import { type BankReply, FACT_LABELS, type FactKey, type Instrument, type Money, type ReportedEvent, type Transaction } from "./keys.ts";
 import { ACCOUNT_SENTENCE_RULE, moneyTakenFrom, withAccountSentence, givenWords, keepingGivenWords, theInstitution, withCapitalComplainant, withoutAccountFact } from "./pack-voice.ts";
 import { appliesToCase, appliesToLabel, instrumentsOf } from "./rules/instrument-scope.ts";
@@ -413,7 +413,7 @@ export function policeReplyChecklistItem(
   provided: boolean,
 ): { label: string; present: boolean } | null {
   const factLabel = FACT_LABELS.police_investigation_reply;
-  if (!provided) return { label: POLICE_REPLY_SUGGESTION, present: false };
+  if (!provided) return { label: POLICE_REPLY_SUGGESTION_PACK, present: false };
   if (shown.some((s) => s.startsWith(`${factLabel}:`))) return null;
   // Wording awaiting Elena's approval.
   return { label: `${factLabel}: shown by ${DOCUMENT_LABELS[POLICE_REPLY_DOCUMENT_TYPE]}.`, present: true };

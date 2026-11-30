@@ -200,6 +200,8 @@ function bureauInPeriod(
  */
 const CREDIT_BUREAU_REPORT_TYPE_NAMES: ReadonlySet<string> = new Set(["CREDIT_BUREAU_REPORT", CREDIT_BUREAU_REPORT_DOCUMENT_TYPE].map((n) => n.toLowerCase()));
 
+export const isCreditBureauReportType = (type: string | null) => type !== null && CREDIT_BUREAU_REPORT_TYPE_NAMES.has(type.toLowerCase());
+
 /**
  * The ready documents show a credit bureau report that was read: a document classified as a credit bureau report
  * (either name) with text. What the registry passes as `creditBureauReportRead` (run_fidrec_pack_v1 has the ready

@@ -74,11 +74,17 @@ export const DOCUMENT_LABELS: Record<string, string> = {
 export const CREDIT_BUREAU_REPORT_SUGGESTION =
   "If your bank reported the disputed amount to a credit bureau, a copy of your credit bureau report can show it. This is optional.";
 
+// A-18 (Elena, 1 Dec 2026): the same in a pack.
+export const CREDIT_BUREAU_REPORT_SUGGESTION_PACK =
+  "If the institution reported the disputed amount to a credit bureau, a copy of the Complainant's credit bureau report can show it. This is optional.";
+
 // CR-1 (25 Nov 2026): the police's reply on the outcome of the investigation is optional. It is never required to buy or
 // generate a pack and is not part of the evidence check; the FIDReC pack's evidence checklist lists it, as optional,
-// when none was provided. Wording awaiting Elena's approval.
+// when none was provided. Wording W-11 on screen; A-15 in a pack.
 export const POLICE_REPLY_SUGGESTION =
   "The police's reply on the outcome of the investigation: if the police have replied to you by email or letter about the investigation, you can add a copy. This is optional.";
+export const POLICE_REPLY_SUGGESTION_PACK =
+  "The police's reply on the outcome of the investigation: if the police have replied to the Complainant by email or letter about the investigation, a copy can be added. This is optional.";
 
 export function suggestsCreditBureauReport(accountTypes: readonly string[] | null | undefined): boolean {
   return Boolean(accountTypes?.includes("credit_card"));
@@ -253,6 +259,9 @@ const documentsInPackVoice = (line: string) =>
     .replace(/\bYour (police report|bank statement|card statement)/g, "The $1")
     .replace(/\byour (police report|bank statement|card statement)/g, "the $1")
     .replace(/from your bank/g, "from the bank")
+    // A-16 and A-17: who set an alert amount, and who states a credit bureau report.
+    .replace(/\(set by you\)/g, "(set by the Complainant)")
+    .replace(/\(your own statement\)/g, "(the Complainant's own statement)")
     .replace(/by the complainant/g, "by the Complainant"));
 
 // A document's name in a pack's evidence list, which goes to FIDReC (Elena, 29 Nov 2026).
