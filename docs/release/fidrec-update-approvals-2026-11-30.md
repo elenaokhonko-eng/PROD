@@ -200,7 +200,7 @@ Reviewer's proposal, which works for every kind of scam because it names the pay
 - B-3a quotes the SRF Guidelines. The quoted term and the paragraph number are taken from the verified clause in the corpus, not typed into the code; if the clause's words differ from "seemingly authorised transactions", the agent reports it before the line prints.
 - The two facts stay apart elsewhere in the pack: what the records show about the token being activated, and that the Complainant states the payments were not made by the Complainant.
 
-### U-3, credit limit
+### U-3, credit limit (B-7 and B-8 approved by Elena, 1 Dec, 00:40)
 | No. | Proposed | Reviewer's view |
 |---|---|---|
 | B-7 | "The card statement shows a credit limit of [limit]. The disputed card charges total [total], which is more than the limit." | Approve |
