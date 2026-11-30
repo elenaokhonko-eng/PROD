@@ -58,7 +58,7 @@ Where they print: "The institution's record of logins, devices and alerts" (Time
 
 **W-10a. "attempted" printed with its meaning (approved 30 Nov, 14:43).** Wherever a record's authentication result is "attempted", the pack prints: "attempted (the authentication was requested and not completed)". This holds for card payments and for payments or transfers from a bank account, but only where the institution's own record marks the payment as attempted. The pack never gives a payment this result itself. It describes the term and concludes nothing about the case.
 
-**W-10b. Sentences that still say "authenticated by" for an attempted payment (proposed by the agent, 30 Nov; awaiting approval).** With W-10a built, three sentences read "authenticated by [method]" and then say the authentication was "not completed". The reader may take the two as contradicting each other. Proposed for an attempted payment only; other payments keep today's sentence.
+**W-10b. Sentences that still say "authenticated by" for an attempted payment (proposed by the agent, 30 Nov; approved by Elena, 30 Nov, 15:37, together with the single form below).** With W-10a built, three sentences read "authenticated by [method]" and then say the authentication was "not completed". The reader may take the two as contradicting each other. Proposed for an attempted payment only; other payments keep today's sentence.
 
 | Where | Today | Proposed |
 |---|---|---|
@@ -66,7 +66,7 @@ Where they print: "The institution's record of logins, devices and alerts" (Time
 | The conduct the records show | "The record shows [n card payments] authenticated by [method] (authentication attempted (the authentication was requested and not completed))[device][sent to]." | "The record shows [n card payments] with [method], authentication attempted (the authentication was requested and not completed)[device][sent to]." |
 | Card scheme rules | "The record shows the payment authenticated by [method], result 'attempted (the authentication was requested and not completed)'." | "The record shows the payment with [method], result 'attempted (the authentication was requested and not completed)'." |
 
-**W-10b, the reviewer's single form (awaiting Elena's approval).** One sentence pattern in place of the agent's three above, for an attempted payment only, in all three places:
+**W-10b, the single form (approved by Elena, 30 Nov, 15:37). This is the one to build.** Elena approved both the three sentences above and this form. Since they are alternatives for the same places, the single form is built in all three, as it was proposed in place of the three; the three stay approved should she prefer them. For an attempted payment only:
 
 > "The record shows [n card payments] [when]. It marks the [method] authentication as attempted (the authentication was requested and not completed)."
 
