@@ -216,6 +216,24 @@ export class PaymentsMissingError extends Error {
   }
 }
 
+/**
+ * Files that were read, were not treated as a bank or card statement, and hold lines that look like payments. Their
+ * payments are not taken (12.44), so the person is told. Two lines or more: a letter naming one refund is not named.
+ */
+export function notReadAsStatements(
+  documents: ReadonlyArray<{ sourceKey: string; name: string; text: string }>,
+  candidates: ReadonlyArray<{ fact_key: string; value: unknown; source_ref: unknown }>,
+): string[] {
+  return documents.flatMap(({ sourceKey, name, text }) => {
+    const kinds = candidates
+      .filter((c) => (c.source_ref as { sourceKey?: string } | null)?.sourceKey === sourceKey)
+      .map((c) => (c.source_ref as { documentType?: string }).documentType)
+      .filter((kind): kind is string => Boolean(kind))
+    if (!kinds.length || kinds.some((kind) => STATEMENT_TYPES.has(kind))) return []
+    return limitLines(text) >= 2 ? [name] : []
+  })
+}
+
 export interface StatementCheck {
   name: string
   lines: number
@@ -236,7 +254,8 @@ export function statementChecks(
   return documents.flatMap(({ sourceKey, name, text }) => {
     const own = candidates.filter((c) => (c.source_ref as { sourceKey?: string } | null)?.sourceKey === sourceKey)
     const kinds = own.map((c) => (c.source_ref as { documentType?: string }).documentType)
-    const unknown = own.length > 0 && own.every((c) => c.fact_key === "_source_scanned")
+    // A reading that gave no facts and recorded no kind (an older one): the statement most in need of a look.
+    const unknown = own.length > 0 && own.every((c) => c.fact_key === "_source_scanned") && !kinds.some(Boolean)
     if (!unknown && !kinds.some((kind) => kind && STATEMENT_TYPES.has(kind))) return []
     const payments = own.filter((c) => c.fact_key === "transactions").flatMap((c) => c.value as Transaction[])
     const lines = paymentRows(text)

@@ -73,9 +73,9 @@ const ACCOUNT_WORDS: Partial<Record<string, string>> = {
 export function moneyTakenFrom(facts: Partial<Record<FactKey, { value: unknown; label: string }>>, voice: "me" | "complainant"): string | null {
   const fact = facts.account_types;
   if (!fact || (fact.label !== "confirmed" && fact.label !== "claimant_only") || !Array.isArray(fact.value) || !fact.value.length) return null;
-  // "Another account of mine" has its words for the bank letter only (Elena, 30 Nov 2026).
   const named = (fact.value as string[]).map((type) =>
-    ACCOUNT_WORDS[type] ? `${voice === "me" ? "my" : "the Complainant's"} ${ACCOUNT_WORDS[type]}` : type === "other" && voice === "me" ? "another account of mine" : null);
+    ACCOUNT_WORDS[type] ? `${voice === "me" ? "my" : "the Complainant's"} ${ACCOUNT_WORDS[type]}`
+      : type === "other" ? (voice === "me" ? "another account of mine" : "another account of the Complainant's") : null);
   if (named.some((words) => !words)) return null;
   const list = named.length === 1 ? named[0] : `${named.slice(0, -1).join(", ")} and ${named[named.length - 1]}`;
   return `The money was taken from ${list}.`;

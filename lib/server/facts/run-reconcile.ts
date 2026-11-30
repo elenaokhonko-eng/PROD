@@ -6,6 +6,7 @@ import {
   buildFactExtractionPrompt,
   carryOverStatus,
   type CurrentFinding,
+  documentTypeOf,
   FACT_EXTRACTION_PROMPT_VERSION,
   MAX_PAYMENTS,
   type FactCandidate,
@@ -432,7 +433,9 @@ export async function ensureReconciled(
       const parsed = mergeDocumentParts(answers.map((raw, i) =>
         parseFactExtraction({ ...raw, document_type: kind }, parts[i], { sourceType: source.sourceType, sourceRef: source.sourceRef })))
       // A source with no facts records a marker so it is not sent to the model again.
-      return parsed.length ? parsed : [{ factKey: SCANNED_MARKER, value: {}, sourceType: source.sourceType, sourceRef: source.sourceRef } as unknown as FactCandidate]
+      // With the kind the document was read as, so that a file with payment lines can still be named to the person.
+      const read_as = source.sourceType === "document" ? { documentType: documentTypeOf(kind, source.text) } : {}
+      return parsed.length ? parsed : [{ factKey: SCANNED_MARKER, value: {}, sourceType: source.sourceType, sourceRef: { ...source.sourceRef, ...read_as } } as unknown as FactCandidate]
     })
     const stored = [...answerFacts, ...extracted.flat()]
     const candidates = stored.filter((c) => (c.factKey as string) !== SCANNED_MARKER)

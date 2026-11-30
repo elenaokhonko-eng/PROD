@@ -43,6 +43,5 @@ test('investment and other accounts have their words', () => {
   assert.equal(moneyTakenFrom(accounts(['investment']), 'me'), 'The money was taken from my investment account.')
   assert.equal(moneyTakenFrom(accounts(['savings_or_current', 'other']), 'me'), 'The money was taken from my bank account and another account of mine.')
   assert.equal(moneyTakenFrom(accounts(['investment']), 'complainant'), "The money was taken from the Complainant's investment account.")
-  // The FIDReC form of "another account of mine" has not been given: no sentence rather than words nobody approved.
-  assert.equal(moneyTakenFrom(accounts(['other']), 'complainant'), null)
+  assert.equal(moneyTakenFrom(accounts(['other']), 'complainant'), "The money was taken from another account of the Complainant's.")
 })
