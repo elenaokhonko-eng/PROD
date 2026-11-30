@@ -127,13 +127,15 @@ Dates (decided by Elena, 30 Nov, 15:19): from 24 hours before the first disputed
 | D-2 | Switch the update's sections on, on **staging** (`FIDREC_UPDATE_SECTIONS_ENABLED`) | The new sections print in packs on staging | **Not now.** Only after #121 is live on production and signed off by Elena |
 | D-3 | The same two for **production** | The corpus and the sections on production | **Only when the FIDReC update itself goes to production**, after its gate and Elena's walkthrough |
 
-## Part 3. What the reviewer does, and when
+## Part 3. What the reviewer does, and when (the reviewer's own list; nothing here is for Elena to approve)
 
-| Step | Waits for |
+These are the steps that record Elena's verifications of 25 Nov in the repo, so the corpus treats those documents as verified.
+
+| Step | Status, 30 Nov |
 |---|---|
-| Record the rule rows held back (6, 8, 11, 18 to 21); the SRF, EUPG, Response to Consultation, ABS card code and FIDReC Terms of Reference versions then become ready | The Part B rule wording reaching the update branch (the second agent's merge) |
-| Record the 8 card scheme versions and 41 bank versions you marked Verified | The loader loading card scheme statements and bank term requests (requirement U-7 in section 15 of the requirements) |
-| Check every record against the branch and report what is ready | Both of the above |
+| Record the rule rows held back (6, 8, 11, 18 to 21); the SRF, EUPG, Response to Consultation, ABS card code and FIDReC Terms of Reference versions then become ready | **Done.** PR #128, merged 30 Nov. Applied to a throwaway local database by the agent: 20 verified regulator versions, 33 approved statements, 67 reviews |
+| Record the 8 card scheme versions and 41 bank versions Elena marked Verified | **Not done.** Waits for the loader (U-7), which waits for Elena's answer on Part 6: C-1 and C-3 for card schemes; C-2 for bank terms is held |
+| Check every record against the branch and report what is ready | **Half done**: true for the regulators. The card scheme and bank part follows the step above |
 
 ## Part 4. Checklist lines that still say "you" (from the agent's sheet, A-1 to A-17)
 
