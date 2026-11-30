@@ -2,7 +2,7 @@
 // payments the reading ties to the scam are the disputed ones. The rest are never hidden: the person ticks any that
 // belong, and a ticked payment counts as shown by that statement.
 
-import { describedAs, formatDate, formatMoney, type FactCandidate, type Transaction } from "@/lib/facts"
+import { describedAs, formatDate, formatMoney, notAStatementsPayment, type FactCandidate, type Transaction } from "@/lib/facts"
 import { paymentMethod, type RowPayment } from "../../../supabase/functions/_shared/statement-rows"
 import { paymentRows } from "./document-parts"
 
@@ -72,7 +72,8 @@ export function withTickedPayments(candidates: readonly FactCandidate[], ticked:
 
 /** Whether any payment is listed as disputed before the person ticks one (from the story, an answer or a document). */
 export const paymentsPreListed = (candidates: ReadonlyArray<{ fact_key: string; value: unknown; source_ref: unknown }>) =>
-  candidates.some((c) => c.fact_key === "transactions" && (c.source_ref as Ref | null)?.context !== true && Array.isArray(c.value) && c.value.length > 0)
+  candidates.some((c) => c.fact_key === "transactions" && (c.source_ref as Ref | null)?.context !== true &&
+    !notAStatementsPayment(c.fact_key, c.source_ref as Ref | null) && Array.isArray(c.value) && c.value.length > 0)
 
 /**
  * Where no payment is listed as disputed and a statement's payments are offered, the person ticks one or says they are
