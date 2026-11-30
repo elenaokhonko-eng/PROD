@@ -1333,6 +1333,31 @@ Build 2 is on `fix/part-b-build2`, from `34b2cec`, so that fixes still owed to B
 2. Build 2 starts at once, on its own branch.
 3. In parallel, `feat/fidrec-update` is prepared so it can follow #121 without delay: the Build 1 line and the 34 commits from `main` are merged into a branch off it, every conflict is resolved (12 files, 34 places at the count of 12.43), and the tests, type check and build are run. Nothing is pushed to `feat/fidrec-update` itself; Elena merges the pull request. Where both sides changed a sentence, the wording approved in this file stands, and the update's own features (the police investigation section, verified sources) are kept. Anything unclear is listed for Elena, not guessed.
 
+### 12.45 Agent report, 30 Nov: Build 2, first part (branch `fix/part-b-build2`, not deployed)
+
+Build 1 (`aa73215`) is merged into the Build 2 branch with no conflicts. Each change below had a failing test first. 828 of 830 tests pass, 2 skipped; type check, project checks, build and function bundles pass. Nothing has been seen in a browser, and the browser tests have not run.
+
+**Built:**
+- `store: false` on every OpenAI generation request. Embedding requests have no such setting. OpenAI's separate abuse-monitoring log is not turned off by it.
+- Rows are compared across documents on the whole description (13.6 C-13).
+- The statement table shows the method once the question is answered.
+- A corrected amount lost replaces the earlier figure.
+- With no payment listed or ticked, Continue is off until the person ticks one or chooses "I'm not sure"; the server refuses too.
+- A debit card is taken only from words that name one. The success box is not shown beside a refused file.
+- 12.17 O-3 (packs name each unlisted payment, as a difference) and O-8 (a statement already read is not asked for again). O-1, O-5, O-11 and O-12 were built earlier. A test now holds 12.5.
+
+**Limits, for Elena:**
+- Where the AI read a statement, rows are compared on the payee as the AI gave it. A reference it leaves out cannot be compared.
+- "Nothing ticked" applies where no payment is listed beforehand. Where the story or another source already lists one, ticking stays optional.
+- The code still takes payments from a police report or a bank letter into the comparison. 12.44 says payments are not taken from them. Not changed: it would alter which payments are shown by a document.
+
+**Not built:**
+- O-6: "The money was taken from [account]." does not say what words fill the gap.
+- Adding and editing payments: no wording yet.
+- 12.6: needs a browser run to build safely.
+
+**To deploy, when Elena says:** web, worker, `bright-function`, `run_bank_pack_v1`, `run_fidrec_pack_v1`, `run_case_extract_v4`, `run_case_decision_v1`, `run_report_selfserve_v1`. No database or settings change.
+
 ## 13. What one real case needs (counts only, 29 Nov)
 
 A former client's document set, used with her consent, was measured by the reviewer outside the repository. Nothing from the documents is recorded here except counts and layout types: no names, file names, amounts, dates or references. The set is the case this release and the update have to be able to process on production.
