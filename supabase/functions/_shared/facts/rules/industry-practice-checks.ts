@@ -57,6 +57,53 @@ import {
   paymentsIn,
 } from "./link-statements.ts";
 
+// U-19 (requirements 15.6): the releases of 9 July 2024 and 18 September 2024, paragraph 2, set beside the bank's record.
+// Each says the banks will make the change over the three months after its date, so a line is for events after those
+// three months only. Switched off until Elena answers on that rule.
+export const RELEASE_MEASURE_LINES_ON: boolean = false;
+
+interface ReleaseMeasure {
+  clauseKey: string;
+  /** The last day of the three months. A line is for a later event only. */
+  threeMonthsEnd: IsoDate;
+  events: readonly AccessEvent["kind"][];
+  /** The record names the measure itself. */
+  names: (authorisedBy: string) => boolean;
+  silent: string;
+}
+
+// A word that denies or undoes what follows or precedes: the record then does not name the measure as carried out.
+const DENIED = /\b(?:no|not|without|fail\w*|skip\w*|bypass\w*)\b/i;
+
+export const RELEASE_MEASURES: readonly ReleaseMeasure[] = [
+  {
+    clauseKey: NAMED_CLAUSE_KEYS.release2024OtpLogin,
+    threeMonthsEnd: "2024-10-09",
+    events: ["login", "new_device_login"],
+    names: (by) => /digital token/i.test(by) && !/\b(?:otp|sms|one[- ]time)\b/i.test(by) && !DENIED.test(by),
+    silent: " The record does not show how the login was authenticated.",
+  },
+  {
+    clauseKey: NAMED_CLAUSE_KEYS.release2024FaceVerification,
+    threeMonthsEnd: "2024-12-18",
+    events: ["token_activated"],
+    names: (by) => /\bface verification\b|\bSFV\b/i.test(by) && !DENIED.test(by),
+    // No approved sentence says an activation's verification is not shown: the ending does.
+    silent: "",
+  },
+];
+
+/**
+ * What the record gives, and the ending. A record that names another method is set beside the paragraph with the
+ * "condition" ending, never "differs": whether the paragraph's condition was met is not in the record.
+ */
+export function releaseMeasureRow(measure: ReleaseMeasure, event: AccessEvent): { record: string; outcome: ComparisonOutcome } {
+  const shown = `The record shows ${eventWords(event)}`;
+  const by = event.authorisedBy;
+  if (!by) return { record: `${shown}.${measure.silent}`, outcome: "not_shown" };
+  return { record: `${shown}, authorised by ${by}.`, outcome: measure.names(by) ? "matches" : "not_applicable" };
+}
+
 /** The clause each check compares against; null until the measure is loaded and keyed. */
 export interface IndustryPracticeClauseKeys {
   /** MAS–ABS release of 19 Jan 2022, 3(c): a delay before a new soft token is activated. */
@@ -121,6 +168,8 @@ export interface IndustryPracticeCheckOptions {
   clauseKeys?: Partial<IndustryPracticeClauseKeys>;
   /** The configured term requests (Lane 4's source). None by default: Part A then prints the "not held" line. */
   termRequests?: TermRequestSource;
+  /** U-19. Default: RELEASE_MEASURE_LINES_ON. */
+  releaseMeasureLines?: boolean;
   // The day the pack is generated, for documents read whatever the event date (Decision 6), is
   // `SectionInput.generatedOn` (Lane 6, assembly).
 }
@@ -216,6 +265,18 @@ export function createIndustryPracticeChecks(options: IndustryPracticeCheckOptio
             : `The record shows ${eventWords(activation)}. It does not show when the activation was requested.`;
           const outcome = !request ? "not_shown" : ms(activation.timestamp)! - ms(request.timestamp)! < hours * HOUR ? "differs" : "matches";
           await w.compare({ clauseKey: delayKey, onDate, record, outcome, evidenceIds: accessEv, group: tokenGroup, payments: tokenPayments });
+        }
+      }
+    }
+
+    // U-19: the releases speak of banks, and only of events the bank's own record shows.
+    const institutionType = input.institution?.type ?? factValue(input.facts, "institution_names")?.[0]?.type ?? null;
+    if ((options.releaseMeasureLines ?? RELEASE_MEASURE_LINES_ON) && institutionType === "bank") {
+      for (const measure of RELEASE_MEASURES) {
+        for (const event of (access ?? []).filter((e) => measure.events.includes(e.kind) && e.timestamp)) {
+          const onDate = localDate(event.timestamp!);
+          if (onDate <= measure.threeMonthsEnd || !(await input.provider.getClauseAsOf(measure.clauseKey, onDate))) continue;
+          await w.compare({ clauseKey: measure.clauseKey, onDate, ...releaseMeasureRow(measure, event), evidenceIds: accessEv, group: tokenGroup, payments: tokenPayments, introducedByTitle: true });
         }
       }
     }

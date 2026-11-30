@@ -614,6 +614,8 @@ export interface ComparisonLine {
    * citation of the clause.
    */
   onDate?: IsoDate | null;
+  /** U-19: the clause is introduced by its document's title and date (W-6), as a quotation is. */
+  introducedByTitle?: boolean;
 }
 
 /** A reviewed statement as printed. `text` is null when no revision is approved for the wording in force ("summary under review"). */
@@ -1084,6 +1086,10 @@ export const NAMED_CLAUSE_KEYS = {
   /** ABS media statement of 17 Feb 2025 (Lane 1). */
   absProvisioningVerification: "abs.media_2025_02_card_provisioning/para4.verification",
   absProvisioningRemoval: "abs.media_2025_02_card_provisioning/para4.removal",
+  /** MAS-ABS release of 9 July 2024: digital token users log in with the token (U-19). */
+  release2024OtpLogin: "mas.media_2024_07_otp_login/2",
+  /** MAS-ABS release of 18 September 2024: face verification before a token is activated (U-19). */
+  release2024FaceVerification: "mas.media_2024_09_singpass_face_verification/2",
   /** MAS reply of 7 Jan 2025, the 3-D Secure sentence (Lane 1). Not `mas.reply_20250107/3ds`. */
   masReply3ds: "mas.reply.20250107/3(a).3ds",
   /** Mastercard Chargeback Guide 4837 (Lane 5). Not `…/no_cardholder_authorization`. */
@@ -1151,6 +1157,8 @@ export const CLAUSE_KEYS = {
   industry_practice_comparison: [
     NAMED_CLAUSE_KEYS.absProvisioningVerification,
     NAMED_CLAUSE_KEYS.absProvisioningRemoval,
+    NAMED_CLAUSE_KEYS.release2024OtpLogin,
+    NAMED_CLAUSE_KEYS.release2024FaceVerification,
   ],
   card_dispute_comparison: [
     "visa.core_rules/11.2.2",

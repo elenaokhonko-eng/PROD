@@ -206,6 +206,8 @@ export interface CompareArgs {
    * its payments itself.
    */
   skipInstrumentGuard?: boolean;
+  /** U-19: print the clause under its document's title and date (W-6). */
+  introducedByTitle?: boolean;
 }
 
 export class ComparisonWriter extends SectionWriter {
@@ -230,7 +232,7 @@ export class ComparisonWriter extends SectionWriter {
     if (!args.payments.length) return false;
     if (!args.skipInstrumentGuard && !clauseAppliesToGroup(args.clauseKey, args.payments)) return false;
     const text = await this.clauseText(args.clauseKey, args.onDate);
-    this.comparison({ clauseKey: args.clauseKey, record: args.record, expected: text ?? "", outcome: args.outcome, evidenceIds: args.evidenceIds, onDate: args.onDate });
+    this.comparison({ clauseKey: args.clauseKey, record: args.record, expected: text ?? "", outcome: args.outcome, evidenceIds: args.evidenceIds, onDate: args.onDate, ...(args.introducedByTitle ? { introducedByTitle: true } : {}) });
     const [link] = linkStatementsFor([{ clauseKey: args.clauseKey, outcome: args.outcome, group: args.group }]);
     if (link) await this.statementOn(link, args.onDate, args.evidenceIds);
     return true;

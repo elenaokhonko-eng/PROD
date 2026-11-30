@@ -314,9 +314,12 @@ function ownWords(text: string): string {
 function comparisonLines(line: ComparisonLine, r: SectionRefs): PrintedLine[] {
   const pinned = r.find(line.clauseKey, line.onDate);
   const where = reference(line.clauseKey, pinned);
-  const standard = line.expected && pinned
-    ? `${capitalise(where)}, version ${pinned.versionLabel}: "${line.expected}"${refs([pinned.id])}`
-    : CLAUSE_NOT_HELD_LINE(where, line.onDate ?? null);
+  const held = line.expected && pinned;
+  const standard = !held
+    ? CLAUSE_NOT_HELD_LINE(where, line.onDate ?? null)
+    : line.introducedByTitle && pinned.documentTitle && pinned.effectiveFrom
+    ? `${QUOTATION_FALLBACK_INTRO(pinned.documentTitle, pinned.effectiveFrom)} "${line.expected}" (${clauseWords(line.clauseKey, pinned.clauseRef)}, ${pinned.id})`
+    : `${capitalise(where)}, version ${pinned.versionLabel}: "${line.expected}"${refs([pinned.id])}`;
   const cited = `${where}${refs([pinned?.id])}`;
   const ending = line.outcome === "differs"
     ? ENDINGS.differs(cited, line.record)
