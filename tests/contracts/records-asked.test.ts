@@ -1,8 +1,9 @@
 // U-4, B-9 to B-12 (approved by Elena, 1 Dec 2026): what the institution answered when asked for its records. On screen
-// "the bank"; in the FIDReC pack "the institution"; the bank letter says "you". The screen question stays off until its
-// opening question has approved wording. Synthetic values only.
+// "the bank"; in the FIDReC pack "the institution"; the bank letter says "you". The opening question is B-9a (1 Dec,
+// 01:14), asked with the update's switch on. Synthetic values only.
 
 import assert from 'node:assert/strict'
+import { readFileSync } from 'node:fs'
 import test from 'node:test'
 
 import { answerCandidates, JOURNEY_KEYS } from '../../supabase/functions/_shared/facts/answers.ts'
@@ -13,7 +14,7 @@ import { createFakeClauseProvider } from '../../supabase/functions/_shared/facts
 import { buildAccessRecords } from '../../supabase/functions/_shared/facts/update/registry.ts'
 import { printedText, renderUpdateSections } from '../../supabase/functions/_shared/facts/update/render.ts'
 import type { SnapshotFacts } from '../../supabase/functions/_shared/facts/validate-output.ts'
-import { RECORDS_ANSWER_CHOICES, RECORDS_ANSWER_QUESTION, RECORDS_QUESTION_ON } from '../../lib/journey/records-question.ts'
+import { RECORDS_ANSWER_CHOICES, RECORDS_ANSWER_QUESTION, RECORDS_ASKED_CHOICES, RECORDS_ASKED_DATE, RECORDS_ASKED_QUESTION } from '../../lib/journey/records-question.ts'
 import { accountSrfCase, syntheticCorpus } from '../fixtures/fidrec-update/index.ts'
 
 const asked = (answer: string | undefined, date: string | null = '2026-08-20') => ({ value: 'yes', date, reference: null, channel: null, ...(answer ? { answer } : {}) })
@@ -65,10 +66,19 @@ test('the answer is kept with the fact, from a confirmation and from the journey
   assert.deepEqual(found?.value, asked('some'))
 })
 
-test('B-9 and B-10 on screen, keeping "the bank"; the question is off for now', () => {
+test('B-9a, then B-9 and B-10, on screen, keeping "the bank"', () => {
+  assert.equal(RECORDS_ASKED_QUESTION, 'Have you asked your bank for its records?')
+  assert.deepEqual(RECORDS_ASKED_CHOICES.map((c) => [c.value, c.label]), [['yes', 'Yes'], ['no', 'Not yet']])
+  assert.equal(RECORDS_ASKED_DATE, 'When did you ask?')
   assert.equal(RECORDS_ANSWER_QUESTION, 'What did the bank answer?')
   assert.deepEqual(RECORDS_ANSWER_CHOICES.map((c) => [c.value, c.label]), [
     ['provided', 'It gave the records'], ['some', 'It gave some of them'], ['declined', 'It refused'], ['none', 'No answer yet'],
   ])
-  assert.equal(RECORDS_QUESTION_ON, false)
+})
+
+test('asked only with the update’s switch on', () => {
+  assert.match(readFileSync('components/state-machine/facts/journey-questions.tsx', 'utf8'), /\{askRecords \? \(/)
+  assert.match(readFileSync('app/api/cases/[caseId]/capabilities/route.ts', 'utf8'), /updateSections: fidrecUpdateSectionsEnabled\(/)
+  const dashboard = readFileSync('app/(case)/app/case/[id]/dashboard/_components/dashboard-client.tsx', 'utf8')
+  assert.match(dashboard, /<JourneyQuestions [^>]*askRecords=\{capabilityBilling\?\.updateSections === true\}/)
 })

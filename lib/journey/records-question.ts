@@ -1,9 +1,12 @@
-// U-4 on screen: B-9 and B-10, approved by Elena, 1 Dec 2026; the screen keeps "the bank".
-//
-// Off for now. B-9 follows a question on whether the person asked for the records at all, and no wording for that
-// question is approved: the journey form would use the fact's existing label, which Elena has not been asked about.
+// U-4 on screen, with the update's switch on: B-9a (approved by Elena, 1 Dec 2026, 01:14), then B-9 and B-10. The screen
+// keeps "your bank" and "the bank".
 
-export const RECORDS_QUESTION_ON: boolean = false
+export const RECORDS_ASKED_QUESTION = 'Have you asked your bank for its records?'
+export const RECORDS_ASKED_CHOICES = [
+  { value: 'yes', label: 'Yes' },
+  { value: 'no', label: 'Not yet' },
+]
+export const RECORDS_ASKED_DATE = 'When did you ask?'
 
 export const RECORDS_ANSWER_QUESTION = 'What did the bank answer?'
 
