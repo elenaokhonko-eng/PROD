@@ -36,6 +36,9 @@ export interface ValidateOptions {
   // Text about the claimant in the third person ("the complainant"), such as the FIDReC pack: a fact without a document
   // is attributed with "The complainant states that" rather than "You told us that".
   thirdPerson?: boolean;
+  // A letter to the institution, which it calls "you" (Elena, 30 Nov 2026): what it says of "you" is said of the bank,
+  // and is checked as that.
+  toInstitution?: boolean;
   // Topics this output may not cover, e.g. an SRF verdict the server writes itself.
   forbidden?: Array<{ pattern: RegExp; detail: string }>;
   // Text shown to the person: no internal names or input field names, and a sensible length in words.
@@ -250,8 +253,18 @@ function documentedElsewhere(facts: SnapshotFacts, key: FactKey, documented: rea
   return key === "reported_to_police" && facts.police_report_number?.label === "confirmed" && documented.includes("police_report_number");
 }
 
+// The checks know the institution by name or as "the bank"; a letter calls it "you".
+const namingTheInstitution = (text: string) =>
+  text
+    .replace(/\byou are\b/gi, "the bank is")
+    .replace(/\byou were\b/gi, "the bank was")
+    .replace(/\byou have\b/gi, "the bank has")
+    .replace(/\byour\b/gi, "the bank's")
+    .replace(/\byou\b/gi, "the bank");
+
 export function validateOutput(output: unknown, facts: SnapshotFacts, options: ValidateOptions = {}): OutputFailure[] {
-  const text = collectStrings(output).join("\n");
+  const written = collectStrings(output).join("\n");
+  const text = options.toInstitution ? namingTheInstitution(written) : written;
   const failures: OutputFailure[] = [];
 
   const amounts = allowedAmounts(facts, options.extraAmounts ?? []);

@@ -104,7 +104,7 @@ function scripted(...outputs: Array<FidrecPackProse | ProviderFailure>) {
 
 test('the evidence index numbers the documents behind confirmed facts, by kind, never by file name', () => {
   assert.deepEqual(index.map((e) => [e.id, e.documentId, e.label]), [
-    ['E1', 'doc-letter', 'a letter or email from the bank (uploaded)'],
+    ['E1', 'doc-letter', 'a letter or email from the institution (uploaded)'],
     ['E2', 'doc-statement', 'the bank statement (uploaded)'],
   ])
   assert.doesNotMatch(JSON.stringify(index), /synthetic\.pdf/)
@@ -188,7 +188,7 @@ test('every other section is built from the confirmed facts', () => {
     'The Complainant sent a written complaint',
     'The institution gave its final reply',
   ])
-  assert.deepEqual(report.evidence_index, [{ id: 'E1', document: 'a letter or email from the bank (uploaded)' }, { id: 'E2', document: 'the bank statement (uploaded)' }])
+  assert.deepEqual(report.evidence_index, [{ id: 'E1', document: 'a letter or email from the institution (uploaded)' }, { id: 'E2', document: 'the bank statement (uploaded)' }])
   assert.equal(report.final_reply_used, true)
 })
 
@@ -228,9 +228,9 @@ const clauses = numberClauses([
 test('every ready document is evidence, after those behind the facts; the model gets each one whole', () => {
   const index = buildEvidenceIndex(findings, [{ id: 'doc-letter', evidenceType: null, text: 'x' }, accessLog])
   assert.deepEqual(index.map((e) => [e.id, e.label]), [
-    ['E1', 'a letter or email from the bank (uploaded)'],
+    ['E1', 'a letter or email from the institution (uploaded)'],
     ['E2', 'the bank statement (uploaded)'],
-    ['E3', 'the bank’s login, device and IP records (uploaded)'.replace('’', "'")],
+    ['E3', 'the institution’s login, device and IP records (uploaded)'.replace('’', "'")],
   ])
   const excerpts = documentExcerpts(index, [accessLog, { id: 'doc-letter', evidenceType: null, text: 'y'.repeat(9_000) }])
   assert.equal(excerpts.find((e) => e.id === 'E1')?.excerpt.length, 9_000, 'whole')

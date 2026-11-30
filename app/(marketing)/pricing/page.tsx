@@ -8,7 +8,7 @@ import { Button } from '@/components/ui/button'
 import { StartEvaluationButton } from '@/components/harbor/start-evaluation-button'
 import { WhatGuideBuoyIs } from '@/components/harbor/what-guidebuoy-is'
 import { NO_CARD_LINE } from '@/lib/harbor/cta'
-import { GST_LINE, REFUNDS_LINE } from '@/lib/harbor/packs'
+import { GST_LINE, PACK_PROBLEMS_LINE } from '@/lib/harbor/packs'
 import { paidStagesState } from '@/lib/billing/paid-stages'
 import { JsonLd } from '@/components/seo/json-ld'
 import { webApplicationJsonLd } from '@/lib/seo/structured-data'
@@ -47,7 +47,7 @@ export default function PricingPage() {
                 <li>When the paid packs are available, you&apos;ll pay through our payment provider&apos;s secure checkout. The price and contents are shown before you pay.</li>
                 <li>{GST_LINE}</li>
                 <li>
-                  {REFUNDS_LINE}{' '}
+                  {PACK_PROBLEMS_LINE}{' '}
                   <Link href="/terms#section-6" className="font-medium text-foreground underline">Terms, clause 6.4</Link>
                 </li>
               </ul>

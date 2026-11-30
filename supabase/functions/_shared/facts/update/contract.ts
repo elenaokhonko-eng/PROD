@@ -60,6 +60,23 @@ export const ACCESS_EVENT_KINDS = [
 ] as const;
 export type AccessEventKind = (typeof ACCESS_EVENT_KINDS)[number];
 
+// W-9, approved by Elena, 30 Nov 2026: what each kind of access-record line is called.
+export const ACCESS_EVENT_WORDS: Record<AccessEventKind, string> = {
+  login: "Login",
+  new_device_login: "Login recorded as from a new device",
+  token_activated: "Digital token activated",
+  device_registered: "Device registered",
+  payee_added: "Payee added",
+  limit_changed: "Transaction limit changed",
+  notifications_disabled: "Transaction notifications disabled",
+  contact_details_changed: "Contact details changed",
+  otp_sent: "One-time code sent",
+  alert_sent: "Alert sent",
+  payment_authenticated: "Payment authenticated",
+  account_blocked: "Access blocked",
+  other: "Other entry",
+};
+
 /** One line of the institution's record of logins, devices and alerts (`bank_access_record`). */
 export interface AccessEvent {
   timestamp: IsoDateTime | null;

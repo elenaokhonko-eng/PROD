@@ -136,6 +136,35 @@ export const CARD_AUTH_METHOD: Record<CardAuthentication, string | null> = {
   not_known: null,
 };
 
+/** " at [time]" or " between [first] and [last]"; nothing where the record gives no time. */
+export function whenWords(timestamps: ReadonlyArray<string | null>): string {
+  const times = timestamps.filter((t): t is string => !!t).sort();
+  if (times.length === 0) return "";
+  const first = times[0];
+  const last = times[times.length - 1];
+  return first === last ? ` at ${formatDateTime(first)}` : ` between ${formatDateTime(first)} and ${formatDateTime(last)}`;
+}
+
+/** The method in the single form, in the words approved in W-10 (Elena, 30 Nov 2026). */
+export const ATTEMPTED_METHOD: Record<CardAuthentication, string | null> = {
+  three_ds_otp: "one-time code",
+  three_ds_in_app: "in-app approval",
+  three_ds_digital_token: "digital token",
+  wallet_device: "mobile wallet",
+  pin: "PIN",
+  none_recorded: null,
+  not_known: null,
+};
+
+/**
+ * W-10b, the single form (Elena, 30 Nov 2026): the only sentence for an attempted payment, in the sequence, the conduct
+ * and the card scheme rules. No full stop: a device and where a code was sent follow it. Only for a method that has a
+ * name (`ATTEMPTED_METHOD`).
+ */
+export function attemptedSentence(payments: string, timestamps: ReadonlyArray<string | null>, authentication: CardAuthentication): string {
+  return `The record shows ${payments}${whenWords(timestamps)}. It marks the ${ATTEMPTED_METHOD[authentication]} authentication as ${ATTEMPTED_WORDS}`;
+}
+
 const WALLET_METHOD: Record<WalletProvisioningAuthentication, string | null> = {
   sms_otp: "an SMS one-time code",
   in_app: "in-app approval",
@@ -204,12 +233,14 @@ function cardPaymentEvents(events: CardAuthEvent[], payments: DisputedPayment[])
  * Step 8: the payments authenticated through 3-D Secure with the activated token, by either route the brief names:
  * - the payment's record names the device the token was activated on (device reference), or
  * - the payment's record states it was approved with that token (`tokenRef` on both records).
- * Only 3-D Secure payments count, because the step 8 line says "authenticated through 3-D Secure".
+ * Only 3-D Secure payments count, because the step 8 line says "authenticated through 3-D Secure", and only those the
+ * record marks as authenticated: an attempted payment is never counted as one (Elena, 30 Nov 2026).
  */
 export function linkedPayments(anchor: AccessEvent | null, events: CardAuthEvent[]): CardAuthEvent[] {
   if (!anchor || anchor.kind !== "token_activated" || (!anchor.deviceRef && !anchor.tokenRef)) return [];
   return events.filter((e) =>
     isThreeDs(e.authentication) &&
+    e.authenticationResult === "authenticated" &&
     ((anchor.deviceRef !== null && e.deviceRef === anchor.deviceRef) || (anchor.tokenRef !== null && e.tokenRef === anchor.tokenRef))
   );
 }
@@ -361,11 +392,7 @@ async function buildSequence(input: SectionInput): Promise<SectionResult> {
       const amounts = group.map((e) => input.payments.find((p) => p.index === e.transactionIndex)!.amount);
       const n = group.length;
       const times = group.map((e) => e.timestamp).filter((t): t is string => !!t);
-      const when = times.length === 0
-        ? ""
-        : n === 1 || times[0] === times[times.length - 1]
-        ? ` at ${formatDateTime(times[0])}`
-        : ` between ${formatDateTime(times[0])} and ${formatDateTime(times[times.length - 1])}`;
+      const when = whenWords(times);
       const what = n === 1 ? `1 card payment of ${formatMoneyTotal(amounts)}` : `${n} card payments totalling ${formatMoneyTotal(amounts)}`;
       const labels = [...new Set(group.map((e) => e.deviceLabel))];
       const onDevice = first.authentication === "wallet_device" && labels.length === 1 && labels[0]
@@ -373,11 +400,14 @@ async function buildSequence(input: SectionInput): Promise<SectionResult> {
         : "";
       const method = CARD_AUTH_METHOD[first.authentication];
       const how = method
-        ? `, authenticated by ${method}${onDevice}${first.authenticationResult === "attempted" ? ` (the record shows authentication ${ATTEMPTED_WORDS})` : ""}.`
+        ? `, authenticated by ${method}${onDevice}.`
         : first.authentication === "none_recorded"
         ? `, with no authentication recorded.`
         : `. The record does not show how ${n === 1 ? "it was" : "they were"} authenticated.`;
-      out.text(`The record shows ${what}${when}${how}`, { step: 7, evidenceIds: cardIds, at: times[0] });
+      const sentence = method && first.authenticationResult === "attempted"
+        ? `${attemptedSentence(what, times, first.authentication)}${onDevice}.`
+        : `The record shows ${what}${when}${how}`;
+      out.text(sentence, { step: 7, evidenceIds: cardIds, at: times[0] });
     }
     const unrecorded = cardPayments.filter((p) => !paid.some((e) => e.transactionIndex === p.index)).length;
     if (unrecorded > 0) {

@@ -11,7 +11,7 @@ import { formatDate, formatMoney } from "./display.ts";
 import { DOCUMENT_CONFIDENCE_THRESHOLD } from "./extraction.ts";
 import { COMPLAINANT_ITEM_LABELS, DOCUMENT_LABELS, documentsShowing, type EvidenceFinding, evidenceLists, labelInPackVoice, POLICE_REPLY_SUGGESTION } from "./free-sections.ts";
 import { type BankReply, FACT_LABELS, type FactKey, type Instrument, type Money, type ReportedEvent, type Transaction } from "./keys.ts";
-import { ACCOUNT_SENTENCE_RULE, moneyTakenFrom, withAccountSentence, withCapitalComplainant, withoutAccountFact } from "./pack-voice.ts";
+import { ACCOUNT_SENTENCE_RULE, moneyTakenFrom, withAccountSentence, givenWords, keepingGivenWords, theInstitution, withCapitalComplainant, withoutAccountFact } from "./pack-voice.ts";
 import { appliesToCase, appliesToLabel, instrumentsOf } from "./rules/instrument-scope.ts";
 import { type FidrecPackCheck, fidrecPackCheck, FIDREC_RULES } from "./rules/fidrec.ts";
 import { FINAL_REPLY_EXPIRED_NOTE } from "./recommend.ts";
@@ -920,17 +920,22 @@ export function assembleFidrecPack(args: {
       update_generated_on: args.update.generatedOn,
     }
     : {};
+  // "The institution", not "the bank", in what was written for the pack; quotations stay as written.
+  const prose = mapFidrecPackProse(args.prose, theInstitution);
   const report = withCapitalComplainant<FidrecPackReport>({
     report_version: FIDREC_PACK_VERSION,
-    ...args.prose,
-    executive_summary: withAccountSentence(args.prose.executive_summary, moneyTakenFrom(facts, "complainant")),
-    arguments_for_claimant: args.prose.arguments_for_claimant.map(withoutTrailingCitation),
-    arguments_for_institution: args.prose.arguments_for_institution.map(withoutTrailingCitation),
-    institution_duties: args.prose.institution_duties.map(withoutTrailingCitation),
+    ...prose,
+    executive_summary: withAccountSentence(prose.executive_summary, moneyTakenFrom(facts, "complainant")),
+    arguments_for_claimant: prose.arguments_for_claimant.map(withoutTrailingCitation),
+    arguments_for_institution: prose.arguments_for_institution.map(withoutTrailingCitation),
+    institution_duties: prose.institution_duties.map(withoutTrailingCitation),
     regulatory_sources: (args.clauses ?? [])
       .filter((c) => args.prose.institution_duties.some((d) => d.clause_ids.includes(c.id)))
       .map((c) => ({ id: c.id, source: c.source, clause_ref: c.clause_ref, title: c.title })),
-    timeline: withDisplayDates(fidrecChronology(facts)),
+    timeline: withDisplayDates(fidrecChronology(facts)).map((item) => ({
+      ...item,
+      event: keepingGivenWords(item.event, Object.values(facts).flatMap((fact) => givenWords(fact?.value)), theInstitution),
+    })),
     disputed_transactions: bankPackTransactions(facts, args.findings),
     // A difference the person confirmed is stated beside the amount (12.11).
     total_loss: [loss ? formatMoney(loss) : null, differenceNote(facts, "claimant")].filter(Boolean).join(". ") || null,

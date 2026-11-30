@@ -76,10 +76,10 @@ test('item 15: the bank’s reply is in the bank pack’s timeline, in date orde
     written_complaint_sent: confirmed({ value: 'yes', date: '2026-10-05', reference: null, channel: null }),
   } as unknown as SnapshotFacts
   const items = bankPackTimeline(facts)
-  assert.deepEqual(items.map((i) => i.event), ['I found out about the scam', 'I sent a written complaint', 'My bank gave its final reply on 20 Oct 2026.'])
+  assert.deepEqual(items.map((i) => i.event), ['I found out about the scam', 'I sent a written complaint', 'You gave your final reply on 20 Oct 2026.'])
   assert.equal(items[2].date, undefined)
   const interim = bankPackTimeline({ bank_reply: confirmed({ status: 'interim', date: '2026-10-09', outcome: null, qualifies: null, reference: null }) } as unknown as SnapshotFacts)
-  assert.equal(interim[0].event, 'My bank replied on 9 Oct 2026.')
+  assert.equal(interim[0].event, 'You replied on 9 Oct 2026.')
 })
 
 test('item 19: an unreadable file is refused with a request to upload it again', () => {

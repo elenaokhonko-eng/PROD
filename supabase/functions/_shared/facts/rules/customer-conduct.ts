@@ -17,7 +17,6 @@
 //
 // Plain TypeScript for Deno and Node: relative imports with .ts extensions, no npm imports.
 
-import { ATTEMPTED_WORDS } from "../update/contract.ts";
 import type {
   CardAuthEvent,
   ConductLine,
@@ -48,6 +47,7 @@ import {
   SectionWriter,
 } from "../update/section-writer.ts";
 import {
+  attemptedSentence,
   CARD_AUTH_METHOD,
   CREDENTIALS_STATED,
   earliestDate,
@@ -198,7 +198,8 @@ function daysBetween(from: IsoDate, to: IsoDate): number {
 function approvedRecord(input: SectionInput, events: CardAuthEvent[]): string {
   const groups = new Map<string, CardAuthEvent[]>();
   for (const e of events) {
-    const key = `${e.authentication}|${e.deviceRef ?? e.deviceLabel ?? ""}|${e.sentTo ?? ""}`;
+    // An attempted payment is never counted with an authenticated one: they take different sentences.
+    const key = `${e.authentication}|${e.authenticationResult}|${e.deviceRef ?? e.deviceLabel ?? ""}|${e.sentTo ?? ""}`;
     groups.set(key, [...(groups.get(key) ?? []), e]);
   }
   const recognition = factValue(input, "device_recognition") ?? [];
@@ -208,8 +209,11 @@ function approvedRecord(input: SectionInput, events: CardAuthEvent[]): string {
     const n = group.length === 1 ? "1 card payment" : `${group.length} card payments`;
     const device = e.deviceLabel ? ` on the device labelled '${e.deviceLabel}'` : "";
     const sent = e.sentTo ? `, sent to ${e.sentTo}` : "";
-    const attempted = e.authenticationResult === "attempted" ? ` (authentication ${ATTEMPTED_WORDS})` : "";
-    parts.push(`The record shows ${n} authenticated by ${CARD_AUTH_METHOD[e.authentication]}${attempted}${device}${sent}.`);
+    const method = CARD_AUTH_METHOD[e.authentication]!;
+    const opening = e.authenticationResult === "attempted"
+      ? attemptedSentence(n, group.map((g) => g.timestamp), e.authentication)
+      : `The record shows ${n} authenticated by ${method}`;
+    parts.push(`${opening}${device}${sent}.`);
     const answer = e.deviceRef || e.deviceLabel ? recognitionAnswerFor(recognition, e) : null;
     if (e.deviceLabel && answer) parts.push(deviceRecognitionSentence(answer, e.deviceLabel));
   }

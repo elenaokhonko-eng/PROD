@@ -12,7 +12,7 @@ import { MAX_PAYMENTS, reconcile } from '../../lib/facts'
 import { FIDREC_UPDATE_SECTIONS_ENV } from '../../lib/facts'
 import { paymentAlertSummary } from '../../supabase/functions/_shared/facts/update/alerts.ts'
 import { sectionInputFromSnapshot } from '../../supabase/functions/_shared/facts/update/section-input.ts'
-import { buildBankPackUpdate } from '../../supabase/functions/_shared/facts/update/bank-pack-update.ts'
+import { buildBankPackUpdate, RECORD_REQUESTS } from '../../supabase/functions/_shared/facts/update/bank-pack-update.ts'
 import { createFakeClauseProvider } from '../../supabase/functions/_shared/facts/update/contract.ts'
 import { isServerOnlyDocument } from '../../supabase/functions/_shared/facts/update/model-guard.ts'
 import { syntheticCorpus } from '../fixtures/fidrec-update/index.ts'
@@ -77,8 +77,9 @@ test('no check of the bank’s record sees an alert entry; the record table does
 })
 
 test('the bank pack still asks the bank for its record when only alerts are in the case', async () => {
-  const update = await buildBankPackUpdate({ facts: facts(events()), documentTypes: ['PAYMENT_ALERT_SCREENSHOTS'], provider: createFakeClauseProvider(syntheticCorpus), generatedOn: '2026-11-30' })
-  assert.equal(update.requests.length, 1)
+  const paid = { transactions: { value: [{ date: '2026-08-14', amount: { amount: 11, currency: 'SGD', amountSgd: 11 }, instrument: 'account_transfer', payee: 'SAMPLE PAYEE 1' }], label: 'confirmed' } }
+  const update = await buildBankPackUpdate({ facts: { ...(facts(events()) as object), ...paid } as never, documentTypes: ['PAYMENT_ALERT_SCREENSHOTS'], provider: createFakeClauseProvider(syntheticCorpus), generatedOn: '2026-11-30' })
+  assert.deepEqual(update.requests, [...RECORD_REQUESTS])
 })
 
 test('the alerts file is never sent to the model that writes a pack', () => {

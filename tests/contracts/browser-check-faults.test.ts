@@ -94,7 +94,7 @@ test('the FIDReC evidence list does not say "your"', () => {
   const labels = buildEvidenceIndex([finding], types.map((evidenceType, i) => ({ id: `d${i}`, evidenceType, text: null }))).map((e) => e.label)
   assert.deepEqual(labels, [
     'the bank statement (uploaded)',
-    'a letter or email from the bank (uploaded)',
+    'a letter or email from the institution (uploaded)',
     'the card statement (uploaded)',
     'the police report (uploaded)',
     'the SMS alerts (uploaded)',

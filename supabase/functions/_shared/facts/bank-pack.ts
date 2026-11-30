@@ -27,6 +27,7 @@ const NOT_YET_COMPLAINED = /\b(?:have not|haven['’]t|did not|didn['’]t)\b[^.
 export const BANK_PACK_CHECKS: ValidateOptions = {
   extraDates: TIER0_EXTRA_DATES,
   firstPerson: true,
+  toInstitution: true,
   forbidden: [
     { pattern: SRF_VERDICT, detail: "the rules section is written by the server" },
     { pattern: NOT_YET_COMPLAINED, detail: "this document is itself the written complaint; rewrite without saying whether one was sent" },
@@ -82,7 +83,8 @@ export function bankPackSystem(previousFailures: string | null): string {
 
 GROUND RULES
 Use only facts explicitly present in the provided JSON. Do not infer, assume, invent facts, or introduce external knowledge. If something is missing, leave it out or say it is not known. Never write "the user", "the claimant", "the complainant" or "the customer".
-Do not say whether the bank is liable, whether a refund is likely, or whether any rule was breached. Do not assert what the bank or the scammer did unless the confirmed facts say so. Do not say who added a payee unless the facts say so.
+The letter is to the institution: address the institution as "you"; never write "the bank".
+Do not say whether you (the institution) are liable, whether a refund is likely, or whether any rule was breached. Do not assert what the institution or the scammer did unless the confirmed facts say so. Do not say who added a payee unless the facts say so.
 Do not use the word "unauthorised"; say "disputed payments" or "payments made as a result of the scam". If a password or one-time code was shared, say neutrally that you were deceived into giving the details.
 Do not assess or mention the Shared Responsibility Framework (SRF), IMDA, telcos or mobile operators: GuideBuoy adds that section separately from fixed rules.
 
@@ -102,7 +104,7 @@ Return STRICT JSON only, with exactly these keys:
 {
 "title": "a short, plain title for the complaint",
 "executive_summary": "the complaint: what happened, in order (how the contact started, what I did, the payments, what I did afterwards)",
-"requested_resolution": "what I ask the bank to do: review the disputed payments and restore my funds; give me the findings of its investigation; and confirm which alerts, checks or holds applied to these payments"
+"requested_resolution": "what I ask you to do: review the disputed payments and restore my funds; give me the findings of your investigation; and confirm which alerts, checks or holds applied to these payments"
 }
 Write ${BANK_PACK_MIN_WORDS + 80} to ${BANK_PACK_MAX_WORDS - 200} words in total, in plain prose.${previousFailures ? `
 
@@ -124,7 +126,7 @@ const LETTER_LABELS: Partial<Record<FactKey, string>> = {
   transactions: "The payments I dispute",
   total_loss: "Amount lost",
   date_discovered: "When I found out",
-  reported_to_bank: "When I told the bank",
+  reported_to_bank: "When I told you",
   bank_case_reference: "Case reference",
   written_complaint_sent: "Written complaint",
   reported_to_police: "Police report",
@@ -147,14 +149,14 @@ export function bankPackFallback(facts: SnapshotFacts): BankPackProse {
       ...lines,
     ].join("\n"),
     requested_resolution:
-      "I ask the bank to review the disputed payments and restore my funds, to give me the findings of its investigation, " +
+      "I ask you to review the disputed payments and restore my funds, to give me the findings of your investigation, " +
       "and to confirm which alerts, checks or holds applied to these payments.",
   };
 }
 
 type ReportedKey = "reported_to_bank" | "written_complaint_sent" | "reported_to_police";
 const REPORTED_EVENTS: Array<[ReportedKey, string]> = [
-  ["reported_to_bank", "I reported the scam to the bank"],
+  ["reported_to_bank", "I reported the scam to you"],
   ["written_complaint_sent", "I sent a written complaint"],
   ["reported_to_police", "I reported the scam to the police"],
 ];
@@ -194,7 +196,7 @@ export function bankPackTimeline(facts: SnapshotFacts): Array<{ date?: string; e
   const replyItem = reply && reply.status !== "none" && reply.status !== "not_final"
     ? {
       ...(reply.date ? { date: reply.date } : {}),
-      event: acknowledged ? "My bank acknowledged my report." : bankReplySentence(reply.status === "final_reply", formatDate(reply.date)),
+      event: acknowledged ? "You acknowledged my report." : bankReplySentence(reply.status === "final_reply", formatDate(reply.date)),
     }
     : null;
   if (replyItem) items.push(replyItem);
@@ -232,6 +234,8 @@ export interface BankPackReport {
   /** Only with FIDREC_UPDATE_SECTIONS_ENABLED on (absent otherwise, so the report is as before): the requests for
    * missing technical records (brief v5, decision 9). */
   update_record_requests?: string[];
+  /** Only with the switch on: the line above those requests, with the period asked for (W-13b). */
+  update_requests_opening?: string | null;
   /** Only with the switch on: what EUPG Section 8 says, for a dispute reported on or after 16 June 2025 (Decision 8). */
   update_section8?: BankPackUpdate["section8"];
   /** Only with the switch on: pinned citations and statement revisions (3.2 rule 4), and run flags. */
@@ -253,7 +257,7 @@ export function assembleBankPack(args: {
   const { shown, missing, differs } = evidenceLists(facts, args.findings, { voice: "complainant" });
   const loss = confirmedValue<Money>(facts, "total_loss");
   const printed = args.update
-    ? { update_record_requests: args.update.requests, update_section8: args.update.section8 }
+    ? { update_record_requests: args.update.requests, update_requests_opening: args.update.requestsOpening, update_section8: args.update.section8 }
     : {};
   // Pinned records, kept exactly as read from the corpus: never reworded.
   const pinned = args.update

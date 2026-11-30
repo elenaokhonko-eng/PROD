@@ -22,7 +22,7 @@ import { createMasNoticeChecks } from "../rules/mas-notice-checks.ts";
 import { createPoliceInvestigationSection } from "../rules/police-investigation.ts";
 import { ipLocationFooterLines, ipLocationLines } from "../../ip-location/lookup.ts";
 import {
-  type AccessEventKind,
+  ACCESS_EVENT_WORDS,
   ATTEMPTED_WORDS,
   type CardAuthenticationResult,
   type EntryMode,
@@ -40,22 +40,8 @@ import { formatDateTime, SectionWriter } from "./section-writer.ts";
 // The record sections
 // ---------------------------------------------------------------------------------------------------------------
 
-// wording awaiting Elena's approval: what each kind of access-record line is called in the records table.
-export const ACCESS_EVENT_WORDS: Record<AccessEventKind, string> = {
-  login: "Login",
-  new_device_login: "Login recorded as from a new device",
-  token_activated: "Digital token activated",
-  device_registered: "Device registered",
-  payee_added: "Payee added",
-  limit_changed: "Transaction limit changed",
-  notifications_disabled: "Transaction notifications disabled",
-  contact_details_changed: "Contact details changed",
-  otp_sent: "One-time code sent",
-  alert_sent: "Alert sent",
-  payment_authenticated: "Payment authenticated",
-  account_blocked: "Access blocked",
-  other: "Other entry",
-};
+// W-9: the words live in contract.ts, so that the rules can use them too.
+export { ACCESS_EVENT_WORDS };
 
 // W-10, approved by Elena, 30 Nov 2026: the card record's own fields, in words.
 export const ENTRY_MODE_WORDS: Record<EntryMode, string | null> = {

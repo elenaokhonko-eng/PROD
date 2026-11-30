@@ -41,7 +41,7 @@ export const noDocumentSentence = (fact: string, value: string) => `${fact}: ${v
 
 // Item 15.
 export const bankReplySentence = (final: boolean, date: string | null) =>
-  `My bank ${final ? "gave its final reply" : "replied"}${date ? ` on ${date}` : ""}.`;
+  `You ${final ? "gave your final reply" : "replied"}${date ? ` on ${date}` : ""}.`;
 
 // 9.4: how the documents' payments compare with the confirmed ones, in numbers. The plural forms ("statements … show",
 // "1 payment that is") are variations of the approved sentences.

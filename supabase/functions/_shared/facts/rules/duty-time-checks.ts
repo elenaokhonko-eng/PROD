@@ -9,6 +9,7 @@
 // Each line states what the record shows and carries the clause key; the expected side is the clause text in force on
 // the payment date, read through the provider. No line says whether a duty was met.
 
+import { ACCESS_EVENT_WORDS } from "../update/contract.ts";
 import { deviceNaming } from "../update/devices.ts";
 import type { InstitutionType } from "../keys.ts";
 import {
@@ -120,7 +121,7 @@ export function eventWords(e: AccessEvent): string {
     case "contact_details_changed":
       return `contact details changed${at}${fromDevice(e.deviceLabel)}`;
     default:
-      return `an event of type '${e.kind}'${at}`;
+      return `an event of type '${ACCESS_EVENT_WORDS[e.kind]}'${at}`;
   }
 }
 

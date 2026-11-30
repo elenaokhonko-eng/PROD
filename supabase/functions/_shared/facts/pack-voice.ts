@@ -38,7 +38,37 @@ const RULES_PAIRS: ReadonlyArray<readonly [string, string]> = [
   ["Your payments", "The Complainant’s payments"],
 ];
 
-export const rulesInPackVoice = (text: string): string => RULES_PAIRS.reduce((out, [screen, pack]) => out.split(screen).join(pack), text);
+// "The institution", not "the bank", throughout a pack (Elena, 30 Nov 2026, 14:51); the screens keep "your bank". Only
+// GuideBuoy's own words change: a quotation stays as its source wrote it, and so do "bank statement", "bank account",
+// "bank transfer" and "bank card", the central bank, and any name that spells Bank with a capital.
+const QUOTED = /("[^"]*"|“[^”]*”)/g;
+
+export function theInstitution(text: string): string {
+  return text.split(QUOTED).map((part, i) =>
+    i % 2 ? part : part
+      .replace(/\b([Tt])he Complainant[’']s bank\b/g, "$1he institution")
+      .replace(/\b([Tt])he bank\b(?! (?:statement|account|transfer|card)s?\b)/g, "$1he institution")
+      .replace(/\by(our bank)\b(?! (?:statement|account|transfer|card)s?\b)/g, "the institution")
+      .replace(/\bY(our bank)\b(?! (?:statement|account|transfer|card)s?\b)/g, "The institution")
+  ).join("");
+}
+
+/** The words a person or a document gave, in a fact's value: every piece of text that is more than one word. */
+export function givenWords(value: unknown): string[] {
+  if (typeof value === "string") return /\s/.test(value.trim()) ? [value.trim()] : [];
+  if (Array.isArray(value)) return value.flatMap(givenWords);
+  return value && typeof value === "object" ? Object.values(value).flatMap(givenWords) : [];
+}
+
+/** `change` applied around the given words, which are copied as they were. */
+export function keepingGivenWords(text: string, given: readonly string[], change: (own: string) => string): string {
+  // The longest first, so that one inside another is not cut in two.
+  const found = [...new Set(given)].sort((a, b) => b.length - a.length).filter((g) => text.includes(g));
+  const masked = found.reduce((out, g, i) => out.split(g).join(`\u0000${i}\u0000`), text);
+  return found.reduce((out, g, i) => out.split(`\u0000${i}\u0000`).join(g), change(masked));
+}
+
+export const rulesInPackVoice = (text: string): string => theInstitution(RULES_PAIRS.reduce((out, [screen, pack]) => out.split(screen).join(pack), text));
 
 export const PACK_FACT_LABELS: Partial<Record<FactKey, string>> = {
   phishing_channel: "How the scammer first contacted the Complainant",

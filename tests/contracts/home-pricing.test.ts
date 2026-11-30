@@ -8,7 +8,7 @@ import {
   FIDREC_TIME_LIMIT,
   GST_LINE,
   PACK_ACTION,
-  REFUNDS_LINE,
+  PACK_PROBLEMS_LINE,
   packCards,
   routeStops,
 } from '../../lib/harbor/packs'
@@ -91,12 +91,13 @@ test('§E1, §E2: the comparison line and the same four parts on every card', ()
   assert.match(cards, />Start here</, 'Addendum V §V3')
 })
 
-test('§E4: Pricing has the start button in its header, the GST line and a refunds line linked to Terms 6.4', () => {
+test('§E4: Pricing has the start button in its header, the GST line and what happens when a pack goes wrong, with no refund offered, linked to Terms 6.4', () => {
   assert.match(pricing, /action=\{\s*<>\s*<StartEvaluationButton \/>/)
   assert.equal(GST_LINE, 'Prices in Singapore dollars. No GST is added.')
   assert.match(pricing, /<li>\{GST_LINE\}<\/li>/)
-  assert.match(REFUNDS_LINE, /within 14 days/)
-  assert.match(pricing, /\{REFUNDS_LINE\}\{' '\}\s*<Link href="\/terms#section-6"[^>]*>Terms, clause 6\.4<\/Link>/)
+  assert.equal(PACK_PROBLEMS_LINE, 'Paid packs are made for your case on demand. If a pack fails or has an error caused by our systems, or you were charged twice, email info@guidebuoyai.sg within 14 days and we’ll put it right.')
+  assert.doesNotMatch(PACK_PROBLEMS_LINE, /refund/i)
+  assert.match(pricing, /\{PACK_PROBLEMS_LINE\}\{' '\}\s*<Link href="\/terms#section-6"[^>]*>Terms, clause 6\.4<\/Link>/)
   assert.doesNotMatch(pricing, /not a law firm/, 'the repeated notice is gone; the What GuideBuoy is block says it')
   assert.match(pricing, /<WhatGuideBuoyIs /)
   assert.doesNotMatch(pricing, /\bintro=/, 'Elena, 18 Nov: no intro; the comparison line says it once')

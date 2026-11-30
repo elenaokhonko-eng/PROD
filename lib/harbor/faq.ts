@@ -1,4 +1,4 @@
-import { COMING_SHORTLY, FIDREC_ABOUT, FIDREC_TIME_LIMIT, REFUNDS_LINE } from '@/lib/harbor/packs'
+import { COMING_SHORTLY, FIDREC_ABOUT, FIDREC_TIME_LIMIT, PACK_PROBLEMS_LINE } from '@/lib/harbor/packs'
 
 // Brief W1 §J: the FAQ, in the brief's groups and order. The FAQ page and its FAQPage structured data both read this
 // list, so the two always say the same thing. Answers marked [policy] in the brief quote the Terms or the Privacy
@@ -42,7 +42,7 @@ export const FAQ_GROUPS: readonly FaqGroup[] = [
     items: [
       { question: 'What does it cost?', answer: 'The evaluation is free. The Bank dispute pack is S$18 and the FIDReC escalation pack is S$188, each a one-off price shown before you pay. No GST is added.' },
       // [policy] Terms §6.4, in the two sentences Elena approved for Pricing (18 Nov).
-      { question: 'Can I get a refund?', answer: REFUNDS_LINE, link: { label: 'Terms, clause 6.4', href: '/terms#section-6' } },
+      { question: 'Can I get a refund?', answer: PACK_PROBLEMS_LINE, link: { label: 'Terms, clause 6.4', href: '/terms#section-6' } },
     ],
   },
   {

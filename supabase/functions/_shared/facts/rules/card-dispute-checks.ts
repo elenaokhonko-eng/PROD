@@ -32,7 +32,7 @@ import {
   SCHEME_STANDING_SENTENCE,
   SectionWriter,
 } from "../update/section-writer.ts";
-import { approvedWithAnothersToken } from "./account-access-sequence.ts";
+import { approvedWithAnothersToken, ATTEMPTED_METHOD, attemptedSentence } from "./account-access-sequence.ts";
 
 /** The scheme sections this file cites, by role. Visa keys match CLAUSE_KEYS.card_dispute_comparison. */
 export const CARD_DISPUTE_CLAUSE_KEYS = {
@@ -202,8 +202,17 @@ function reportedLine(w: SectionWriter, clause: ClauseAsOf, scheme: Scheme): voi
   );
 }
 
-/** The result as the record has it; "attempted" with its meaning (U-21). */
-const resultWords = (result: string) => (result === "attempted" ? ATTEMPTED_WORDS : result);
+/** The result in words: "attempted" with its meaning (U-21); no code ever prints. */
+const resultWords = (result: string) => (result === "attempted" ? ATTEMPTED_WORDS : result === "not_known" ? "not stated in the record" : result);
+
+/**
+ * W-10b: the single form for a payment the record marks as attempted, by any method that has a name. Null otherwise.
+ * Every line that names an attempted payment's method takes it.
+ */
+const attemptedShows = (e: CardAuthEvent) =>
+  e.authenticationResult === "attempted" && ATTEMPTED_METHOD[e.authentication]
+    ? `${attemptedSentence("1 card payment", [e.timestamp], e.authentication)}.`
+    : null;
 
 function recordRow(w: SectionWriter, input: SectionInput, row: PaymentRow): void {
   const e = row.event;
@@ -251,9 +260,12 @@ async function visaPayment(w: SectionWriter, input: SectionInput, row: PaymentRo
   if (env === "card_present_read") {
     const clause = await w.clause(k.cardPresentKeyEntered, onDate);
     if (!clause) return { conditionsShown: false };
+    const attempted = attemptedShows(row.event!);
     compare(w, 
       clause,
-      `The record shows the card was ${ENTRY_LABEL[row.event!.entryMode]}, authenticated by ${AUTH_LABEL[row.event!.authentication]}.`,
+      attempted
+        ? `The record shows the card was ${ENTRY_LABEL[row.event!.entryMode]}. ${attempted}`
+        : `The record shows the card was ${ENTRY_LABEL[row.event!.entryMode]}, authenticated by ${AUTH_LABEL[row.event!.authentication]}.`,
       `Under ${sectionRef(clause)}, Dispute Condition 10.3 covers key-entered payments in a card-present environment; Dispute Condition 10.4 covers payments in a card-absent environment.`,
       "not_applicable",
       authEvidence,
@@ -301,7 +313,8 @@ function invalidListLine(w: SectionWriter, input: SectionInput, row: PaymentRow,
   }
   if ((threeDs || token) && (e.authenticationResult === "authenticated" || e.authenticationResult === "attempted")) {
     const how = `${AUTH_LABEL[e.authentication]}, result '${resultWords(e.authenticationResult)}'`;
-    compare(w, clause, `The record shows the payment authenticated by ${how}. ${caveat}`, expected, "differs", evidence);
+    const shows = attemptedShows(e) ?? `The record shows the payment authenticated by ${how}.`;
+    compare(w, clause, `${shows} ${caveat}`, expected, "differs", evidence);
     const key: StatementKey = token
       ? "visa.token.authenticated"
       : e.authenticationResult === "attempted" ? "visa.3ds.attempted" : "visa.3ds.authenticated";
@@ -312,7 +325,7 @@ function invalidListLine(w: SectionWriter, input: SectionInput, row: PaymentRow,
   const shownAs = e.authentication === "none_recorded" || e.authentication === "pin"
     ? AUTH_LABEL[e.authentication]
     : `${AUTH_LABEL[e.authentication]}, result '${resultWords(e.authenticationResult)}'`;
-  compare(w, clause, `The record shows ${shownAs}.`, expected, "matches", evidence);
+  compare(w, clause, attemptedShows(e) ?? `The record shows ${shownAs}.`, expected, "matches", evidence);
   if (!statements.has("visa.no3ds")) statements.set("visa.no3ds", row.onDate!);
   return true;
 }
@@ -351,13 +364,21 @@ async function mastercardPayment(w: SectionWriter, input: SectionInput, row: Pay
     compare(w, ineligible, "The records provided do not show how this payment was made or authenticated.", expected, "not_shown", evidence);
     shown = false;
   } else if (e.authentication === "pin" || (walletVerified && e.entryMode !== "ecommerce")) {
-    compare(w, ineligible, `The record shows the payment was ${ENTRY_LABEL[e.entryMode]}, authenticated by ${AUTH_LABEL[e.authentication]}.`, expected, "differs", evidence);
+    const attempted = attemptedShows(e);
+    const record = attempted
+      ? `The record shows the payment was ${ENTRY_LABEL[e.entryMode]}. ${attempted}`
+      : `The record shows the payment was ${ENTRY_LABEL[e.entryMode]}, authenticated by ${AUTH_LABEL[e.authentication]}.`;
+    compare(w, ineligible, record, expected, "differs", evidence);
     if (!statements.has("mc.pin")) statements.set("mc.pin", onDate);
     shown = false;
   } else if (e.entryMode === "chip" || e.entryMode === "contactless") {
+    const attempted = attemptedShows(e);
+    const read = attempted
+      ? `The record shows the card was ${ENTRY_LABEL[e.entryMode]}. ${attempted}`
+      : `The record shows the card was ${ENTRY_LABEL[e.entryMode]}, with ${AUTH_LABEL[e.authentication]}.`;
     compare(w, 
       ineligible,
-      `The record shows the card was ${ENTRY_LABEL[e.entryMode]}, with ${AUTH_LABEL[e.authentication]}. The records do not show whether the terminal was attended.`,
+      `${read} The records do not show whether the terminal was attended.`,
       expected,
       "differs",
       evidence,
@@ -376,7 +397,11 @@ async function mastercardPayment(w: SectionWriter, input: SectionInput, row: Pay
     shown = false;
   } else {
     const shownAs = e.authentication === "none_recorded" ? AUTH_LABEL[e.authentication] : `${AUTH_LABEL[e.authentication]}, result '${resultWords(e.authenticationResult)}'`;
-    compare(w, ineligible, `The record shows the payment was ${ENTRY_LABEL[e.entryMode]}, with ${shownAs}.`, expected, "matches", evidence);
+    const attempted = attemptedShows(e);
+    const record = attempted
+      ? `The record shows the payment was ${ENTRY_LABEL[e.entryMode]}. ${attempted}`
+      : `The record shows the payment was ${ENTRY_LABEL[e.entryMode]}, with ${shownAs}.`;
+    compare(w, ineligible, record, expected, "matches", evidence);
   }
 
   shown = timeLine(w, input, row, chargeback, `Under ${sectionRef(chargeback)}, the time frame for ${condition} is ${formatCalendarDays(SCHEME_DISPUTE_DAYS)} from the date the payment was processed.`) && shown;

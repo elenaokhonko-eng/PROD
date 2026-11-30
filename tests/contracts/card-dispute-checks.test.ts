@@ -587,3 +587,48 @@ test('the section prints money, dates and day counts in the shared format, and r
   assert.ok(days, time.record)
   assert.ok(time.record.includes(`${formatCalendarDays(Number(days[1]))} later.`))
 })
+
+test('W-10b, card scheme rules: an attempted payment takes the single form; an authenticated one keeps its sentence', async () => {
+  const otp = (authenticationResult: 'attempted' | 'authenticated') =>
+    run(withPayments(cardOnlyCase.data, { authentication: 'three_ds_otp', authenticationResult }))
+  const records = async (r: 'attempted' | 'authenticated') => comparisons(await otp(r)).map((l) => l.record).filter((t) => /one-time code/.test(t))
+
+  const attempted = await records('attempted')
+  assert.equal(attempted[0], 'The record shows 1 card payment at 20:48 on 12 September 2025. It marks the one-time code authentication as attempted (the authentication was requested and not completed). The record does not show the electronic commerce indicator or the authentication values sent with the authorisation.')
+  for (const line of attempted) assert.doesNotMatch(line, /authenticated by/)
+
+  const authenticated = await records('authenticated')
+  assert.match(authenticated[0], /^The record shows the payment authenticated by 3-D Secure with a one-time code, result 'authenticated'\./)
+})
+
+test('W-10b: every card scheme line that names an attempted payment’s method takes the single form', async () => {
+  const MARKS = /It marks the (one-time code|in-app approval|digital token|mobile wallet|PIN) authentication as attempted \(the authentication was requested and not completed\)/
+  const cases = [
+    { entryMode: 'ecommerce', authentication: 'three_ds_digital_token' },
+    { entryMode: 'ecommerce', authentication: 'pin' },
+    { entryMode: 'chip', authentication: 'pin' },
+    { entryMode: 'contactless', authentication: 'pin' },
+    { entryMode: 'chip', authentication: 'three_ds_otp' },
+    { entryMode: 'key_entered', authentication: 'pin' },
+  ] as const
+  const seen = new Set<string>()
+  for (const scheme of ['visa', 'mastercard'] as const) {
+    for (const c of cases) {
+      const r = await run(withPayments(cardOnlyCase.data, { cardScheme: scheme, authenticationResult: 'attempted', ...c }))
+      for (const { record } of comparisons(r)) {
+        const where = `${scheme} ${c.entryMode} ${c.authentication}: ${record}`
+        assert.doesNotMatch(record, /authenticated by|result '/, where)
+        if (/authentication as attempted/.test(record)) {
+          assert.match(record, MARKS, where)
+          seen.add(`${scheme} ${c.entryMode} ${c.authentication}`)
+        } else assert.doesNotMatch(record, /3-D Secure approved|\bPIN\b/, where)
+      }
+    }
+  }
+  assert.ok(seen.size >= 8, [...seen].join('; '))
+})
+
+test('W-10b: where the line is about how the card was read, that is still said before the single form', async () => {
+  const r = await run(withPayments(cardOnlyCase.data, { cardScheme: 'visa', entryMode: 'chip', authentication: 'pin', authenticationResult: 'attempted' }))
+  assert.equal(comparisons(r)[0].record, 'The record shows the card was read by chip. The record shows 1 card payment at 20:48 on 12 September 2025. It marks the PIN authentication as attempted (the authentication was requested and not completed).')
+})

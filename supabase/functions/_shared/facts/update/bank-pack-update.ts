@@ -1,8 +1,7 @@
 // The bank pack's lines from the FIDReC update (Lane 6, assembly), printed only with FIDREC_UPDATE_SECTIONS_ENABLED on:
 //
-// 1. The request for missing technical records (brief v5, decision 9; acceptance: a case without a card
-//    authentication record gets the bank-pack request). When the case has no access record, the pack asks for one;
-//    when it has card payments and no card authentication record, it asks for that too.
+// 1. The request for the institution's records (brief v5, decision 9; U-22): every record the FIDReC pack reads, asked
+//    for in each case with a disputed payment, since a record the case holds may still lack a point.
 // 2. What EUPG Section 8 says (review of 24 Nov 2026, Decision 8), for a dispute reported on or after 16 June 2025, as
 //    reviewed statements with their paragraph references and link: `eupg.section8.charges` in every such case,
 //    `eupg.section8.credit_records` where a disputed payment was made with a credit card, then
@@ -15,19 +14,75 @@ import type { AccountType, ReportedEvent } from "../keys.ts";
 import { creditCardPayments, SECTION_8_FROM } from "../rules/dispute-charges-checks.ts";
 import type { SnapshotFacts } from "../validate-output.ts";
 import type { ClauseCitation, ClauseProvider, IsoDate, SectionFlag } from "./contract.ts";
-import { isTechnicalRecordDocument } from "./model-guard.ts";
 import { clauseWords } from "./render.ts";
 import { disputedPayments } from "./section-input.ts";
-import { SectionWriter } from "./section-writer.ts";
+import { formatDate, SectionWriter } from "./section-writer.ts";
 
-// wording awaiting Elena's approval: the bank pack's requests for the institution's technical records (first person,
-// as the rest of the bank pack).
-export const RECORD_REQUESTS = {
-  access:
-    "Please give me the bank's record of the logins to my account, the devices used or registered, any digital token activation, the IP addresses recorded, and the alerts and one-time codes sent, around the time of the disputed payments.",
-  card:
-    "Please give me the bank's record of how each disputed card payment was approved: the authentication used (for example 3-D Secure with a one-time code or a digital token), where any code was sent, the device or token that approved it, and any card added to a mobile wallet.",
-} as const;
+// W-13b, approved by Elena, 30 Nov 2026, 15:25 (requirement U-22): the heading is in bank-pack-pdf.ts, then this opening
+// line and the requests, in the letter's own voice: it speaks to the institution as "you".
+export const RECORD_REQUESTS_OPENING = (from: string, to: string) =>
+  `Please give me your records for my account and card from ${from} to ${to}, covering each point below. Where you hold no record for a point, or will not provide it, please say so for that point.`;
+
+export const RECORD_REQUESTS: readonly string[] = [
+  "Logins: for each login, the date and time, the device ID, the IP address, whether it was through your app or a browser, and how it was authenticated (digital token, one-time password or another way).",
+  "Devices: for each device ID, the type of device, whether it is an installation of your app or a browser, and when it was first registered on my account.",
+  "Digital token: each activation or registration, with the date and time, the device ID, how it was verified, whether Singpass Face Verification was carried out, and where any activation code was sent.",
+  "Changes to my account: each payee added, transaction limit changed, notification setting changed and contact detail changed, with the date and time, the device ID and how it was authorised.",
+  "Alerts and codes: each alert, one-time code and approval request you sent, with the date and time, what it was about, how it was sent, and the phone number, email address or device it went to. Also the amount above which you sent me payment alerts at the time.",
+  "Payments from my account: for each disputed payment, the date and time, the device ID, the IP address, whether it was through your app or a browser, how it was authenticated and the result.",
+  "Card payments: for each disputed card payment, the date and time, the merchant, how the card details were entered, the authentication used (for example 3-D Secure with a one-time code or a digital token), the result, where any code was sent, and the device or token that approved it. For any card added to a mobile wallet: when, on which device, how it was verified and when it was removed.",
+  "Holds and blocks: whether any of the disputed payments was held, declined or flagged for review, and the date and time access to my account or card was blocked.",
+  "My report: the date and time you recorded my report of the disputed payments, and how I made it.",
+  "The balance of my account immediately before the first disputed payment.",
+  "The meaning of each column and code in the records you provide, and whether the records are complete for the dates above.",
+];
+
+/**
+ * U-22: what each "the records do not show" line of the FIDReC pack is covered by, by request number. A test reads the
+ * lines out of the code and fails on one that is neither here nor in RECORD_REQUEST_GAPS.
+ */
+export const RECORD_REQUEST_COVERS: ReadonlyArray<{ says: RegExp; requests: number[] }> = [
+  { says: /how the login was authenticated/, requests: [1] },
+  { says: /logins or high-risk activities from this device/, requests: [1, 4] },
+  { says: /a digital token activated or a device registered/, requests: [3, 2] },
+  { says: /how it was authorised|how adding the card was verified|card (?:added to|being removed from) (?:a |the )?(?:mobile )?wallet/, requests: [3, 4, 7] },
+  { says: /an alert about the|alert threshold/, requests: [5] },
+  { says: /time of every disputed payment/, requests: [6, 7] },
+  { says: /card payments? (?:were|was) authenticated|how \$\{.*\} of the card payments|how \$\{n === 1|which device or token authenticated|how (?:this payment was|they were)/, requests: [6, 7] },
+  { says: /how this payment was made|who approved these payments|authentication method the record does not show|entry mode the record does not show|card scheme for/, requests: [7] },
+  { says: /access being blocked|payment \$\{.*was blocked or held|\$\{blockedWhat\} blocked/, requests: [8] },
+  { says: /reported to the institution|reported the (?:disputed transactions|payment)|contacted the institution|asked for a dispute/, requests: [9] },
+  { says: /balance immediately before/, requests: [10] },
+  { says: /record from the institution of logins, devices and alerts|\$\{reported\}/, requests: [1, 5] },
+  { says: /record from the institution of how card payments were authenticated/, requests: [7] },
+  { says: /date of this payment|every disputed payment in Singapore dollars/, requests: [6, 7] },
+];
+
+/** Lines no request covers, with why. W-13b's eleven requests do not ask for these. */
+export const RECORD_REQUEST_GAPS: ReadonlyArray<{ says: RegExp; why: string }> = [
+  { says: /credentials, card details or code were given|statement about this device/, why: "the Complainant's own account" },
+  { says: /asked the institution for its records|what the institution supplied|supporting information was given|asked the institution to dispute/, why: "what passed between the Complainant and the institution about the dispute" },
+  { says: /final reply|outcome the reply states|assesses the account holder|treated the case as complex|word the institution's letters use/, why: "the institution's reply to the complaint" },
+  { says: /requests to pay|charges on the disputed amount|amount was repaid|credit bureau|FIDReC starting/, why: "charges, requests to pay, repayment and credit reporting" },
+  { says: /commerce indicator|security level indicator|terminal was attended|processed by the scheme|reported this payment to/, why: "card scheme details" },
+  { says: /whether what \$\{ref\} sets out|\$\{c\.notShown\}/, why: "a general ending, not a point of its own" },
+];
+
+const nextDay = (date: string, days: number) => new Date(Date.parse(`${date}T00:00:00Z`) + days * 86_400_000).toISOString().slice(0, 10);
+
+/**
+ * The period of the request (Elena, 15:19): from 24 hours before the first disputed payment to the day access was blocked
+ * or, where that is not known, the day of the report. Dates only print, and 24 hours before any time on a day falls on
+ * the day before. Null where either end is not known.
+ */
+export function recordsPeriod(facts: SnapshotFacts): { from: string; to: string } | null {
+  const dates = disputedPayments(facts).map((p) => p.date).filter((d): d is string => Boolean(d)).sort();
+  const events = usable<Array<{ kind: string; timestamp: string | null; fromAlerts?: boolean }>>(facts, "access_events") ?? [];
+  const blocked = events.filter((e) => e.kind === "account_blocked" && !e.fromAlerts && e.timestamp).map((e) => e.timestamp!).sort()[0];
+  const reported = usable<ReportedEvent>(facts, "reported_to_bank");
+  const to = blocked ?? (reported?.value === "yes" ? reported.date : null);
+  return dates.length && to ? { from: nextDay(dates[0].slice(0, 10), -1), to: to.slice(0, 10) } : null;
+}
 
 export const SECTION_8_STATEMENT_KEYS = {
   charges: "eupg.section8.charges",
@@ -36,7 +91,9 @@ export const SECTION_8_STATEMENT_KEYS = {
 } as const;
 
 export interface BankPackUpdate {
-  /** The requests for missing technical records, in order. */
+  /** The opening line of the request, with its two dates; null where either date is not known. */
+  requestsOpening: string | null;
+  /** The records asked for, in order; the letter numbers them. */
   requests: string[];
   /** What Section 8 says: each approved statement with its paragraph references and link. */
   section8: Array<{ statementKey: string; text: string; references: string }>;
@@ -52,28 +109,18 @@ const usable = <T>(facts: SnapshotFacts, key: string): T | null => {
   return fact && (fact.label === "confirmed" || fact.label === "claimant_only") ? (fact.value as T) : null;
 };
 
-function hasRecord(facts: SnapshotFacts, key: "access_events" | "card_auth_events"): boolean {
-  const value = usable<Array<{ fromAlerts?: boolean }>>(facts, key);
-  // U-12: screenshots of alerts are not the bank's record, so the record is still asked for.
-  return Array.isArray(value) && value.some((event) => !event.fromAlerts);
-}
-
 export async function buildBankPackUpdate(args: {
   facts: SnapshotFacts;
-  /** evidence_processed_v2 types of the case's ready documents (verified_document_type). */
+  /** evidence_processed_v2 types of the case's ready documents (verified_document_type). Kept for the caller. */
   documentTypes: ReadonlyArray<string | null>;
   provider: ClauseProvider;
   generatedOn: IsoDate;
 }): Promise<BankPackUpdate> {
   const { facts } = args;
   const payments = disputedPayments(facts);
-  const types = args.documentTypes.filter(isTechnicalRecordDocument);
-  const requests: string[] = [];
-  if (!hasRecord(facts, "access_events") && !types.includes("RAW_BANK_ACCOUNT_LOGIN_AND_IP_DATA")) requests.push(RECORD_REQUESTS.access);
-  const cardPayments = payments.filter((p) => p.instrument === "sg_card");
-  if (cardPayments.length && !hasRecord(facts, "card_auth_events") && !types.includes("CARD_AUTHENTICATION_RECORD")) {
-    requests.push(RECORD_REQUESTS.card);
-  }
+  const period = recordsPeriod(facts);
+  const requestsOpening = period ? RECORD_REQUESTS_OPENING(formatDate(period.from), formatDate(period.to)) : null;
+  const requests = payments.length ? [...RECORD_REQUESTS] : [];
 
   const w = new SectionWriter("disputed_amount_charges", { provider: args.provider, evidenceIds: {} });
   const section8: BankPackUpdate["section8"] = [];
@@ -96,6 +143,6 @@ export async function buildBankPackUpdate(args: {
       statements.push({ statementKey: key, statementId: line.statementId, revision: line.revision, onDate: reportedOn });
     }
   }
-  return { requests, section8, citations: w.citations, statements, flags: w.flags, generatedOn: args.generatedOn };
+  return { requestsOpening: requests.length ? requestsOpening : null, requests, section8, citations: w.citations, statements, flags: w.flags, generatedOn: args.generatedOn };
 }
 
