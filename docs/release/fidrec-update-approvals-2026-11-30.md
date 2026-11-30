@@ -176,10 +176,11 @@ These are the steps that record Elena's verifications of 25 Nov in the repo, so 
 |---|---|---|
 | B-1 | "The Complainant states the complaint was filed with FIDReC on [date], reference [reference]." | Approve |
 | B-2 | The same without the reference | Approve |
+| B-2a | Filed, and no date given: "The Complainant states the complaint has been filed with FIDReC." | Approved 1 Dec, 00:48 |
 
 - Where to ask it first: in the question shown when the FIDReC pack is offered, since that is where the six months are worked out.
 - Within the six months, a filed case should also drop "FIDReC must receive the complaint by [date]". It has been received.
-- Still to come for approval: the on-screen question itself and its answers ("Have you already filed with FIDReC?", the date, the reference). The agent proposes the wording; it is a new customer-facing line.
+- The question is asked once: the existing journey question "Have you already filed with FIDReC?" and its answer are reused, with only the filing date and an optional reference added. The on-screen advice about the six months must check this answer; a filed case is never told to file.
 
 ### U-2, "Remedy sought" (B-3, B-3a and B-4 to B-6 approved by Elena, 1 Dec, 00:38, with the four points under the table)
 Elena: use the SRF's term. A person tricked by phishing unknowingly approved the binding of a digital token; they did not approve the payments. Those are two different facts. The SRF Guidelines call such payments "seemingly authorised transactions".
@@ -206,12 +207,12 @@ Reviewer's proposal, which works for every kind of scam because it names the pay
 | B-7 | "The card statement shows a credit limit of [limit]. The disputed card charges total [total], which is more than the limit." | Approve |
 | B-8 | "The card statement shows a credit limit of [limit]. The disputed card charges total [total]." | Approve |
 
-### U-4, records asked for
+### U-4, records asked for (B-9 to B-12 approved by Elena, 1 Dec, 00:48; B-11 prints "the institution", B-9 and B-10 are on screen and keep "the bank")
 | No. | Proposed | Reviewer's view |
 |---|---|---|
 | B-9 | Question: "What did the bank answer?" | Approve |
 | B-10 | Choices: "It gave the records", "It gave some of them", "It refused", "No answer yet" | Approve |
-| B-11 | FIDReC: "The Complainant asked the bank for its records on [date]. The Complainant states that the bank [provided them / provided some of them / declined to provide them / has not answered]." | Approve |
+| B-11 | FIDReC: "The Complainant asked the institution for its records on [date]. The Complainant states that the institution [provided them / provided some of them / declined to provide them / has not answered]." | Approve |
 | B-12 | Bank letter: "I asked for these records on [date]. [I have received them. / I have received only some of them. / You declined to provide them. / I have not had an answer.]" | Approve |
 
 ### U-6, token approval and 3-D Secure
