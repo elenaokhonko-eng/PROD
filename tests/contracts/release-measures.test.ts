@@ -1,6 +1,6 @@
 // U-19 (requirements 15.6, Elena, 30 Nov 2026): the releases of 9 July 2024 and 18 September 2024, paragraph 2, set
-// beside a login and a token activation in the bank's record. No new wording. The lines stay off until Elena answers on
-// the three-month rule. Synthetic records and placeholder clause text only.
+// beside a login and a token activation in the bank's record. No new wording. Elena approved the three-month rule on
+// 30 November 2026, 13:47. Synthetic records and placeholder clause text only.
 
 import assert from 'node:assert/strict'
 import { createHash } from 'node:crypto'
@@ -48,10 +48,10 @@ const found = async (events: AccessEvent[], key: string, type = 'bank') => {
 const login = (by: string | null, date = '2025-07-03') => event(`${date}T10:00:00+08:00`, 'login', by)
 const activation = (by: string | null, date = '2025-07-03') => event(`${date}T11:00:00+08:00`, 'token_activated', by)
 
-test('the lines are off until the three-month rule is answered', async () => {
-  assert.equal(RELEASE_MEASURE_LINES_ON, false)
+test('the lines print in the section as the pack builds it, the three-month rule being approved', async () => {
+  assert.equal(RELEASE_MEASURE_LINES_ON, true)
   const r = await buildIndustryPracticeChecks(data([login('digital token'), activation('face verification')]))
-  assert.ok(!r.lines.some((l) => l.kind === 'comparison' && [OTP, FACE].includes(l.comparison.clauseKey)))
+  assert.deepEqual(r.lines.flatMap((l) => (l.kind === 'comparison' && [OTP, FACE].includes(l.comparison.clauseKey) ? [l.comparison.clauseKey] : [])), [OTP, FACE])
 })
 
 test('the two clauses are in the list the corpus check reads', () => {
