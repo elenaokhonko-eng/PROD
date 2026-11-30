@@ -1,3 +1,4 @@
+import { checklistStatus } from "@/lib/types/report"
 import { APPROVED, formatSingaporeDate } from "@/lib/facts"
 import { PAID_PACK_NOTICE } from "@/lib/legal/automated-output-notice"
 import { DocxBuilder } from "@/lib/server/docx-document"
@@ -70,7 +71,7 @@ async function writeBankPack(builder: PackDocument, report: ReportJson, createdA
   await builder.addSubHeading("Evidence checklist")
   if (!report.evidence_checklist?.length) await builder.addParagraph(APPROVED.noDocuments)
   else {
-    for (const item of report.evidence_checklist) await builder.addBullet(`${item.differs ? "Differs" : item.present ? "Shown" : "Missing"}: ${item.label}`)
+    for (const item of report.evidence_checklist) await builder.addBullet(`${checklistStatus(item)}: ${item.label}`)
   }
   return builder.bytes()
 }

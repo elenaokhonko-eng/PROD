@@ -57,6 +57,7 @@ test('A-15: the police reply suggestion in a pack', () => {
   assert.deepEqual(policeReplyChecklistItem([], false), {
     label: "The police's reply on the outcome of the investigation: if the police have replied to the Complainant by email or letter about the investigation, a copy can be added. This is optional.",
     present: false,
+    optional: true,
   })
 })
 
@@ -81,7 +82,7 @@ const bankPack = async (accounts: string[], documentTypes: string[]) =>
 const suggested = (report: { evidence_checklist: Array<{ label: string; present: boolean }> }) => report.evidence_checklist.filter((i) => i.label === SUGGESTION)
 
 test('A-18: the credit bureau suggestion shows in a credit card case, where no report was provided', async () => {
-  assert.deepEqual(suggested(await bankPack(['credit_card'], [])), [{ label: SUGGESTION, present: false }])
+  assert.deepEqual(suggested(await bankPack(['credit_card'], [])), [{ label: SUGGESTION, present: false, optional: true }])
   assert.equal(suggested(await bankPack(['savings_or_current', 'debit_card'], [])).length, 0, 'credit card cases only')
   assert.equal(suggested(await bankPack(['credit_card'], ['CREDIT_BUREAU_REPORT'])).length, 0, 'one is already there')
 })

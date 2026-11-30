@@ -226,7 +226,7 @@ export interface BankPackReport {
   timeline: Array<{ date?: string; event: string }>;
   disputed_transactions: Array<Record<string, string>>;
   total_loss: string | null;
-  evidence_checklist: Array<{ label: string; present: boolean; differs?: boolean }>;
+  evidence_checklist: Array<{ label: string; present: boolean; differs?: boolean; optional?: boolean }>;
   /** How the rules may apply, per portion of the loss: the free evaluation's server-written section (rules/srf.ts). */
   rules_assessment: string;
   /** "model" or "fallback" (the fixed-wording version). */
@@ -280,7 +280,7 @@ export function assembleBankPack(args: {
       ...shown.map((label) => ({ label, present: true, ...(differs.includes(label) ? { differs: true } : {}) })),
       ...missing.map((label) => ({ label, present: false })),
       // A-18, switch on only.
-      ...(args.update?.creditBureauSuggestion ? [{ label: args.update.creditBureauSuggestion, present: false }] : []),
+      ...(args.update?.creditBureauSuggestion ? [{ label: args.update.creditBureauSuggestion, present: false, optional: true }] : []),
     ],
     rules_assessment: srfAssessmentText(assessSrf(srfFactsFromSnapshot(facts)), "complainant"),
     prose_source: args.source,

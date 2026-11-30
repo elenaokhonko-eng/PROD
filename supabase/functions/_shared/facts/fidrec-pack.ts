@@ -413,9 +413,9 @@ export function policeReplyChecklistItem(
   shown: readonly string[],
   provided: boolean,
   suggestion: string = POLICE_REPLY_SUGGESTION_PACK,
-): { label: string; present: boolean } | null {
+): { label: string; present: boolean; optional?: boolean } | null {
   const factLabel = FACT_LABELS.police_investigation_reply;
-  if (!provided) return { label: suggestion, present: false };
+  if (!provided) return { label: suggestion, present: false, optional: true };
   if (shown.some((s) => s.startsWith(`${factLabel}:`))) return null;
   // Wording awaiting Elena's approval.
   return { label: `${factLabel}: shown by ${DOCUMENT_LABELS[POLICE_REPLY_DOCUMENT_TYPE]}.`, present: true };
@@ -858,9 +858,9 @@ export interface FidrecPackReport {
   disputed_transactions: Array<Record<string, string>>;
   total_loss: string | null;
   evidence_index: Array<{ id: string; document: string }>;
-  evidence_checklist: Array<{ label: string; present: boolean; differs?: boolean }>;
+  evidence_checklist: Array<{ label: string; present: boolean; differs?: boolean; optional?: boolean }>;
   /** The same list for the screen, which speaks to "you" (Elena, 1 Dec 2026). Only printed packs use the other. */
-  screen_checklist: Array<{ label: string; present: boolean; differs?: boolean }>;
+  screen_checklist: Array<{ label: string; present: boolean; differs?: boolean; optional?: boolean }>;
   route: string;
   rules_assessment: string;
   /** Whether the institution's position was written from its final-reply letter. */
@@ -925,7 +925,7 @@ export function assembleFidrecPack(args: {
   const screenPolice = args.update ? policeReplyChecklistItem(screen.shown, policeProvided, POLICE_REPLY_SUGGESTION) : null;
   const screenBureau = args.update && suggestsCreditBureauReport(confirmedValue<string[]>(facts, "account_types")) &&
       !(args.documentTypes ?? []).some(isCreditBureauReportType)
-    ? { label: CREDIT_BUREAU_REPORT_SUGGESTION, present: false }
+    ? { label: CREDIT_BUREAU_REPORT_SUGGESTION, present: false, optional: true }
     : null;
   const screenChecklist = [
     ...screen.shown.map((label) => ({ label, present: true, ...(screen.differs.includes(label) ? { differs: true } : {}) })),

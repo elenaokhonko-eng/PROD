@@ -203,7 +203,7 @@ test('the documents-to-provide list: the police reply is suggested as optional w
   const base = { prose: fidrecPackFallback(facts), source: 'fallback' as const, facts, findings: [], evidenceIndex: [], route, finalReplyUsed: false }
   const rendered = { sections: [], citations: [], statements: [], flags: [], generatedOn: GENERATED_ON }
   const missing = assembleFidrecPack({ ...base, update: rendered })
-  assert.deepEqual(missing.evidence_checklist.at(-1), { label: POLICE_REPLY_SUGGESTION_PACK, present: false })
+  assert.deepEqual(missing.evidence_checklist.at(-1), { label: POLICE_REPLY_SUGGESTION_PACK, present: false, optional: true })
   assert.match(POLICE_REPLY_SUGGESTION_PACK, /optional/)
   const provided = assembleFidrecPack({ ...base, update: rendered, policeReplyEvidenceIds: ['E6'] })
   assert.deepEqual(provided.evidence_checklist.at(-1), { label: `${FACT_LABELS.police_investigation_reply}: shown by ${DOCUMENT_LABELS.police_reply}.`, present: true })

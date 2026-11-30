@@ -12,6 +12,7 @@ import { PAID_PACK_NOTICE } from '@/lib/legal/automated-output-notice'
 import type { FidrecPackJson } from '@/lib/types/report'
 import { APPROVED } from '@/lib/facts'
 import { PaymentsTable } from '@/components/state-machine/facts/payments-table'
+import { checklistStatus } from '@/lib/types/report'
 
 export interface FidrecPackViewProps {
   pack: FidrecPackJson
@@ -126,7 +127,7 @@ export function FidrecPackView({ pack, createdAt, onDownload, onDownloadWord }: 
         {checklist?.length ? (
           <ul className="space-y-1 text-sm">
             {checklist.map((item, i) => (
-              <li key={i} className={item.present ? '' : 'text-muted-foreground'}>{item.differs ? 'Differs' : item.present ? 'Shown' : 'Missing'}: {item.label}</li>
+              <li key={i} className={item.present ? '' : 'text-muted-foreground'}>{checklistStatus(item)}: {item.label}</li>
             ))}
           </ul>
         ) : (
