@@ -41,6 +41,13 @@ const fake = createFakeClauseProvider(syntheticCorpus)
 const run = (c: FidrecUpdateCase, provider = fake, patch: Partial<SectionInput> = {}) =>
   buildAccountAccessSequence({ ...c.data, provider, ...patch })
 const texts = (r: SectionResult) => r.lines.filter((l): l is Extract<SectionLine, { kind: 'text' }> => l.kind === 'text')
+// U-6: a token on a device that is not theirs brings in no 3-D Secure statement, so tests of how those statements
+// print use the same case with the devices answered as their own.
+function ownDevices(c: FidrecUpdateCase): FidrecUpdateCase {
+  const copy = structuredClone(c)
+  for (const device of copy.data.facts.device_recognition?.value ?? []) device.answer = 'mine'
+  return copy
+}
 const step = (r: SectionResult, n: number) => texts(r).filter((l) => l.step === n).map((l) => l.text)
 const statements = (r: SectionResult) =>
   r.lines.filter((l): l is Extract<SectionLine, { kind: 'statement' }> => l.kind === 'statement').map((l) => l.statement)
@@ -150,7 +157,7 @@ test('scheme not held on the payment date: a not-held line and a clause_not_held
 
 test('scheme held: standing sentence, coverage sentence, statements by key with the provider\'s text, pinned clause', async () => {
   const provider = createFakeClauseProvider(lane4Corpus(visaStatements()))
-  const r = await run(cardOnlyCase, provider)
+  const r = await run(ownDevices(cardOnlyCase), provider)
   const all = texts(r).map((l) => l.text)
   const standing = all.indexOf(SCHEME_STANDING_SENTENCE)
   assert.ok(standing > all.findIndex((t) => t.startsWith('The complainant reported')), 'scheme lines come after step 9')
@@ -176,7 +183,7 @@ test('a scheme statement with no approved revision prints by key with no text, a
     statement('visa.3ds.authenticated', 'scheme', [['visa.core_rules/11.8.5', sha64('9')]]), // checked against other wording
     statement('visa.cardholder', 'scheme', [['visa.core_rules/11.8.5', H.visa]], { status: 'draft' }),
   ]))
-  const r = await run(cardOnlyCase, provider)
+  const r = await run(ownDevices(cardOnlyCase), provider)
   assert.deepEqual(statements(r).map((s) => [s.statementKey, s.text]), [
     ['visa.3ds.authenticated', null],
     ['visa.cardholder', null],
@@ -299,7 +306,7 @@ test('step 8: the token route links a payment whose record states the activated 
 test('scheme edition before the payment date not held: the nearest-version fallback, then that edition\'s statements', async () => {
   const provider = createFakeClauseProvider(lane4Corpus(visaStatements()))
   const payments = cardOnlyCase.data.payments.map((p) => ({ ...p, date: '2024-10-01' }))
-  const r = await run(cardOnlyCase, provider, { payments })
+  const r = await run(ownDevices(cardOnlyCase), provider, { payments })
   const all = texts(r).map((l) => l.text)
   const fallback = NEAREST_VERSION_FALLBACK('Visa', '2024-10-01', '2025-03-01')
   assert.equal(fallback, 'This pack does not hold Visa\'s rules as in force on 1 October 2024. The nearest edition held is dated 1 March 2025. The lines below are from that edition.')

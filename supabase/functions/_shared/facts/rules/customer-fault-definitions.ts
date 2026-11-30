@@ -12,6 +12,7 @@ import type { IsoDate, SectionBuilder, SectionInput, SectionResult, StatementKey
 import { documentDatedAfterEvents, NAMED_CLAUSE_KEYS, readDateFor } from "../update/contract.ts";
 import { SectionWriter } from "../update/section-writer.ts";
 import {
+  approvedWithAnothersToken,
   distinctDates,
   factValue,
   isAccountPayment,
@@ -116,6 +117,8 @@ async function buildDefinitions(input: SectionInput, options: CustomerFaultDefin
     const threeDsDates = distinctDates(
       events
         .filter((e) => isThreeDs(e.authentication) && (e.authenticationResult === "authenticated" || e.authenticationResult === "attempted"))
+        // U-6: the MAS reply on 3-D Secure is not brought in by a token that is not theirs.
+        .filter((e) => !approvedWithAnothersToken(e, input))
         .map((e) => dateOf(e.transactionIndex)),
     );
     const noAuthDates = distinctDates(events.filter((e) => e.authentication === "none_recorded").map((e) => dateOf(e.transactionIndex)));

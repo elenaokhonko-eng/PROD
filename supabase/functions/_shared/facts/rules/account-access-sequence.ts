@@ -29,7 +29,7 @@ import type {
   StatementKey,
   WalletProvisioningAuthentication,
 } from "../update/contract.ts";
-import { CLAUSE_KEYS, NAMED_CLAUSE_KEYS, sameDevice } from "../update/contract.ts";
+import { CLAUSE_KEYS, deviceOwnership, NAMED_CLAUSE_KEYS, sameDevice } from "../update/contract.ts";
 import {
   datePart,
   deviceRecognitionSentence,
@@ -145,6 +145,21 @@ const WALLET_METHOD: Record<WalletProvisioningAuthentication, string | null> = {
 export function isThreeDs(a: CardAuthentication): boolean {
   return a === "three_ds_otp" || a === "three_ds_in_app" || a === "three_ds_digital_token";
 }
+
+/**
+ * U-6 (Elena, 30 Nov 2026): approving with a digital token and the cardholder authenticating 3-D Secure are two things.
+ * True where a payment was approved with a token and the person says the device is not theirs: the device the payment
+ * names, or the one the token was set up on. Nothing written about 3-D Secure approvals applies to such a payment.
+ */
+export function approvedWithAnothersToken(e: CardAuthEvent, input: Pick<SectionInput, "facts">): boolean {
+  if (e.authentication !== "three_ds_digital_token") return false;
+  const notTheirs = (device: Parameters<typeof deviceOwnership>[1]) => deviceOwnership(input.facts.device_recognition, device) === "not_mine";
+  const access = factValue(input, "access_events") ?? [];
+  return notTheirs(e) || (e.tokenRef !== null && access.some((a) => a.kind === "token_activated" && a.tokenRef === e.tokenRef && notTheirs(a)));
+}
+
+/** The statements written about 3-D Secure approvals. */
+const ABOUT_THREE_DS: ReadonlySet<StatementKey> = new Set<StatementKey>(["visa.3ds.authenticated", "visa.3ds.attempted", "mc.authenticated"]);
 
 const HIGH_RISK_OR_LOGIN = new Set([
   "login",
@@ -423,7 +438,9 @@ async function schemeLines(out: SectionWriter, input: SectionInput, cardEvents: 
     if (events.length === 0) continue;
     const onDate = earliestDate(events.map((e) => input.payments.find((p) => p.index === e.transactionIndex)?.date ?? e.timestamp));
     if (!onDate) continue;
-    const keys = schemeStatementKeys(scheme, events);
+    // A statement about 3-D Secure stays only where a payment other than another's token approval brings it in (U-6).
+    const theirOwn = schemeStatementKeys(scheme, events.filter((e) => !approvedWithAnothersToken(e, input)));
+    const keys = schemeStatementKeys(scheme, events).filter((k) => !ABOUT_THREE_DS.has(k) || theirOwn.includes(k));
     if (keys.length === 0) continue;
     const nearest = await out.nearestClause(SCHEME_ANCHOR_CLAUSE_KEYS[scheme], onDate);
     if (!nearest) {
