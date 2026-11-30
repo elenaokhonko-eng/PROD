@@ -3,6 +3,9 @@
 - Time: 20:10 on 12 September 2025; Entry: Alert sent; Channel: email; Sent to: cardholder@example.com; Source: Institution's record (E4)
 - Time: 20:15 on 12 September 2025; Entry: Login; Device: Phone model EX-300; Device reference: dev-ex-0102; IP address: 198.51.100.40; Channel: mobile app; Authorised by: digital token; Source: Institution's record (E4)
 - Time: 08:45 on 13 September 2025; Entry: Access blocked; Channel: hotline; Source: Institution's record (E4)
+The record shows logins from 1 device ID and 1 IP address between 20:15 on 12 September 2025 and 20:15 on 12 September 2025. (E4)
+The record shows a digital token activated at 20:10 on 12 September 2025. (E4)
+First login from Device 1 (ID ending 0102): 20:15 on 12 September 2025. (E4)
 ## card_authentication_records: The institution's record of how the card payments were approved
 - Time: 20:32 on 12 September 2025; Card scheme: Visa; Entry mode: mobile wallet; Authentication: the mobile wallet; Authentication result: authenticated; Device: Phone model EX-300; Device reference: dev-ex-0102; Token reference: tok-ex-0102; Added to a mobile wallet: 20:32 on 12 September 2025; Wallet device: Phone model EX-300; Wallet authentication: digital token; Removed from the wallet: 09:00 on 13 September 2025 (E6)
 - Time: 20:48 on 12 September 2025; Payment: Payment 1 of S$1,980; Merchant: Example Electronics Store; Amount in the record: S$1,980; Card scheme: Visa; Entry mode: online; Authentication: approved with a digital token; Authentication result: authenticated; Device: Phone model EX-300; Device reference: dev-ex-0102; Token reference: tok-ex-0102 (E6)

@@ -46,6 +46,7 @@ export const RECORD_REQUESTS: readonly string[] = [
  */
 export const RECORD_REQUEST_COVERS: ReadonlyArray<{ says: RegExp; requests: number[] }> = [
   { says: /how the login was authenticated/, requests: [1] },
+  { says: /what type of device each ID identifies/, requests: [2] },
   { says: /logins or high-risk activities from this device/, requests: [1, 4] },
   { says: /a digital token activated or a device registered/, requests: [3, 2] },
   { says: /how it was authorised|how adding the card was verified|card (?:added to|being removed from) (?:a |the )?(?:mobile )?wallet/, requests: [3, 4, 7] },

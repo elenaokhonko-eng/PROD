@@ -12,6 +12,11 @@
 - Time: 07:05 on 4 July 2025; Entry: Login; Device: Tablet model EX-T1; Device reference: dev-ex-0004; IP address: 192.0.2.150; Channel: mobile app; Authorised by: digital token; Source: Institution's record (E4)
 - Time: 07:10 on 4 July 2025; Entry: Payment authenticated; Device: Tablet model EX-T1; Device reference: dev-ex-0004; IP address: 192.0.2.150; Channel: mobile app; Authorised by: digital token; Source: Institution's record (E4)
 - Time: 09:30 on 4 July 2025; Entry: Access blocked; Channel: hotline; Source: Institution's record (E4)
+The record shows logins from 3 device IDs and 3 IP addresses between 21:10 on 3 July 2025 and 07:05 on 4 July 2025. (E4)
+The record shows a digital token activated at 21:06 on 3 July 2025. It shows no token activation for 2 of the 3 device IDs. (E4)
+First login from Device 1 (ID ending 0002): 21:10 on 3 July 2025. (E4)
+First login from Device 2 (ID ending 0003): 21:35 on 3 July 2025. (E4)
+First login from Device 3 (ID ending 0004): 07:05 on 4 July 2025. (E4)
 ## ip_locations: Where the IP addresses in the records are registered
 IP address 203.0.113.24 — according to Example IP Database, 2025-10-01: registered to Example Hosting Network (AS64500), location Example City, Exampleland (accuracy about 50 km). (E4)
 The database lists this network as a hosting or VPN provider. (E4)

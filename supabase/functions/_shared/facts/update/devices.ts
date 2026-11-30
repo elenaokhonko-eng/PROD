@@ -1,6 +1,6 @@
 // Devices in the institution's record (requirements 15.5, U-14 to U-18): what the records show, and nothing worked out
-// from it. A device's type comes only from a record that gives one, never from the look of its ID. The sentences that
-// state any of this (approvals Part 7, D-1 to D-5) are not approved, so nothing prints from here yet.
+// from it. A device's type comes only from a record that gives one, never from the look of its ID. The sentences are
+// D-1 to D-4 of approvals Part 7 (Elena, 1 Dec 2026); a part that cannot be told from the record is left unsaid.
 //
 // Left open on purpose, for Elena:
 // - whether activations a few minutes apart in the record and in an alert are one or two (they are held apart);
@@ -24,15 +24,11 @@ export interface DeviceName {
   evidenceIds: string[];
 }
 
-/**
- * What a line prints under "Device": the record's own type; for a device the record never describes, its number; null
- * otherwise. Each distinct reference is numbered in the order it first appears, from the same events wherever it is
- * asked, so a device keeps its number throughout the pack.
- */
-export function deviceNaming(input: SectionInput): (deviceRef: string | null, deviceLabel: string | null) => DeviceName | null {
+/** W-7a: each distinct device reference numbered in the order it first appears, the same wherever it is asked. */
+export function deviceNumbers(input: SectionInput): Map<string, number> {
   const usable = <T>(fact: { value: unknown; label: string } | undefined) =>
     (fact && (fact.label === "confirmed" || fact.label === "claimant_only") && Array.isArray(fact.value) ? fact.value : []) as T[];
-  const events: Array<{ timestamp: string | null; deviceRef: string | null; deviceLabel: string | null }> = [
+  const events: Array<{ timestamp: string | null; deviceRef: string | null }> = [
     ...usable<AccessEvent>(input.facts.access_events),
     ...(input.alertEvents ?? []),
     ...usable<CardAuthEvent>(input.facts.card_auth_events),
@@ -41,6 +37,23 @@ export function deviceNaming(input: SectionInput): (deviceRef: string | null, de
   const ordered = [...events].sort((a, b) => (a.timestamp ?? "9999").localeCompare(b.timestamp ?? "9999"));
   const numbers = new Map<string, number>();
   for (const e of ordered) if (e.deviceRef && !numbers.has(e.deviceRef)) numbers.set(e.deviceRef, numbers.size + 1);
+  return numbers;
+}
+
+/**
+ * What a line prints under "Device": the record's own type; for a device the record never describes, its number; null
+ * otherwise. Each distinct reference is numbered in the order it first appears, from the same events wherever it is
+ * asked, so a device keeps its number throughout the pack.
+ */
+export function deviceNaming(input: SectionInput): (deviceRef: string | null, deviceLabel: string | null) => DeviceName | null {
+  const numbers = deviceNumbers(input);
+  const usable = <T>(fact: { value: unknown; label: string } | undefined) =>
+    (fact && (fact.label === "confirmed" || fact.label === "claimant_only") && Array.isArray(fact.value) ? fact.value : []) as T[];
+  const events: Array<{ timestamp: string | null; deviceRef: string | null; deviceLabel: string | null }> = [
+    ...usable<AccessEvent>(input.facts.access_events),
+    ...(input.alertEvents ?? []),
+    ...usable<CardAuthEvent>(input.facts.card_auth_events),
+  ];
   const described = new Set(events.filter((e) => e.deviceRef && e.deviceLabel).map((e) => e.deviceRef!));
   const declined = input.deviceTypeDeclined ?? [];
   return (deviceRef, deviceLabel) => {
@@ -129,4 +142,50 @@ export function deviceFacts(record: readonly AccessEvent[], alerts: readonly Acc
     }),
     anyAlertOrCodeEntry: everything.some((e) => ALERTS.includes(e.kind)),
   };
+}
+
+const plural = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : many}`;
+
+/** D-1 to D-4, from the institution's record. `at` words a record time. */
+export function deviceSentences(
+  facts: DeviceFacts,
+  numbers: ReadonlyMap<string, number>,
+  at: (timestamp: string) => string,
+): string[] {
+  const out: string[] = [];
+  const { logins } = facts;
+  if (logins.deviceRefs.length && logins.ipAddresses.length && logins.period) {
+    out.push(
+      `The record shows logins from ${plural(logins.deviceRefs.length, "device ID", "device IDs")} and ` +
+        `${plural(logins.ipAddresses.length, "IP address", "IP addresses")} between ${at(logins.period.first)} and ${at(logins.period.last)}.`,
+    );
+  }
+  if (facts.types.length && facts.types.every((t) => !t.labels.length)) {
+    out.push("The record does not state what type of device each ID identifies.");
+  }
+  const activations = facts.activations.record;
+  if (activations.length && activations.every((t): t is string => Boolean(t))) {
+    const times = activations.map((t) => `at ${at(t as string)}`);
+    const listed = times.length > 1 ? `${times.slice(0, -1).join(", ")} and ${times[times.length - 1]}` : times[0];
+    const without = facts.deviceRefsWithoutActivation.length;
+    // An activation that names no device could be any of them, so the count of those with none is not given.
+    const counted = without && !facts.activations.recordWithoutDeviceRef
+      ? ` It shows no token activation for ${without} of the ${plural(facts.deviceRefs.length, "device ID", "device IDs")}.`
+      : "";
+    out.push(`The record shows a digital token activated ${listed}.${counted}`);
+  }
+  const first = facts.firstLogins
+    .filter((l) => l.at && numbers.has(l.deviceRef))
+    .sort((a, b) => numbers.get(a.deviceRef)! - numbers.get(b.deviceRef)!);
+  for (const login of first) {
+    const alert = login.alertsNamingIt.find((t): t is string => Boolean(t));
+    // Where the record holds alerts that name no device, whether one was for this login cannot be told: nothing is said.
+    const said = alert
+      ? ` The record shows an alert sent to the Complainant at ${at(alert)}.`
+      : !facts.anyAlertOrCodeEntry
+      ? " The record shows no alert or approval request sent to the Complainant."
+      : "";
+    out.push(`First login from Device ${numbers.get(login.deviceRef)} (ID ending ${login.deviceRef.slice(-4)}): ${at(login.at!)}.${said}`);
+  }
+  return out;
 }
