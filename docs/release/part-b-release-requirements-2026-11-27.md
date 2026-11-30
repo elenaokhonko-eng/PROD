@@ -1422,6 +1422,16 @@ The walkthrough sheet is rewritten for `c20d89d`. Elena's walkthrough is also he
 
 **Gate forecast (no gate run on staging until Elena says).** Expected to pass: public, synthetic, preview handshakes. At risk, all in the signed-in lane, which cannot run without staging: the `layer3Tier2` fixture screen (failed in four browsers in both runs of 27 Nov; the test changed since, never proven); the "one case" pack-button test (rewritten for 12.6, never run); the paid and evaluation journeys (statement payments are no longer listed automatically, no run has covered that); "the free evaluation, then the FIDReC pack" (timed out once on 27 Nov). The changed helper step is not expected to run, as the test story names its payment. The agent recommends one gate run after the deploy and before the walkthrough; Elena to decide.
 
+### 12.52 d7346cf on staging; gate run 46373630433 failed (30 Nov)
+
+**Deployed** on Elena's go: web, worker, `bright-function`, `run_bank_pack_v1`, `run_fidrec_pack_v1`; no migration. The new total-loss sentence read as approved on case `0d959d73`. To go back: `c20d89d`.
+
+**Gate** (one run, no retries): install, type/build/contracts, migrations, public (528 passed, 8 skipped), synthetic (24) and preview (3 passed, 6 skipped) lanes passed. Signed-in lane: 84 passed, 30 failed, 75 skipped, 75 not reached when the 60-minute job limit cancelled it (9 desktop, all 66 phone Safari). It does not count towards the three runs.
+
+**The 30 failures.** (a) 22: seeded and disposable test cases answer only the first journey question; since 28 Nov the police answer marks the questions as done, so they show "Where are you with your bank?" (18 state fixtures, 2 refresh tests, 2 fallback-notice tests). Read from code, not seen on screen. (b) 4: pack-first purchase tests expect the documents step straight after the story; the 28 Nov questions come first. (c) 1: "no case" pack buttons: the first press creates an empty case, so under 12.6 the next goes to My cases (probable). (d) 1, unexplained: FIDReC pack bought first, intake form did not appear after the journey questions. (e) 1, unexplained: FIDReC button not pressable after Back from Stripe. (f) 1, unexplained: removing the only document did not reopen the confirmed facts within 6 minutes.
+
+**Forecast (12.51) was wrong:** it missed (a) and (b); the 28 Nov changes had not been through any gate run.
+
 ## 13. What one real case needs (counts only, 29 Nov)
 
 A former client's document set, used with her consent, was measured by the reviewer outside the repository. Nothing from the documents is recorded here except counts and layout types: no names, file names, amounts, dates or references. The set is the case this release and the update have to be able to process on production.
