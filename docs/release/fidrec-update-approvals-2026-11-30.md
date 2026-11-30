@@ -54,7 +54,7 @@ Where they print: "The institution's record of logins, devices and alerts" (Time
 
 **W-9. What each line of the bank's access record is called** (the "Entry" value in the record of logins, devices and alerts; the fixed list of kinds a line is sorted into, `ACCESS_EVENT_KINDS` in `update/contract.ts`)**:** Login; Login recorded as from a new device; Digital token activated; Device registered; Payee added; Transaction limit changed; Transaction notifications disabled; Contact details changed; One-time code sent; Alert sent; Payment authenticated; Access blocked; Other entry.
 
-**W-10. Card record words:** chip; contactless; card details keyed in; online; mobile wallet. Result: authenticated; attempted; failed. Wallet approval: SMS one-time code; in-app approval; digital token.
+**W-10. Card record words (approved 30 Nov, 14:39):** chip; contactless; card details keyed in; online; mobile wallet. Result: authenticated; attempted; failed. Wallet approval: SMS one-time code; in-app approval; digital token.
 
 **W-11. The police's reply (CR-1)**
 - Fact name: "The police's reply on the outcome of the investigation"
