@@ -24,7 +24,7 @@ import { fileSha256, sourcePages } from "./extract.ts"
 import { formatManifest, type Manifest, validateManifest } from "./manifest.ts"
 import { buildStream, cutClauses, hashMismatches, pageAt } from "./segment.ts"
 import { buildSheet } from "./sheet.ts"
-import { readStatements } from "./seeds.ts"
+import { isStatementNotInUse, readNotInUse, readStatements } from "./seeds.ts"
 import { buildStatementSheet, statementsOfEdition } from "./statement-sheet.ts"
 import { buildLoadSql } from "./sql.ts"
 
@@ -127,7 +127,8 @@ function loadOne(manifestFile: string, o: Options): { changed: string | null } {
     }), "utf8")
     console.log(`${label}: verification sheet ${sheetFile}`)
     // U-7, C-1: a card scheme edition also gets its statements beside its clauses, to be reviewed against it.
-    const statements = readStatements()
+    const notInUse = readNotInUse()
+    const statements = readStatements().filter((s) => !isStatementNotInUse(notInUse, s))
     if (statementsOfEdition(manifest, statements).length) {
       const file = sheetFile.replace(/\.html$/, ".statements.html")
       writeFileSync(file, buildStatementSheet({ manifest, statements, cut, generatedAt: new Date().toISOString() }), "utf8")

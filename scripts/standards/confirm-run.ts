@@ -6,7 +6,7 @@ import { join } from "node:path"
 import { buildConfirmSql } from "./confirm-sql.ts"
 import { type ConfirmationPlan, type NamedManifest, planConfirmations, readConfirmations } from "./confirmations.ts"
 import { readManifest } from "./manifest.ts"
-import { MANIFEST_DIR, readStatements, ruleCitations } from "./seeds.ts"
+import { MANIFEST_DIR, readNotInUse, readStatements, readTermRequests, ruleCitations } from "./seeds.ts"
 
 const HOSTED = /yqqkkftfddxuxmpxwbcj|ottnvtqltxinxasedbjp|supabase\.co|pooler\.supabase\.com/i
 const LOCAL_HOSTS = new Set(["localhost", "127.0.0.1", "::1", "[::1]", "host.docker.internal"])
@@ -31,7 +31,7 @@ export function currentPlan(): ConfirmationPlan {
     .filter((f) => f.endsWith(".json"))
     .sort()
     .map((file) => ({ file, manifest: readManifest(join(MANIFEST_DIR, file)) }))
-  return planConfirmations({ files: readConfirmations(), manifests, statements: readStatements(), citations: ruleCitations() })
+  return planConfirmations({ files: readConfirmations(), manifests, statements: readStatements(), citations: ruleCitations(), termRequests: readTermRequests(), notInUse: readNotInUse() })
 }
 
 /** Applies what the plan calls ready. Returns the database's notices and errors; ok is false when psql failed. */

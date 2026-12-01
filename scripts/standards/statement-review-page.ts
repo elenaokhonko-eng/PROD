@@ -10,7 +10,7 @@ import { dirname, isAbsolute, join, relative, resolve } from "node:path"
 import { pathToFileURL } from "node:url"
 import { sourcePages } from "./extract.ts"
 import { readManifest } from "./manifest.ts"
-import { MANIFEST_DIR, readStatements, type SeedStatement } from "./seeds.ts"
+import { isStatementNotInUse, MANIFEST_DIR, type NotInUse, readNotInUse, readStatements, type SeedStatement } from "./seeds.ts"
 import { cutClauses } from "./segment.ts"
 
 export interface ReviewEdition {
@@ -98,9 +98,13 @@ export function buildStatementReviewPage(input: {
   statements: readonly SeedStatement[]
   editions: readonly ReviewEdition[]
   generatedAt: string
+  /** Shown in their places, so row numbers do not move, with no answer asked. */
+  notInUse?: NotInUse
 }): { html: string; counts: { rows: number; pairs: number; leftOut: number } } {
   const wordings = statementWordings(input.statements, input.editions)
-  const rows = wordings.reduce((n, w) => n + w.variants.length, 0)
+  const aside = (w: StatementWordings) => isStatementNotInUse(input.notInUse, w.statement)
+  const shown = wordings.reduce((n, w) => n + w.variants.length, 0)
+  const rows = wordings.reduce((n, w) => n + (aside(w) ? 0 : w.variants.length), 0)
   const pairs = wordings.reduce((n, w) => n + w.variants.reduce((m, v) => m + v.editions.length, 0), 0)
   const blocks = wordings.map((w, i) => {
     const several = w.variants.length > 1
@@ -116,7 +120,7 @@ export function buildStatementReviewPage(input: {
         return `<div class="k">${esc(c.key)}</div><div class="t">${body}</div>`
       }).join("")
       return `<td class="v"><div class="n">${number}</div><div class="e">${esc(variant.editions.join(", "))}</div>${clauses}
-<div class="a">unchanged ☐ &nbsp; reworded ☐ &nbsp; retired ☐</div></td>`
+<div class="a">${aside(w) ? "Not in use: no answer needed." : "unchanged ☐ &nbsp; reworded ☐ &nbsp; retired ☐"}</div></td>`
     }).join("")
     return `<h2>${esc(w.statement.statement_key)} r${w.statement.revision} <span>${esc(w.title)}</span></h2>
 <p class="s">${esc(w.statement.text)}</p>
@@ -142,13 +146,13 @@ td{border:1px solid #ccc;padding:8px;vertical-align:top;overflow-wrap:anywhere}
 mark{background:#ffe58a}
 </style></head><body>
 <h1>Card scheme statements: one row for each wording</h1>
-<p>${rows} rows to answer, by their numbers, in place of ${pairs} pairs of statement and edition (${pairs - rows} left out).
+<p>${rows} rows to answer, by their numbers, of ${shown} shown, covering ${pairs} pairs of statement and edition.
 Where a statement has more than one wording, the versions are side by side and the words that differ from the version
 beside them are marked. Answer each number: unchanged, reworded or retired. Generated ${esc(input.generatedAt)}.</p>
 ${blocks.join("\n")}
 </body></html>
 `
-  return { html, counts: { rows, pairs, leftOut: pairs - rows } }
+  return { html, counts: { rows, pairs, leftOut: pairs - shown } }
 }
 
 /** Whether `file` would be written under `folder`. */
@@ -178,7 +182,7 @@ function main(): void {
       effective_from: m.version.effective_from,
       clauses: new Map(cutClauses(m, sourcePages(resolve(sources, m.version.snapshot_path), m.extraction)).map((c) => [c.clause_key, c.text])),
     }))
-  const page = buildStatementReviewPage({ statements: readStatements(), editions, generatedAt: new Date().toISOString() })
+  const page = buildStatementReviewPage({ statements: readStatements(), editions, generatedAt: new Date().toISOString(), notInUse: readNotInUse() })
   mkdirSync(dirname(resolve(out)), { recursive: true })
   writeFileSync(out, page.html, "utf8")
   console.log(`${out}: ${page.counts.rows} rows in place of ${page.counts.pairs} pairs (${page.counts.leftOut} left out), ${editions.length} editions`)
