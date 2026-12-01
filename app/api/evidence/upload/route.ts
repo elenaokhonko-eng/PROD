@@ -1,4 +1,4 @@
-import { randomUUID } from "node:crypto"
+import { createHash, randomUUID } from "node:crypto"
 
 import { NextResponse } from "next/server"
 
@@ -6,7 +6,9 @@ import { getCurrentUser } from "@/lib/auth"
 import { getProfileCaseEditAccess } from "@/lib/case-documents/register-from-evidence-v1"
 import { createServiceClient } from "@/lib/supabase/service"
 import { isAllowedMime } from "@/lib/types/documents"
-import { MAX_PDF_PAGES, MAX_UPLOAD_BYTES, pdfPageCount, UPLOAD_TOO_LARGE_MESSAGE, UPLOAD_TOO_MANY_PAGES_MESSAGE } from "@/lib/server/upload-limits"
+import { pagesHeld } from "@/lib/server/upload-pages"
+import { documentLimit, MAX_CASE_PAGES, MAX_PDF_PAGES, UPLOAD_CASE_PAGES_MESSAGE, MAX_UPLOAD_BYTES, pdfPageCount, tooManyDocumentsMessage, UPLOAD_TOO_LARGE_MESSAGE, UPLOAD_TOO_MANY_PAGES_MESSAGE } from "@/lib/upload-limits"
+import { recordFault } from "@/lib/server/fault-log"
 import { safeErrorText } from "@/lib/server/safe-error"
 import { HOURLY_LIMIT_MESSAGE, limitResponse, overIpModelLimit, overUploadLimit } from "@/lib/server/usage-limits"
 
@@ -24,6 +26,45 @@ const MIME_EXTENSION = {
   "image/png": "png",
   "image/jpeg": "jpg",
 } as const
+
+// Part B walk-through (25 Nov, PB-20): the same file uploaded twice was kept twice, read twice and offered twice. A file
+// is a repeat when a document already in the case has the same bytes. Only same-size files are compared, so the stored
+// copy is fetched only in that rare case; renamed copies and documents uploaded before this check are caught too.
+// Wording chosen by Elena (25 Nov); the upload screen puts the file's name before it.
+const DUPLICATE_UPLOAD_MESSAGE = "You have already added this file to your case."
+
+const sha256Of = (bytes: ArrayBuffer) => createHash("sha256").update(new Uint8Array(bytes)).digest("hex")
+
+async function duplicateOf(
+  service: ReturnType<typeof createServiceClient>,
+  caseId: string,
+  file: Blob,
+): Promise<string | null> {
+  const { data, error } = await service
+    .from("evidence")
+    .select("filename, file_path")
+    .eq("case_id", caseId)
+    .eq("file_size", file.size)
+    .limit(20)
+  if (error || !data?.length) return null
+  const hash = sha256Of(await file.arrayBuffer())
+  for (const row of data) {
+    const { data: stored } = await service.storage.from(STORAGE_BUCKET).download(row.file_path as string)
+    if (stored && sha256Of(await stored.arrayBuffer()) === hash) return row.filename as string
+  }
+  return null
+}
+
+// The documents the case holds: its uploads, less those that could not be read. 0 when the count cannot be taken
+// (the check before saving has already passed).
+async function documentsHeld(service: ReturnType<typeof createServiceClient>, caseId: string): Promise<number> {
+  const [uploads, failed] = await Promise.all([
+    service.from("evidence").select("id", { count: "exact", head: true }).eq("case_id", caseId),
+    service.from("case_documents").select("id", { count: "exact", head: true }).eq("case_id", caseId).eq("processing_status", "failed"),
+  ])
+  if (uploads.error || failed.error) return 0
+  return (uploads.count ?? 0) - (failed.count ?? 0)
+}
 
 function getContentLength(request: Request): number | null {
   const value = request.headers.get("content-length")?.trim()
@@ -125,6 +166,7 @@ export async function POST(request: Request) {
     if (file.type === "application/pdf") {
       const pages = await pdfPageCount(new Uint8Array(await file.arrayBuffer()))
       if (pages !== null && pages > MAX_PDF_PAGES) {
+        await recordFault(createServiceClient(), "too_long", caseId)
         return NextResponse.json({ error: UPLOAD_TOO_MANY_PAGES_MESSAGE }, { status: 413 })
       }
     }
@@ -143,6 +185,32 @@ export async function POST(request: Request) {
     if (caseAccess === "forbidden") {
       return NextResponse.json({ error: "Forbidden" }, { status: 403 })
     }
+    // Requirements 8.2: how many documents the case may hold, before anything is stored or read.
+    const [{ data: entitlement, error: entitlementError }, { count, error: countError }] = await Promise.all([
+      supabaseService.rpc("get_effective_entitlement", { p_case_id: caseId }),
+      // A file that could not be read is not part of the case, so it does not count.
+      supabaseService.from("case_documents").select("id", { count: "exact", head: true }).eq("case_id", caseId).neq("processing_status", "failed"),
+    ])
+    if (entitlementError || countError) {
+      console.error("[evidence/upload] Document limit not checked:", safeErrorText(entitlementError ?? countError))
+      return NextResponse.json({ error: "Failed to upload file" }, { status: 503 })
+    }
+    const limit = documentLimit((entitlement as { features?: Record<string, unknown> } | null)?.features ?? {})
+    if ((count ?? 0) >= limit.max) {
+      await recordFault(supabaseService, "too_many", caseId)
+      return NextResponse.json({ error: tooManyDocumentsMessage(limit) }, { status: 409 })
+    }
+
+    // 12.31: 150 pages in a case. An image, or a PDF whose pages cannot be counted, is taken as one.
+    const newPages = file.type === "application/pdf" ? (await pdfPageCount(new Uint8Array(await file.arrayBuffer()))) ?? 1 : 1
+    if ((await pagesHeld(supabaseService, caseId)) + newPages > MAX_CASE_PAGES) {
+      await recordFault(supabaseService, "too_long", caseId)
+      return NextResponse.json({ error: UPLOAD_CASE_PAGES_MESSAGE }, { status: 413 })
+    }
+
+    // Before the usage limits: a refused repeat is not read by a model, so it does not count.
+    const existing = await duplicateOf(supabaseService, caseId, file)
+    if (existing) return NextResponse.json({ error: DUPLICATE_UPLOAD_MESSAGE }, { status: 409 })
     // Every upload is read by a model: limited per account per day and per IP per hour (cost-controls §5 B1).
     if (await overUploadLimit(user.supabaseUuid)) return limitResponse()
     if (overIpModelLimit(request)) return limitResponse(HOURLY_LIMIT_MESSAGE)
@@ -190,6 +258,25 @@ export async function POST(request: Request) {
         { error: quotaExceeded ? "Case evidence storage quota exceeded" : "Failed to save evidence metadata" },
         { status: quotaExceeded ? 413 : 500 },
       )
+    }
+
+    // Two uploads at once can both pass the count above, so it is taken again once this one is saved. The one that
+    // finds too many is removed again: the case never holds more than the limit.
+    const heldAfterSaving = await documentsHeld(supabaseService, caseId)
+    // The page total is taken again for the same reason; the new file is among those counted.
+    if (heldAfterSaving <= limit.max && (await pagesHeld(supabaseService, caseId)) > MAX_CASE_PAGES) {
+      const { error: undoError } = await supabaseService.from("evidence").delete().eq("id", (evidence as { id: string }).id)
+      if (undoError) console.error("[evidence/upload] Over-limit upload not removed:", safeErrorText(undoError))
+      else await supabaseService.storage.from(STORAGE_BUCKET).remove([filePath])
+      await recordFault(supabaseService, "too_long", caseId)
+      return NextResponse.json({ error: UPLOAD_CASE_PAGES_MESSAGE }, { status: 413 })
+    }
+    if (heldAfterSaving > limit.max) {
+      const { error: undoError } = await supabaseService.from("evidence").delete().eq("id", (evidence as { id: string }).id)
+      if (undoError) console.error("[evidence/upload] Over-limit upload not removed:", safeErrorText(undoError))
+      else await supabaseService.storage.from(STORAGE_BUCKET).remove([filePath])
+      await recordFault(supabaseService, "too_many", caseId)
+      return NextResponse.json({ error: tooManyDocumentsMessage(limit) }, { status: 409 })
     }
 
     return NextResponse.json({ evidence })

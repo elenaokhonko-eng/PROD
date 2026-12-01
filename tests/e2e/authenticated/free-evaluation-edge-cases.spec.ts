@@ -179,14 +179,21 @@ test.describe('free evaluation edge cases', () => {
         const removed = await page.request.delete(`/api/evidence/${(evidence as Array<{ id: string }>)[0].id}`)
         expect(removed.status(), await removed.text()).toBe(200)
 
+        // What the facts held, for a failure (30 Nov: not reproduced by hand). Fact names and states only.
+        let seen = 'no facts view'
         await expect
           .poll(async () => {
             const response = await page.request.get(`/api/cases/${caseId}/facts?stage=free`)
             if (response.status() !== 200) return 'checking'
-            const view = (await response.json()) as { latestSnapshot?: { unchanged?: boolean } | null }
+            const view = (await response.json()) as FactsAtRemoval
+            seen = describeFacts(view)
             return view.latestSnapshot?.unchanged === false ? 'changed' : 'unchanged'
           }, { timeout: 360_000, message: 'the confirmed facts no longer match once the document is gone' })
           .toBe('changed')
+          .catch((error: Error) => {
+            throw new Error(`${error.message}
+Facts at the time limit: ${seen}`)
+          })
         const stale = await page.request.post('/api/edge/tier0', { data: { case_id: caseId, fact_snapshot_id: latest } })
         expect(stale.status()).toBe(409)
 
@@ -206,6 +213,24 @@ test.describe('free evaluation edge cases', () => {
 test('(g) another user is refused on every case route and learns nothing about the case', async ({ browser }) => {
   await expectCrossUserDenied(browser, fixtures.users.userB.ownedCaseId)
 })
+
+type FactsAtRemoval = {
+  latestSnapshot?: { unchanged?: boolean } | null
+  statements?: unknown[]
+  paymentsPreListed?: boolean
+  paymentsUnanswered?: boolean
+  paymentsUnsure?: boolean
+  findings?: Array<{ factKey: string; status: string; values: Array<{ sources: Array<{ sourceType: string }> }> }>
+}
+
+function describeFacts(view: FactsAtRemoval) {
+  return JSON.stringify({
+    snapshot: view.latestSnapshot ? { unchanged: view.latestSnapshot.unchanged } : null,
+    statements: view.statements?.length,
+    payments: { preListed: view.paymentsPreListed, unanswered: view.paymentsUnanswered, unsure: view.paymentsUnsure },
+    findings: view.findings?.map((f) => `${f.factKey}:${f.status}:${[...new Set(f.values.flatMap((v) => v.sources.map((s) => s.sourceType)))].join('+')}`),
+  })
+}
 
 async function answeredFindings(supabase: ServiceClient, caseId: string) {
   const { data, error } = await supabase.from('case_fact_findings').select('id').eq('case_id', caseId).is('invalidated_at', null).neq('status', 'open')

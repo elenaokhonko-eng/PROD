@@ -101,7 +101,7 @@ test('the FIDReC pack PDF prints accented and non-Latin names, with the paid not
   assert.ok(doc.getPageCount() >= 1)
   const source = readFileSync('lib/server/facts/fidrec-pack-pdf.ts', 'utf8')
   assert.match(source, /addParagraph\(PAID_PACK_NOTICE\)/)
-  for (const heading of ['Executive summary', 'Filing with FIDReC', 'Chronology', 'The complainant’s position', 'The institution’s position', 'Points for the complainant', 'Points for the institution', 'Evidence index']) {
+  for (const heading of ['Executive summary', 'Filing with FIDReC', 'Chronology', 'The Complainant’s position', 'The institution’s position', 'Points for the Complainant', 'Points for the institution', 'Evidence index']) {
     assert.ok(source.includes(`"${heading}"`), heading)
   }
 })

@@ -6,7 +6,9 @@ import {
   buildFactExtractionPrompt,
   carryOverStatus,
   type CurrentFinding,
+  documentTypeOf,
   FACT_EXTRACTION_PROMPT_VERSION,
+  MAX_PAYMENTS,
   type FactCandidate,
   type FactKey,
   type FindingStatus,
@@ -17,32 +19,70 @@ import {
   sha256Hex,
 } from "@/lib/facts"
 import { generateJson, getOpenAiModel } from "@/lib/server/ai/generate-json"
+import { isEvidenceItem } from "@/lib/billing/evidence-minimums"
 import { ModelBudgetExceeded, OUTPUT_CAPS } from "@/lib/server/model-usage"
 import { logger } from "@/lib/logger"
 
 const log = logger.withContext({ module: "facts-reconcile" })
 
+import { DISPUTED_PAYMENTS_KEY, METHOD_ANSWER_KEY, type MethodAnswers, methodAnswers, rowCandidate, textWithoutRows, tickedPayments, withMethods, withTickedPayments } from "./statement-payments"
+import type { RowPayment } from "../../../supabase/functions/_shared/statement-rows"
+import { documentTypeFromParts, inBatches, limitLines, mergeDocumentParts, paymentRows, PaymentsMissingError, readDocumentParts } from "./document-parts"
+
 const STORY_LIMIT = 20_000
-const DOCUMENT_LIMIT = 15_000
+// "All transactions must be pulled" (Elena, 27 Nov 2026): the whole of a long statement is read, and the answer has
+// room for every payment (about 100 tokens each). An answer that is still cut off fails the check rather than losing
+// payments quietly.
+// About two pages, and never more than 60 payment lines (PART_PAYMENT_LINES), so the answer always fits.
+const DOCUMENT_PART_CHARS = 5_000
+const DOCUMENT_OUTPUT_CAP = 8_192
+const DOCUMENT_TIMEOUT_MS = 90_000
 const MODEL_CONCURRENCY = 4
 // The confirm screen waits on this run, so each model call is bounded: 30 s and one retry, about two minutes at worst.
 const MODEL_TIMEOUT_MS = 30_000
 const MODEL_RETRIES = 1
 const RUNNING_STALE_MS = 5 * 60_000
 const SCANNED_MARKER = "_source_scanned"
+// What a failed run had already read, so "Try again" does not start from nothing (requirements 12.2, 29 Nov 2026).
+// Held with that run's candidates; no fact comes from these rows directly.
+const SAVED_ANSWER = "_read_answer"
 
 export type ExtractJson = (prompt: string, schemaName: string) => Promise<unknown>
 
 export class FactsUnavailableError extends Error {}
 /** Today's model budget is used up (cost-controls spec §5 B4): the story is kept and checked once it reopens. */
 export class FactsPausedError extends FactsUnavailableError {}
+/** A reading did not finish in time (requirements 8.3). */
+export class FactsTimedOutError extends FactsUnavailableError {}
+/** The files hold more payment lines than a case may have: nothing is read (requirements 12.13). */
+export class FactsTooManyPaymentsError extends FactsUnavailableError {}
+/** It has failed as often as it may restart by itself; reading again is the person's choice (12.13). */
+export class FactsRestartLimitError extends FactsUnavailableError {}
+/** The case has had as many reading calls as it may (Elena, 29 Nov 2026). */
+export class FactsCallCeilingError extends FactsUnavailableError {}
 export class FactsInProgressError extends Error {}
+
+/** The first reading, and two restarts the person did not ask for (Elena, 29 Nov 2026). */
+const MAX_AUTOMATIC_READINGS = 3
+// For the life of the case. A case ID listed in FACT_CALL_CEILING_RAISED_CASE_IDS is allowed as many again.
+const FACT_CALL_CEILING = 300
+
+// Rows the code reads cost no AI call and do not count; the limit then applies to the payments ticked (12.16).
+const paymentLineCount = (sources: readonly Source[]) =>
+  sources.filter((s) => s.sourceType === "document" && !s.rows).reduce((sum, s) => sum + limitLines(s.text), 0)
+
+/** Whether the files read so far hold more payment lines than a case may have. No AI call. */
+export async function overPaymentLimit(service: SupabaseClient, caseId: string): Promise<boolean> {
+  return paymentLineCount((await loadSources(service, caseId)).sources) > MAX_PAYMENTS
+}
 
 interface Source {
   sourceKey: string
   sourceType: SourceType
   text: string
   sourceRef: Record<string, unknown>
+  // Payment rows ordinary code read from the file's own columns, when it could.
+  rows?: RowPayment[]
 }
 
 interface StoredFindingRow {
@@ -59,6 +99,12 @@ export interface ReconcileResult {
   runId: string
   findings: CurrentFinding[]
   documentsProcessing: number
+  // The text each document was read from, for the line counts on the confirm screen.
+  documents: Array<{ sourceKey: string; name: string; text: string }>
+  // The ids of the statement payments the person ticked as part of the dispute.
+  ticked: string[]
+  // How the person said each statement's payments were paid.
+  methods: MethodAnswers
 }
 
 function toCurrent(row: StoredFindingRow): CurrentFinding {
@@ -78,7 +124,7 @@ async function loadSources(service: SupabaseClient, caseId: string) {
       .order("revision", { ascending: false }).limit(1).maybeSingle(),
     service.from("case_response_revisions").select("id, question_key, response_value, created_at").eq("case_id", caseId)
       .order("created_at", { ascending: true }),
-    service.from("case_documents").select("id, original_filename, processing_status, content_latest_id").eq("case_id", caseId),
+    service.from("case_documents").select("id, original_filename, processing_status, content_latest_id, complainant_item").eq("case_id", caseId),
     service.from("case_document_extractions").select("id, document_id, extracted_text, created_at").eq("case_id", caseId)
       .order("created_at", { ascending: false }),
   ])
@@ -90,10 +136,11 @@ async function loadSources(service: SupabaseClient, caseId: string) {
   // structured extractions have no text, so they lose the document's actual words.
   const contentIds = (documents.data ?? []).map((d) => d.content_latest_id as string | null).filter((id): id is string => Boolean(id))
   const contents = contentIds.length
-    ? await service.from("case_documents_content").select("id, text_content").in("id", contentIds)
-    : { data: [] as Array<{ id: string; text_content: string | null }>, error: null }
+    ? await service.from("case_documents_content").select("id, text_content, content_json").in("id", contentIds)
+    : { data: [] as Array<{ id: string; text_content: string | null; content_json: unknown }>, error: null }
   if (contents.error) throw new FactsUnavailableError("Failed to load document text")
   const contentText = new Map((contents.data ?? []).map((c) => [c.id as string, (c.text_content as string | null) ?? ""]))
+  const contentRows = new Map((contents.data ?? []).map((c) => [c.id as string, (c.content_json as { statement_rows?: RowPayment[] } | null)?.statement_rows]))
 
   const answers: AnswerRow[] = (responses.data ?? []).map((r) => ({
     questionKey: r.question_key as string,
@@ -129,15 +176,21 @@ async function loadSources(service: SupabaseClient, caseId: string) {
     const extraction = latestExtraction.get(doc.id as string)
     const text = parsed || extraction?.text
     if (!text) continue
-    const sourceKey = parsed ? `document:content:${contentId}` : `document:${extraction!.id}`
+    // PB-22 (Part B walk-through, 25 Nov): a document the person marked ("This is my police report") is read as that
+    // kind of document. The mark is part of the source key, so marking it reads it again and the facts are checked.
+    const complainantItem = isEvidenceItem(doc.complainant_item) ? doc.complainant_item : null
+    const sourceKey = `${parsed ? `document:content:${contentId}` : `document:${extraction!.id}`}${complainantItem ? `:marked:${complainantItem}` : ""}`
+    const rows = parsed && contentId ? contentRows.get(contentId) : null
     sources.push({
       sourceKey,
       sourceType: "document",
-      text: text.slice(0, DOCUMENT_LIMIT),
+      text,
+      ...(rows?.length ? { rows } : {}),
       sourceRef: {
         sourceKey,
         documentId: doc.id,
         documentName: doc.original_filename,
+        ...(complainantItem ? { complainantItem } : {}),
       },
     })
   }
@@ -163,6 +216,8 @@ async function loadSources(service: SupabaseClient, caseId: string) {
   return {
     sources,
     answerFacts,
+    ticked: tickedPayments(latestAnswers.get(DISPUTED_PAYMENTS_KEY)?.value),
+    methods: methodAnswers(latestAnswers.get(METHOD_ANSWER_KEY)?.value),
     inputHash,
     storyRevision: (story.data?.revision as number | undefined) ?? null,
     documentsProcessing,
@@ -178,14 +233,6 @@ async function loadCurrentFindings(service: SupabaseClient, caseId: string, runI
     .is("invalidated_at", null)
   if (error) throw new FactsUnavailableError("Failed to load findings")
   return (data ?? []) as StoredFindingRow[]
-}
-
-async function inBatches<T, R>(items: T[], size: number, fn: (item: T) => Promise<R>): Promise<R[]> {
-  const results: R[] = []
-  for (let i = 0; i < items.length; i += size) {
-    results.push(...(await Promise.all(items.slice(i, i + size).map(fn))))
-  }
-  return results
 }
 
 // Another request is already checking this case (for example the user left the page and came back). Callers answer
@@ -238,13 +285,18 @@ export async function ensureReconciled(
     generateJson({
       prompt,
       schemaName,
-      timeoutMs: MODEL_TIMEOUT_MS,
+      timeoutMs: schemaName === "facts_document" ? DOCUMENT_TIMEOUT_MS : MODEL_TIMEOUT_MS,
       maxRetries: MODEL_RETRIES,
-      usage: { purpose: "fact_extraction", caseId, maxOutputTokens: OUTPUT_CAPS.fact_extraction },
+      usage: { purpose: "fact_extraction", caseId, maxOutputTokens: schemaName === "facts_document" ? DOCUMENT_OUTPUT_CAP : OUTPUT_CAPS.fact_extraction },
     }),
+  // automatic: the page asked by itself, not the person.
+  options: { automatic?: boolean } = {},
 ): Promise<ReconcileResult> {
   await assertNoRunningRun(service, caseId)
-  const { sources, answerFacts, inputHash, storyRevision, documentsProcessing } = await loadSources(service, caseId)
+  const { sources, answerFacts, inputHash, storyRevision, documentsProcessing, ticked, methods } = await loadSources(service, caseId)
+  const documents = sources
+    .filter((s) => s.sourceType === "document")
+    .map((s) => ({ sourceKey: s.sourceKey, name: String(s.sourceRef.documentName ?? ""), text: s.text }))
 
   const { data: lastRun, error: lastRunError } = await service
     .from("case_fact_reconcile_runs")
@@ -261,7 +313,37 @@ export async function ensureReconciled(
   const sameExtraction = lastRun?.prompt_version === FACT_EXTRACTION_PROMPT_VERSION
   if (lastRun && sameExtraction && lastRun.input_hash === inputHash) {
     const rows = await loadCurrentFindings(service, caseId, lastRun.id as string)
-    return { runId: lastRun.id as string, findings: rows.map(toCurrent), documentsProcessing }
+    return { runId: lastRun.id as string, findings: rows.map(toCurrent), documentsProcessing, documents, ticked, methods }
+  }
+
+  // Payment lines are counted without the AI, so a case over the limit is stopped before anything is read (12.13).
+  const paymentLines = paymentLineCount(sources)
+  if (paymentLines > MAX_PAYMENTS) throw new FactsTooManyPaymentsError(`${paymentLines} payment lines`)
+
+  if (options.automatic) {
+    // Readings of these same files and answers that did not finish, a crashed one included.
+    const { data: earlier, error } = await service
+      .from("case_fact_reconcile_runs")
+      .select("id, status, error_code")
+      .eq("case_id", caseId)
+      .eq("input_hash", inputHash)
+      .in("status", ["failed", "running"])
+    if (error) throw new FactsUnavailableError("Failed to load reconcile runs")
+    if ((earlier ?? []).filter((r) => r.error_code !== "superseded").length >= MAX_AUTOMATIC_READINGS) {
+      throw new FactsRestartLimitError("Reading has failed too often to restart by itself")
+    }
+  }
+
+  const raised = (process.env.FACT_CALL_CEILING_RAISED_CASE_IDS ?? "").split(",").map((id) => id.trim()).includes(caseId)
+  const { count: callsSoFar, error: countError } = await service
+    .from("model_usage")
+    .select("id", { count: "exact", head: true })
+    .eq("case_id", caseId)
+    .eq("purpose", "fact_extraction")
+    .in("outcome", ["ok", "error", "retry"])
+  // A failed count lets the reading go on: a fault in the records must not lock a person out.
+  if (!countError && (callsSoFar ?? 0) >= FACT_CALL_CEILING * (raised ? 2 : 1)) {
+    throw new FactsCallCeilingError("Reading call ceiling reached for this case")
   }
 
   const model = getOpenAiModel()
@@ -273,6 +355,9 @@ export async function ensureReconciled(
   if (runError || !run) throw new FactsUnavailableError("Failed to start reconcile run")
   const runId = run.id as string
   await standDownUnlessFirst(service, caseId, runId)
+
+  // The model's answers of this run, by what was asked.
+  const answered: Array<{ key: string; answer: unknown; source: Source }> = []
 
   try {
     const reusable = new Map<string, FactCandidate[]>()
@@ -291,13 +376,66 @@ export async function ensureReconciled(
       }
     }
 
+    const { data: savedRows, error: savedError } = await service
+      .from("case_fact_candidates")
+      .select("value")
+      .eq("case_id", caseId)
+      .eq("fact_key", SAVED_ANSWER)
+      .eq("prompt_version", FACT_EXTRACTION_PROMPT_VERSION)
+    if (savedError) throw new FactsUnavailableError("Failed to load saved answers")
+    const saved = new Map((savedRows ?? []).map((r) => {
+      const value = r.value as { key: string; answer: Record<string, unknown> }
+      return [value.key, value.answer]
+    }))
+
     const extracted = await inBatches(sources, MODEL_CONCURRENCY, async (source) => {
       const cached = reusable.get(source.sourceKey)
       if (cached) return cached
-      const raw = await extractJson(buildFactExtractionPrompt(source.sourceType, source.text), `facts_${source.sourceType}`)
-      const parsed = parseFactExtraction(raw, source.text, { sourceType: source.sourceType, sourceRef: source.sourceRef })
+      const keys = new Map<string, string>()
+      const read = async (text: string) => {
+        const prompt = buildFactExtractionPrompt(source.sourceType, text)
+        const key = await sha256Hex(`${model}\n${prompt}`)
+        keys.set(text, key)
+        return saved.get(key) ?? ((await extractJson(prompt, `facts_${source.sourceType}`)) as Record<string, unknown>)
+      }
+      const keep = (asked: string, answer: Record<string, unknown>) => {
+        const key = keys.get(asked)!
+        if (!saved.has(key)) answered.push({ key, answer, source })
+      }
+      const listed = (answer: Record<string, unknown>, part: string, index: number, total: number) => {
+        const candidates = parseFactExtraction(answer, part, { sourceType: source.sourceType, sourceRef: source.sourceRef })
+        const count = candidates.filter((c) => c.factKey === "transactions").reduce((sum, c) => sum + (c.value as unknown[]).length, 0)
+        // Counts only: enough to see where payments went missing, with nothing from the document.
+        console.log(`[facts] case ${caseId} part ${index + 1} of ${total}: ${paymentRows(part)} payment lines, ${count} payments, ${((answer.transactions ?? []) as unknown[]).length} answered`)
+        return count
+      }
+      // Where the code read the rows, the AI is sent everything else (and a few rows, to name the kind of document).
+      if (source.sourceType === "document" && source.rows) {
+        const head = await readDocumentParts(textWithoutRows(source.text), DOCUMENT_PART_CHARS, MODEL_CONCURRENCY, read, { keep })
+        const kind = head.answers[0]?.document_type
+        if (kind === "bank_statement" || kind === "card_statement") {
+          const others = mergeDocumentParts(head.answers.map((raw, i) =>
+            parseFactExtraction({ ...raw, transactions: [], document_type: kind }, head.parts[i], { sourceType: source.sourceType, sourceRef: source.sourceRef })))
+          return [...others, rowCandidate(source, kind, source.rows)]
+        }
+      }
+      let parts: string[]
+      let answers: Array<Record<string, unknown>>
+      if (source.sourceType === "document") {
+        ;({ parts, answers } = await readDocumentParts(source.text, DOCUMENT_PART_CHARS, MODEL_CONCURRENCY, read, { listed, keep }))
+      } else {
+        parts = [source.text]
+        answers = [await read(source.text)]
+        keep(source.text, answers[0])
+      }
+      // One kind for the whole document, usually the first part's; later pages are read as that kind.
+      const kind = documentTypeFromParts(answers.map((a) => a?.document_type), source.text)
+      const parsed = mergeDocumentParts(answers.map((raw, i) =>
+        parseFactExtraction({ ...raw, document_type: kind }, parts[i], { sourceType: source.sourceType, sourceRef: source.sourceRef })))
       // A source with no facts records a marker so it is not sent to the model again.
-      return parsed.length ? parsed : [{ factKey: SCANNED_MARKER, value: {}, sourceType: source.sourceType, sourceRef: source.sourceRef } as unknown as FactCandidate]
+      // With the kind the document was read as, so that a file with payment lines can still be named to the person.
+      const read_as = source.sourceType === "document" ? { documentType: documentTypeOf(kind, source.text) } : {}
+      return parsed.length ? parsed : [{ factKey: SCANNED_MARKER, value: {}, sourceType: source.sourceType, sourceRef: { ...source.sourceRef, ...read_as } } as unknown as FactCandidate]
     })
     const stored = [...answerFacts, ...extracted.flat()]
     const candidates = stored.filter((c) => (c.factKey as string) !== SCANNED_MARKER)
@@ -325,7 +463,8 @@ export async function ensureReconciled(
       status: r.status,
       resolution: r.resolution,
     }))
-    const reconciled = await reconcile(candidates)
+    // The candidates are stored as read; what the person ticked is applied only to what is compared.
+    const reconciled = await reconcile(withTickedPayments(withMethods(candidates, methods), ticked))
     const now = new Date().toISOString()
     const rows = reconciled.map((finding) => {
       const carried = carryOverStatus(finding, previous)
@@ -369,14 +508,31 @@ export async function ensureReconciled(
     }
 
     await service.from("case_fact_reconcile_runs").update({ status: "completed", completed_at: now }).eq("id", runId)
-    return { runId, findings: (inserted as StoredFindingRow[]).map(toCurrent), documentsProcessing }
+    return { runId, findings: (inserted as StoredFindingRow[]).map(toCurrent), documentsProcessing, documents, ticked, methods }
   } catch (error) {
     log.error("Fact reconciliation failed", { caseId, runId, error: error instanceof Error ? error.message : String(error) })
+    if (answered.length) {
+      const { error: keepError } = await service.from("case_fact_candidates").insert(
+        answered.map(({ key, answer, source }) => ({
+          case_id: caseId,
+          run_id: runId,
+          fact_key: SAVED_ANSWER,
+          value: { key, answer },
+          source_type: source.sourceType,
+          source_ref: { sourceKey: source.sourceKey },
+          model,
+          prompt_version: FACT_EXTRACTION_PROMPT_VERSION,
+        })),
+      )
+      if (keepError) log.error("Could not keep what a failed run read", { caseId, runId })
+    }
     await service
       .from("case_fact_reconcile_runs")
       .update({ status: "failed", error_code: "reconcile_failed", completed_at: new Date().toISOString() })
       .eq("id", runId)
     if (error instanceof ModelBudgetExceeded) throw new FactsPausedError("Daily model budget reached")
+    if (error instanceof Error && /timed out|timeout/i.test(error.message)) throw new FactsTimedOutError("Fact reading timed out")
+    if (error instanceof PaymentsMissingError) throw new FactsUnavailableError(error.message)
     throw error instanceof FactsUnavailableError ? error : new FactsUnavailableError("Fact reconciliation failed")
   }
 }

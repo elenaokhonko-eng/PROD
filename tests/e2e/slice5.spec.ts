@@ -3,6 +3,7 @@ import type { SupabaseClient } from '@supabase/supabase-js'
 import type { Page } from '@playwright/test'
 import { expect, test } from './fixtures/harbor-test'
 import { readReleaseFixtures } from '../release/release-fixtures'
+import { syntheticStatementImage } from './helpers/synthetic-image'
 import {
   cleanupDisposableRecords,
   completeDisposableIntake,
@@ -86,7 +87,7 @@ test.describe('Slice 5 browser QA', () => {
       await page.locator('input[type="file"]').setInputFiles({
         name: fileName,
         mimeType: 'image/png',
-        buffer: tinyPng(),
+        buffer: await syntheticStatementImage(page),
       })
 
       const uploadResponse = await uploadResponsePromise
@@ -279,11 +280,4 @@ async function assertSingleCaseDocument(supabase: SupabaseClient, caseId: string
     documentId: documentRow!.id as string,
     jobIds: (jobs ?? []).map((job) => String(job.id)),
   }
-}
-
-function tinyPng() {
-  return Buffer.from(
-    'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+/p9sAAAAASUVORK5CYII=',
-    'base64',
-  )
 }

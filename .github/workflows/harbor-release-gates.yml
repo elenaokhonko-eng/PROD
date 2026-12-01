@@ -344,7 +344,8 @@ jobs:
     name: Playwright authenticated and provider-delivered
     runs-on: ubuntu-latest
     # 60, not 45: on 24 Nov 2026 installing the browsers took 31 minutes and the job ran out of time mid-tests.
-    timeout-minutes: 60
+    # 90, not 60 (Elena, 1 Dec 2026): a green run fits in 60, but a few slow failures cut it off before iPhone Safari.
+    timeout-minutes: 90
     environment: harbor-preview
     needs: [playwright-preview]
     # Live staging jobs hold the harbor-preview secrets, so they run only for release/* pull requests from this
