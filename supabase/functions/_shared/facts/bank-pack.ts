@@ -14,6 +14,7 @@ import { assessSrf, srfAssessmentText, srfFactsFromSnapshot } from "./rules/srf.
 import { buildTier0Input, SRF_VERDICT, TIER0_EXTRA_DATES, type Tier0Finding } from "./tier0.ts";
 import type { SnapshotFacts, ValidateOptions } from "./validate-output.ts";
 import type { BankPackUpdate } from "./update/bank-pack-update.ts";
+import { BANK_REQUEST_SENTENCE } from "./remedy.ts";
 import { factsForModel, withoutDeviceAnswers, redactServerOnly } from "./update/model-guard.ts";
 
 export const BANK_PACK_VERSION = "bank_pack_v1";
@@ -148,9 +149,7 @@ export function bankPackFallback(facts: SnapshotFacts): BankPackProse {
       "I am writing to complain about payments made from my account as a result of a scam. These are the facts as I have confirmed them:",
       ...lines,
     ].join("\n"),
-    requested_resolution:
-      "I ask you to review the disputed payments and restore my funds, to give me the findings of your investigation, " +
-      "and to confirm which alerts, checks or holds applied to these payments.",
+    requested_resolution: BANK_REQUEST_SENTENCE,
   };
 }
 

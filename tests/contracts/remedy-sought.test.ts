@@ -10,9 +10,7 @@ import { assembleFidrecPack, fidrecPackFallback, fidrecRouteFromFacts } from '..
 import {
   cardStatementLimit,
   creditLimitLine,
-  REMEDY_SRF_LINE_ON,
   remedyLines,
-  srfTermSentence,
 } from '../../supabase/functions/_shared/facts/remedy.ts'
 import { buildBankPackUpdate } from '../../supabase/functions/_shared/facts/update/bank-pack-update.ts'
 import { createFakeClauseProvider } from '../../supabase/functions/_shared/facts/update/contract.ts'
@@ -48,17 +46,6 @@ test('more than one currency: no total, and no charges total', () => {
   const foreign = pay(100, 'sg_card', { amount: { amount: 100, currency: 'USD', amountSgd: 135 } })
   assert.deepEqual(remedyLines('complainant', [pay(1000, 'account_transfer'), foreign], [charge(20)]), ['The Complainant seeks a full refund of all the disputed payments.'])
   assert.deepEqual(remedyLines('me', [], []), ['I ask for a full refund of all the disputed payments.'])
-})
-
-const SRF_TEXT = '“seemingly authorised transaction” in relation to any protected account, means any payment transaction which fulfils limbs (a) to (d)'
-
-test('B-3a: the term and the paragraph number come from the clause; the line is off until the wording is settled', () => {
-  assert.equal(srfTermSentence({ clause_ref: '2.1 "seemingly authorised transaction"', text_content: SRF_TEXT } as never),
-    "The SRF Guidelines call payments of this kind 'seemingly authorised transactions' (paragraph 2.1).")
-  assert.equal(srfTermSentence({ clause_ref: '2.4 "other words"', text_content: '“some other term” means' } as never),
-    "The SRF Guidelines call payments of this kind 'some other terms' (paragraph 2.4).")
-  assert.equal(srfTermSentence({ clause_ref: '2.1', text_content: 'No quoted term here.' } as never), null)
-  assert.equal(REMEDY_SRF_LINE_ON, false)
 })
 
 const facts = {

@@ -4,7 +4,9 @@
 //
 // Plain TypeScript for Deno and Node: relative imports with .ts extensions, no npm imports.
 
-import { REMEDY_SRF_LINE_ON, SRF_TERM_CLAUSE_KEY, srfTermSentence } from "../remedy.ts";
+import { SRF_TERM_CLAUSE_KEY, srfTermSentence } from "../remedy.ts";
+import { assessSrf, srfFactsFromSnapshot } from "../rules/srf.ts";
+import { SectionWriter } from "./section-writer.ts";
 import type { FidrecPromptUpdate } from "../fidrec-pack.ts";
 import type { SnapshotFacts } from "../validate-output.ts";
 import type { TermRequestSource } from "../rules/institution-terms.ts";
@@ -49,8 +51,29 @@ export async function buildFidrecUpdate(args: {
     })),
     redact: serverOnlyValues(args.facts, args.ipLocations),
   };
-  // B-3a, read from the clause itself; off until its wording is settled (remedy.ts).
-  const firstPayment = input.payments.map((p) => p.date).filter(Boolean).sort()[0] ?? args.generatedOn;
-  const remedySrfLine = REMEDY_SRF_LINE_ON ? srfTermSentence(await args.provider.getClauseAsOf(SRF_TERM_CLAUSE_KEY, firstPayment)) : null;
+  // B-3a, read from the clause itself where the SRF applies, and pinned like every clause the pack prints (3.2 rule 4).
+  let remedySrfLine: string | null = null;
+  if (assessSrf(srfFactsFromSnapshot(args.facts)).portions.some((p) => p.kind === "srf" && p.assessment === "likely_in_scope")) {
+    const firstPayment = input.payments.map((p) => p.date).filter(Boolean).sort()[0] ?? args.generatedOn;
+    const writer = new SectionWriter("disputed_amount_charges", input);
+    remedySrfLine = srfTermSentence(await writer.clause(SRF_TERM_CLAUSE_KEY, firstPayment));
+    const cited = writer.result().citations[0];
+    if (remedySrfLine && cited && !rendered.citations.some((c) => c.clauseId === cited.clauseId)) {
+      rendered.citations.push({
+        id: `R${args.firstClauseNumber + rendered.citations.length}`,
+        clauseKey: cited.clauseKey,
+        clauseId: cited.clauseId,
+        textSha256: cited.textSha256,
+        versionId: cited.versionId,
+        versionLabel: cited.versionLabel,
+        onDates: [cited.onDate],
+        clauseRef: cited.clauseRef ?? null,
+        documentKey: cited.documentKey ?? null,
+        documentTitle: cited.documentTitle ?? null,
+        effectiveFrom: cited.effectiveFrom ?? null,
+        sourceUrl: cited.sourceUrl ?? null,
+      });
+    }
+  }
   return { rendered: { ...rendered, generatedOn: args.generatedOn, remedySrfLine }, prompt, results };
 }
