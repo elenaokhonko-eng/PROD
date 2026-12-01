@@ -61,6 +61,14 @@ export const BANK_REQUEST_SENTENCE =
   "I ask you to review the disputed payments and restore my funds, to give me the findings of your investigation, " +
   "and to confirm which alerts, checks or holds applied to these payments.";
 
+/**
+ * The same request after the refund sentence, without asking for the money twice (wording approved by Elena, 1 Dec
+ * 2026). The full sentence stays the letter's request where "Remedy sought" does not print.
+ */
+export const BANK_FINDINGS_SENTENCE =
+  "I also ask you to give me the findings of your investigation, and to confirm which alerts, checks or holds applied to " +
+  "these payments.";
+
 const money = (amount: number, currency: string) => formatMoney({ amount, currency } as Money);
 
 /** "Remedy sought", for the FIDReC pack ("complainant") or the bank letter ("me"). */

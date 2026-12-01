@@ -1,6 +1,7 @@
 // The FIDReC pack with the update, in the order Elena approved (requirement U-10, section 15.2, 30 Nov 2026). Sections
 // that repeat each other are merged; every comparison line and clause reference is kept. The evidence checklist is for
-// the Complainant only: it stays on the screen and is not printed here. "Remedy sought" is the second section (U-2).
+// the Complainant only: it stays on the screen and is not printed here. "Remedy sought" (U-2) comes first, above the
+// executive summary, so that it is always on page one (Elena, 1 Dec 2026).
 // "Other standards" prints nothing until it has content.
 
 import { APPROVED } from "@/lib/facts"
@@ -92,13 +93,13 @@ export async function fidrecPackBody(builder: PackDocument, pack: FidrecPackWith
     await writeLines(builder, section.lines)
   }
 
-  if (pack.executive_summary) {
-    await builder.addSubHeading("Executive summary")
-    await builder.addParagraph(pack.executive_summary)
-  }
   if (pack.remedy_sought?.length) {
     await builder.addSubHeading("Remedy sought")
     for (const line of pack.remedy_sought) await builder.addParagraph(line)
+  }
+  if (pack.executive_summary) {
+    await builder.addSubHeading("Executive summary")
+    await builder.addParagraph(pack.executive_summary)
   }
   // Each side's position and its points, together.
   const claimant = pack.arguments_for_claimant ?? []

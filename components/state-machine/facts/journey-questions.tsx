@@ -13,8 +13,8 @@ import { Checkbox } from '@/components/ui/checkbox'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { RadioGroup, RadioGroupItem } from '@/components/ui/radio-group'
-import { FACT_LABELS, JOURNEY_KEYS } from '@/lib/facts'
-import { RECORDS_ANSWER_CHOICES, RECORDS_ANSWER_QUESTION, RECORDS_QUESTION_ON } from '@/lib/journey/records-question'
+import { JOURNEY_KEYS } from '@/lib/facts'
+import { RECORDS_ANSWER_CHOICES, RECORDS_ANSWER_QUESTION, RECORDS_ASKED_CHOICES, RECORDS_ASKED_DATE, RECORDS_ASKED_QUESTION } from '@/lib/journey/records-question'
 import type { FidrecTimeline } from '@/lib/journey/fidrec-timeline'
 import { journeyQuestionPlan } from '@/lib/journey/journey-plan'
 
@@ -24,6 +24,8 @@ export interface JourneyQuestionsProps {
   onSave: (answers: Record<string, string>) => void
   /** A bought FIDReC pack's timeline, whose questions are not asked again. */
   timeline?: FidrecTimeline | null
+  /** U-4, with the update's switch on: ask whether the bank was asked for its records. */
+  askRecords?: boolean
 }
 
 type Choice = { value: string; label: string }
@@ -84,7 +86,7 @@ function Field({ id, label, type = 'text', value, onChange }: { id: string; labe
   )
 }
 
-export function JourneyQuestions({ isSaving = false, errorMessage, onSave, timeline = null }: JourneyQuestionsProps) {
+export function JourneyQuestions({ isSaving = false, errorMessage, onSave, timeline = null, askRecords = false }: JourneyQuestionsProps) {
   const plan = journeyQuestionPlan(timeline)
   const [a, setA] = useState<Record<string, string>>(plan.initial)
   const [institutions, setInstitutions] = useState<string[]>([])
@@ -165,12 +167,12 @@ export function JourneyQuestions({ isSaving = false, errorMessage, onSave, timel
             </div>
           )}
 
-          {RECORDS_QUESTION_ON ? (
+          {askRecords ? (
             <>
-              <Radios id="journey-records" legend={FACT_LABELS.access_record_requested} choices={YES_NO} value={a[JOURNEY_KEYS.recordsAsked] ?? ''} onChange={set(JOURNEY_KEYS.recordsAsked)} />
+              <Radios id="journey-records" legend={RECORDS_ASKED_QUESTION} choices={RECORDS_ASKED_CHOICES} value={a[JOURNEY_KEYS.recordsAsked] ?? ''} onChange={set(JOURNEY_KEYS.recordsAsked)} />
               {a[JOURNEY_KEYS.recordsAsked] === 'yes' && (
                 <div className="grid gap-3 sm:grid-cols-2">
-                  <Field id="journey-records-date" label="When? (optional)" type="date" value={a[JOURNEY_KEYS.recordsAskedDate] ?? ''} onChange={set(JOURNEY_KEYS.recordsAskedDate)} />
+                  <Field id="journey-records-date" label={RECORDS_ASKED_DATE} type="date" value={a[JOURNEY_KEYS.recordsAskedDate] ?? ''} onChange={set(JOURNEY_KEYS.recordsAskedDate)} />
                   <Radios id="journey-records-answer" legend={RECORDS_ANSWER_QUESTION} choices={RECORDS_ANSWER_CHOICES} value={a[JOURNEY_KEYS.recordsAnswer] ?? ''} onChange={set(JOURNEY_KEYS.recordsAnswer)} />
                 </div>
               )}

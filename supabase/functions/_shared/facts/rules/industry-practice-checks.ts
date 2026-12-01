@@ -60,9 +60,9 @@ import {
 
 // U-19 (requirements 15.6) and the June 2022 release, 2(i) (Elena, 30 November 2026): an announced measure set beside
 // the bank's record. One comparison for each release, with the release's introducing paragraph once above it. A line is
-// for events after the period the release gives for the change (the three-month rule, approved 13:47). Both switches
-// stay off until Elena says to turn the lines on.
-export const RELEASE_MEASURE_LINES_ON: boolean = false;
+// for events after the period the release gives for the change (the three-month rule, approved 13:47). The 2024
+// releases are on (Elena, 1 Dec 2026), behind the update's switch; the June 2022 line stays off.
+export const RELEASE_MEASURE_LINES_ON: boolean = true;
 export const JUNE_2022_LINE_ON: boolean = false;
 
 interface ReleaseRow {

@@ -34,6 +34,8 @@ export async function buildFidrecUpdate(args: {
   generatedOn: IsoDate;
   /** The index's documents with their text, so each account status cites only its own document. */
   documents?: readonly IndexedDocumentText[];
+  /** E-2: a file of payment alert screenshots is among the ready documents. */
+  alertFileUploaded?: boolean;
   /** CR-1: the E-numbers of the documents read as the police's reply (fidrec-pack.ts `policeReplyEvidenceIds`). */
   policeReplyEvidenceIds?: readonly string[];
   /** R-numbers continue after the clauses the model's duties section was given (R1…Rn). */

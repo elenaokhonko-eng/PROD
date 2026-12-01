@@ -315,6 +315,8 @@ function chosenValues(finding: Tier0Finding): StoredValue[] {
 // The evidence pipeline's document types (evidence_processed_v2), named by kind.
 const EVIDENCE_KIND_LABELS: Record<string, string> = {
   PHISHING_EMAIL_COPY_OR_DESCRIPTION: "the scam message (uploaded)",
+  // E-6.
+  PAYMENT_ALERT_SCREENSHOTS: "screenshots of payment alerts (uploaded)",
   BANK_ACCOUNT_STATEMENT_SHOWING_TRANSACTIONS: "your bank statement (uploaded)",
   CREDIT_CARD_STATEMENT_SHOWING_TRANSACTIONS: "your card statement (uploaded)",
   SMS_LOG_ALL_TRANSACTION_NOTIFICATIONS: "your SMS alerts (uploaded)",

@@ -12,7 +12,7 @@
 
 import type { AccountType, ReportedEvent, Transaction } from "../keys.ts";
 import { letterRecordsSentence } from "../records-asked.ts";
-import { BANK_REQUEST_SENTENCE, remedyLines } from "../remedy.ts";
+import { BANK_FINDINGS_SENTENCE, remedyLines } from "../remedy.ts";
 import { creditCardPayments, isCreditBureauReportType, SECTION_8_FROM } from "../rules/dispute-charges-checks.ts";
 import { CREDIT_BUREAU_REPORT_SUGGESTION_PACK, suggestsCreditBureauReport } from "../free-sections.ts";
 import type { SnapshotFacts } from "../validate-output.ts";
@@ -46,6 +46,7 @@ export const RECORD_REQUESTS: readonly string[] = [
  */
 export const RECORD_REQUEST_COVERS: ReadonlyArray<{ says: RegExp; requests: number[] }> = [
   { says: /how the login was authenticated/, requests: [1] },
+  { says: /what type of device each ID identifies/, requests: [2] },
   { says: /logins or high-risk activities from this device/, requests: [1, 4] },
   { says: /a digital token activated or a device registered/, requests: [3, 2] },
   { says: /how it was authorised|how adding the card was verified|card (?:added to|being removed from) (?:a |the )?(?:mobile )?wallet/, requests: [3, 4, 7] },
@@ -161,7 +162,7 @@ export async function buildBankPackUpdate(args: {
     recordsAsked: letterRecordsSentence(usable<ReportedEvent>(facts, "access_record_requested"), formatDate),
     remedy: [
       ...remedyLines("me", usable<Transaction[]>(facts, "transactions") ?? [], usable<ChargeOnDisputedAmount[]>(facts, "charges_on_disputed_amount") ?? []),
-      BANK_REQUEST_SENTENCE,
+      BANK_FINDINGS_SENTENCE,
     ],
     section8, citations: w.citations, statements, flags: w.flags, generatedOn: args.generatedOn };
 }

@@ -56,10 +56,11 @@ const found = async (events: AccessEvent[], key: string, options: { type?: strin
 const login = (by: string | null, at = '2025-07-03T10:00') => event(at, 'login', by)
 const activation = (by: string | null, at = '2025-07-03T11:00', ref: string | null = null) => event(at, 'token_activated', by, ref)
 
-test('every release line is off', async () => {
-  assert.deepEqual([RELEASE_MEASURE_LINES_ON, JUNE_2022_LINE_ON], [false, false])
+// U-19 is on (Elena, 1 Dec 2026), behind the update's switch.
+test('the June 2022 line is still off', async () => {
+  assert.deepEqual([RELEASE_MEASURE_LINES_ON, JUNE_2022_LINE_ON], [true, false])
   const r = await buildIndustryPracticeChecks(data([login('digital token'), activation('face verification'), event('2025-07-03T12:00', 'payee_added')]))
-  assert.ok(!r.lines.some((l) => (l.kind === 'comparison' && [OTP, FACE, JUNE].includes(l.comparison.clauseKey)) || (l.kind === 'quotation' && INTRO.some((k) => k.startsWith(l.quotation.documentKey)))))
+  assert.ok(!r.lines.some((l) => l.kind === 'comparison' && l.comparison.clauseKey === JUNE))
 })
 
 test('the clauses are in the list the corpus check reads', () => {

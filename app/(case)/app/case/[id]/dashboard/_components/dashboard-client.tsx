@@ -594,7 +594,7 @@ export default function DashboardClient({ caseId, initialCaseSnapshot, priceLabe
         ) : checkingPackQuestions || (node === 'S1-IntakeForm' && journeyQuery.isPending) ? (
           <StateMachineLoading title="Loading your case" />
         ) : node === 'S1-Journey' ? (
-          <JourneyQuestions timeline={paidPack ? fidrecTimelineQuery.data ?? null : null} isSaving={journeySaving} errorMessage={journeyError} onSave={(answers) => void handleJourneySave(answers)} />
+          <JourneyQuestions timeline={paidPack ? fidrecTimelineQuery.data ?? null : null} askRecords={capabilityBilling?.updateSections === true} isSaving={journeySaving} errorMessage={journeyError} onSave={(answers) => void handleJourneySave(answers)} />
         ) : node === 'S1-Tier0DraftPending' ? (
           // Q2 option (a): the evidence list stays visible while the facts are confirmed.
           <div className="space-y-8">

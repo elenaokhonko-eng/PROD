@@ -47,7 +47,7 @@ test('yes/no answers normalise and unknown text stays unknown', () => {
 
 test('institution aliases give a canonical name and type', () => {
   assert.deepEqual(normaliseInstitution('POSB'), { name: 'DBS/POSB', type: 'bank' })
-  assert.deepEqual(normaliseInstitution('DBS PayLah!'), { name: 'DBS PayLah!', type: 'payment_service_provider' })
+  assert.deepEqual(normaliseInstitution('DBS PayLah!'), { name: 'DBS/POSB', type: 'bank' }) // U-24
   assert.deepEqual(normaliseInstitution('Singtel'), { name: 'Singtel', type: 'telco' })
   assert.deepEqual(normaliseInstitution('Singtel Dash'), { name: 'Singtel Dash', type: 'payment_service_provider' })
   assert.deepEqual(normaliseInstitution('Synthetic Bank'), { name: 'Synthetic Bank', type: 'other' })

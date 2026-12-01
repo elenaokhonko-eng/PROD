@@ -32,7 +32,7 @@ import {
   SCHEME_STANDING_SENTENCE,
   SectionWriter,
 } from "../update/section-writer.ts";
-import { approvedWithAnothersToken, ATTEMPTED_METHOD, attemptedSentence, isTokenApproval, recordMethod, TOKEN_APPROVED_WITH_A } from "./account-access-sequence.ts";
+import { approvedWithAnothersToken, ATTEMPTED_METHOD, attemptedSentence, isTokenApproval, recordMethod, TOKEN_APPROVED_WITH_A, unsuccessful } from "./account-access-sequence.ts";
 
 /** The scheme sections this file cites, by role. Visa keys match CLAUSE_KEYS.card_dispute_comparison. */
 export const CARD_DISPUTE_CLAUSE_KEYS = {
@@ -216,12 +216,12 @@ function reportedLine(w: SectionWriter, clause: ClauseAsOf, scheme: Scheme): voi
 const resultWords = (result: string) => (result === "attempted" ? ATTEMPTED_WORDS : result === "not_known" ? "not stated in the record" : result);
 
 /**
- * W-10b: the single form for a payment the record marks as attempted, by any method that has a name. Null otherwise.
- * Every line that names an attempted payment's method takes it.
+ * W-10b and W-10c: the single form for a payment the record marks as attempted or failed, by any method that has a
+ * name. Null otherwise. Every line that names such a payment's method takes it.
  */
 const attemptedShows = (e: CardAuthEvent) =>
-  e.authenticationResult === "attempted" && ATTEMPTED_METHOD[e.authentication]
-    ? `${attemptedSentence("1 card payment", [e.timestamp], e.authentication)}.`
+  unsuccessful(e.authenticationResult) && ATTEMPTED_METHOD[e.authentication]
+    ? `${attemptedSentence("1 card payment", [e.timestamp], e.authentication, e.authenticationResult)}.`
     : null;
 
 function recordRow(w: SectionWriter, input: SectionInput, row: PaymentRow): void {
@@ -377,8 +377,8 @@ async function mastercardPayment(w: SectionWriter, input: SectionInput, row: Pay
     "and card-read payments at an attended terminal.";
   const evidence = w.evidence("card_auth_events");
   const walletVerified = e?.authentication === "wallet_device" && e.authenticationResult === "authenticated";
-  // Elena, 1 Dec 2026: an attempted PIN payment is never treated as PIN-verified.
-  const attemptedPin = e?.authentication === "pin" && e.authenticationResult === "attempted";
+  // Elena, 1 Dec 2026: an attempted or failed PIN payment is never treated as PIN-verified.
+  const attemptedPin = e?.authentication === "pin" && unsuccessful(e.authenticationResult);
   if (!e || e.authentication === "not_known" || (e.entryMode === "not_known" && e.authentication !== "none_recorded")) {
     compare(w, ineligible, "The records provided do not show how this payment was made or authenticated.", expected, "not_shown", evidence);
     shown = false;

@@ -67,6 +67,8 @@ export const DOCUMENT_LABELS: Record<string, string> = {
   credit_bureau_report: "your credit bureau report (uploaded)",
   // CR-1: wording W-11, approved by Elena, 30 Nov 2026.
   police_reply: "the police's reply on the investigation (uploaded)",
+  // E-6.
+  payment_alerts: "screenshots of payment alerts (uploaded)",
 };
 
 // Decision 8: a credit bureau report is optional. It is never required to buy or generate a pack and is not part of
