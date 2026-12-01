@@ -131,6 +131,10 @@ export const COMPARISON_LABELS = { record: "Factual Record", expected: "Applicab
 // "Applicable Standard"), [record] is the record line. One comparison, and so one ending, for each standard (U-11).
 export const ENDINGS = {
   differs: (ref: string, record: string) => `The record differs from what ${ref} sets out. ${record}`,
+  // A bank's published page (approved by Elena, 1 Dec 2026).
+  differsFromPage: (ref: string, record: string) => `The record differs from what ${ref} says. ${record}`,
+  notShownByPage: (ref: string) => `The records provided do not show whether what ${ref} says took place.`,
+  pageNotYetApplicable: (ref: string, record: string) => `${ref} says when it applies from. ${record}`,
   // A record that does not open "The record shows" is followed by a sentence saying that it does.
   matches: (record: string) =>
     /^The record shows /.test(record)
@@ -318,18 +322,27 @@ function comparisonLines(line: ComparisonLine, r: SectionRefs): PrintedLine[] {
   const pinned = r.find(line.clauseKey, line.onDate);
   const where = reference(line.clauseKey, pinned);
   const held = line.expected && pinned;
+  // Approved by Elena, 1 Dec 2026: "DBS's page 'Add Card to Mobile Wallet', as captured on [date]".
+  const page = held && line.publishedPage && pinned.documentTitle && pinned.effectiveFrom
+    ? { name: `${line.publishedPage.institutionName}'s page '${pinned.documentTitle}'`, capturedOn: pinned.effectiveFrom }
+    : null;
   const standard = !held
     ? CLAUSE_NOT_HELD_LINE(where, line.onDate ?? null)
+    : page
+    ? `${page.name}, as captured on ${formatDate(page.capturedOn)}: "${line.expected}"${refs([pinned.id])}`
     : line.introducedByTitle && pinned.documentTitle && pinned.effectiveFrom
     ? `${QUOTATION_FALLBACK_INTRO(pinned.documentTitle, pinned.effectiveFrom)} "${line.expected}" (${clauseWords(line.clauseKey, pinned.clauseRef)}, ${pinned.id})`
     : `${capitalise(where)}, version ${pinned.versionLabel}: "${line.expected}"${refs([pinned.id])}`;
   const cited = `${where}${refs([pinned?.id])}`;
+  const pageCited = page ? `${page.name}${refs([pinned?.id])}` : null;
   const ending = line.outcome === "differs"
-    ? ENDINGS.differs(cited, line.record)
+    ? pageCited ? ENDINGS.differsFromPage(pageCited, line.record) : ENDINGS.differs(cited, line.record)
     : line.outcome === "matches"
     ? ENDINGS.matches(line.record)
     : line.outcome === "not_shown"
-    ? ENDINGS.not_shown(cited)
+    ? pageCited ? ENDINGS.notShownByPage(pageCited) : ENDINGS.not_shown(cited)
+    : pageCited
+    ? ENDINGS.pageNotYetApplicable(pageCited, line.record)
     : (isAnnouncement(line.clauseKey) ? ANNOUNCEMENT_CONDITION_ENDING : ENDINGS.not_applicable)(cited, line.record);
   return [
     { kind: "paragraph", text: `${COMPARISON_LABELS.record}: ${ownWords(line.record)}${refs(line.evidenceIds)}` },

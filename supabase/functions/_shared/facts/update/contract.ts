@@ -638,6 +638,8 @@ export interface ComparisonLine {
   onDate?: IsoDate | null;
   /** U-19: the clause is introduced by its document's title and date (W-6), as a quotation is. */
   introducedByTitle?: boolean;
+  /** The clause is a bank's published page, named as that bank's page with the date it was captured. */
+  publishedPage?: { institutionName: string };
 }
 
 /** A reviewed statement as printed. `text` is null when no revision is approved for the wording in force ("summary under review"). */

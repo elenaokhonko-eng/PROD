@@ -22,6 +22,16 @@ export interface FidrecUpdate {
   results: SectionResult[];
 }
 
+/**
+ * What the drafting model is told a cited clause is. "paragraph" or "section" goes only before a number or a code such
+ * as "4.7": a reference that already says what it is ("clause 3", "Section B, clause 15"), or a heading, is as written.
+ */
+export function promptClauseReference(c: { clauseKey: string; clauseRef?: string | null; documentTitle?: string | null; versionLabel?: string | null }): string {
+  const ref = c.clauseRef ?? null;
+  const words = ref !== null && !/^\S*\d\S*$/.test(ref) ? ref : clauseWords(c.clauseKey, ref);
+  return [words, c.documentTitle, c.versionLabel ? `version ${c.versionLabel}` : null].filter(Boolean).join(", ");
+}
+
 export async function buildFidrecUpdate(args: {
   facts: SnapshotFacts;
   evidenceIndex: ReadonlyArray<{ id: string; facts: readonly string[] }>;
@@ -49,7 +59,7 @@ export async function buildFidrecUpdate(args: {
     sections: rendered.sections.map((s) => ({ id: s.id, title: s.heading })),
     clauses: rendered.citations.map((c) => ({
       id: c.id,
-      reference: [clauseWords(c.clauseKey, c.clauseRef), c.documentTitle, c.versionLabel ? `version ${c.versionLabel}` : null].filter(Boolean).join(", "),
+      reference: promptClauseReference(c),
     })),
     redact: serverOnlyValues(args.facts, args.ipLocations),
   };
