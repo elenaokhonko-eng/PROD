@@ -314,3 +314,12 @@ Every sentence in this document is decided. Approved at 01:29: D-4 with the devi
 - **The ten-run proof for alert screenshots: go given by Elena, 1 Dec, 01:29.** Made-up files only, a US$3 ceiling, keys placed by Elena in her own file and never shown.
 - **Still conditional, not goes:** the corpus migrations and load on staging, and the update's switch on staging and then production. Elena's condition is that #121 is released and signed off first. As of 01:29 #121 is not released: its gate run failed on 30 Nov, a fix is awaiting deploy, and her walkthrough has not started. Each migration and each switch change needs her go at that time.
 - **Terms clause 6.4: closed (Elena, 1 Dec, 01:32). The Terms stay as they are.** The rule that no screen offers a refund covers the product's screens; the Terms are the contract and keep "we will put it right or refund you". No change, and nothing goes to the legal reviewer for this.
+
+## Proposed, 1 Dec: the other two wallet page endings (not approved, not built)
+
+Approved on 1 Dec and built in #149: "DBS's page 'Add Card to Mobile Wallet', as captured on [date]: …" and "The record differs from what DBS's page 'Add Card to Mobile Wallet' (R1) says." Two other endings can print for a wallet page and still use the old form.
+
+| No. | When it prints | Today | Proposed | Elena |
+|---|---|---|---|---|
+| P-1 | The record does not show enough to compare | The records provided do not show whether what paragraph Important information of the Add Card to Mobile Wallet (R1) sets out took place. | The records provided do not show whether what DBS's page 'Add Card to Mobile Wallet' (R1) says took place. | |
+| P-2 | The card was added before the page's stated start date | The standard's condition for this duty is in paragraph Important information of the Add Card to Mobile Wallet (R1). [record line] | DBS's page 'Add Card to Mobile Wallet' (R1) states when it applies from. [record line] | |
