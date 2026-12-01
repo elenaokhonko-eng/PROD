@@ -193,7 +193,7 @@ export function ConfirmFactsPanel({ caseId, stage, onConfirmed, showIntro = true
 
   const checked = toCheck.length - view.openCount
   // The payments still to choose, and each date or amount box still to tick, count as a fact left to check.
-  const { left, tickAbove } = confirmStepStatus({
+  const { left, line } = confirmStepStatus({
     openCount: view.openCount,
     paymentsUnanswered: view.paymentsUnanswered,
     differenceOutstanding: !differenceSettled,
@@ -397,8 +397,8 @@ export function ConfirmFactsPanel({ caseId, stage, onConfirmed, showIntro = true
           </p>
         ) : view.paymentsUnanswered ? (
           <p className="text-sm text-muted-foreground">{APPROVED.noPaymentTicked}</p>
-        ) : tickAbove ? (
-          <p className="text-sm text-muted-foreground">Tick the box above to continue.</p>
+        ) : line ? (
+          <p className="text-sm text-muted-foreground">{line}</p>
         ) : refreshing ? (
           // Approved by Elena on 25 Nov 2026: says why the button is waiting while the facts reload.
           <p className="text-sm text-muted-foreground" aria-live="polite" data-facts-refreshing>Checking your facts…</p>
