@@ -156,3 +156,12 @@ test is weakened to make it pass.
 - **Second copy (Elena, 10 Nov):** run 42826444159, commit `2d55137`: "delivers an authenticated SMTP sink message"
   in the five-service handshakes (`harbor-preview-handshakes.spec.ts`) sends through the same route and failed the
   same way. It skips on the same switch.
+
+## A test that assumed which part of a document reaches the model first (1 Dec 2026)
+
+- **Test:** `tests/contracts/payment-alert-reading.test.ts`, "143 alerts are read as events, ...". Failed once in a local
+  run of the whole contract suite.
+- **Cause (reproduced):** the parts of a document are read at the same time, and each prompt is hashed before it is
+  sent, so the order they reach the model is not fixed. The test took the first arrival to be part 1. With part 1
+  delayed, the old test fails every time. The product does not rest on the order.
+- **Fix:** the test finds part 1 by its own line. No retry was added.
