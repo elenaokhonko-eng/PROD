@@ -84,10 +84,10 @@ test('card-only: token, device statement, alert, login, wallet, payments and the
     "The record shows the card ending 0001 added to a mobile wallet at 20:32 on 12 September 2025 on a device labelled 'Phone model EX-300', authorised by the digital token.",
   ])
   assert.deepEqual(step(r, 7), [
-    'The record shows 3 card payments totalling S$7,550 between 20:48 on 12 September 2025 and 00:15 on 13 September 2025, authenticated by 3-D Secure with the digital token.',
+    'The record shows 3 card payments totalling S$7,550 between 20:48 on 12 September 2025 and 00:15 on 13 September 2025, approved with the digital token.',
   ])
   assert.deepEqual(step(r, 8), [
-    'On the records provided, 3 of these payments were authenticated through 3-D Secure using the digital token activated at 20:10 on 12 September 2025.',
+    "On the records provided, 3 of these payments were approved with the digital token activated at 20:10 on 12 September 2025 on the device labelled 'Phone model EX-300'.",
   ])
   const linked = texts(r).find((l) => l.step === 8)!
   assert.deepEqual(linked.evidenceIds, ['E4', 'E6'])
@@ -300,7 +300,7 @@ test('step 8: the token route links a payment whose record states the activated 
   assert.ok(linkedPayments({ ...anchor, deviceRef: null }, cardOnlyCase.data.facts.card_auth_events.value).length > 0)
   const facts = { ...cardOnlyCase.data.facts, card_auth_events: { value: events, label: 'confirmed' as const } }
   const r = await buildAccountAccessSequence({ ...cardOnlyCase.data, facts, provider: fake })
-  assert.match(step(r, 8)[0], /^On the records provided, 3 of these payments were authenticated through 3-D Secure using the digital token activated at/)
+  assert.match(step(r, 8)[0], /^On the records provided, 3 of these payments were approved with the digital token activated at/)
 })
 
 test('scheme edition before the payment date not held: the nearest-version fallback, then that edition\'s statements', async () => {

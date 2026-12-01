@@ -68,6 +68,7 @@ async function writeBankPack(builder: PackDocument, report: ReportJson, createdA
     await builder.addSubHeading(BANK_UPDATE_HEADINGS.requests)
     if (typeof report.update_requests_opening === "string") await builder.addParagraph(report.update_requests_opening)
     for (const [i, request] of requests.entries()) await builder.addParagraph(`${i + 1}. ${request}`)
+    if (typeof report.update_records_asked === "string") await builder.addParagraph(report.update_records_asked)
   }
   const section8 = Array.isArray(report.update_section8) ? (report.update_section8 as Array<{ text: string; references: string }>) : []
   if (section8.length) {

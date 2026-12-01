@@ -9,8 +9,10 @@
 //
 // Plain TypeScript for Deno and Node: relative imports with .ts extensions, no npm imports.
 
+import { fidrecRecordsSentence } from "../records-asked.ts";
+import { formatDate } from "./section-writer.ts";
 import { formatMoney } from "../display.ts";
-import { buildAccountAccessSequence, CARD_AUTH_METHOD, factValue } from "../rules/account-access-sequence.ts";
+import { buildAccountAccessSequence, CARD_AUTH_METHOD, factValue, recordMethod } from "../rules/account-access-sequence.ts";
 import { buildCardDisputeComparison } from "../rules/card-dispute-checks.ts";
 import { createCustomerConductBuilder } from "../rules/customer-conduct.ts";
 import { createCustomerFaultDefinitionsBuilder } from "../rules/customer-fault-definitions.ts";
@@ -127,6 +129,9 @@ export const createAccessRecords = (words: SourceWords = SOURCE_WORDS): SectionB
       ...(words.institution && words.screenshot ? { source: e.fromAlerts ? words.screenshot : words.institution } : {}),
     }, [...evidence, ...(device?.evidenceIds ?? [])]);
   }
+  // B-11: it prints with or without a record, since a refusal leaves none.
+  const asked = fidrecRecordsSentence(factValue(input, "access_record_requested") ?? null, formatDate);
+  if (asked) out.text(asked, { evidenceIds: out.evidence("access_record_requested") });
   return Promise.resolve(out.result());
 };
 
@@ -147,7 +152,7 @@ export const buildCardAuthenticationRecords: SectionBuilder = (input: SectionInp
       amount_in_record: e.amount ? formatMoney(e.amount) : null,
       card_scheme: e.cardScheme === "visa" ? "Visa" : e.cardScheme === "mastercard" ? "Mastercard" : null,
       entry_mode: ENTRY_MODE_WORDS[e.entryMode] ?? null,
-      authentication: CARD_AUTH_METHOD[e.authentication] ?? null,
+      authentication: recordMethod(e, CARD_AUTH_METHOD[e.authentication] ?? null),
       result: AUTHENTICATION_RESULT_WORDS[e.authenticationResult] ?? null,
       sent_to: e.sentTo,
       device: device?.words ?? null,

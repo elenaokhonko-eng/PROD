@@ -21,20 +21,7 @@ export interface FidrecTimeline {
   replyDate: string | null
   /** Whether the answer says it is final; null unless the bank gave its answer. */
   final: boolean | null
-  /** U-1: whether the complaint is already filed with FIDReC; absent while the question is not asked. */
-  filed?: boolean
-  filedDate?: string | null
-  filedReference?: string | null
 }
-
-// U-1: the question on screen. Off until Elena confirms its wording; the words are the reviewer's suggestion.
-export const FIDREC_FILED_QUESTION_ON: boolean = false
-export const FIDREC_FILED_QUESTION = {
-  asked: 'Have you already filed your complaint with FIDReC?',
-  no: 'Not yet',
-  date: 'When did you file it?',
-  reference: 'FIDReC reference (optional)',
-} as const
 
 export const FIDREC_TIMELINE_KEY = 'fidrec_timeline'
 
@@ -62,14 +49,6 @@ export function fidrecTimelineResponses(t: FidrecTimeline): Row[] {
     fidrec_complaint_date: '',
     // A written complaint is a report to the bank, and a reply cannot be confirmed without one (snapshot.ts).
     ...(t.complained ? { journey_reported_to_bank: 'yes' } : {}),
-    // Written only where the question was asked, so an answer given elsewhere is left alone.
-    ...(t.filed === undefined
-      ? {}
-      : {
-          journey_fidrec_filed: t.filed ? 'yes' : 'no',
-          journey_fidrec_date: t.filed ? t.filedDate ?? '' : '',
-          journey_fidrec_reference: t.filed ? t.filedReference ?? '' : '',
-        }),
   }
   return Object.entries(values).map(([question_key, response_value]) => ({
     question_key,
@@ -79,10 +58,7 @@ export function fidrecTimelineResponses(t: FidrecTimeline): Row[] {
 }
 
 /** The saved questionnaire, or null if it has not been answered. */
-export function readFidrecTimeline(
-  rows: ReadonlyArray<{ question_key: string; response_value: unknown }>,
-  askFiled: boolean = FIDREC_FILED_QUESTION_ON,
-): FidrecTimeline | null {
+export function readFidrecTimeline(rows: ReadonlyArray<{ question_key: string; response_value: unknown }>): FidrecTimeline | null {
   const value = (key: string) => {
     const row = rows.find((r) => r.question_key === key)
     return typeof row?.response_value === 'string' && row.response_value ? row.response_value : null
@@ -97,13 +73,6 @@ export function readFidrecTimeline(
     answered,
     replyDate: answered === 'answer' ? value('journey_bank_reply_date') : null,
     final: answered === 'answer' ? status === 'final_reply' : null,
-    ...(askFiled && value('journey_fidrec_filed')
-      ? {
-          filed: value('journey_fidrec_filed') === 'yes',
-          filedDate: value('journey_fidrec_date'),
-          filedReference: value('journey_fidrec_reference'),
-        }
-      : {}),
   }
 }
 

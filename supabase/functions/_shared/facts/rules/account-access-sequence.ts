@@ -16,6 +16,7 @@
 // Plain TypeScript for Deno and Node: relative imports with .ts extensions, no npm imports.
 
 import { ATTEMPTED_WORDS } from "../update/contract.ts";
+import { deviceNaming } from "../update/devices.ts";
 import type {
   AccessEvent,
   CardAuthEvent,
@@ -164,6 +165,19 @@ export const ATTEMPTED_METHOD: Record<CardAuthentication, string | null> = {
 export function attemptedSentence(payments: string, timestamps: ReadonlyArray<string | null>, authentication: CardAuthentication): string {
   return `The record shows ${payments}${whenWords(timestamps)}. It marks the ${ATTEMPTED_METHOD[authentication]} authentication as ${ATTEMPTED_WORDS}`;
 }
+
+/**
+ * U-6, B-13 to B-15 (Elena, 1 Dec 2026): a token approval is described as that, never as 3-D Secure authentication. An
+ * attempted or failed one is not an approval.
+ */
+export const isTokenApproval = (e: Pick<CardAuthEvent, "authentication" | "authenticationResult">) =>
+  e.authentication === "three_ds_digital_token" && e.authenticationResult !== "attempted" && e.authenticationResult !== "failed";
+export const TOKEN_APPROVED_WITH_THE = "approved with the digital token";
+export const TOKEN_APPROVED_WITH_A = "approved with a digital token";
+
+/** The method as a card record table prints it. */
+export const recordMethod = (e: CardAuthEvent, otherwise: string | null) =>
+  e.authentication !== "three_ds_digital_token" ? otherwise : isTokenApproval(e) ? TOKEN_APPROVED_WITH_A : "digital token";
 
 const WALLET_METHOD: Record<WalletProvisioningAuthentication, string | null> = {
   sms_otp: "an SMS one-time code",
@@ -384,7 +398,9 @@ async function buildSequence(input: SectionInput): Promise<SectionResult> {
     const paid = cardPaymentEvents(cardEvents, input.payments);
     const groups = new Map<string, CardAuthEvent[]>();
     for (const e of paid) {
-      const key = `${e.authentication}|${e.authenticationResult === "attempted" ? "attempted" : ""}`;
+      // A token payment that failed is not counted with the approved ones.
+      const apart = e.authenticationResult === "attempted" || (e.authentication === "three_ds_digital_token" && e.authenticationResult === "failed");
+      const key = `${e.authentication}|${apart ? e.authenticationResult : ""}`;
       groups.set(key, [...(groups.get(key) ?? []), e]);
     }
     for (const group of groups.values()) {
@@ -399,7 +415,9 @@ async function buildSequence(input: SectionInput): Promise<SectionResult> {
         ? ` on the device labelled '${labels[0]}'`
         : "";
       const method = CARD_AUTH_METHOD[first.authentication];
-      const how = method
+      const how = isTokenApproval(first)
+        ? `, ${TOKEN_APPROVED_WITH_THE}.`
+        : method
         ? `, authenticated by ${method}${onDevice}.`
         : first.authentication === "none_recorded"
         ? `, with no authentication recorded.`
@@ -422,8 +440,13 @@ async function buildSequence(input: SectionInput): Promise<SectionResult> {
     // Step 8: the link between the token (step 2) and the payments (step 7).
     const linked = linkedPayments(anchor, paid);
     if (linked.length > 0 && anchor?.timestamp) {
+      // The device the token was activated on: by the record's label, or by its number (W-7a) where it gives none.
+      const labelled = anchor.deviceLabel ??
+        [...access, ...cardEvents].find((x) => anchor.deviceRef !== null && x.deviceRef === anchor.deviceRef && x.deviceLabel)?.deviceLabel ?? null;
+      const numbered = labelled || !anchor.deviceRef ? null : deviceNaming(input)(anchor.deviceRef, null)?.words.match(/^Device \d+/)?.[0] ?? null;
+      const device = labelled ? ` on the device labelled '${labelled}'` : numbered ? ` on ${numbered}` : "";
       out.text(
-        `On the records provided, ${linked.length} of these payments ${linked.length === 1 ? "was" : "were"} authenticated through 3-D Secure using the digital token activated at ${formatDateTime(anchor.timestamp)}.`,
+        `On the records provided, ${linked.length} of these payments ${linked.length === 1 ? "was" : "were"} ${TOKEN_APPROVED_WITH_THE} activated at ${formatDateTime(anchor.timestamp)}${device}.`,
         { step: 8, evidenceIds: [...accessIds, ...cardIds.filter((id) => !accessIds.includes(id))] },
       );
     } else {
