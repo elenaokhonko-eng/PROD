@@ -15,12 +15,21 @@ export interface ReportJson {
   timeline?: Array<{ date?: string; event: string }>
   disputed_transactions?: Array<Record<string, unknown>>
   requested_resolution?: string
-  evidence_checklist?: Array<{ label: string; present: boolean; differs?: boolean }>
+  evidence_checklist?: Array<{ label: string; present: boolean; differs?: boolean; optional?: boolean }>
   disclaimers?: string[]
   /** Bank pack (bank_pack_v1): built from the confirmed facts, never by the model. */
   total_loss?: string | null
   rules_assessment?: string
+  /** U-2, switch on only. */
+  remedy_sought?: string[]
   [extra: string]: unknown
+}
+
+/** What a checklist line is labelled. An optional item that is not provided is "Optional", never "Missing" (A-19). */
+export function checklistStatus(item: { present: boolean; differs?: boolean; optional?: boolean }) {
+  if (item.differs) return 'Differs'
+  if (item.present) return 'Shown'
+  return item.optional ? 'Optional' : 'Missing'
 }
 
 /** FIDReC pack (fidrec_pack_v1, run_fidrec_pack_v1). Mirrors FidrecPackReport in _shared/facts/fidrec-pack.ts. */
@@ -39,9 +48,12 @@ export interface FidrecPackJson {
   disputed_transactions?: Array<Record<string, string>>
   total_loss?: string | null
   evidence_index?: Array<{ id: string; document: string }>
-  evidence_checklist?: Array<{ label: string; present: boolean; differs?: boolean }>
+  evidence_checklist?: Array<{ label: string; present: boolean; differs?: boolean; optional?: boolean }>
+  /** U-2 and U-3, switch on only. */
+  remedy_sought?: string[]
+  credit_limit_line?: string | null
   /** The same list in the screen's words; absent on a report made before 1 Dec 2026. */
-  screen_checklist?: Array<{ label: string; present: boolean; differs?: boolean }>
+  screen_checklist?: Array<{ label: string; present: boolean; differs?: boolean; optional?: boolean }>
   route?: string
   rules_assessment?: string
   final_reply_used?: boolean

@@ -84,6 +84,12 @@ export function ReportView({ report, onDownload, onDownloadWord, actionsSlot }: 
         </Section>
       ) : null}
 
+      {json.remedy_sought?.length ? (
+        <Section title="Remedy sought">
+          <Prose>{json.remedy_sought.join('\n')}</Prose>
+        </Section>
+      ) : null}
+
       {Array.isArray(json.timeline) && json.timeline.length > 0 ? (
         <Section title="Timeline">
           <ol className="space-y-2">
@@ -120,7 +126,7 @@ export function ReportView({ report, onDownload, onDownloadWord, actionsSlot }: 
         </Section>
       ) : null}
 
-      {json.requested_resolution ? (
+      {json.requested_resolution && !json.remedy_sought?.length ? (
         <Section title="Requested resolution">
           <Prose>{json.requested_resolution}</Prose>
         </Section>

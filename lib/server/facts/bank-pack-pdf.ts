@@ -1,3 +1,4 @@
+import { checklistStatus } from "@/lib/types/report"
 import { APPROVED, formatSingaporeDate } from "@/lib/facts"
 import { PAID_PACK_NOTICE } from "@/lib/legal/automated-output-notice"
 import { DocxBuilder } from "@/lib/server/docx-document"
@@ -38,6 +39,12 @@ async function writeBankPack(builder: PackDocument, report: ReportJson, createdA
     await builder.addSubHeading("Executive summary")
     await builder.addParagraph(report.executive_summary)
   }
+  // U-2 (switch on only): "Remedy sought", on the first page, in place of "Requested resolution".
+  const remedy = Array.isArray(report.remedy_sought) ? (report.remedy_sought as string[]) : []
+  if (remedy.length) {
+    await builder.addSubHeading("Remedy sought")
+    for (const line of remedy) await builder.addParagraph(line)
+  }
   await builder.addSubHeading("Timeline")
   if (!report.timeline?.length) await builder.addParagraph(APPROVED.noDatedEvents)
   else {
@@ -51,7 +58,7 @@ async function writeBankPack(builder: PackDocument, report: ReportJson, createdA
     await builder.addSubHeading("How the rules may apply")
     await builder.addParagraph(report.rules_assessment)
   }
-  if (report.requested_resolution) {
+  if (report.requested_resolution && !remedy.length) {
     await builder.addSubHeading("Requested resolution")
     await builder.addParagraph(report.requested_resolution)
   }
@@ -70,7 +77,7 @@ async function writeBankPack(builder: PackDocument, report: ReportJson, createdA
   await builder.addSubHeading("Evidence checklist")
   if (!report.evidence_checklist?.length) await builder.addParagraph(APPROVED.noDocuments)
   else {
-    for (const item of report.evidence_checklist) await builder.addBullet(`${item.differs ? "Differs" : item.present ? "Shown" : "Missing"}: ${item.label}`)
+    for (const item of report.evidence_checklist) await builder.addBullet(`${checklistStatus(item)}: ${item.label}`)
   }
   return builder.bytes()
 }

@@ -1,7 +1,5 @@
 // The credit limit printed in a card statement's heading (requirements U-3), read from where each piece sits on the
 // page, as the statement rows are. It answers only where the figure is plainly the limit; otherwise null.
-//
-// Not connected yet: nothing is printed from it until the U-3 sentences are approved.
 
 import type { Piece } from "./statement-rows.ts";
 

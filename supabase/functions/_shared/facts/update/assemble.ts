@@ -4,6 +4,7 @@
 //
 // Plain TypeScript for Deno and Node: relative imports with .ts extensions, no npm imports.
 
+import { REMEDY_SRF_LINE_ON, SRF_TERM_CLAUSE_KEY, srfTermSentence } from "../remedy.ts";
 import type { FidrecPromptUpdate } from "../fidrec-pack.ts";
 import type { SnapshotFacts } from "../validate-output.ts";
 import type { TermRequestSource } from "../rules/institution-terms.ts";
@@ -14,7 +15,7 @@ import { clauseWords, type RenderedUpdate, renderUpdateSections } from "./render
 import { type IndexedDocumentText, sectionInputFromSnapshot } from "./section-input.ts";
 
 export interface FidrecUpdate {
-  rendered: RenderedUpdate & { generatedOn: IsoDate };
+  rendered: RenderedUpdate & { generatedOn: IsoDate; remedySrfLine: string | null };
   prompt: FidrecPromptUpdate;
   results: SectionResult[];
 }
@@ -48,5 +49,8 @@ export async function buildFidrecUpdate(args: {
     })),
     redact: serverOnlyValues(args.facts, args.ipLocations),
   };
-  return { rendered: { ...rendered, generatedOn: args.generatedOn }, prompt, results };
+  // B-3a, read from the clause itself; off until its wording is settled (remedy.ts).
+  const firstPayment = input.payments.map((p) => p.date).filter(Boolean).sort()[0] ?? args.generatedOn;
+  const remedySrfLine = REMEDY_SRF_LINE_ON ? srfTermSentence(await args.provider.getClauseAsOf(SRF_TERM_CLAUSE_KEY, firstPayment)) : null;
+  return { rendered: { ...rendered, generatedOn: args.generatedOn, remedySrfLine }, prompt, results };
 }

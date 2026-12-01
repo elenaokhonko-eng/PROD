@@ -4,7 +4,7 @@
 import type { FactKey, ReportedEvent, Transaction } from "./keys.ts";
 import { FACT_LABELS } from "./keys.ts";
 import { givenWords, keepingGivenWords, PACK_FACT_LABELS, PACK_PROOF, theInstitution } from "./pack-voice.ts";
-import { displayFactValue, documentedPayments, formatDate, formatMoney, paymentsByDocument } from "./display.ts";
+import { displayFactValue, documentedPayments, formatDate, formatMoney, packDeviceValue, paymentsByDocument } from "./display.ts";
 import { matchTransactions } from "./reconcile.ts";
 import type { FindingValue } from "./reconcile.ts";
 import type { FactLabel, Resolution } from "./snapshot.ts";
@@ -309,7 +309,7 @@ export function evidenceLists(
       documents = [DOCUMENT_LABELS.police_report];
     }
     if (!documents.length) documents = shownByStatements(key, facts, findings);
-    const value = displayFactValue(key, fact.value);
+    const value = voice === "complainant" && key === "device_recognition" ? packDeviceValue(fact.value) : displayFactValue(key, fact.value);
     if (documents.length) shown.push(`${label}: ${value}. Shown by ${documents.join(", ")}.`);
     else if (claimsSomething(key, fact.value)) {
       missing.push(proof ? `${label}: ${value}. No document yet; for example ${proof}.` : noDocumentSentence(label, value));

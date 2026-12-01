@@ -10,11 +10,12 @@
 //
 // Plain TypeScript for Deno and Node: relative imports with .ts extensions, no npm imports.
 
-import type { AccountType, ReportedEvent } from "../keys.ts";
+import type { AccountType, ReportedEvent, Transaction } from "../keys.ts";
+import { remedyLines } from "../remedy.ts";
 import { creditCardPayments, isCreditBureauReportType, SECTION_8_FROM } from "../rules/dispute-charges-checks.ts";
 import { CREDIT_BUREAU_REPORT_SUGGESTION_PACK, suggestsCreditBureauReport } from "../free-sections.ts";
 import type { SnapshotFacts } from "../validate-output.ts";
-import type { ClauseCitation, ClauseProvider, IsoDate, SectionFlag } from "./contract.ts";
+import type { ChargeOnDisputedAmount, ClauseCitation, ClauseProvider, IsoDate, SectionFlag } from "./contract.ts";
 import { clauseWords } from "./render.ts";
 import { disputedPayments } from "./section-input.ts";
 import { formatDate, SectionWriter } from "./section-writer.ts";
@@ -98,6 +99,8 @@ export interface BankPackUpdate {
   requests: string[];
   /** A-18: the optional credit bureau report, suggested in a credit card case where none was provided; else null. */
   creditBureauSuggestion: string | null;
+  /** U-2, "Remedy sought": B-5, and B-6 where there are charges. */
+  remedy: string[];
   /** What Section 8 says: each approved statement with its paragraph references and link. */
   section8: Array<{ statementKey: string; text: string; references: string }>;
   /** Pinned (3.2 rule 4): the clauses behind the printed statements, and the statement revisions. */
@@ -151,6 +154,8 @@ export async function buildBankPackUpdate(args: {
       ? CREDIT_BUREAU_REPORT_SUGGESTION_PACK
       : null;
 
-  return { requestsOpening: requests.length ? requestsOpening : null, requests, creditBureauSuggestion, section8, citations: w.citations, statements, flags: w.flags, generatedOn: args.generatedOn };
+  return { requestsOpening: requests.length ? requestsOpening : null, requests, creditBureauSuggestion,
+    remedy: remedyLines("me", usable<Transaction[]>(facts, "transactions") ?? [], usable<ChargeOnDisputedAmount[]>(facts, "charges_on_disputed_amount") ?? []),
+    section8, citations: w.citations, statements, flags: w.flags, generatedOn: args.generatedOn };
 }
 
