@@ -109,6 +109,8 @@ export function sectionInputFromSnapshot(args: {
   documents?: readonly IndexedDocumentText[];
   /** CR-1: the E-numbers of the documents read as the police's reply (fidrec-pack.ts `policeReplyEvidenceIds`). */
   policeReplyEvidenceIds?: readonly string[];
+  /** E-2: a file of payment alert screenshots is among the ready documents. */
+  alertFileUploaded?: boolean;
 }): SectionInput {
   const placed = withStatusEvidenceIds(args.facts, args.documents ?? []);
   const payments = disputedPayments(placed);
@@ -136,6 +138,7 @@ export function sectionInputFromSnapshot(args: {
     instruments,
     ipLocations: [...args.ipLocations],
     ...(alertEvents.length ? { alertEvents } : {}),
+    ...(args.alertFileUploaded && !alertEvents.length ? { alertFileUnread: true } : {}),
     evidenceIds: evidenceIdsByFact(args.evidenceIndex),
     provider: args.provider,
     generatedOn: args.generatedOn,

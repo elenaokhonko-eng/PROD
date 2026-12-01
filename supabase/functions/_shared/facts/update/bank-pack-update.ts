@@ -10,10 +10,13 @@
 //
 // Plain TypeScript for Deno and Node: relative imports with .ts extensions, no npm imports.
 
-import type { AccountType, ReportedEvent } from "../keys.ts";
-import { creditCardPayments, SECTION_8_FROM } from "../rules/dispute-charges-checks.ts";
+import type { AccountType, ReportedEvent, Transaction } from "../keys.ts";
+import { letterRecordsSentence } from "../records-asked.ts";
+import { BANK_FINDINGS_SENTENCE, remedyLines } from "../remedy.ts";
+import { creditCardPayments, isCreditBureauReportType, SECTION_8_FROM } from "../rules/dispute-charges-checks.ts";
+import { CREDIT_BUREAU_REPORT_SUGGESTION_PACK, suggestsCreditBureauReport } from "../free-sections.ts";
 import type { SnapshotFacts } from "../validate-output.ts";
-import type { ClauseCitation, ClauseProvider, IsoDate, SectionFlag } from "./contract.ts";
+import type { ChargeOnDisputedAmount, ClauseCitation, ClauseProvider, IsoDate, SectionFlag } from "./contract.ts";
 import { clauseWords } from "./render.ts";
 import { disputedPayments } from "./section-input.ts";
 import { formatDate, SectionWriter } from "./section-writer.ts";
@@ -43,6 +46,7 @@ export const RECORD_REQUESTS: readonly string[] = [
  */
 export const RECORD_REQUEST_COVERS: ReadonlyArray<{ says: RegExp; requests: number[] }> = [
   { says: /how the login was authenticated/, requests: [1] },
+  { says: /what type of device each ID identifies/, requests: [2] },
   { says: /logins or high-risk activities from this device/, requests: [1, 4] },
   { says: /a digital token activated or a device registered/, requests: [3, 2] },
   { says: /how it was authorised|how adding the card was verified|card (?:added to|being removed from) (?:a |the )?(?:mobile )?wallet/, requests: [3, 4, 7] },
@@ -65,7 +69,7 @@ export const RECORD_REQUEST_GAPS: ReadonlyArray<{ says: RegExp; why: string }> =
   { says: /final reply|outcome the reply states|assesses the account holder|treated the case as complex|word the institution's letters use/, why: "the institution's reply to the complaint" },
   { says: /requests to pay|charges on the disputed amount|amount was repaid|credit bureau|FIDReC starting/, why: "charges, requests to pay, repayment and credit reporting" },
   { says: /commerce indicator|security level indicator|terminal was attended|processed by the scheme|reported this payment to/, why: "card scheme details" },
-  { says: /whether what \$\{ref\} sets out|\$\{c\.notShown\}/, why: "a general ending, not a point of its own" },
+  { says: /whether what \$\{ref\} (?:sets out|says)|\$\{c\.notShown\}/, why: "a general ending, not a point of its own" },
 ];
 
 const nextDay = (date: string, days: number) => new Date(Date.parse(`${date}T00:00:00Z`) + days * 86_400_000).toISOString().slice(0, 10);
@@ -95,6 +99,12 @@ export interface BankPackUpdate {
   requestsOpening: string | null;
   /** The records asked for, in order; the letter numbers them. */
   requests: string[];
+  /** B-12: what has come of asking for these records; null unless the person said. */
+  recordsAsked: string | null;
+  /** A-18: the optional credit bureau report, suggested in a credit card case where none was provided; else null. */
+  creditBureauSuggestion: string | null;
+  /** U-2, "Remedy sought": B-5, and B-6 where there are charges. */
+  remedy: string[];
   /** What Section 8 says: each approved statement with its paragraph references and link. */
   section8: Array<{ statementKey: string; text: string; references: string }>;
   /** Pinned (3.2 rule 4): the clauses behind the printed statements, and the statement revisions. */
@@ -111,7 +121,7 @@ const usable = <T>(facts: SnapshotFacts, key: string): T | null => {
 
 export async function buildBankPackUpdate(args: {
   facts: SnapshotFacts;
-  /** evidence_processed_v2 types of the case's ready documents (verified_document_type). Kept for the caller. */
+  /** evidence_processed_v2 types of the case's ready documents (verified_document_type). */
   documentTypes: ReadonlyArray<string | null>;
   provider: ClauseProvider;
   generatedOn: IsoDate;
@@ -143,6 +153,17 @@ export async function buildBankPackUpdate(args: {
       statements.push({ statementKey: key, statementId: line.statementId, revision: line.revision, onDate: reportedOn });
     }
   }
-  return { requestsOpening: requests.length ? requestsOpening : null, requests, section8, citations: w.citations, statements, flags: w.flags, generatedOn: args.generatedOn };
+  const creditBureauSuggestion =
+    suggestsCreditBureauReport(usable<AccountType[]>(facts, "account_types")) && !args.documentTypes.some(isCreditBureauReportType)
+      ? CREDIT_BUREAU_REPORT_SUGGESTION_PACK
+      : null;
+
+  return { requestsOpening: requests.length ? requestsOpening : null, requests, creditBureauSuggestion,
+    recordsAsked: letterRecordsSentence(usable<ReportedEvent>(facts, "access_record_requested"), formatDate),
+    remedy: [
+      ...remedyLines("me", usable<Transaction[]>(facts, "transactions") ?? [], usable<ChargeOnDisputedAmount[]>(facts, "charges_on_disputed_amount") ?? []),
+      BANK_FINDINGS_SENTENCE,
+    ],
+    section8, citations: w.citations, statements, flags: w.flags, generatedOn: args.generatedOn };
 }
 

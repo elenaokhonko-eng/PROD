@@ -9,6 +9,7 @@
 // Each line states what the record shows and carries the clause key; the expected side is the clause text in force on
 // the payment date, read through the provider. No line says whether a duty was met.
 
+import { alertsAfterActivationSentence, alertSpanSentence, paymentAlertSummary } from "../update/alerts.ts";
 import { ACCESS_EVENT_WORDS } from "../update/contract.ts";
 import { deviceNaming } from "../update/devices.ts";
 import type { InstitutionType } from "../keys.ts";
@@ -400,6 +401,7 @@ async function twelveHourBlocks(ctx: Context, account: DisputedPayment[], card: 
       ...numbered(twelveHourActivities(trigger, access, cards, evidence), deviceNaming(ctx.input)),
       statements,
       walletCheckPointer,
+      screenshotAlerts: alertsAfterActivationSentence(ctx.input.alertEvents ?? [], trigger.timestamp!),
     };
     ctx.w.twelveHours(block);
   }
@@ -537,6 +539,10 @@ async function fraudSurveillance(ctx: Context, account: DisputedPayment[]): Prom
   const onDate = groupDate(counted.length ? counted : account);
   const blocked = access ? byTime(access).find((e) => e.kind === "account_blocked") ?? null : null;
 
+  // E-5: what the screenshots show, after the record's own line.
+  const shots = paymentAlertSummary(input.alertEvents ?? []);
+  const andShots = (record: string) => (shots ? `${record} ${alertSpanSentence(shots, formatTime)}` : record);
+
   if (ctx.srfInScope) {
     if (onDate && onDate < FRAUD_SURVEILLANCE_FROM) {
       await ctx.w.compare({
@@ -550,7 +556,7 @@ async function fraudSurveillance(ctx: Context, account: DisputedPayment[]): Prom
       });
     } else {
       const result = drainResult(ctx, counted, excluded);
-      await ctx.w.compare({ clauseKey: DUTY_TIME_CLAUSES.fraudSurveillance.srf, onDate, ...result, evidenceIds: ev, group: "account", payments: account });
+      await ctx.w.compare({ clauseKey: DUTY_TIME_CLAUSES.fraudSurveillance.srf, onDate, ...result, record: andShots(result.record), evidenceIds: ev, group: "account", payments: account });
     }
   }
 
@@ -578,7 +584,7 @@ async function fraudSurveillance(ctx: Context, account: DisputedPayment[]): Prom
       : `The records show ${account.length} disputed payment${account.length === 1 ? "" : "s"} from the account.`,
     access ? (blocked ? `The record shows access blocked at ${formatTime(blocked.timestamp!)}.` : "The record does not show access being blocked.") : NO_ACCESS_RECORD,
   ];
-  await ctx.w.compare({ clauseKey: DUTY_TIME_CLAUSES.fraudSurveillance.eupg, onDate, record: parts.join(" "), outcome: "not_shown", evidenceIds: ev, group: "account", payments: account });
+  await ctx.w.compare({ clauseKey: DUTY_TIME_CLAUSES.fraudSurveillance.eupg, onDate, record: andShots(parts.join(" ")), outcome: "not_shown", evidenceIds: ev, group: "account", payments: account });
 }
 
 /**

@@ -146,11 +146,16 @@ export function describedAs(text: string | null | undefined): Pick<Transaction, 
   return { payee: whole.slice(0, PAYEE_SHOWN) || null, ...(whole.length > PAYEE_SHOWN ? { row: whole } : {}) };
 }
 
+/** U-4: what came of asking the institution for its records. */
+export type RecordsAnswer = "provided" | "some" | "declined" | "none";
+
 export interface ReportedEvent {
   value: YesNoUnsure;
   date: string | null;
   reference: string | null;
   channel: string | null;
+  /** `access_record_requested` only. */
+  answer?: RecordsAnswer;
 }
 
 // "not_final" comes only from the FIDReC route answer "I complained in writing and haven't had a final reply": it says

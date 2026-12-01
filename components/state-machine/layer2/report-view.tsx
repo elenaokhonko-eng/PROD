@@ -47,6 +47,8 @@ export function ReportView({ report, onDownload, onDownloadWord, actionsSlot }: 
       })
     : null
 
+  // The screen speaks to "you"; only the printed pack says "the Complainant".
+  const checklist = json.screen_checklist ?? json.evidence_checklist
   return (
     <div className="space-y-4">
       <div className="flex flex-wrap items-start justify-between gap-3">
@@ -77,6 +79,12 @@ export function ReportView({ report, onDownload, onDownloadWord, actionsSlot }: 
       <p className="rounded-lg border border-primary/20 bg-primary/5 p-4 text-sm text-muted-foreground" role="note">
         {PAID_PACK_NOTICE}
       </p>
+
+      {json.remedy_sought?.length ? (
+        <Section title="Remedy sought">
+          <Prose>{json.remedy_sought.join('\n')}</Prose>
+        </Section>
+      ) : null}
 
       {json.executive_summary ? (
         <Section title="Executive summary">
@@ -120,16 +128,16 @@ export function ReportView({ report, onDownload, onDownloadWord, actionsSlot }: 
         </Section>
       ) : null}
 
-      {json.requested_resolution ? (
+      {json.requested_resolution && !json.remedy_sought?.length ? (
         <Section title="Requested resolution">
           <Prose>{json.requested_resolution}</Prose>
         </Section>
       ) : null}
 
-      {Array.isArray(json.evidence_checklist) && json.evidence_checklist.length > 0 ? (
+      {Array.isArray(checklist) && checklist.length > 0 ? (
         <Section title="Evidence checklist">
           <ul className="space-y-1.5">
-            {json.evidence_checklist.map((item, i) => (
+            {checklist.map((item, i) => (
               <li key={i} className="flex items-center gap-2 text-sm">
                 {item.present && !item.differs ? (
                   <Check className="h-4 w-4 text-harbor-sage" aria-hidden />

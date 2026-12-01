@@ -48,8 +48,9 @@ test('stage amounts and dates passed as extras are allowed', () => {
   assert.deepEqual(validateOutput(text, facts, { extraAmounts: [150000], extraDates: ['2024-12-16'] }), [])
 })
 
-test('"DBS PayLah!" counts as the e-wallet, not as DBS bank', () => {
-  const withWallet: SnapshotFacts = { ...facts, institution_names: { value: [{ name: 'DBS PayLah!', type: 'payment_service_provider' }], label: 'confirmed' } }
+// U-24 (Elena, 1 Dec 2026): DBS PayLah! is DBS, a bank; naming the wallet is naming DBS.
+test('"DBS PayLah!" counts as DBS', () => {
+  const withWallet: SnapshotFacts = { ...facts, institution_names: { value: [{ name: 'DBS/POSB', type: 'bank' }], label: 'confirmed' } }
   assert.deepEqual(validateOutput({ t: 'The transfer left my DBS PayLah! wallet.' }, withWallet), [])
 })
 

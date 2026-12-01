@@ -89,7 +89,9 @@ test('W-7: "Authentication result" in place of "Result"', async () => {
 })
 
 test('E-7: every line of the logins record says its source', async () => {
-  const lines = await printed(buildAccessRecords)
+  const all = await printed(buildAccessRecords)
+  // The record's own lines; the device sentences follow them.
+  const lines = all.filter((l) => l.includes('Entry: '))
   assert.equal(lines.length, events.length + 1)
   assert.equal(lines.filter((l) => l.includes("; Source: Institution's record")).length, events.length)
   assert.equal(lines.filter((l) => l.includes("; Source: Complainant's screenshot")).length, 1)

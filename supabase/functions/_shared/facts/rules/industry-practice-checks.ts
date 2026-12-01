@@ -60,9 +60,9 @@ import {
 
 // U-19 (requirements 15.6) and the June 2022 release, 2(i) (Elena, 30 November 2026): an announced measure set beside
 // the bank's record. One comparison for each release, with the release's introducing paragraph once above it. A line is
-// for events after the period the release gives for the change (the three-month rule, approved 13:47). Both switches
-// stay off until Elena says to turn the lines on.
-export const RELEASE_MEASURE_LINES_ON: boolean = false;
+// for events after the period the release gives for the change (the three-month rule, approved 13:47). The 2024
+// releases are on (Elena, 1 Dec 2026), behind the update's switch; the June 2022 line stays off.
+export const RELEASE_MEASURE_LINES_ON: boolean = true;
 export const JUNE_2022_LINE_ON: boolean = false;
 
 interface ReleaseRow {
@@ -491,7 +491,8 @@ async function partA(w: ComparisonWriter, a: PartAArgs): Promise<void> {
   const expected = held.clauses.map((c) => c.text_content).join("\n\n");
   const clauseKey = held.clauses[0].clause_key;
   for (const row of walletPracticeRows(practice, a.provisioning, a.activation)) {
-    w.comparison({ clauseKey, record: row.record, expected, outcome: row.outcome, evidenceIds: a.evidenceIds });
+    const publishedPage = a.institutionName ? { institutionName: a.institutionName } : undefined;
+    w.comparison({ clauseKey, record: row.record, expected, outcome: row.outcome, evidenceIds: a.evidenceIds, publishedPage });
   }
 }
 

@@ -1,3 +1,4 @@
+import { checklistStatus } from "@/lib/types/report"
 import { APPROVED, formatSingaporeDate } from "@/lib/facts"
 import { PAID_PACK_NOTICE } from "@/lib/legal/automated-output-notice"
 import { DocxBuilder } from "@/lib/server/docx-document"
@@ -34,6 +35,13 @@ async function writeBankPack(builder: PackDocument, report: ReportJson, createdA
   await builder.addParagraph(PAID_PACK_NOTICE)
   await builder.addFormatNotice()
 
+  // U-2 (switch on only): "Remedy sought", in place of "Requested resolution", above the executive summary so that it
+  // is on the first page whatever the summary's length (Elena, 1 Dec 2026).
+  const remedy = Array.isArray(report.remedy_sought) ? (report.remedy_sought as string[]) : []
+  if (remedy.length) {
+    await builder.addSubHeading("Remedy sought")
+    for (const line of remedy) await builder.addParagraph(line)
+  }
   if (report.executive_summary) {
     await builder.addSubHeading("Executive summary")
     await builder.addParagraph(report.executive_summary)
@@ -51,7 +59,7 @@ async function writeBankPack(builder: PackDocument, report: ReportJson, createdA
     await builder.addSubHeading("How the rules may apply")
     await builder.addParagraph(report.rules_assessment)
   }
-  if (report.requested_resolution) {
+  if (report.requested_resolution && !remedy.length) {
     await builder.addSubHeading("Requested resolution")
     await builder.addParagraph(report.requested_resolution)
   }
@@ -61,6 +69,7 @@ async function writeBankPack(builder: PackDocument, report: ReportJson, createdA
     await builder.addSubHeading(BANK_UPDATE_HEADINGS.requests)
     if (typeof report.update_requests_opening === "string") await builder.addParagraph(report.update_requests_opening)
     for (const [i, request] of requests.entries()) await builder.addParagraph(`${i + 1}. ${request}`)
+    if (typeof report.update_records_asked === "string") await builder.addParagraph(report.update_records_asked)
   }
   const section8 = Array.isArray(report.update_section8) ? (report.update_section8 as Array<{ text: string; references: string }>) : []
   if (section8.length) {
@@ -70,7 +79,7 @@ async function writeBankPack(builder: PackDocument, report: ReportJson, createdA
   await builder.addSubHeading("Evidence checklist")
   if (!report.evidence_checklist?.length) await builder.addParagraph(APPROVED.noDocuments)
   else {
-    for (const item of report.evidence_checklist) await builder.addBullet(`${item.differs ? "Differs" : item.present ? "Shown" : "Missing"}: ${item.label}`)
+    for (const item of report.evidence_checklist) await builder.addBullet(`${checklistStatus(item)}: ${item.label}`)
   }
   return builder.bytes()
 }

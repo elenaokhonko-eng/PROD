@@ -49,6 +49,8 @@ import {
 import {
   attemptedSentence,
   CARD_AUTH_METHOD,
+  isTokenApproval,
+  TOKEN_APPROVED_WITH_THE,
   CREDENTIALS_STATED,
   earliestDate,
   evidenceFor,
@@ -93,6 +95,11 @@ export interface MarkerRecord {
    * when every approving device has that state; otherwise `not_shown`.
    */
   approvalOwnership?: DeviceOwnership;
+  /**
+   * Attempted payments (Elena, 1 Dec 2026): the record line and the device statement print, but not as the topic, and
+   * no document is set beside them.
+   */
+  outsideTopic?: true;
 }
 
 /** One state for several devices: the shared state when all agree, otherwise `not_shown`. */
@@ -131,9 +138,17 @@ export function conductMarkers(input: SectionInput): MarkerRecord[] {
     );
     if (events.length === 0) out.push({ marker: "card_payment_approved", record: null, evidenceIds: [] });
     else {
+      const attempted = events.filter((e) => isThreeDs(e.authentication) && e.authenticationResult === "attempted");
+      if (attempted.length) {
+        out.push({
+          marker: "card_payment_approved",
+          outsideTopic: true,
+          record: approvedRecord(input, attempted),
+          evidenceIds: evidenceFor(input, "card_auth_events", "device_recognition"),
+        });
+      }
       const approved = events.filter((e) =>
-        (isThreeDs(e.authentication) && (e.authenticationResult === "authenticated" || e.authenticationResult === "attempted")) ||
-        (e.authentication === "wallet_device" && e.authenticationResult === "authenticated")
+        (isThreeDs(e.authentication) || e.authentication === "wallet_device") && e.authenticationResult === "authenticated"
       );
       if (approved.length) {
         out.push({
@@ -212,6 +227,8 @@ function approvedRecord(input: SectionInput, events: CardAuthEvent[]): string {
     const method = CARD_AUTH_METHOD[e.authentication]!;
     const opening = e.authenticationResult === "attempted"
       ? attemptedSentence(n, group.map((g) => g.timestamp), e.authentication)
+      : isTokenApproval(e)
+      ? `The record shows ${n} ${TOKEN_APPROVED_WITH_THE}`
       : `The record shows ${n} authenticated by ${method}`;
     parts.push(`${opening}${device}${sent}.`);
     const answer = e.deviceRef || e.deviceLabel ? recognitionAnswerFor(recognition, e) : null;
@@ -367,7 +384,7 @@ async function buildConduct(input: SectionInput, options: CustomerConductOptions
   const markers = conductMarkers(input);
 
   // The MAS reply of 7 January 2025 prints here only where the approving device's state is `mine`.
-  const approval = markers.find((m) => m.marker === "card_payment_approved");
+  const approval = markers.find((m) => m.marker === "card_payment_approved" && !m.outsideTopic);
   const masReplyHere = cardDate !== null && approval?.record != null && approval.approvalOwnership === "mine";
   const replySpec = CONDUCT_FRAMEWORKS.mas_reply;
   const replyRule = await input.provider.getAsOfRule(replySpec.documentKey);
@@ -381,6 +398,10 @@ async function buildConduct(input: SectionInput, options: CustomerConductOptions
   let replyLinePrinted = false;
   // With no dated payment there is nothing to set out per marker (as before).
   for (const m of anyDate ? markers : []) {
+    if (m.outsideTopic) {
+      out.text(m.record!, { evidenceIds: m.evidenceIds });
+      continue;
+    }
     // What the record shows.
     if (m.record === null) {
       out.conduct({ kind: "records_do_not_show", marker: m.marker, documentKey: null, clauseKey: null, notShown: NOT_SHOWN[m.marker], onDate: anyDate! });

@@ -1,6 +1,6 @@
 // U-1 (requirements section 15, Elena, 30 Nov 2026): where the complaint has already been filed with FIDReC, "Filing
 // with FIDReC" does not print that the six months have ended. With the update's switch on only. Synthetic values.
-// The sentence stating the filing date and reference is not built: its wording waits for approval.
+// The filing sentence (B-1, B-2) is checked in fidrec-filed-wording.test.ts.
 
 import assert from 'node:assert/strict'
 import test from 'node:test'
@@ -37,8 +37,10 @@ test('not filed, or not answered: unchanged, the ended date is printed', () => {
   for (const filed of ['no', null] as const) assert.match(route({ replyDate: OLD, filed, switchOn: true }), /Six months from that date ended on 1 Aug 2025/)
 })
 
-test('filed already, within the six months: unchanged', () => {
-  assert.equal(route({ replyDate: RECENT, filed: 'yes', switchOn: true }), route({ replyDate: RECENT, filed: 'no', switchOn: true }))
+// Changed with Elena's approval of 1 Dec 2026: it has been received, so the pack no longer says when it must be.
+test('filed already, within the six months: not told that FIDReC must still receive it', () => {
+  assert.doesNotMatch(route({ replyDate: RECENT, filed: 'yes', switchOn: true }), /must receive/)
+  assert.match(route({ replyDate: RECENT, filed: 'no', switchOn: true }), /must receive the complaint by/)
 })
 
 test('switch off: unchanged whatever was answered', () => {

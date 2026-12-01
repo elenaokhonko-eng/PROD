@@ -15,7 +15,9 @@
 //
 // Plain TypeScript for Deno and Node: relative imports with .ts extensions, no npm imports.
 
+import { firstAlertSentence, lastAlertSentence, paymentAlertSummary } from "../update/alerts.ts";
 import { ATTEMPTED_WORDS } from "../update/contract.ts";
+import { deviceNaming } from "../update/devices.ts";
 import type {
   AccessEvent,
   CardAuthEvent,
@@ -156,14 +158,36 @@ export const ATTEMPTED_METHOD: Record<CardAuthentication, string | null> = {
   not_known: null,
 };
 
+/** A payment the record marks as not authenticated: it is never described or counted as authenticated. */
+export const unsuccessful = (result: CardAuthEvent["authenticationResult"]): result is "attempted" | "failed" =>
+  result === "attempted" || result === "failed";
+
 /**
- * W-10b, the single form (Elena, 30 Nov 2026): the only sentence for an attempted payment, in the sequence, the conduct
+ * W-10b and W-10c, the single form (Elena, 30 Nov 2026): the only sentence for an attempted payment, in the sequence, the conduct
  * and the card scheme rules. No full stop: a device and where a code was sent follow it. Only for a method that has a
  * name (`ATTEMPTED_METHOD`).
  */
-export function attemptedSentence(payments: string, timestamps: ReadonlyArray<string | null>, authentication: CardAuthentication): string {
-  return `The record shows ${payments}${whenWords(timestamps)}. It marks the ${ATTEMPTED_METHOD[authentication]} authentication as ${ATTEMPTED_WORDS}`;
+export function attemptedSentence(
+  payments: string,
+  timestamps: ReadonlyArray<string | null>,
+  authentication: CardAuthentication,
+  result: "attempted" | "failed" = "attempted",
+): string {
+  return `The record shows ${payments}${whenWords(timestamps)}. It marks the ${ATTEMPTED_METHOD[authentication]} authentication as ${result === "failed" ? "failed" : ATTEMPTED_WORDS}`;
 }
+
+/**
+ * U-6, B-13 to B-15 (Elena, 1 Dec 2026): a token approval is described as that, never as 3-D Secure authentication. An
+ * attempted or failed one is not an approval.
+ */
+export const isTokenApproval = (e: Pick<CardAuthEvent, "authentication" | "authenticationResult">) =>
+  e.authentication === "three_ds_digital_token" && e.authenticationResult !== "attempted" && e.authenticationResult !== "failed";
+export const TOKEN_APPROVED_WITH_THE = "approved with the digital token";
+export const TOKEN_APPROVED_WITH_A = "approved with a digital token";
+
+/** The method as a card record table prints it. */
+export const recordMethod = (e: CardAuthEvent, otherwise: string | null) =>
+  e.authentication !== "three_ds_digital_token" ? otherwise : isTokenApproval(e) ? TOKEN_APPROVED_WITH_A : "digital token";
 
 const WALLET_METHOD: Record<WalletProvisioningAuthentication, string | null> = {
   sms_otp: "an SMS one-time code",
@@ -261,7 +285,7 @@ export function schemeStatementKeys(scheme: HeldScheme, events: CardAuthEvent[])
       } else if (authenticated) add("mc.authenticated");
     } else if (e.entryMode === "wallet_token" && e.authentication === "wallet_device" && authenticated) {
       add(scheme === "visa" ? "visa.token.authenticated" : "mc.authenticated");
-    } else if (scheme === "mastercard" && e.authentication === "pin") {
+    } else if (scheme === "mastercard" && e.authentication === "pin" && !unsuccessful(e.authenticationResult)) {
       add("mc.pin");
     }
     if (e.authentication === "none_recorded") {
@@ -384,7 +408,8 @@ async function buildSequence(input: SectionInput): Promise<SectionResult> {
     const paid = cardPaymentEvents(cardEvents, input.payments);
     const groups = new Map<string, CardAuthEvent[]>();
     for (const e of paid) {
-      const key = `${e.authentication}|${e.authenticationResult === "attempted" ? "attempted" : ""}`;
+      // An attempted or failed payment is never counted with the others.
+      const key = `${e.authentication}|${unsuccessful(e.authenticationResult) ? e.authenticationResult : ""}`;
       groups.set(key, [...(groups.get(key) ?? []), e]);
     }
     for (const group of groups.values()) {
@@ -399,13 +424,15 @@ async function buildSequence(input: SectionInput): Promise<SectionResult> {
         ? ` on the device labelled '${labels[0]}'`
         : "";
       const method = CARD_AUTH_METHOD[first.authentication];
-      const how = method
+      const how = isTokenApproval(first)
+        ? `, ${TOKEN_APPROVED_WITH_THE}.`
+        : method
         ? `, authenticated by ${method}${onDevice}.`
         : first.authentication === "none_recorded"
         ? `, with no authentication recorded.`
         : `. The record does not show how ${n === 1 ? "it was" : "they were"} authenticated.`;
-      const sentence = method && first.authenticationResult === "attempted"
-        ? `${attemptedSentence(what, times, first.authentication)}${onDevice}.`
+      const sentence = method && unsuccessful(first.authenticationResult)
+        ? `${attemptedSentence(what, times, first.authentication, first.authenticationResult)}${onDevice}.`
         : `The record shows ${what}${when}${how}`;
       out.text(sentence, { step: 7, evidenceIds: cardIds, at: times[0] });
     }
@@ -422,8 +449,13 @@ async function buildSequence(input: SectionInput): Promise<SectionResult> {
     // Step 8: the link between the token (step 2) and the payments (step 7).
     const linked = linkedPayments(anchor, paid);
     if (linked.length > 0 && anchor?.timestamp) {
+      // The device the token was activated on: by the record's label, or by its number (W-7a) where it gives none.
+      const labelled = anchor.deviceLabel ??
+        [...access, ...cardEvents].find((x) => anchor.deviceRef !== null && x.deviceRef === anchor.deviceRef && x.deviceLabel)?.deviceLabel ?? null;
+      const numbered = labelled || !anchor.deviceRef ? null : deviceNaming(input)(anchor.deviceRef, null)?.words.match(/^Device \d+/)?.[0] ?? null;
+      const device = labelled ? ` on the device labelled '${labelled}'` : numbered ? ` on ${numbered}` : "";
       out.text(
-        `On the records provided, ${linked.length} of these payments ${linked.length === 1 ? "was" : "were"} authenticated through 3-D Secure using the digital token activated at ${formatDateTime(anchor.timestamp)}.`,
+        `On the records provided, ${linked.length} of these payments ${linked.length === 1 ? "was" : "were"} ${TOKEN_APPROVED_WITH_THE} activated at ${formatDateTime(anchor.timestamp)}${device}.`,
         { step: 8, evidenceIds: [...accessIds, ...cardIds.filter((id) => !accessIds.includes(id))] },
       );
     } else {
@@ -453,6 +485,13 @@ async function buildSequence(input: SectionInput): Promise<SectionResult> {
     responseLine(out, input);
   }
 
+  // E-4: the first and last alert the screenshots show, dated into the chronology.
+  const shots = paymentAlertSummary(input.alertEvents ?? []);
+  if (shots) {
+    const shotIds = evidenceFor(input, "access_events");
+    out.text(firstAlertSentence(shots, formatDateTime), { at: shots.first, evidenceIds: shotIds });
+    if (shots.last !== shots.first) out.text(lastAlertSentence(shots, formatDateTime), { at: shots.last, evidenceIds: shotIds });
+  }
   return out.result();
 }
 

@@ -23,7 +23,7 @@ import { checkPackEvidence, EVIDENCE_ITEMS, EVIDENCE_RULES, type EvidenceDocumen
 import * as extractionV3 from '../../supabase/functions/_shared/facts/extraction-v3.ts'
 import { verbatimSpan } from '../../supabase/functions/_shared/facts/extraction.ts'
 import { buildEvidenceIndex, type EvidenceIndexEntry, policeReplyChecklistItem, policeReplyEvidenceIds } from '../../supabase/functions/_shared/facts/fidrec-pack.ts'
-import { DOCUMENT_LABELS, POLICE_REPLY_SUGGESTION } from '../../supabase/functions/_shared/facts/free-sections.ts'
+import { DOCUMENT_LABELS, POLICE_REPLY_SUGGESTION_PACK } from '../../supabase/functions/_shared/facts/free-sections.ts'
 import { DOCUMENT_ONLY_FACT_KEYS } from '../../supabase/functions/_shared/facts/keys.ts'
 import { FIDREC_CLAUSE_KEYS, FIDREC_RULES } from '../../supabase/functions/_shared/facts/rules/fidrec.ts'
 import {
@@ -203,15 +203,15 @@ test('the documents-to-provide list: the police reply is suggested as optional w
   const base = { prose: fidrecPackFallback(facts), source: 'fallback' as const, facts, findings: [], evidenceIndex: [], route, finalReplyUsed: false }
   const rendered = { sections: [], citations: [], statements: [], flags: [], generatedOn: GENERATED_ON }
   const missing = assembleFidrecPack({ ...base, update: rendered })
-  assert.deepEqual(missing.evidence_checklist.at(-1), { label: POLICE_REPLY_SUGGESTION, present: false })
-  assert.match(POLICE_REPLY_SUGGESTION, /optional/)
+  assert.deepEqual(missing.evidence_checklist.at(-1), { label: POLICE_REPLY_SUGGESTION_PACK, present: false, optional: true })
+  assert.match(POLICE_REPLY_SUGGESTION_PACK, /optional/)
   const provided = assembleFidrecPack({ ...base, update: rendered, policeReplyEvidenceIds: ['E6'] })
   assert.deepEqual(provided.evidence_checklist.at(-1), { label: `${FACT_LABELS.police_investigation_reply}: shown by ${DOCUMENT_LABELS.police_reply}.`, present: true })
   // Already listed through the confirmed facts: not listed twice.
   assert.equal(policeReplyChecklistItem([`${FACT_LABELS.police_investigation_reply}: Dated 3 Oct 2026: “x”. Shown by y.`], true), null)
   // With the switch off (no update) the list is as before.
   const off = assembleFidrecPack(base)
-  assert.ok(!off.evidence_checklist.some((i) => i.label === POLICE_REPLY_SUGGESTION || i.label.startsWith(FACT_LABELS.police_investigation_reply)))
+  assert.ok(!off.evidence_checklist.some((i) => i.label === POLICE_REPLY_SUGGESTION_PACK || i.label.startsWith(FACT_LABELS.police_investigation_reply)))
 })
 
 test('the evidence index finds the police reply by either reading, and labels it by kind', () => {

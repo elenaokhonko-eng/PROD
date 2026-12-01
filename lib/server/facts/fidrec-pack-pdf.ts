@@ -4,7 +4,7 @@ import { PAID_PACK_NOTICE } from "@/lib/legal/automated-output-notice"
 import { DocxBuilder } from "@/lib/server/docx-document"
 import { PdfBuilder } from "@/lib/server/fidrec/build-case-pack-pdf"
 import type { PackDocument } from "@/lib/server/pack-document"
-import type { FidrecPackJson } from "@/lib/types/report"
+import { checklistStatus, type FidrecPackJson } from "@/lib/types/report"
 
 // The FIDReC pack as a file: the same sections as the screen (fidrec-pack-view.tsx), in the same order, with the
 // generation date and the paid packs' notice. It is written once and made into a PDF or a Word file, so the two hold
@@ -112,6 +112,6 @@ async function writeFidrecPack(builder: PackDocument, pack: FidrecPackWithUpdate
   await section("How the rules may apply", pack.rules_assessment)
   await builder.addSubHeading("Evidence checklist")
   if (!pack.evidence_checklist?.length) await builder.addParagraph(APPROVED.noDocuments)
-  for (const item of pack.evidence_checklist ?? []) await builder.addBullet(`${item.differs ? "Differs" : item.present ? "Shown" : "Missing"}: ${item.label}`)
+  for (const item of pack.evidence_checklist ?? []) await builder.addBullet(`${checklistStatus(item)}: ${item.label}`)
   return builder.bytes()
 }

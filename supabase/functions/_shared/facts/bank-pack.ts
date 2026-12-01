@@ -7,13 +7,14 @@
 import { bankReplySentence } from "./approved-wording.ts";
 import { differenceNote } from "./difference.ts";
 import { formatDate, formatFactValue, formatMoney, paymentsByDocument, summariseTransactions, transactionRows } from "./display.ts";
-import { type EvidenceFinding, evidenceLists } from "./free-sections.ts";
+import { CREDIT_BUREAU_REPORT_SUGGESTION, type EvidenceFinding, evidenceLists } from "./free-sections.ts";
 import type { BankReply, FactKey, Money, ReportedEvent, Transaction } from "./keys.ts";
 import { ACCOUNT_SENTENCE_RULE, moneyTakenFrom, withAccountSentence, withCapitalComplainant, withoutAccountFact } from "./pack-voice.ts";
 import { assessSrf, srfAssessmentText, srfFactsFromSnapshot } from "./rules/srf.ts";
 import { buildTier0Input, SRF_VERDICT, TIER0_EXTRA_DATES, type Tier0Finding } from "./tier0.ts";
 import type { SnapshotFacts, ValidateOptions } from "./validate-output.ts";
 import type { BankPackUpdate } from "./update/bank-pack-update.ts";
+import { BANK_REQUEST_SENTENCE } from "./remedy.ts";
 import { factsForModel, withoutDeviceAnswers, redactServerOnly } from "./update/model-guard.ts";
 
 export const BANK_PACK_VERSION = "bank_pack_v1";
@@ -148,9 +149,7 @@ export function bankPackFallback(facts: SnapshotFacts): BankPackProse {
       "I am writing to complain about payments made from my account as a result of a scam. These are the facts as I have confirmed them:",
       ...lines,
     ].join("\n"),
-    requested_resolution:
-      "I ask you to review the disputed payments and restore my funds, to give me the findings of your investigation, " +
-      "and to confirm which alerts, checks or holds applied to these payments.",
+    requested_resolution: BANK_REQUEST_SENTENCE,
   };
 }
 
@@ -226,9 +225,13 @@ export interface BankPackReport {
   timeline: Array<{ date?: string; event: string }>;
   disputed_transactions: Array<Record<string, string>>;
   total_loss: string | null;
-  evidence_checklist: Array<{ label: string; present: boolean; differs?: boolean }>;
+  evidence_checklist: Array<{ label: string; present: boolean; differs?: boolean; optional?: boolean }>;
+  /** The same list for the screen, which speaks to "you" (Elena, 1 Dec 2026). Only printed packs use the other. */
+  screen_checklist: Array<{ label: string; present: boolean; differs?: boolean; optional?: boolean }>;
   /** How the rules may apply, per portion of the loss: the free evaluation's server-written section (rules/srf.ts). */
   rules_assessment: string;
+  /** Only with the switch on: "Remedy sought", which stands in place of "Requested resolution" (U-2). */
+  remedy_sought?: string[];
   /** "model" or "fallback" (the fixed-wording version). */
   prose_source: "model" | "fallback";
   /** Only with FIDREC_UPDATE_SECTIONS_ENABLED on (absent otherwise, so the report is as before): the requests for
@@ -236,6 +239,8 @@ export interface BankPackReport {
   update_record_requests?: string[];
   /** Only with the switch on: the line above those requests, with the period asked for (W-13b). */
   update_requests_opening?: string | null;
+  /** Only with the switch on: B-12, under those requests. */
+  update_records_asked?: string | null;
   /** Only with the switch on: what EUPG Section 8 says, for a dispute reported on or after 16 June 2025 (Decision 8). */
   update_section8?: BankPackUpdate["section8"];
   /** Only with the switch on: pinned citations and statement revisions (3.2 rule 4), and run flags. */
@@ -257,7 +262,7 @@ export function assembleBankPack(args: {
   const { shown, missing, differs } = evidenceLists(facts, args.findings, { voice: "complainant" });
   const loss = confirmedValue<Money>(facts, "total_loss");
   const printed = args.update
-    ? { update_record_requests: args.update.requests, update_requests_opening: args.update.requestsOpening, update_section8: args.update.section8 }
+    ? { remedy_sought: args.update.remedy, update_record_requests: args.update.requests, update_records_asked: args.update.recordsAsked, update_requests_opening: args.update.requestsOpening, update_section8: args.update.section8 }
     : {};
   // Pinned records, kept exactly as read from the corpus: never reworded.
   const pinned = args.update
@@ -268,7 +273,14 @@ export function assembleBankPack(args: {
       update_generated_on: args.update.generatedOn,
     }
     : {};
-  const report = withCapitalComplainant<BankPackReport>({
+  // The screen's list, in the screen's words; added after the pack's wording rules so they stay as written.
+  const screen = evidenceLists(facts, args.findings);
+  const screenChecklist = [
+    ...screen.shown.map((label) => ({ label, present: true, ...(screen.differs.includes(label) ? { differs: true } : {}) })),
+    ...screen.missing.map((label) => ({ label, present: false })),
+    ...(args.update?.creditBureauSuggestion ? [{ label: CREDIT_BUREAU_REPORT_SUGGESTION, present: false, optional: true }] : []),
+  ];
+  const report = withCapitalComplainant<Omit<BankPackReport, "screen_checklist">>({
     report_version: BANK_PACK_VERSION,
     ...args.prose,
     executive_summary: withAccountSentence(args.prose.executive_summary, moneyTakenFrom(facts, "me")),
@@ -279,10 +291,12 @@ export function assembleBankPack(args: {
     evidence_checklist: [
       ...shown.map((label) => ({ label, present: true, ...(differs.includes(label) ? { differs: true } : {}) })),
       ...missing.map((label) => ({ label, present: false })),
+      // A-18, switch on only.
+      ...(args.update?.creditBureauSuggestion ? [{ label: args.update.creditBureauSuggestion, present: false, optional: true }] : []),
     ],
     rules_assessment: srfAssessmentText(assessSrf(srfFactsFromSnapshot(facts)), "complainant"),
     prose_source: args.source,
   });
   // The update's lines are the person's own requests and reviewed statements: neither is reworded.
-  return { ...report, ...printed, ...pinned };
+  return { ...report, screen_checklist: screenChecklist, ...printed, ...pinned };
 }

@@ -10,9 +10,11 @@ interface Alias {
   type: InstitutionType;
 }
 
-// Order matters: e-wallet names that contain a bank name (DBS PayLah!) come before the bank.
+// Order matters: a name that contains another comes first.
 const ALIASES: Alias[] = [
-  { pattern: /\b(?:dbs\s+)?pay\s?lah\b!?/i, name: "DBS PayLah!", type: "payment_service_provider" },
+  // U-24 (Elena, 1 Dec 2026): DBS PayLah! is provided by DBS Bank Ltd, a bank. It comes first so that "DBS PayLah!" is
+  // matched whole.
+  { pattern: /\b(?:dbs\s+)?pay\s?lah\b!?/i, name: "DBS/POSB", type: "bank" },
   { pattern: /\bgrab\s?pay\b/i, name: "GrabPay", type: "payment_service_provider" },
   { pattern: /\bshopee\s?pay\b/i, name: "ShopeePay", type: "payment_service_provider" },
   { pattern: /\byou\s?trip\b/i, name: "YouTrip", type: "payment_service_provider" },
@@ -80,7 +82,7 @@ export function institutionsIn(text: unknown): Institution[] {
 }
 
 // Every known institution named anywhere in a text. A span matched by an earlier alias is not matched again, so
-// "DBS PayLah!" counts as the e-wallet, not also as the bank.
+// "DBS PayLah!" counts once, as DBS.
 /** Any institution name or alias, for phrase checks such as "reported it to DBS" (validate-output.ts). */
 export const INSTITUTION_NAME_SOURCE = ALIASES.map((a) => `(?:${a.pattern.source})`).join("|");
 
@@ -110,7 +112,7 @@ export function issuerInHeading(text: string): { institution: Institution; quote
   let first: { index: number; alias: Alias; quote: string } | null = null;
   for (const alias of ALIASES) {
     const match = alias.pattern.exec(heading);
-    // The earliest name wins; on a tie the alias listed first (DBS PayLah! before DBS).
+    // The earliest name wins; on a tie the alias listed first.
     if (match && (!first || match.index < first.index)) first = { index: match.index, alias, quote: match[0] };
   }
   return first ? { institution: { name: first.alias.name, type: first.alias.type }, quote: first.quote } : null;

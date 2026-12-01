@@ -9,8 +9,11 @@
 //
 // Plain TypeScript for Deno and Node: relative imports with .ts extensions, no npm imports.
 
+import { ALERT_FILE_UNREAD_SENTENCE, alertCountSentence, paymentAlertSummary } from "./alerts.ts";
+import { fidrecRecordsSentence } from "../records-asked.ts";
+import { formatDate } from "./section-writer.ts";
 import { formatMoney } from "../display.ts";
-import { buildAccountAccessSequence, CARD_AUTH_METHOD, factValue } from "../rules/account-access-sequence.ts";
+import { buildAccountAccessSequence, CARD_AUTH_METHOD, factValue, recordMethod } from "../rules/account-access-sequence.ts";
 import { buildCardDisputeComparison } from "../rules/card-dispute-checks.ts";
 import { createCustomerConductBuilder } from "../rules/customer-conduct.ts";
 import { createCustomerFaultDefinitionsBuilder } from "../rules/customer-fault-definitions.ts";
@@ -33,7 +36,7 @@ import {
   type SectionResult,
   type WalletProvisioningAuthentication,
 } from "./contract.ts";
-import { deviceNaming } from "./devices.ts";
+import { deviceFacts, deviceNaming, deviceNumbers, deviceSentences } from "./devices.ts";
 import { formatDateTime, SectionWriter } from "./section-writer.ts";
 
 // ---------------------------------------------------------------------------------------------------------------
@@ -127,6 +130,18 @@ export const createAccessRecords = (words: SourceWords = SOURCE_WORDS): SectionB
       ...(words.institution && words.screenshot ? { source: e.fromAlerts ? words.screenshot : words.institution } : {}),
     }, [...evidence, ...(device?.evidenceIds ?? [])]);
   }
+  // E-1, or E-2 where the screenshots could not be used.
+  const screenshots = paymentAlertSummary(input.alertEvents ?? []);
+  if (input.alertFileUnread) out.text(ALERT_FILE_UNREAD_SENTENCE, {});
+  else if (screenshots) out.text(alertCountSentence(screenshots, formatDateTime), { evidenceIds: evidence });
+  // D-1 to D-4: what the institution's own record shows about the device IDs in it.
+  const devices = deviceFacts(factValue(input, "access_events") ?? [], input.alertEvents ?? []);
+  if (devices) {
+    for (const sentence of deviceSentences(devices, deviceNumbers(input), formatDateTime)) out.text(sentence, { evidenceIds: evidence });
+  }
+  // B-11: it prints with or without a record, since a refusal leaves none.
+  const asked = fidrecRecordsSentence(factValue(input, "access_record_requested") ?? null, formatDate);
+  if (asked) out.text(asked, { evidenceIds: out.evidence("access_record_requested") });
   return Promise.resolve(out.result());
 };
 
@@ -147,7 +162,7 @@ export const buildCardAuthenticationRecords: SectionBuilder = (input: SectionInp
       amount_in_record: e.amount ? formatMoney(e.amount) : null,
       card_scheme: e.cardScheme === "visa" ? "Visa" : e.cardScheme === "mastercard" ? "Mastercard" : null,
       entry_mode: ENTRY_MODE_WORDS[e.entryMode] ?? null,
-      authentication: CARD_AUTH_METHOD[e.authentication] ?? null,
+      authentication: recordMethod(e, CARD_AUTH_METHOD[e.authentication] ?? null),
       result: AUTHENTICATION_RESULT_WORDS[e.authenticationResult] ?? null,
       sent_to: e.sentTo,
       device: device?.words ?? null,
