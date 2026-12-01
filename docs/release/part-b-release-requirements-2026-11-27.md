@@ -1613,6 +1613,8 @@ Requirements recorded now and built after both releases. Not to be built in #121
 | L-3 | **A file whose name or mark does not match its content.** The kind is taken from the content. Where the person's mark or the file name says another kind, the person is told and asked on the confirm screen | 13.2 C-10 |
 | L-4 | **Adding and editing payments.** A person can add a payment no statement shows, or correct one, on the confirm screen. A new screen: it needs wording, building and browser testing. Until then a difference from the amount lost is confirmed with the tick box, and statement payments are ticked | 12.46 (Elena, 30 Nov) |
 | L-5 | **Type-of-scam gap** (Elena, 1 Dec). A person who paid a seller by bank transfer has a bank involved, so passes the institution question on `fix/out-of-scope-story` and is not told that this kind of scam is outside what GuideBuoy supports. It needs a view on the type of scam. | Elena, 1 Dec |
+| L-6 | **Step 3 chooses the institution from the institutions list, with "Other".** Today any text except a blank or a placeholder is accepted as a name. | Elena, 1 Dec |
+| L-7 | **At the release of `fix/out-of-scope-story`:** run the signed-in tests, including the one changed on that branch, and deploy the two older report functions `run_case_extract_v4` and `run_report_selfserve_v1`. | Elena, 1 Dec |
 
 ### 12.33 Reviewer's check of the proposed fix for protected PDFs (29 Nov, 19:25)
 
