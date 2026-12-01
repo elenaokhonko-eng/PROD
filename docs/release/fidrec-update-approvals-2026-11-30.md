@@ -327,3 +327,21 @@ Approved on 1 Dec and built in #149: "DBS's page 'Add Card to Mobile Wallet', as
 **P-1 and P-2 approved by Elena, 1 Dec, 21:04** (sent to the agent in her reply), P-2 with "says" in place of "states" so all three wallet lines use the same verb. Built in #149. Also approved that day and built in #148: the document headings "DBS Credit Card Agreement, version in force on [date], clause 3:" and "DBS's Terms and Conditions Governing Accounts (Applicable to individuals), version in force on [date], Section B, clause 15:" (the word "clause" is never repeated, and the bank's name is not added where the title already starts with it).
 
 **Not in use (Elena, 1 Dec, 19:33).** The 18 DBS requests that no pack section reads, and the two Visa statements behind rows 6a, 6b, 7a and 7b, are listed in `supabase/standards/not-in-use.json` as marked by the platform. They are not loaded, no review is recorded for them, and none is marked "retired", which is one of Elena's own review answers. DBS row 17 (debit card agreement) stays blocked: its in-force date is not on file, and it waits for a debit card case.
+
+## Proposed, 1 Dec: G-4, one chronology line for the report to the institution (not approved, not built)
+
+**What prints today** (made-up case):
+
+- "13 September 2025: The Complainant reported the scam to the institution"
+- "13 September 2025: The Complainant reported to the institution on 13 September 2025. The record shows the card blocked at 08:45 on 13 September 2025. (E4)"
+
+**Finding.** Both lines come from one confirmed fact, the date of the report. The institution's record gives the block, not a second time for the report. So the two report times are always the same today, and "both lines where the times differ" has nothing to apply to yet.
+
+**Proposed: one line in place of the two.** The chronology already prints the date before it. "[block]" is the sentence already used: "The record shows [the card / access to the account] blocked at [time]." or "The records provided do not show [the card / access to the account] blocked."
+
+| No. | When | Proposed | Elena |
+|---|---|---|---|
+| G-4a | A document in the case also shows the report | "The Complainant states, and [E#] shows, that the scam was reported to the institution. [block] (E#)" | |
+| G-4b | Only the Complainant states it | "The Complainant states that the scam was reported to the institution. [block] (E#)" | |
+
+The "(E#)" at the end is the record that shows the block, and is left out where none does. "The sequence the records show" appears only inside the chronology, so no other part of the pack changes.
