@@ -9,6 +9,7 @@
  */
 
 import { APPROVED, differenceOnScreen, differenceTick, transactionRows, type Transaction } from '@/lib/facts'
+import { confirmStepStatus } from './confirm-step-status'
 import { PaymentsTable } from '@/components/state-machine/facts/payments-table'
 import { OtherPayments } from '@/components/state-machine/facts/other-payments'
 import { combineForEdit } from '@/lib/journey/combine-edit'
@@ -191,8 +192,13 @@ export function ConfirmFactsPanel({ caseId, stage, onConfirmed, showIntro = true
   }
 
   const checked = toCheck.length - view.openCount
-  // The payments still to choose count as one fact left to check.
-  const left = view.openCount + (view.paymentsUnanswered ? 1 : 0)
+  // The payments still to choose, and each date or amount box still to tick, count as a fact left to check.
+  const { left, tickAbove } = confirmStepStatus({
+    openCount: view.openCount,
+    paymentsUnanswered: view.paymentsUnanswered,
+    differenceOutstanding: !differenceSettled,
+    dates: view.dates.map((check) => ({ confirmable: check.confirmable, ticked: dateTicked(check) })),
+  })
   return (
     <div className="space-y-6">
       {showIntro && (
@@ -391,6 +397,8 @@ export function ConfirmFactsPanel({ caseId, stage, onConfirmed, showIntro = true
           </p>
         ) : view.paymentsUnanswered ? (
           <p className="text-sm text-muted-foreground">{APPROVED.noPaymentTicked}</p>
+        ) : tickAbove ? (
+          <p className="text-sm text-muted-foreground">Tick the box above to continue.</p>
         ) : refreshing ? (
           // Approved by Elena on 25 Nov 2026: says why the button is waiting while the facts reload.
           <p className="text-sm text-muted-foreground" aria-live="polite" data-facts-refreshing>Checking your facts…</p>
