@@ -1,6 +1,7 @@
 import { expect, test, type Page } from '@playwright/test'
 import { readHarborAuthMode } from '../config'
 import { expectNamedInteractiveControls, expectNoHorizontalOverflow } from '../helpers/page-quality'
+import { installMockRecorder } from '../helpers/mock-recorder'
 
 const token = 'router_harbor_release_gate'
 const narrative =
@@ -67,6 +68,7 @@ test('voice story is transcribed and follows the same auth handoff', async ({ pa
   await expect(startRecording).toBeVisible()
   await startRecording.click()
   await capture.getByRole('button', { name: 'Stop' }).click()
+  await page.getByRole('button', { name: 'Yes', exact: true }).click()
 
   await expect(capture.getByRole('textbox', { name: 'Your story' })).toHaveValue(narrative)
 
@@ -81,8 +83,6 @@ test('voice story is transcribed and follows the same auth handoff', async ({ pa
   }
 
   await capture.getByRole('button', { name: 'Get my free evaluation' }).click()
-  // The question takes the story box's place, so it is not inside the region the box is named by.
-  await page.getByRole('button', { name: 'Yes', exact: true }).click()
   await expect(page).toHaveURL(handoffUrlMatches)
 })
 
@@ -207,43 +207,4 @@ async function installRouterApi(page: Page, options?: { existing?: Session }) {
   })
 
   return state
-}
-
-async function installMockRecorder(page: Page) {
-  await page.addInitScript(() => {
-    const track = { stop() {} }
-    const stream = { getTracks: () => [track] }
-
-    Object.defineProperty(navigator, 'mediaDevices', {
-      configurable: true,
-      value: { getUserMedia: async () => stream },
-    })
-
-    class MockMediaRecorder {
-      state = 'inactive'
-      stream = stream
-      ondataavailable: ((event: { data: Blob }) => void) | null = null
-      onstop: (() => void) | null = null
-
-      start() {
-        this.state = 'recording'
-      }
-
-      pause() {
-        this.state = 'paused'
-      }
-
-      resume() {
-        this.state = 'recording'
-      }
-
-      stop() {
-        this.state = 'inactive'
-        this.ondataavailable?.({ data: new Blob(['harbor voice sample'], { type: 'audio/webm' }) })
-        this.onstop?.()
-      }
-    }
-
-    Object.defineProperty(window, 'MediaRecorder', { configurable: true, value: MockMediaRecorder })
-  })
 }

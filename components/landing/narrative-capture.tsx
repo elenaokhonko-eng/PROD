@@ -13,7 +13,7 @@ import { clearBootstrapIdempotencyKey, getOrCreateBootstrapIdempotencyKey } from
 import { appendToStory } from '@/lib/story-text'
 import { clearPendingNarrative, persistPendingNarrative, readPendingNarrative } from '@/components/landing/hero-capture'
 import { InstitutionCheck } from '@/components/landing/institution-check'
-import { rememberStoppedStory, storyNamesAnInstitution } from '@/lib/journey/institution-question'
+import { mustAskInstitutionQuestion, rememberStoppedStory } from '@/lib/journey/institution-question'
 
 // Brief W1 Addendum V §V4: a one-line placeholder; the worked example (finding B1, synthetic) is shown below the box.
 export const STORY_PLACEHOLDER = 'Start anywhere. You can edit it before you continue.'
@@ -41,6 +41,11 @@ export function NarrativeCapture({ initialNarrative = '', variant = 'public' }: 
   const [restoredDraft, setRestoredDraft] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const [check, setCheck] = useState<'question' | 'stopped' | null>(null)
+  const [isAsking, setIsAsking] = useState(false)
+  // True once the person has answered "Yes": asked once for a story, however it was told.
+  const answeredRef = useRef(false)
+  // A recording held back until the question is answered. It has been sent nowhere.
+  const heldRecordingRef = useRef<Blob | null>(null)
   const recorderRef = useRef<MediaRecorder | null>(null)
   const streamRef = useRef<MediaStream | null>(null)
   const abortRef = useRef<AbortController | null>(null)
@@ -131,32 +136,12 @@ export function NarrativeCapture({ initialNarrative = '', variant = 'public' }: 
           if (current) URL.revokeObjectURL(current)
           return nextPreview
         })
-        setIsTranscribing(true)
-        const controller = new AbortController()
-        abortRef.current = controller
-        try {
-          const form = new FormData()
-          form.append('audio', blob, 'recording.webm')
-          const response = await fetch('/api/transcribe', {
-            method: 'POST',
-            body: form,
-            signal: controller.signal,
-          })
-          const data = await response.json()
-          if (!response.ok || !data.transcription) {
-            throw new Error(data.error || 'The recording could not be transcribed.')
-          }
-          setNarrative((current) => appendToStory(current, data.transcription))
-          trackFunnel('story_started')
-        } catch (recordingError) {
-          if ((recordingError as Error).name !== 'AbortError') {
-            setError((recordingError as Error).message || 'The recording could not be transcribed. You can still type your story.')
-          }
-        } finally {
-          abortRef.current = null
-          setIsTranscribing(false)
-          recorderRef.current = null
+        recorderRef.current = null
+        if (await askFirst()) {
+          heldRecordingRef.current = blob
+          return
         }
+        await transcribe(blob)
       }
       recorder.start()
       setRecordingSeconds(0)
@@ -164,6 +149,40 @@ export function NarrativeCapture({ initialNarrative = '', variant = 'public' }: 
     } catch {
       streamRef.current?.getTracks().forEach((track) => track.stop())
       setError('Microphone access was not available. Check browser permissions or type your story instead.')
+    }
+  }
+
+  // Puts the question up if it has to be asked. Nothing is sent to be read before this has said no.
+  const askFirst = async () => {
+    if (answeredRef.current) return false
+    setIsAsking(true)
+    const ask = await mustAskInstitutionQuestion()
+    setIsAsking(false)
+    if (ask) setCheck('question')
+    return ask
+  }
+
+  const transcribe = async (blob: Blob) => {
+    setIsTranscribing(true)
+    const controller = new AbortController()
+    abortRef.current = controller
+    try {
+      const form = new FormData()
+      form.append('audio', blob, 'recording.webm')
+      const response = await fetch('/api/transcribe', { method: 'POST', body: form, signal: controller.signal })
+      const data = await response.json()
+      if (!response.ok || !data.transcription) {
+        throw new Error(data.error || 'The recording could not be transcribed.')
+      }
+      setNarrative((current) => appendToStory(current, data.transcription))
+      trackFunnel('story_started')
+    } catch (recordingError) {
+      if ((recordingError as Error).name !== 'AbortError') {
+        setError((recordingError as Error).message || 'The recording could not be transcribed. You can still type your story.')
+      }
+    } finally {
+      abortRef.current = null
+      setIsTranscribing(false)
     }
   }
 
@@ -211,15 +230,8 @@ export function NarrativeCapture({ initialNarrative = '', variant = 'public' }: 
         pageUrl: window.location.href,
         eventData: { narrative_length: narrative.trim().length, input_method: inputMethod },
       })
-      if (inDashboard) {
-        await startCase()
-        return
-      }
-      if (!storyNamesAnInstitution(narrative)) {
-        setCheck('question')
-        return
-      }
-      carryOn()
+      if (await askFirst()) return
+      await carryOn()
     } catch {
       setError('Your story could not be saved. It is still here — check your connection and try again.')
     } finally {
@@ -227,12 +239,35 @@ export function NarrativeCapture({ initialNarrative = '', variant = 'public' }: 
     }
   }
 
-  const carryOn = () => {
+  const carryOn = async () => {
     rememberStoppedStory(null)
-    router.push('/sign-up?redirect_url=/onboarding')
+    if (inDashboard) await startCase()
+    else router.push('/sign-up?redirect_url=/onboarding')
   }
 
-  const stop = () => {
+  // "Yes", or "I made a mistake, one was involved": a held recording is now sent and shown in the box; a story already
+  // in the box carries on.
+  const answerYes = async () => {
+    answeredRef.current = true
+    rememberStoppedStory(null)
+    setCheck(null)
+    const held = heldRecordingRef.current
+    if (held) {
+      heldRecordingRef.current = null
+      await transcribe(held)
+      return
+    }
+    setIsProcessing(true)
+    try {
+      await carryOn()
+    } catch {
+      setError('Your story could not be saved. It is still here — check your connection and try again.')
+    } finally {
+      setIsProcessing(false)
+    }
+  }
+
+  const answerNo = () => {
     rememberStoppedStory(narrative)
     setCheck('stopped')
   }
@@ -267,10 +302,11 @@ export function NarrativeCapture({ initialNarrative = '', variant = 'public' }: 
     router.push(`/app/case/${data.case_id}/dashboard`)
   }
 
-  if (check) return <InstitutionCheck stopped={check === 'stopped'} onYes={carryOn} onNo={stop} />
-
+  // The story box stays mounted behind the question, so nothing the person has typed or recorded is lost.
   return (
-    <section className="gb-card-raised p-5 sm:p-7" aria-labelledby="capture-title" aria-busy={isProcessing || isTranscribing}>
+    <>
+    {check ? <InstitutionCheck stopped={check === 'stopped'} onYes={() => void answerYes()} onNo={answerNo} /> : null}
+    <section hidden={check !== null} className="gb-card-raised p-5 sm:p-7" aria-labelledby="capture-title" aria-busy={isProcessing || isTranscribing}>
       {/* Brief W1 §A1: the old headline now introduces the story box, where the visitor does exactly that. */}
       <p className="text-sm font-semibold text-primary">Tell us once. We&apos;ll help you carry it from here.</p>
       <div className="mt-1 flex items-start gap-3">
@@ -308,7 +344,7 @@ export function NarrativeCapture({ initialNarrative = '', variant = 'public' }: 
           <div className="mb-4 rounded-xl border bg-harbor-teal-tint p-4">
             <div className="flex flex-wrap items-center gap-3">
               {!isRecording ? (
-                <Button type="button" onClick={() => void startRecording()} disabled={isTranscribing || !isOnline}>
+                <Button type="button" onClick={() => void startRecording()} disabled={isAsking || isTranscribing || !isOnline}>
                   <Mic aria-hidden="true" /> Start recording
                 </Button>
               ) : (
@@ -362,7 +398,7 @@ export function NarrativeCapture({ initialNarrative = '', variant = 'public' }: 
       )}
 
       {/* §C: the button sits directly under the box, before the guidance. */}
-      <Button type="button" size="lg" className="mt-4 w-full text-base font-semibold" disabled={isProcessing || isTranscribing || isRecording || !isOnline} onClick={() => void submitNarrative()}>
+      <Button type="button" size="lg" className="mt-4 w-full text-base font-semibold" disabled={isProcessing || isAsking || isTranscribing || isRecording || !isOnline} onClick={() => void submitNarrative()}>
         {isProcessing && <Loader2 className="animate-spin" aria-hidden="true" />}
         {isProcessing ? 'Saving your story…' : inDashboard ? SUBMIT_CASE_STORY : SUBMIT_STORY}
       </Button>
@@ -392,5 +428,6 @@ export function NarrativeCapture({ initialNarrative = '', variant = 'public' }: 
         </ul>
       </details>
     </section>
+    </>
   )
 }

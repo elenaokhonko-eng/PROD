@@ -1,4 +1,5 @@
 import { expect, test, type Page } from '@playwright/test'
+import { installMockRecorder } from '../helpers/mock-recorder'
 
 // Elena, 1 Dec 2026: one question straight after the story, before sign-up. "No" stops: no account, no upload, no AI.
 
@@ -30,7 +31,7 @@ test('"No" stops before sign-up, with no model call, and a mistake can be undone
 
   await expect(page.getByRole('heading', { name: "GuideBuoy can't help with this one" })).toBeVisible()
   await expect(page.getByRole('link', { name: 'ScamShield website' })).toHaveAttribute('href', 'https://www.scamshield.gov.sg/')
-  await expect(page.getByRole('textbox', { name: 'Your story' })).toHaveCount(0)
+  await expect(page.getByRole('textbox', { name: 'Your story' })).toBeHidden()
   expect(new URL(page.url()).pathname).toBe('/')
   expect(calls).toEqual([])
 
@@ -44,7 +45,46 @@ test('"Yes" carries on to sign-up', async ({ page }) => {
   await page.waitForURL(/\/sign-up/)
 })
 
-test('a story that names a bank goes straight to sign-up', async ({ page }) => {
+test('a story that names a bank is asked too', async ({ page }) => {
   await submit(page, 'A synthetic story: the money left my DBS account.')
+  await expect(page.getByRole('heading', { name: QUESTION })).toBeVisible()
+  expect(new URL(page.url()).pathname).toBe('/')
+})
+
+// A recording is not sent anywhere until the question is answered "Yes".
+async function record(page: Page) {
+  const sent: string[] = []
+  await installMockRecorder(page)
+  await page.route('**/api/transcribe', (route) => {
+    sent.push(route.request().url())
+    return route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ transcription: STORY }) })
+  })
+  const ready = page.waitForRequest('**/api/funnel')
+  await page.goto('/', { waitUntil: 'domcontentloaded' })
+  await ready
+  await page.getByRole('button', { name: 'Record my story' }).click()
+  await page.getByRole('button', { name: /Start recording/ }).click()
+  await page.getByRole('button', { name: 'Stop' }).click()
+  await expect(page.getByRole('heading', { name: QUESTION })).toBeVisible()
+  expect(sent).toEqual([])
+  return sent
+}
+
+test('a recording is sent only after "Yes", and the question is not asked twice', async ({ page }) => {
+  const sent = await record(page)
+  await page.getByRole('button', { name: 'Yes', exact: true }).click()
+  await expect(page.getByRole('textbox', { name: 'Your story' })).toHaveValue(STORY)
+  expect(sent).toHaveLength(1)
+  await page.getByRole('button', { name: 'Get my free evaluation' }).click()
   await page.waitForURL(/\/sign-up/)
+})
+
+test('after "No" the recording is not sent, unless it was a mistake', async ({ page }) => {
+  const sent = await record(page)
+  await page.getByRole('button', { name: 'No', exact: true }).click()
+  await expect(page.getByRole('heading', { name: "GuideBuoy can't help with this one" })).toBeVisible()
+  expect(sent).toEqual([])
+  await page.getByRole('button', { name: 'I made a mistake, one was involved' }).click()
+  await expect(page.getByRole('textbox', { name: 'Your story' })).toHaveValue(STORY)
+  expect(sent).toHaveLength(1)
 })
