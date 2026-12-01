@@ -491,7 +491,8 @@ async function partA(w: ComparisonWriter, a: PartAArgs): Promise<void> {
   const expected = held.clauses.map((c) => c.text_content).join("\n\n");
   const clauseKey = held.clauses[0].clause_key;
   for (const row of walletPracticeRows(practice, a.provisioning, a.activation)) {
-    w.comparison({ clauseKey, record: row.record, expected, outcome: row.outcome, evidenceIds: a.evidenceIds });
+    const publishedPage = a.institutionName ? { institutionName: a.institutionName } : undefined;
+    w.comparison({ clauseKey, record: row.record, expected, outcome: row.outcome, evidenceIds: a.evidenceIds, publishedPage });
   }
 }
 
