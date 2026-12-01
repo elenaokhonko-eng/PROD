@@ -19,6 +19,7 @@ import {
 import { trackClientEvent } from "@/lib/analytics/client"
 import { savedFirstTouch, trackFunnel } from "@/lib/analytics/funnel"
 import { clearBootstrapIdempotencyKey, getOrCreateBootstrapIdempotencyKey } from "@/lib/journey/bootstrap-key"
+import { isStoppedStory } from "@/lib/journey/institution-question"
 
 // Just after sign-up the account can take a few seconds to be linked, so "not signed in" is retried quietly first.
 const ACCOUNT_LINK_RETRIES = 3
@@ -56,7 +57,8 @@ export default function OnboardingPage() {
     lastAttemptRef.current = attempt
 
     const pending = readPendingNarrative()
-    if (!pending) {
+    // A story answered "No" to the institution question starts no case, so no model reads it (1 Dec 2026).
+    if (!pending || isStoppedStory(pending.narrative)) {
       setStatus("no_session")
       return
     }

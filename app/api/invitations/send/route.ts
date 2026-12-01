@@ -67,7 +67,7 @@ export async function POST(request: NextRequest) {
 
     const [{ data: profile, error: profileError }, { data: caseData, error: caseError }] = await Promise.all([
       supabase.from("profiles").select("full_name, email").eq("id", user.supabaseUuid).single(),
-      supabase.from("cases").select("claim_type").eq("id", caseId).single(),
+      supabase.from("cases").select("id").eq("id", caseId).single(),
     ])
 
     if (profileError || caseError || !profile || !caseData) {
@@ -82,7 +82,8 @@ export async function POST(request: NextRequest) {
       const html = await render(InvitationEmail({
         inviterName: profile.full_name || userEmail || "A user",
         inviterEmail: userEmail,
-        caseTitle: caseData.claim_type?.replace("_", " ") || "Financial Dispute Case",
+        // Not the stored case type: every case is stored as phishing by default (1 Dec 2026).
+        caseTitle: "Financial Dispute Case",
         invitationToken,
         role: invitationRole,
       }) as ReactElement)

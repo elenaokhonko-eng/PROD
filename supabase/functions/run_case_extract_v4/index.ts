@@ -1245,7 +1245,8 @@ function applyValidationCompatibilityAndEnforce(ejRaw, serverFacts, caseRecord) 
         reported_to_institution_at: null
       },
       case_meta: {
-        claim_type: caseData.claim_type ?? null,
+        // The stored case type is "phishing" by default, so it is not given to the model (1 Dec 2026).
+        claim_type: null,
         claim_amount: caseData.claim_amount ?? null,
         jurisdiction: caseData.jurisdiction ?? null,
         claim_currency: caseData.claim_currency ?? null,

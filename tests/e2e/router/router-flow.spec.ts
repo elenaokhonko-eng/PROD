@@ -23,6 +23,8 @@ test('typed story is preserved locally and hands off to sign-up onboarding', asy
   await story.fill(narrative)
   await expect.poll(async () => story.inputValue()).toBe(narrative)
   await capture.getByRole('button', { name: 'Get my free evaluation' }).click()
+  // The question takes the story box's place, so it is not inside the region the box is named by.
+  await page.getByRole('button', { name: 'Yes', exact: true }).click()
 
   await expect(page).toHaveURL(handoffUrlMatches)
   expect(api.createdSessions).toBe(1)
@@ -79,6 +81,8 @@ test('voice story is transcribed and follows the same auth handoff', async ({ pa
   }
 
   await capture.getByRole('button', { name: 'Get my free evaluation' }).click()
+  // The question takes the story box's place, so it is not inside the region the box is named by.
+  await page.getByRole('button', { name: 'Yes', exact: true }).click()
   await expect(page).toHaveURL(handoffUrlMatches)
 })
 

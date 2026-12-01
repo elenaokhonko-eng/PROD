@@ -20,6 +20,7 @@ import { Label } from '@/components/ui/label'
 import { Textarea } from '@/components/ui/textarea'
 import { RadioGroup, RadioGroupItem } from '@/components/ui/radio-group'
 import { StateMachineLoading } from '@/components/state-machine/loading-state'
+import { INSTITUTION_NAME_REQUIRED, isInstitutionName } from '@/lib/journey/institution-question'
 
 export type IntakeFieldKey =
   | 'institution_name'
@@ -113,14 +114,21 @@ export function IntakeForm({
   paid = false,
 }: IntakeFormProps) {
   const [answers, setAnswers] = useState<IntakeAnswers>(initialAnswers ?? {})
+  const [institutionRefused, setInstitutionRefused] = useState(false)
 
   function setField(key: IntakeFieldKey, value: string) {
+    if (key === 'institution_name') setInstitutionRefused(false)
     setAnswers((prev) => ({ ...prev, [key]: value }))
   }
 
   function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
     if (isSubmitting) return
+    if (!isInstitutionName(answers.institution_name)) {
+      setInstitutionRefused(true)
+      document.getElementById('intake-institution_name')?.focus()
+      return
+    }
     onSubmit(answers)
   }
 
@@ -159,6 +167,12 @@ export function IntakeForm({
                     onChange={(e) => setField(field.key, e.target.value)}
                     disabled={isSubmitting}
                   />
+                ) : null}
+
+                {field.key === 'institution_name' && institutionRefused ? (
+                  <p className="text-sm text-destructive" role="alert">
+                    {INSTITUTION_NAME_REQUIRED}
+                  </p>
                 ) : null}
 
                 {field.type === 'textarea' ? (

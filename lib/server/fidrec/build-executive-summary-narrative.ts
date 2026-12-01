@@ -264,17 +264,9 @@ function resolveClaimantHonorific(corpus: string, claimantName: string | null): 
 }
 
 function resolveScamTypePhrase(input: BuildExecutiveSummaryNarrativeInput, corpus: string): FactValue<string> {
-  if (/phishing/i.test(corpus) || input.extractJson?.case_meta) {
-    const claimType =
-      input.extractJson?.case_meta && typeof input.extractJson.case_meta === "object"
-        ? (input.extractJson.case_meta as Record<string, unknown>).claim_type
-        : null
-    if (typeof claimType === "string" && /phishing/i.test(claimType)) {
-      return fact("phishing scam", "extract_json.case_meta.claim_type", "high")
-    }
-    if (/phishing/i.test(corpus)) {
-      return fact("phishing scam", "cases.primary_narrative", "high")
-    }
+  // Only the person's own words: the stored case type is "phishing" by default, so it classifies nothing (1 Dec 2026).
+  if (/phishing/i.test(corpus)) {
+    return fact("phishing scam", "cases.primary_narrative", "high")
   }
   return fact(null, null, "low")
 }

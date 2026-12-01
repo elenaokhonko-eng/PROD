@@ -1,6 +1,7 @@
 import { NextResponse } from 'next/server'
 import { createClient } from '@supabase/supabase-js'
 import { storedResponseType } from '@/lib/validation-gaps'
+import { INSTITUTION_NAME_REQUIRED, isInstitutionName } from '@/lib/journey/institution-question'
 
 function decodeJwtPayload(token: string): Record<string, unknown> | null {
   try {
@@ -40,6 +41,14 @@ export async function PUT(
       { error: 'responses must be an array' },
       { status: 400 }
     )
+  }
+
+  // "None", "N/A" and blanks are not a financial institution (1 Dec 2026). Checked before anything is saved.
+  const placeholderInstitution = (responses as Array<{ question_key?: unknown; response_value?: unknown }>).some(
+    (r) => r?.question_key === 'institution_name' && !(typeof r.response_value === 'string' && isInstitutionName(r.response_value)),
+  )
+  if (placeholderInstitution) {
+    return NextResponse.json({ error: INSTITUTION_NAME_REQUIRED }, { status: 400 })
   }
 
   const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL

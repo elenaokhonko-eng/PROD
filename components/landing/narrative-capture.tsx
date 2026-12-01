@@ -12,6 +12,8 @@ import { ACCOUNT_NOTICE, SUBMIT_CASE_STORY, SUBMIT_STORY } from '@/lib/harbor/ct
 import { clearBootstrapIdempotencyKey, getOrCreateBootstrapIdempotencyKey } from '@/lib/journey/bootstrap-key'
 import { appendToStory } from '@/lib/story-text'
 import { clearPendingNarrative, persistPendingNarrative, readPendingNarrative } from '@/components/landing/hero-capture'
+import { InstitutionCheck } from '@/components/landing/institution-check'
+import { rememberStoppedStory, storyNamesAnInstitution } from '@/lib/journey/institution-question'
 
 // Brief W1 Addendum V §V4: a one-line placeholder; the worked example (finding B1, synthetic) is shown below the box.
 export const STORY_PLACEHOLDER = 'Start anywhere. You can edit it before you continue.'
@@ -38,6 +40,7 @@ export function NarrativeCapture({ initialNarrative = '', variant = 'public' }: 
   const [isOnline, setIsOnline] = useState(true)
   const [restoredDraft, setRestoredDraft] = useState(false)
   const [error, setError] = useState<string | null>(null)
+  const [check, setCheck] = useState<'question' | 'stopped' | null>(null)
   const recorderRef = useRef<MediaRecorder | null>(null)
   const streamRef = useRef<MediaStream | null>(null)
   const abortRef = useRef<AbortController | null>(null)
@@ -212,12 +215,26 @@ export function NarrativeCapture({ initialNarrative = '', variant = 'public' }: 
         await startCase()
         return
       }
-      router.push('/sign-up?redirect_url=/onboarding')
+      if (!storyNamesAnInstitution(narrative)) {
+        setCheck('question')
+        return
+      }
+      carryOn()
     } catch {
       setError('Your story could not be saved. It is still here — check your connection and try again.')
     } finally {
       setIsProcessing(false)
     }
+  }
+
+  const carryOn = () => {
+    rememberStoppedStory(null)
+    router.push('/sign-up?redirect_url=/onboarding')
+  }
+
+  const stop = () => {
+    rememberStoppedStory(narrative)
+    setCheck('stopped')
   }
 
   // The story fills the case waiting for it (a pack bought first), or else starts a new one. The draft is kept until
@@ -249,6 +266,8 @@ export function NarrativeCapture({ initialNarrative = '', variant = 'public' }: 
     }
     router.push(`/app/case/${data.case_id}/dashboard`)
   }
+
+  if (check) return <InstitutionCheck stopped={check === 'stopped'} onYes={carryOn} onNo={stop} />
 
   return (
     <section className="gb-card-raised p-5 sm:p-7" aria-labelledby="capture-title" aria-busy={isProcessing || isTranscribing}>

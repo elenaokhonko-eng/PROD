@@ -25,6 +25,7 @@ test('home, story and sign-up steps, once each, with the channel and without the
   await box.fill('A synthetic story used only by this test.')
   await box.pressSequentially(' More.')
   await page.getByRole('button', { name: 'Get my free evaluation' }).click()
+  await page.getByRole('button', { name: 'Yes', exact: true }).click()
   await page.waitForURL(/\/sign-up/)
   await expect.poll(() => steps.map((step) => step.event)).toContain('signup_reached')
 

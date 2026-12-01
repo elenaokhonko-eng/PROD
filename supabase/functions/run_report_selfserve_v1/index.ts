@@ -801,7 +801,7 @@ function patchDisputedTransactionsTotalRow(disputedTransactions, totalAmount, to
     const prev = Array.isArray(reportJson.disputed_transactions) && reportJson.disputed_transactions[0] ? reportJson.disputed_transactions[0] : {};
     const amt = typeof totalAmount === "number" && Number.isFinite(totalAmount) ? totalAmount : safeReportNumber(losses[0]?.amount);
     const cur = totalCurrencyResolved;
-    const label = disputedMerchant ? `Disputed transfer — ${disputedMerchant}` : toStr(prev?.label).trim() || "Disputed transfer(s) due to phishing scam";
+    const label = disputedMerchant ? `Disputed transfer — ${disputedMerchant}` : toStr(prev?.label).trim() || "Disputed transfer(s)";
     reportJson.disputed_transactions = [
       {
         label,
@@ -859,7 +859,7 @@ function forceNeutralAuthorised(reportJson, enabled) {
   }
   for (const tx of reportJson.disputed_transactions){
     const label = toStr(tx?.label).trim();
-    if (!label) tx.label = "Disputed transfer(s) due to phishing scam";
+    if (!label) tx.label = "Disputed transfer(s)";
     else tx.label = fixArtefacts(label);
     if (typeof tx.notes !== "string") tx.notes = toStr(tx.notes) || null;
     if (tx.authorised == null) tx.authorised = "unclear";

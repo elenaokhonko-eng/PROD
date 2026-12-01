@@ -162,6 +162,7 @@ test.describe('pack first', () => {
       await page.getByRole('link', { name: 'Start my free evaluation' }).first().click()
       await page.locator('#story').fill(syntheticNarrative)
       await page.getByRole('button', { name: 'Get my free evaluation' }).click()
+      await page.getByRole('button', { name: 'Yes', exact: true }).click()
       await page.waitForURL(/\/app\/case\/[0-9a-f-]{36}\/dashboard$/, { timeout: 180_000 })
       await expect(page.getByText('Where are you with your bank?')).toBeVisible({ timeout: 120_000 })
       expect(paymentRequests).toEqual([])
