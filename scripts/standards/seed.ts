@@ -1,4 +1,4 @@
-// Loads the institutions list, the statement drafts and the server rules' citations.
+// Loads the institutions list, the statement drafts, the server rules' citations and the DBS term requests.
 //
 //   npx tsx scripts/standards/seed.ts [--psql "<command>"] [--sql-out <file>] [--no-confirm]
 //
@@ -14,7 +14,7 @@
 import { spawnSync } from "node:child_process"
 import { writeFileSync } from "node:fs"
 import { applyConfirmations, currentPlan } from "./confirm-run.ts"
-import { buildSeedSql, readInstitutions, readStatements, ruleCitations } from "./seeds.ts"
+import { buildSeedSql, readInstitutions, readStatements, readTermRequests, ruleCitations } from "./seeds.ts"
 
 const STAGING_OR_PRODUCTION = /yqqkkftfddxuxmpxwbcj|ottnvtqltxinxasedbjp|supabase\.co|pooler\.supabase\.com/i
 
@@ -29,7 +29,7 @@ function main(): void {
   if (!psql && !sqlOut) throw new Error("usage: seed.ts [--psql <cmd>] [--sql-out <file>]")
   if (psql && STAGING_OR_PRODUCTION.test(psql)) throw new Error("--psql points at a hosted Supabase project; run the seed against a local database only")
 
-  const sql = buildSeedSql({ institutions: readInstitutions(), statements: readStatements(), citations: ruleCitations() })
+  const sql = buildSeedSql({ institutions: readInstitutions(), statements: readStatements(), citations: ruleCitations(), termRequests: readTermRequests() })
   if (sqlOut) writeFileSync(sqlOut, sql, "utf8")
   if (!psql) return
   const run = spawnSync(psql, { shell: true, input: sql, encoding: "utf8" })

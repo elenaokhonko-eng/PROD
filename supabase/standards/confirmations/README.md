@@ -55,8 +55,39 @@ a `statement_reviews` entry names that edition, even where the edition changes n
 version waits on every statement resting on a clause it holds. `load.ts --sheet-dir` writes, beside each edition's
 verification sheet, a `.statements.html` sheet setting each statement beside its clauses.
 
+## Bank term requests (approval C-2)
+
+`scripts/standards/seed.ts` loads the DBS requests only, once their documents are loaded (run it again after the
+manifests). OCBC and UOB requests are not loaded yet; their versions wait in the plan all the same.
+
+Two steps, both a person's:
+
+```json
+{
+  "term_confirmations": [
+    { "institution": "<code>", "product": "<product>", "purpose": "<purpose>", "request_sha256": "<see below>",
+      "outcome": "uses_undefined", "term": "negligence",
+      "clauses": [{ "manifest": "<file>", "clause_key": "<key>", "text_sha256": "<the manifest's>" }] }
+  ],
+  "term_reviews": [
+    { "manifest": "<file>", "institution": "<code>", "product": "<product>", "purpose": "<purpose>",
+      "clauses_sha256": "<the version's>", "outcome": "unchanged" }
+  ]
+}
+```
+
+1. `term_confirmations`: what the terms say for that request: `defines` or `uses_undefined` (with the term), or
+   `not_used`, and the clauses read. Those clauses become the request's clauses. Where no clause was found, `outcome`
+   is `not_used` and `clauses` is empty. A `wallet_provisioning` request also records
+   `wallet_waiting_period_stated`, `wallet_waiting_period_hours` (only if stated), `wallet_authentication_required`
+   and, if the page gives one, `wallet_applies_from`. `request_sha256` is `termRequestSha256` of the seed row.
+2. `term_reviews`: the confirmed request was read against one version. A version is refused while a request resting
+   on it has no review, or its request is not confirmed. A later version is asked again only where it changes one of
+   the confirmed clauses (every change, where no clause was found).
+
+A changed request, clause or manifest makes the record stale, as for statements.
+
 Not covered yet:
 - A reworded statement. "Change" needs a new revision in the seed file first; the old revision's review is then
   recorded as `reworded` and the new revision is approved on its own.
-- Reviews of bank term requests. A version with a term request resting on it is refused by the database until that
-  review exists.
+- A changed confirmation of a request already confirmed in a database is not applied over it; the run says so.
