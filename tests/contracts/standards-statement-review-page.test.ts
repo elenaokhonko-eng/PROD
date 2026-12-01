@@ -3,6 +3,8 @@
 // differing words marked. Synthetic clauses and statements only.
 
 import assert from 'node:assert/strict'
+import { tmpdir } from 'node:os'
+import { join } from 'node:path'
 import test from 'node:test'
 
 import { buildStatementReviewPage, isInside, markDifferences, statementWordings, type ReviewEdition } from '../../scripts/standards/statement-review-page.ts'
@@ -47,5 +49,6 @@ test('the page numbers each pair, and says how many pairs of statement and editi
 test('the page is never written inside the repo', () => {
   assert.equal(isInside(process.cwd(), 'docs/review.html'), true)
   assert.equal(isInside(process.cwd(), '../outside/review.html'), false)
-  assert.equal(isInside(process.cwd(), 'C:/guidebuoy-backups/standards-review/review.html'), false)
+  // An absolute path on whichever system runs this: a drive letter is a relative path on Linux.
+  assert.equal(isInside(process.cwd(), join(tmpdir(), 'standards-review', 'review.html')), false)
 })
