@@ -1533,6 +1533,12 @@ The walkthrough sheet is rewritten for `c20d89d`. Elena's walkthrough is also he
 
 **Gate.** One run, no retries: 46598761724 on b8c632f, started 15:29 SGT. Result to follow.
 
+### 12.61 Gate run 46598761724 on b8c632f passed (1 Dec)
+
+One run, no retries, 15:29 to 16:18 SGT. Every job passed. Signed-in tests: 153 passed, 0 failed, 111 skipped by their own rules, 36 minutes, iPhone Safari included; both failures of 12.58 passed. Staging handshake: 5 passed, 1 skipped (email: staging has no test inbox). Public tests 528 passed, 8 skipped; simulated-provider 24 passed. Sandbox webhook on; web and worker on b8c632f.
+
+Walkthrough sheet updated for b8c632f. No gate run while Elena tests. Open: how many of the three runs after the walkthrough this run counts as; the saved test cases need refreshing before each further run; saved sign-ins valid to 8 Dec. Production is a separate decision.
+
 ## 13. What one real case needs (counts only, 29 Nov)
 
 A former client's document set, used with her consent, was measured by the reviewer outside the repository. Nothing from the documents is recorded here except counts and layout types: no names, file names, amounts, dates or references. The set is the case this release and the update have to be able to process on production.
