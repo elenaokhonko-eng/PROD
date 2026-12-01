@@ -69,7 +69,7 @@ export const RECORD_REQUEST_GAPS: ReadonlyArray<{ says: RegExp; why: string }> =
   { says: /final reply|outcome the reply states|assesses the account holder|treated the case as complex|word the institution's letters use/, why: "the institution's reply to the complaint" },
   { says: /requests to pay|charges on the disputed amount|amount was repaid|credit bureau|FIDReC starting/, why: "charges, requests to pay, repayment and credit reporting" },
   { says: /commerce indicator|security level indicator|terminal was attended|processed by the scheme|reported this payment to/, why: "card scheme details" },
-  { says: /whether what \$\{ref\} sets out|\$\{c\.notShown\}/, why: "a general ending, not a point of its own" },
+  { says: /whether what \$\{ref\} (?:sets out|says)|\$\{c\.notShown\}/, why: "a general ending, not a point of its own" },
 ];
 
 const nextDay = (date: string, days: number) => new Date(Date.parse(`${date}T00:00:00Z`) + days * 86_400_000).toISOString().slice(0, 10);

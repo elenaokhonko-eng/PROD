@@ -133,6 +133,8 @@ export const ENDINGS = {
   differs: (ref: string, record: string) => `The record differs from what ${ref} sets out. ${record}`,
   // A bank's published page (approved by Elena, 1 Dec 2026).
   differsFromPage: (ref: string, record: string) => `The record differs from what ${ref} says. ${record}`,
+  notShownByPage: (ref: string) => `The records provided do not show whether what ${ref} says took place.`,
+  pageNotYetApplicable: (ref: string, record: string) => `${ref} says when it applies from. ${record}`,
   // A record that does not open "The record shows" is followed by a sentence saying that it does.
   matches: (record: string) =>
     /^The record shows /.test(record)
@@ -332,12 +334,15 @@ function comparisonLines(line: ComparisonLine, r: SectionRefs): PrintedLine[] {
     ? `${QUOTATION_FALLBACK_INTRO(pinned.documentTitle, pinned.effectiveFrom)} "${line.expected}" (${clauseWords(line.clauseKey, pinned.clauseRef)}, ${pinned.id})`
     : `${capitalise(where)}, version ${pinned.versionLabel}: "${line.expected}"${refs([pinned.id])}`;
   const cited = `${where}${refs([pinned?.id])}`;
+  const pageCited = page ? `${page.name}${refs([pinned?.id])}` : null;
   const ending = line.outcome === "differs"
-    ? page ? ENDINGS.differsFromPage(`${page.name}${refs([pinned?.id])}`, line.record) : ENDINGS.differs(cited, line.record)
+    ? pageCited ? ENDINGS.differsFromPage(pageCited, line.record) : ENDINGS.differs(cited, line.record)
     : line.outcome === "matches"
     ? ENDINGS.matches(line.record)
     : line.outcome === "not_shown"
-    ? ENDINGS.not_shown(cited)
+    ? pageCited ? ENDINGS.notShownByPage(pageCited) : ENDINGS.not_shown(cited)
+    : pageCited
+    ? ENDINGS.pageNotYetApplicable(pageCited, line.record)
     : (isAnnouncement(line.clauseKey) ? ANNOUNCEMENT_CONDITION_ENDING : ENDINGS.not_applicable)(cited, line.record);
   return [
     { kind: "paragraph", text: `${COMPARISON_LABELS.record}: ${ownWords(line.record)}${refs(line.evidenceIds)}` },

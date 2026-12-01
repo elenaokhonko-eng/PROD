@@ -72,3 +72,25 @@ test('no held clause is given to the model with a doubled word', () => {
   }
   assert.ok(checked > 100)
 })
+
+// P-1 and P-2 (approved by Elena, 1 Dec 2026): the other two endings a page can print.
+function printedEnding(outcome: 'not_shown' | 'not_applicable'): string[] {
+  const rendered = renderUpdateSections([{
+    sectionId: 'industry_practice_comparison', flags: [],
+    citations: [{ clauseKey: PAGE_KEY, clauseId: 't-c', textSha256: '0'.repeat(64), versionId: 't-page', versionLabel: 'as captured on 1 June 2025', onDate: '2025-06-02', clauseRef: 'Important information', documentKey: 'testbank.wallet_provisioning', documentTitle: 'Add Card to Mobile Wallet', effectiveFrom: '2025-06-01', sourceUrl: null }],
+    lines: [{ kind: 'comparison', comparison: { clauseKey: PAGE_KEY, record: 'A synthetic record line.', expected: PAGE_TEXT, outcome, evidenceIds: [], publishedPage: { institutionName: 'Testbank' } } }],
+  }])
+  return rendered.sections.flatMap((s) => s.lines).flatMap((l) => ('text' in l ? [l.text] : []))
+}
+
+test('where the record does not show enough, the ending says what the bank’s page says', () => {
+  const lines = printedEnding('not_shown')
+  assert.ok(lines.some((l) => /^Side by side: The records provided do not show whether what Testbank's page 'Add Card to Mobile Wallet' \(R\d+\) says took place\.$/.test(l)), lines.join('\n'))
+  assert.ok(!lines.some((l) => /paragraph Important information/i.test(l)))
+})
+
+test('before the page applies, the ending says when the page says it applies from', () => {
+  const lines = printedEnding('not_applicable')
+  assert.ok(lines.some((l) => /^Side by side: Testbank's page 'Add Card to Mobile Wallet' \(R\d+\) says when it applies from\. A synthetic record line\.$/.test(l)), lines.join('\n'))
+  assert.ok(!lines.some((l) => /paragraph Important information|The standard's condition/i.test(l)))
+})
