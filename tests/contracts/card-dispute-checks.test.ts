@@ -209,7 +209,7 @@ test('card-only case: 3-D Secure payments approved with a token are set beside t
     assert.match(denial.record, /device labelled 'Phone model EX-300' is not theirs/)
     assert.equal(env.outcome, 'matches')
     assert.equal(invalid.outcome, 'differs')
-    assert.match(invalid.record, /3-D Secure approved with a digital token, result 'authenticated'/)
+    assert.match(invalid.record, /The record shows the payment approved with a digital token, result 'authenticated'/)
     assert.match(invalid.record, /does not show the electronic commerce indicator/)
     assert.deepEqual(invalid.evidenceIds, ['E6'])
     assert.equal(time.outcome, 'matches')

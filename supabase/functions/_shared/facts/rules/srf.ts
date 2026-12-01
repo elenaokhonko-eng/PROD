@@ -59,6 +59,8 @@ export interface SrfFacts {
   losses?: LossPortion[] | null;
   // The six months after the bank's final reply have passed, so the text must not send the person to FIDReC.
   fidrecWindowClosed?: boolean;
+  // Nor where the case is already filed there.
+  fidrecFiled?: boolean;
 }
 
 const ACCOUNT_INSTRUMENT: Record<string, Instrument> = {
@@ -274,7 +276,7 @@ export function assessSrf(facts: SrfFacts): SrfAssessment {
         }
       : {
           ...R.remedies,
-          text: "For losses outside the SRF that you did not authorise, the MAS E-Payments User Protection Guidelines (EUPG) set out how such losses are shared between you and your bank or e-wallet provider (card losses follow the card rules). Your bank assesses this; you can complain in writing" + (facts.fidrecWindowClosed ? "." : " and, if you disagree with the outcome, go to FIDReC.") + " MAS and IMDA's Response to Consultation also states that scam victims can pursue civil claims against the relevant entities through the courts (paragraph 6.11(d)).",
+          text: "For losses outside the SRF that you did not authorise, the MAS E-Payments User Protection Guidelines (EUPG) set out how such losses are shared between you and your bank or e-wallet provider (card losses follow the card rules). Your bank assesses this; you can complain in writing" + (facts.fidrecWindowClosed || facts.fidrecFiled ? "." : " and, if you disagree with the outcome, go to FIDReC.") + " MAS and IMDA's Response to Consultation also states that scam victims can pursue civil claims against the relevant entities through the courts (paragraph 6.11(d)).",
         };
 
   return { portions, telco, remedies };
@@ -291,6 +293,7 @@ export function srfFactsFromSnapshot(
   };
   return {
     fidrecWindowClosed: finalReplyWindowClosed(value<BankReply>("bank_reply"), today),
+    fidrecFiled: value<{ value?: string }>("fidrec_filed")?.value === "yes",
     scamTypes: value<ScamType[]>("scam_type"),
     channel: value<PhishingChannel>("phishing_channel"),
     credentials: value<CredentialsShared>("credentials_or_otp_shared"),

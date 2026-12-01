@@ -1,4 +1,5 @@
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
+import { PAYMENT_ALERTS_EVIDENCE_TYPE } from "../_shared/facts/update/alerts.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.49.1";
 import {
   authorizeHarborEdgeRequest,
@@ -47,6 +48,7 @@ import {
   modelDocumentExcerpts,
 } from "../_shared/facts/index.ts";
 import { buildFidrecUpdate, type FidrecUpdate } from "../_shared/facts/update/assemble.ts";
+import { cardStatementLimit } from "../_shared/facts/remedy.ts";
 import { creditBureauReportReadFrom } from "../_shared/facts/rules/dispute-charges-checks.ts";
 import type { AccessEvent, IpLocation } from "../_shared/facts/update/contract.ts";
 import { createDbClauseProvider, createDbTermRequestSource } from "../_shared/facts/update/db-clause-provider.ts";
@@ -212,6 +214,18 @@ Deno.serve(async (req) => {
     }));
 
     const evidenceIndex = buildEvidenceIndex(findings ?? [], caseDocuments);
+    // U-3 (switch on only): the credit limit a card statement shows.
+    let creditLimit: number | null = null;
+    if (UPDATE_SECTIONS && contentIds.length) {
+      const { data: limits, error: limitsErr } = await supabase
+        .from("case_documents_content").select("id, content_json->statement_credit_limit").in("id", contentIds);
+      if (limitsErr) return json({ ok: false, error: "documents_unavailable", code: limitsErr.code ?? null }, 500);
+      const limitOf = new Map((limits ?? []).map((c) => [String((c as { id: unknown }).id), (c as { statement_credit_limit?: unknown }).statement_credit_limit]));
+      creditLimit = cardStatementLimit((documentRows ?? []).map((d) => {
+        const limit = limitOf.get(String(d.content_latest_id));
+        return { evidenceType: (d.verified_document_type as string | null) ?? null, creditLimit: typeof limit === "number" ? limit : null };
+      }));
+    }
     // CR-1 (switch on only): the documents read as the police's reply, for the "Police investigation" section.
     const policeReplyIds = UPDATE_SECTIONS ? policeReplyEvidenceIds(evidenceIndex, caseDocuments) : [];
 
@@ -248,6 +262,7 @@ Deno.serve(async (req) => {
           // Each account status cites only the document it was read from (server-side matching on the quote).
           documents: evidenceIndex.map((e) => ({ id: e.id, text: caseDocuments.find((d) => d.id === e.documentId)?.text ?? null })),
           policeReplyEvidenceIds: policeReplyIds,
+          alertFileUploaded: caseDocuments.some((d) => d.evidenceType === PAYMENT_ALERTS_EVIDENCE_TYPE),
           institutionCode: await institutionCode(supabase, facts),
           ipLocations: await caseIpLocations(supabase, case_id, facts),
           provider: createDbClauseProvider((fn, args) => supabase.rpc(fn, args)),
@@ -409,6 +424,8 @@ ${JSON.stringify(input, null, 2)}`;
       clauses,
       update: update?.rendered ?? null,
       policeReplyEvidenceIds: policeReplyIds,
+      documentTypes: caseDocuments.map((d) => d.evidenceType),
+      creditLimit,
       today,
     });
     const { data: committed, error: commitErr } = await supabase.rpc("commit_fidrec_pack_v1", {

@@ -81,6 +81,19 @@ export const PACK_FACT_LABELS: Partial<Record<FactKey, string>> = {
   reported_to_police: "Whether the Complainant reported this to the police",
   fidrec_filed: "Whether the Complainant has filed with FIDReC",
   date_discovered: "When the Complainant found out",
+  // Part 4 of the approvals document, A-1 to A-12 (Elena, 1 Dec 2026).
+  access_events: "The institution's record of logins, devices and alerts",
+  card_auth_events: "The institution's record of how the card payments were approved",
+  device_recognition: "Which devices in the records are the Complainant's",
+  access_record_requested: "Whether the Complainant asked the institution for its records of logins and devices",
+  card_dispute_requested: "Whether the Complainant asked the institution to dispute the card payments",
+  card_dispute_response: "What the institution did about disputing the card payments",
+  institution_fault_label: "The word the institution used to describe the Complainant's actions",
+  balance_before_first_disputed_payment: "The Complainant's balance before the first disputed payment",
+  transaction_alert_threshold: "The amount above which the institution sends a payment alert",
+  disputed_amount_payment_requests: "The institution's requests to pay the disputed amount",
+  fidrec_dispute_dates: "Dates of the Complainant's dispute with FIDReC",
+  credit_account_status: "The card account's status in a credit bureau report or the institution's letter",
 };
 
 export const PACK_PROOF: Partial<Record<FactKey, string>> = {
@@ -88,6 +101,11 @@ export const PACK_PROOF: Partial<Record<FactKey, string>> = {
   reported_to_bank: "the bank's acknowledgement by email or SMS, or a note of the Complainant's call with its date and case reference",
   written_complaint_sent: "a copy of the complaint the Complainant sent, with proof of when it was sent",
   credentials_or_otp_shared: "screenshots of the fake website or app, or of the message the Complainant replied to",
+  // A-13 and A-14.
+  access_events:
+    "the institution's own record of logins, devices and alerts for the dates of the payments; the Complainant can ask the institution for it in writing",
+  card_auth_events:
+    "the institution's record of how each card payment was authenticated, including the device or token that approved it; the Complainant can ask the institution for it in writing",
 };
 
 // "The money was taken from [account]." (12.17 O-6; the words approved by Elena, 30 Nov 2026). The server writes it, so

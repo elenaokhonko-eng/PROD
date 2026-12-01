@@ -1,6 +1,7 @@
 // Plain-English display of fact values (confirm screen, "Facts you confirmed") and validation of values the user
 // types in on the confirm screen. Display text is built from the value only, so it never adds facts.
 
+import { isRecordsAnswer } from "./records-asked.ts";
 import {
   ACCOUNT_CATEGORIES,
   type AccountType,
@@ -186,12 +187,26 @@ function formatRecordSpan(events: ReadonlyArray<{ timestamp: string | null }>): 
   return first === last ? `${count} on ${first}` : `${count} from ${first} to ${last}`;
 }
 
-function formatDevices(devices: ReadonlyArray<RecordedDevice & { answer?: DeviceRecognitionAnswer }>): string {
+// A-20 (Elena, 1 Dec 2026): whose device, as a pack prints it. The screen keeps the words above.
+const DEVICE_ANSWER_PACK_TEXT: Record<DeviceRecognitionAnswer, string> = {
+  mine: "the Complainant's",
+  not_mine: "not the Complainant's",
+  not_sure: "the Complainant is not sure",
+};
+
+/** The device list as a pack prints it. */
+export const packDeviceValue = (value: unknown) =>
+  formatDevices(value as Array<RecordedDevice & { answer?: DeviceRecognitionAnswer }>, DEVICE_ANSWER_PACK_TEXT);
+
+function formatDevices(
+  devices: ReadonlyArray<RecordedDevice & { answer?: DeviceRecognitionAnswer }>,
+  words: Record<DeviceRecognitionAnswer, string> = DEVICE_ANSWER_TEXT,
+): string {
   return devices
     .map((d) => {
       const seen = formatDateTime(d.firstSeenAt);
       const name = seen ? `${deviceName(d)} (first seen ${seen})` : deviceName(d);
-      return d.answer ? `${name}: ${DEVICE_ANSWER_TEXT[d.answer]}` : name;
+      return d.answer ? `${name}: ${words[d.answer]}` : name;
     })
     .join("; ");
 }
@@ -521,7 +536,8 @@ export function validateFactValue(key: FactKey, input: unknown): unknown | null 
       const date = record.date ? plausibleDate(record.date) : null;
       if (record.date && !date) return null;
       const reference = typeof record.reference === "string" && record.reference.trim() ? record.reference.trim().slice(0, 80) : null;
-      return { value, date, reference, channel: null };
+      const answer = key === "access_record_requested" && value === "yes" && isRecordsAnswer(record.answer) ? { answer: record.answer } : {};
+      return { value, date, reference, channel: null, ...answer };
     }
     case "bank_reply": {
       const status = record.status;

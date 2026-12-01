@@ -134,7 +134,7 @@ const input = {
 const printed = async (builder = buildAccessRecords) => renderUpdateSections([await builder(input)]).sections[0].lines.map((l) => l.text)
 
 test('E-7: the column is not printed without both labels', async () => {
-  const lines = await printed(createAccessRecords({ institution: null, screenshot: null }))
+  const lines = (await printed(createAccessRecords({ institution: null, screenshot: null }))).filter((l) => String(l).includes('Entry: '))
   assert.equal(lines.length, 2)
   assert.ok(lines.every((l) => !/Source:/.test(l)))
 })

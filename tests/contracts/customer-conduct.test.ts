@@ -128,7 +128,7 @@ test('Decision 1, synthetic line 2: card payments approved on a device that is n
   const r = await buildCustomerConduct(input(cardOnlyCase, { provider: held }))
   const lines = printed(r)
   const record =
-    "The record shows 3 card payments authenticated by 3-D Secure with the digital token on the device labelled 'Phone model EX-300'. The complainant states that the device labelled 'Phone model EX-300' is not theirs."
+    "The record shows 3 card payments approved with the digital token on the device labelled 'Phone model EX-300'. The complainant states that the device labelled 'Phone model EX-300' is not theirs."
   const i = lines.indexOf(record)
   assert.ok(i >= 0, lines.join('\n'))
   assert.equal(lines[i + 1], RECORDS_DO_NOT_SHOW_WHO_APPROVED)

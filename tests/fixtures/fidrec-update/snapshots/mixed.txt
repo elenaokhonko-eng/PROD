@@ -4,6 +4,8 @@
 - Time: 10:12 on 20 May 2025; Entry: Payment authenticated; Device: Browser on laptop EX-LT; Device reference: dev-ex-0201; IP address: 192.0.2.33; Channel: internet banking; Authorised by: SMS one-time code; Sent to: registered mobile number; Source: Institution's record (E4)
 - Time: 10:20 on 20 May 2025; Entry: Payment authenticated; Device: Browser on laptop EX-LT; Device reference: dev-ex-0201; IP address: 192.0.2.33; Channel: internet banking; Authorised by: SMS one-time code; Sent to: registered mobile number; Source: Institution's record (E4)
 - Time: 09:15 on 22 May 2025; Entry: Access blocked; Channel: branch; Source: Institution's record (E4)
+The record shows logins from 1 device ID and 1 IP address between 10:02 on 20 May 2025 and 10:02 on 20 May 2025. (E4)
+First login from Device 1 (ID ending 0201): 10:02 on 20 May 2025. The record shows no alert or approval request sent to the Complainant. (E4)
 ## card_authentication_records: The institution's record of how the card payments were approved
 - Time: 11:00 on 20 May 2025; Card scheme: Mastercard; Entry mode: mobile wallet; Added to a mobile wallet: 11:00 on 20 May 2025; Wallet device: Phone model EX-400; Wallet authentication: SMS one-time code (E6)
 - Time: 11:30 on 20 May 2025; Payment: Payment 3 of S$860; Merchant: Example Online Marketplace; Amount in the record: S$860; Card scheme: Mastercard; Entry mode: online; Authentication: 3-D Secure with a one-time code; Authentication result: authenticated; Sent to: registered mobile number (E6)

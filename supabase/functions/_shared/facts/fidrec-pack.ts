@@ -9,8 +9,11 @@ import { APPROVED } from "./approved-wording.ts";
 import { differenceNote } from "./difference.ts";
 import { formatDate, formatMoney } from "./display.ts";
 import { DOCUMENT_CONFIDENCE_THRESHOLD } from "./extraction.ts";
-import { COMPLAINANT_ITEM_LABELS, DOCUMENT_LABELS, documentsShowing, type EvidenceFinding, evidenceLists, labelInPackVoice, POLICE_REPLY_SUGGESTION } from "./free-sections.ts";
-import { type BankReply, FACT_LABELS, type FactKey, type Instrument, type Money, type ReportedEvent, type Transaction } from "./keys.ts";
+import { COMPLAINANT_ITEM_LABELS, DOCUMENT_LABELS, documentsShowing, type EvidenceFinding, evidenceLists, labelInPackVoice, CREDIT_BUREAU_REPORT_SUGGESTION, POLICE_REPLY_SUGGESTION, POLICE_REPLY_SUGGESTION_PACK, suggestsCreditBureauReport } from "./free-sections.ts";
+import { isCreditBureauReportType } from "./rules/dispute-charges-checks.ts";
+import { creditLimitLine, remedyLines } from "./remedy.ts";
+import type { ChargeOnDisputedAmount } from "./update/contract.ts";
+import { type AccountType, type BankReply, FACT_LABELS, type FactKey, type Instrument, type Money, type ReportedEvent, type Transaction } from "./keys.ts";
 import { ACCOUNT_SENTENCE_RULE, moneyTakenFrom, withAccountSentence, givenWords, keepingGivenWords, theInstitution, withCapitalComplainant, withoutAccountFact } from "./pack-voice.ts";
 import { appliesToCase, appliesToLabel, instrumentsOf } from "./rules/instrument-scope.ts";
 import { type FidrecPackCheck, fidrecPackCheck, FIDREC_RULES } from "./rules/fidrec.ts";
@@ -312,6 +315,8 @@ function chosenValues(finding: Tier0Finding): StoredValue[] {
 // The evidence pipeline's document types (evidence_processed_v2), named by kind.
 const EVIDENCE_KIND_LABELS: Record<string, string> = {
   PHISHING_EMAIL_COPY_OR_DESCRIPTION: "the scam message (uploaded)",
+  // E-6.
+  PAYMENT_ALERT_SCREENSHOTS: "screenshots of payment alerts (uploaded)",
   BANK_ACCOUNT_STATEMENT_SHOWING_TRANSACTIONS: "your bank statement (uploaded)",
   CREDIT_CARD_STATEMENT_SHOWING_TRANSACTIONS: "your card statement (uploaded)",
   SMS_LOG_ALL_TRANSACTION_NOTIFICATIONS: "your SMS alerts (uploaded)",
@@ -411,9 +416,10 @@ export function policeReplyEvidenceIds(index: readonly EvidenceIndexEntry[], doc
 export function policeReplyChecklistItem(
   shown: readonly string[],
   provided: boolean,
-): { label: string; present: boolean } | null {
+  suggestion: string = POLICE_REPLY_SUGGESTION_PACK,
+): { label: string; present: boolean; optional?: boolean } | null {
   const factLabel = FACT_LABELS.police_investigation_reply;
-  if (!provided) return { label: POLICE_REPLY_SUGGESTION, present: false };
+  if (!provided) return { label: suggestion, present: false, optional: true };
   if (shown.some((s) => s.startsWith(`${factLabel}:`))) return null;
   // Wording awaiting Elena's approval.
   return { label: `${factLabel}: shown by ${DOCUMENT_LABELS[POLICE_REPLY_DOCUMENT_TYPE]}.`, present: true };
@@ -788,10 +794,20 @@ export function fidrecRouteText(
   route: FidrecPackCheck,
   finalReply: FinalReplyBasis | null = null,
   today?: string,
-  /** U-1, with the update's switch on only: the complaint is already filed with FIDReC. */
-  filed = false,
+  /** U-1, with the update's switch on only: what the person says about having filed with FIDReC. */
+  filing: ReportedEvent | null = null,
 ): string {
   const fee = `If the case goes to adjudication, FIDReC charges individuals a S$${FIDREC_RULES.adjudicationFeeSgd.individual} case fee.`;
+  // U-1: a complaint already filed is told neither that the six months have ended nor that FIDReC must still receive
+  // it. B-1, B-2 and B-2a (Elena, 1 Dec 2026) state the filing.
+  const filed = filing?.value === "yes";
+  // B-2a: filed, with no date given.
+  const filedLine = !filed
+    ? null
+    : filing?.date
+    ? `The Complainant states the complaint was filed with FIDReC on ${formatDate(filing.date)}${filing.reference ? `, reference ${filing.reference}` : ""}.`
+    : "The Complainant states the complaint has been filed with FIDReC.";
+  const lines = (...parts: Array<string | null>) => parts.filter(Boolean).join(" ");
   // Part B walk-through (25 Nov). PB-24: a confirmed final reply read from a letter carries no "qualifies" answer, so
   // the route fell back to "the complaint is not resolved" and the deadline a customer acts on was left out; it is now
   // counted from any confirmed final reply. PB-13 (wording chosen by Elena, 25 Nov): the line says whose date it is
@@ -802,20 +818,20 @@ export function fidrecRouteText(
     const dated = finalReply.letterEvidenceId
       ? `The institution's letter dated ${formatDate(finalReply.date)} says it is its final reply (${finalReply.letterEvidenceId}).`
       : `The Complainant states the final reply is dated ${formatDate(finalReply.date)}.`;
+    if (filed) return lines(dated, filedLine, fee);
     // CR-2 (27 Nov): after the six months, both dates, the rules and the passage on what a final reply is, each once.
     if (today && deadline < today) {
-      // U-1: a complaint already filed is not told that the six months have ended.
-      if (filed) return `${dated} ${fee}`;
       return `${dated} Six months from that date ended on ${formatDate(deadline)} (Rule 13(1)(ii); Rule 5(vi)). ${FINAL_REPLY_EXPIRED_NOTE} ${fee}`;
     }
     return `${dated} Counted from that date, FIDReC must receive the complaint by ${formatDate(deadline)} (six months after the final reply). ${fee}`;
   }
   if (route.available && route.route === "final_reply") {
+    if (filed) return lines("The institution gave its final reply.", filedLine, fee);
     return `The institution gave its final reply. FIDReC must receive the complaint by ${formatDate(route.deadline)} (six months after the final reply). ${fee}`;
   }
-  if (route.available && route.route === "answered") return `The institution has answered the complaint and the matter is not resolved (Rule 13(1)(i)). ${fee}`;
-  if (route.available) return `The complainant complained in writing more than four weeks ago and the complaint is not resolved. ${fee}`;
-  return fee;
+  if (route.available && route.route === "answered") return lines("The institution has answered the complaint and the matter is not resolved (Rule 13(1)(i)).", filedLine, fee);
+  if (route.available) return lines("The complainant complained in writing more than four weeks ago and the complaint is not resolved.", filedLine, fee);
+  return lines(filedLine, fee);
 }
 
 // PB-23 (Part B walk-through, 25 Nov; wording chosen by Elena): an investment scam met the SRF's phishing duties
@@ -849,7 +865,12 @@ export interface FidrecPackReport {
   disputed_transactions: Array<Record<string, string>>;
   total_loss: string | null;
   evidence_index: Array<{ id: string; document: string }>;
-  evidence_checklist: Array<{ label: string; present: boolean; differs?: boolean }>;
+  evidence_checklist: Array<{ label: string; present: boolean; differs?: boolean; optional?: boolean }>;
+  /** Only with the switch on: "Remedy sought" (U-2) and the credit limit line (U-3). */
+  remedy_sought?: string[];
+  credit_limit_line?: string | null;
+  /** The same list for the screen, which speaks to "you" (Elena, 1 Dec 2026). Only printed packs use the other. */
+  screen_checklist: Array<{ label: string; present: boolean; differs?: boolean; optional?: boolean }>;
   route: string;
   rules_assessment: string;
   /** Whether the institution's position was written from its final-reply letter. */
@@ -892,9 +913,13 @@ export function assembleFidrecPack(args: {
   finalReplyUsed: boolean;
   clauses?: readonly RegulatoryClause[];
   /** The rendered update sections, when FIDREC_UPDATE_SECTIONS_ENABLED is on. Absent: the report is unchanged. */
-  update?: (RenderedUpdate & { generatedOn: string }) | null;
+  update?: (RenderedUpdate & { generatedOn: string; remedySrfLine?: string | null }) | null;
   /** CR-1, switch on only: the E-numbers of the documents read as the police's reply (`policeReplyEvidenceIds`). */
   policeReplyEvidenceIds?: readonly string[];
+  /** U-3: the credit limit the card statements show (`cardStatementLimit`). */
+  creditLimit?: number | null;
+  /** The kinds of the case's documents (`verified_document_type`), for A-18. */
+  documentTypes?: ReadonlyArray<string | null>;
   /** Singapore date (YYYY-MM-DD), to say whether the six months after the final reply have passed. */
   today?: string;
 }): FidrecPackReport {
@@ -905,9 +930,21 @@ export function assembleFidrecPack(args: {
     evidenceId: (documentId) => args.evidenceIndex.find((e) => e.documentId === documentId)?.id ?? null,
   });
   // CR-1: the police's reply in the list of documents to provide, as optional; switch on only.
-  const policeReply = args.update
-    ? policeReplyChecklistItem(shown, (args.policeReplyEvidenceIds?.length ?? 0) > 0 || Boolean(facts.police_investigation_reply?.value))
+  const policeProvided = (args.policeReplyEvidenceIds?.length ?? 0) > 0 || Boolean(facts.police_investigation_reply?.value);
+  const policeReply = args.update ? policeReplyChecklistItem(shown, policeProvided) : null;
+  // The screen's list, in the screen's words. A-18 shows there too, with the switch on only.
+  const screen = evidenceLists(facts, args.findings);
+  const screenPolice = args.update ? policeReplyChecklistItem(screen.shown, policeProvided, POLICE_REPLY_SUGGESTION) : null;
+  const screenBureau = args.update && suggestsCreditBureauReport(confirmedValue<string[]>(facts, "account_types")) &&
+      !(args.documentTypes ?? []).some(isCreditBureauReportType)
+    ? { label: CREDIT_BUREAU_REPORT_SUGGESTION, present: false, optional: true }
     : null;
+  const screenChecklist = [
+    ...screen.shown.map((label) => ({ label, present: true, ...(screen.differs.includes(label) ? { differs: true } : {}) })),
+    ...screen.missing.map((label) => ({ label, present: false })),
+    ...(screenPolice ? [screenPolice] : []),
+    ...(screenBureau ? [screenBureau] : []),
+  ];
   const loss = confirmedValue<Money>(facts, "total_loss");
   const srf = assessSrf(srfFactsFromSnapshot(facts));
   const printed = args.update ? { update_sections: args.update.sections } : {};
@@ -922,7 +959,7 @@ export function assembleFidrecPack(args: {
     : {};
   // "The institution", not "the bank", in what was written for the pack; quotations stay as written.
   const prose = mapFidrecPackProse(args.prose, theInstitution);
-  const report = withCapitalComplainant<FidrecPackReport>({
+  const report = withCapitalComplainant<Omit<FidrecPackReport, "screen_checklist">>({
     report_version: FIDREC_PACK_VERSION,
     ...prose,
     executive_summary: withAccountSentence(prose.executive_summary, moneyTakenFrom(facts, "complainant")),
@@ -950,12 +987,24 @@ export function assembleFidrecPack(args: {
       args.route,
       finalReplyBasis(facts, args.findings, args.evidenceIndex),
       args.today,
-      Boolean(args.update) && confirmedValue<ReportedEvent>(facts, "fidrec_filed")?.value === "yes",
+      args.update ? confirmedValue<ReportedEvent>(facts, "fidrec_filed") : null,
     ),
     rules_assessment: srfAssessmentText(srf, "complainant"),
     final_reply_used: args.finalReplyUsed,
     prose_source: args.source,
   });
   // The update's sections arrive already in the pack's voice, with their quotations untouched (update/render.ts).
-  return { ...report, ...printed, ...pinned };
+  // Added after the pack's wording rules: the screen's words stay the screen's.
+  const payments = confirmedValue<Transaction[]>(facts, "transactions") ?? [];
+  const srfApplies = srf.portions.some((p) => p.kind === "srf" && p.assessment === "likely_in_scope");
+  const remedy = args.update
+    ? {
+      remedy_sought: [
+        ...remedyLines("complainant", payments, confirmedValue<ChargeOnDisputedAmount[]>(facts, "charges_on_disputed_amount") ?? []),
+        ...(srfApplies && args.update.remedySrfLine ? [args.update.remedySrfLine] : []),
+      ],
+      credit_limit_line: creditLimitLine(args.creditLimit ?? null, payments, confirmedValue<AccountType[]>(facts, "account_types") ?? []),
+    }
+    : {};
+  return { ...report, screen_checklist: screenChecklist, ...remedy, ...printed, ...pinned };
 }

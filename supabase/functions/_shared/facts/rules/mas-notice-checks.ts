@@ -83,19 +83,19 @@ export function createMasNoticeChecks(options: MasNoticeCheckOptions = {}): Sect
     const card = paymentsIn(input.payments, "card");
     if (!account.length && !card.length) return w.result();
 
-    const onDate = earliestDate(input.payments.map((p) => p.date));
-    if (account.length) await w.statementOn(LINK_STATEMENT_KEYS.masRequirement, earliestDate(account.map((p) => p.date)));
-    if (card.length) await w.statementOn(CARD_OPENING_STATEMENT_KEY, earliestDate(card.map((p) => p.date)));
-
     const cls = options.classify ? options.classify(input) : noticeClassOf(input.institution, factValue(input.facts, "institution_names")?.[0]?.type ?? null);
+    // Elena, 1 Dec 2026: where nothing is set beside the records, the section is left out.
     if (!cls) return w.result();
     const route = routes[cls];
     const clauseKey = route.customerInformationClause;
+    const onDate = earliestDate(input.payments.map((p) => p.date));
     if (!clauseKey) {
       // Not located yet: nothing to set the records beside. The run shows which notice is waiting.
       await w.clauseText(route.documents[0], onDate);
       return w.result();
     }
+    if (account.length) await w.statementOn(LINK_STATEMENT_KEYS.masRequirement, earliestDate(account.map((p) => p.date)));
+    if (card.length) await w.statementOn(CARD_OPENING_STATEMENT_KEY, earliestDate(card.map((p) => p.date)));
 
     // Link statements follow account lines only; with account payments the opening has already printed the bridge.
     const group: PaymentGroup = account.length ? "account" : "card";

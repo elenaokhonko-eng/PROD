@@ -1,7 +1,8 @@
 // The FIDReC pack with the update, in the order Elena approved (requirement U-10, section 15.2, 30 Nov 2026). Sections
 // that repeat each other are merged; every comparison line and clause reference is kept. The evidence checklist is for
-// the Complainant only: it stays on the screen and is not printed here. "Remedy sought", the second section of that
-// order, is added once its sentences are approved (U-2). "Other standards" prints nothing until it has content.
+// the Complainant only: it stays on the screen and is not printed here. "Remedy sought" (U-2) comes first, above the
+// executive summary, so that it is always on page one (Elena, 1 Dec 2026).
+// "Other standards" prints nothing until it has content.
 
 import { APPROVED } from "@/lib/facts"
 import type { FidrecPackWithUpdate } from "@/lib/server/facts/fidrec-pack-pdf"
@@ -92,6 +93,10 @@ export async function fidrecPackBody(builder: PackDocument, pack: FidrecPackWith
     await writeLines(builder, section.lines)
   }
 
+  if (pack.remedy_sought?.length) {
+    await builder.addSubHeading("Remedy sought")
+    for (const line of pack.remedy_sought) await builder.addParagraph(line)
+  }
   if (pack.executive_summary) {
     await builder.addSubHeading("Executive summary")
     await builder.addParagraph(pack.executive_summary)
@@ -119,6 +124,7 @@ export async function fidrecPackBody(builder: PackDocument, pack: FidrecPackWith
   if (!pack.disputed_transactions?.length) await builder.addParagraph(APPROVED.noPayments)
   await builder.addTable(pack.disputed_transactions ?? [])
   await builder.addParagraph(pack.total_loss ? `Amount lost: ${pack.total_loss}` : APPROVED.noTotal)
+  if (pack.credit_limit_line) await builder.addParagraph(pack.credit_limit_line)
 
   for (const id of RECORDS) await update(id)
 

@@ -1,3 +1,4 @@
+import { checklistStatus } from '../../lib/types/report'
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import test from 'node:test'
@@ -17,9 +18,12 @@ test('O-1: a document showing another value is marked "Differs:", never "Shown:"
   assert.equal(lists.differs.length, 1)
   assert.ok(lists.shown.includes(lists.differs[0]))
   for (const pack of ['bank-pack', 'fidrec-pack']) assert.match(readFileSync(`supabase/functions/_shared/facts/${pack}.ts`, 'utf8'), /differs: true/, pack)
-  for (const file of ['lib/server/facts/bank-pack-pdf.ts', 'lib/server/facts/fidrec-pack-pdf.ts', 'components/state-machine/layer2/report-view.tsx', 'components/state-machine/layer3/fidrec-pack-view.tsx']) {
-    assert.match(readFileSync(file, 'utf8'), /Differs/, file)
+  // The two files and the FIDReC screen share one label rule (A-19); the bank pack screen writes its own.
+  assert.equal(checklistStatus({ present: true, differs: true }), 'Differs')
+  for (const file of ['lib/server/facts/bank-pack-pdf.ts', 'lib/server/facts/fidrec-pack-pdf.ts', 'components/state-machine/layer3/fidrec-pack-view.tsx']) {
+    assert.match(readFileSync(file, 'utf8'), /checklistStatus\(item\)/, file)
   }
+  assert.match(readFileSync('components/state-machine/layer2/report-view.tsx', 'utf8'), /Differs/)
 })
 
 test('O-5: an acknowledgement is stated as one, entries are in date order, and an undated entry says so', () => {

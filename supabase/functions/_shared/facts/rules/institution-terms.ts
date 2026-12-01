@@ -205,6 +205,17 @@ export async function resolveTermRequest(
 }
 
 /**
+ * The line above a bank's own clause (wording approved by Elena, 1 Dec 2026). The bank's name is not added where the
+ * title already starts with it, and "clause" goes only before a bare number: a reference such as "clause 3",
+ * "Section B, clause 15" or a heading prints as it is.
+ */
+function clauseHeading(institutionName: string, title: string, clauseRef: string | null, on: string): string {
+  const named = title.toLowerCase().startsWith(institutionName.toLowerCase()) && !/^[\p{L}\p{N}]/u.test(title.slice(institutionName.length));
+  const ref = clauseRef ? `, ${/^\d/.test(clauseRef) ? "clause " : ""}${clauseRef}` : "";
+  return `${named ? "" : `${institutionName}'s `}${title}, version in force on ${on}${ref}:`;
+}
+
+/**
  * Prints a resolved `fault_definition` request (4e): the attributed clause (quoted, or reference and link when
  * `quote_mode = reference_only`), then one fixed line chosen by code from the person-set outcome.
  */
@@ -223,8 +234,7 @@ export function printFaultDefinition(out: SectionWriter, resolved: ResolvedTermR
   const { request, clauses } = resolved;
   for (const clause of clauses) {
     out.cite(clause, resolved.onDate);
-    const ref = clause.clause_ref ? `, clause ${clause.clause_ref}` : "";
-    const head = `${institutionName}'s ${clause.title}, version in force on ${on}${ref}:`;
+    const head = clauseHeading(institutionName, clause.title, clause.clause_ref, on);
     if (request.quote_mode === "quote") {
       out.text(head, { clauseKeys: [clause.clause_key] });
       out.text(`"${clause.text_content}"`, { clauseKeys: [clause.clause_key] });
