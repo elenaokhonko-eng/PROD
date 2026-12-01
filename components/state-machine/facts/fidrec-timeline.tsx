@@ -9,7 +9,7 @@ import { useState } from 'react'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import type { FidrecPackCheck } from '@/lib/facts'
-import { FIDREC_NOT_COMPLAINED, fidrecWaitingText, singaporeToday, type FidrecTimeline } from '@/lib/journey/fidrec-timeline'
+import { FIDREC_FILED_QUESTION, FIDREC_FILED_QUESTION_ON, FIDREC_NOT_COMPLAINED, fidrecWaitingText, singaporeToday, type FidrecTimeline } from '@/lib/journey/fidrec-timeline'
 
 type Choice = boolean | null
 type Answered = FidrecTimeline['answered']
@@ -65,6 +65,9 @@ export function FidrecTimelineForm({ initial, onSave }: { initial: FidrecTimelin
   const [answered, setAnswered] = useState<Answered>(initial?.answered ?? null)
   const [final, setFinal] = useState<Choice>(initial?.final ?? null)
   const [replyDate, setReplyDate] = useState(initial?.replyDate ?? '')
+  const [filed, setFiled] = useState<Choice>(initial?.filed ?? null)
+  const [filedDate, setFiledDate] = useState(initial?.filedDate ?? '')
+  const [filedReference, setFiledReference] = useState(initial?.filedReference ?? '')
   const [saving, setSaving] = useState(false)
   const [error, setError] = useState<string | null>(null)
 
@@ -73,7 +76,8 @@ export function FidrecTimelineForm({ initial, onSave }: { initial: FidrecTimelin
       complained === false ||
       (complained === true && isDate(complaintDate) &&
         (answered === 'no' || answered === 'looking' || (answered === 'answer' && final !== null && isDate(replyDate))))
-    if (!complete || complained === null) {
+    const filedComplete = !FIDREC_FILED_QUESTION_ON || filed === false || (filed === true && isDate(filedDate))
+    if (!complete || !filedComplete || complained === null) {
       setError('Please answer each question and enter the date.')
       return
     }
@@ -87,6 +91,9 @@ export function FidrecTimelineForm({ initial, onSave }: { initial: FidrecTimelin
         answered: complained ? answered : null,
         replyDate: replied ? replyDate : null,
         final: replied ? final : null,
+        ...(FIDREC_FILED_QUESTION_ON
+          ? { filed: filed === true, filedDate: filed ? filedDate : null, filedReference: filed ? filedReference.trim() : null }
+          : {}),
       })
     } catch {
       setError('We couldn’t save that. Please try again.')
@@ -109,6 +116,26 @@ export function FidrecTimelineForm({ initial, onSave }: { initial: FidrecTimelin
             void save()
           }}
         >
+          {FIDREC_FILED_QUESTION_ON ? (
+            <>
+              <YesNo legend={FIDREC_FILED_QUESTION.asked} name="filed" value={filed} no={FIDREC_FILED_QUESTION.no} onChange={setFiled} />
+              {filed ? (
+                <>
+                  <DateField label={FIDREC_FILED_QUESTION.date} name="filed-date" value={filedDate} onChange={setFiledDate} />
+                  <label className="block space-y-1 text-sm">
+                    <span className="font-medium">{FIDREC_FILED_QUESTION.reference}</span>
+                    <input
+                      type="text"
+                      name="filed-reference"
+                      className="block min-h-11 w-full rounded-control border px-3"
+                      value={filedReference}
+                      onChange={(event) => setFiledReference(event.target.value)}
+                    />
+                  </label>
+                </>
+              ) : null}
+            </>
+          ) : null}
           <YesNo legend="Have you complained to your bank in writing?" name="complained" value={complained} no="Not yet" onChange={setComplained} />
           {complained ? (
             <>

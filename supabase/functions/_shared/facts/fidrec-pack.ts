@@ -790,10 +790,17 @@ export function fidrecRouteText(
   route: FidrecPackCheck,
   finalReply: FinalReplyBasis | null = null,
   today?: string,
-  /** U-1, with the update's switch on only: the complaint is already filed with FIDReC. */
-  filed = false,
+  /** U-1, with the update's switch on only: what the person says about having filed with FIDReC. */
+  filing: ReportedEvent | null = null,
 ): string {
   const fee = `If the case goes to adjudication, FIDReC charges individuals a S$${FIDREC_RULES.adjudicationFeeSgd.individual} case fee.`;
+  // U-1: a complaint already filed is told neither that the six months have ended nor that FIDReC must still receive
+  // it. B-1 and B-2 (Elena, 1 Dec 2026) state the filing where its date is known.
+  const filed = filing?.value === "yes";
+  const filedLine = filed && filing?.date
+    ? `The Complainant states the complaint was filed with FIDReC on ${formatDate(filing.date)}${filing.reference ? `, reference ${filing.reference}` : ""}.`
+    : null;
+  const lines = (...parts: Array<string | null>) => parts.filter(Boolean).join(" ");
   // Part B walk-through (25 Nov). PB-24: a confirmed final reply read from a letter carries no "qualifies" answer, so
   // the route fell back to "the complaint is not resolved" and the deadline a customer acts on was left out; it is now
   // counted from any confirmed final reply. PB-13 (wording chosen by Elena, 25 Nov): the line says whose date it is
@@ -804,20 +811,20 @@ export function fidrecRouteText(
     const dated = finalReply.letterEvidenceId
       ? `The institution's letter dated ${formatDate(finalReply.date)} says it is its final reply (${finalReply.letterEvidenceId}).`
       : `The Complainant states the final reply is dated ${formatDate(finalReply.date)}.`;
+    if (filed) return lines(dated, filedLine, fee);
     // CR-2 (27 Nov): after the six months, both dates, the rules and the passage on what a final reply is, each once.
     if (today && deadline < today) {
-      // U-1: a complaint already filed is not told that the six months have ended.
-      if (filed) return `${dated} ${fee}`;
       return `${dated} Six months from that date ended on ${formatDate(deadline)} (Rule 13(1)(ii); Rule 5(vi)). ${FINAL_REPLY_EXPIRED_NOTE} ${fee}`;
     }
     return `${dated} Counted from that date, FIDReC must receive the complaint by ${formatDate(deadline)} (six months after the final reply). ${fee}`;
   }
   if (route.available && route.route === "final_reply") {
+    if (filed) return lines("The institution gave its final reply.", filedLine, fee);
     return `The institution gave its final reply. FIDReC must receive the complaint by ${formatDate(route.deadline)} (six months after the final reply). ${fee}`;
   }
-  if (route.available && route.route === "answered") return `The institution has answered the complaint and the matter is not resolved (Rule 13(1)(i)). ${fee}`;
-  if (route.available) return `The complainant complained in writing more than four weeks ago and the complaint is not resolved. ${fee}`;
-  return fee;
+  if (route.available && route.route === "answered") return lines("The institution has answered the complaint and the matter is not resolved (Rule 13(1)(i)).", filedLine, fee);
+  if (route.available) return lines("The complainant complained in writing more than four weeks ago and the complaint is not resolved.", filedLine, fee);
+  return lines(filedLine, fee);
 }
 
 // PB-23 (Part B walk-through, 25 Nov; wording chosen by Elena): an investment scam met the SRF's phishing duties
@@ -968,7 +975,7 @@ export function assembleFidrecPack(args: {
       args.route,
       finalReplyBasis(facts, args.findings, args.evidenceIndex),
       args.today,
-      Boolean(args.update) && confirmedValue<ReportedEvent>(facts, "fidrec_filed")?.value === "yes",
+      args.update ? confirmedValue<ReportedEvent>(facts, "fidrec_filed") : null,
     ),
     rules_assessment: srfAssessmentText(srf, "complainant"),
     final_reply_used: args.finalReplyUsed,
