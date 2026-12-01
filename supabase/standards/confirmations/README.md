@@ -55,6 +55,13 @@ a `statement_reviews` entry names that edition, even where the edition changes n
 version waits on every statement resting on a clause it holds. `load.ts --sheet-dir` writes, beside each edition's
 verification sheet, a `.statements.html` sheet setting each statement beside its clauses.
 
+## Not in use
+
+`../not-in-use.json` lists the statements and term requests the platform has set aside because no pack section reads
+them (Elena, 1 Dec 2026). They are not loaded, no version waits on them, and a record that answers one stops the run.
+The mark is not a person's review, and it is not `retired`, which is a review's answer. `confirm.ts` lists them as
+`NOT IN USE`. To bring one back into use, remove its line; it then waits for its confirmation and reviews as usual.
+
 ## Bank term requests (approval C-2)
 
 `scripts/standards/seed.ts` loads the DBS requests only, once their documents are loaded (run it again after the

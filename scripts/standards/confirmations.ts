@@ -11,7 +11,7 @@
 import { readdirSync, readFileSync } from "node:fs"
 import { join } from "node:path"
 import type { Manifest } from "./manifest.ts"
-import type { RuleCitation, SeedStatement, SeedTermRequest } from "./seeds.ts"
+import { isStatementNotInUse, isTermRequestNotInUse, type NotInUse, type RuleCitation, type SeedStatement, type SeedTermRequest } from "./seeds.ts"
 import { sha256Hex } from "./segment.ts"
 
 export const CONFIRMATIONS_DIR = "supabase/standards/confirmations"
@@ -241,6 +241,8 @@ export interface ConfirmationPlan {
   versions: PlannedVersion[]
   approvals: PlannedApproval[]
   terms: PlannedTerm[]
+  /** Set aside by the platform: shown with the plan, never written as a review. */
+  notInUse?: NotInUse
 }
 
 function byDateThenFile(a: NamedManifest, b: NamedManifest): number {
@@ -260,10 +262,22 @@ export function planConfirmations(input: {
   statements: SeedStatement[]
   citations: RuleCitation[]
   termRequests?: SeedTermRequest[]
+  notInUse?: NotInUse
 }): ConfirmationPlan {
   const errors = input.files.flatMap(validateConfirmationFile)
   const stale: string[] = []
-  if (errors.length) return { errors, stale, versions: [], approvals: [], terms: [] }
+  // Nothing can be recorded for what is not in use: remove its line from the register first.
+  const { notInUse } = input
+  const setAside = (file: string, label: string) => errors.push(`${file}: ${label} is not in use: nothing can be recorded for it`)
+  for (const f of input.files) {
+    for (const t of [...(f.term_confirmations ?? []), ...(f.term_reviews ?? [])]) {
+      if (isTermRequestNotInUse(notInUse, t)) setAside(f.file, `term request ${termName(t)}`)
+    }
+    for (const s of [...(f.statement_reviews ?? []), ...(f.statements ?? [])]) {
+      if (isStatementNotInUse(notInUse, s)) setAside(f.file, `statement ${s.statement_key} r${s.revision}`)
+    }
+  }
+  if (errors.length) return { errors, stale, versions: [], approvals: [], terms: [], notInUse }
 
   const manifestByFile = new Map(input.manifests.map((m) => [m.file, m]))
   const statementByKey = new Map(input.statements.map((s) => [`${s.statement_key} r${s.revision}`, s]))
@@ -404,6 +418,7 @@ export function planConfirmations(input: {
     if (!m.version.effective_from) waitingOn.push("an in-force date (the manifest has none, and a version cannot be verified without one)")
     const hashesFor = (keys: string[]) => keys.filter((k) => newHashes.has(k)).sort().map((k) => newHashes.get(k)!)
     for (const s of input.statements) {
+      if (isStatementNotInUse(notInUse, s)) continue
       const review = reviews.get(reviewKey(named.file, "statement", s.statement_key, s.revision))
       if (review) planned.push({ ...review, clause_text_sha256: hashesFor(s.clause_keys) })
       // A card scheme statement counts for an edition only where it was reviewed against that edition (C-1), so every
@@ -420,7 +435,7 @@ export function planConfirmations(input: {
       else if (keys.some((k) => changed.has(k))) waitingOn.push(`rule ${ruleId}`)
     }
     for (const request of requests) {
-      if (request.document_key !== m.document.document_key) continue
+      if (request.document_key !== m.document.document_key || isTermRequestNotInUse(notInUse, request)) continue
       const name = termName(request)
       const term = terms.get(name)
       const review = reviews.get(reviewKey(named.file, "term", name, null))
@@ -468,7 +483,7 @@ export function planConfirmations(input: {
       approvals.push({ statement, by: f.by, at: f.at, clauses_as_of: a.clauses_as_of, text_sha256: a.text_sha256, waitingOn })
     }
   }
-  return { errors, stale, versions, approvals, terms: [...terms.values()] }
+  return { errors, stale, versions, approvals, terms: [...terms.values()], notInUse }
 }
 
 /** The plan in words, for the person who made the records. */
@@ -488,5 +503,10 @@ export function describePlan(plan: ConfirmationPlan): string {
     else lines.push(`READY  statement ${name}: approved by ${a.by} at ${a.at}, as of ${a.clauses_as_of}`)
   }
   if (!lines.length) lines.push("No confirmations recorded.")
+  if (plan.notInUse) {
+    const mark = `marked by the platform on ${plan.notInUse.marked_on}; no review recorded`
+    for (const t of plan.notInUse.term_requests) lines.push(`NOT IN USE  term request ${termName(t)}: ${mark}`)
+    for (const s of plan.notInUse.statements) lines.push(`NOT IN USE  statement ${s.statement_key} r${s.revision}: ${mark}`)
+  }
   return lines.join("\n")
 }

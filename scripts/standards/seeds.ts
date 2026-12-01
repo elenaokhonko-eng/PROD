@@ -38,6 +38,32 @@ export const SEEDED_TERM_INSTITUTIONS = ["dbs"]
 
 export type SeedTermRequest = TermRequestRow
 
+export const NOT_IN_USE_FILE = "supabase/standards/not-in-use.json"
+
+/**
+ * What the platform has set aside because no pack reads it: not loaded, never waited on, and nothing can be recorded
+ * against it. It is not a person's review, and not "retired", which is a review's answer.
+ */
+export interface NotInUse {
+  marked_by: "platform"
+  marked_on: string
+  reason: string
+  term_requests: Array<{ institution: string; product: string; purpose: string }>
+  statements: Array<{ statement_key: string; revision: number }>
+}
+
+export function readNotInUse(path = NOT_IN_USE_FILE): NotInUse {
+  return JSON.parse(readFileSync(path, "utf8")) as NotInUse
+}
+
+export function isTermRequestNotInUse(notInUse: NotInUse | undefined, r: { institution: string; product: string; purpose: string }): boolean {
+  return !!notInUse?.term_requests.some((n) => n.institution === r.institution && n.product === r.product && n.purpose === r.purpose)
+}
+
+export function isStatementNotInUse(notInUse: NotInUse | undefined, s: { statement_key: string; revision: number }): boolean {
+  return !!notInUse?.statements.some((n) => n.statement_key === s.statement_key && n.revision === s.revision)
+}
+
 /** Every bank's term requests, as written in the seed files. */
 export function readTermRequests(dir = TERM_REQUESTS_DIR): SeedTermRequest[] {
   return readdirSync(dir).filter((f) => f.endsWith(".json")).sort()
@@ -108,15 +134,17 @@ export function buildSeedSql(input: {
   termRequests?: SeedTermRequest[]
   /** The banks whose requests are loaded. */
   termInstitutions?: string[]
+  /** Statements and requests left out of the load. */
+  notInUse?: NotInUse
 }): string {
   const inst = input.institutions.map((i) => `  (${sqlLiteral(i.code)}, ${sqlLiteral(i.name)}, ${sqlTextArray(i.aliases)})`)
-  const stmts = input.statements.map((s) => `  (${[
+  const stmts = input.statements.filter((s) => !isStatementNotInUse(input.notInUse, s)).map((s) => `  (${[
     sqlLiteral(s.statement_key), String(s.revision), sqlLiteral(s.framework), sqlTextArray(s.applies_to_instrument),
     sqlLiteral(s.text), sqlTextArray(s.clause_keys), sqlTextArray(s.exclusion_clause_keys),
   ].join(", ")})`)
   const cites = input.citations.map((c) => `  (${sqlLiteral(c.rule_id)}, ${sqlLiteral(c.clause_key)}, ${sqlLiteral(c.source_file)})`)
   const loaded = input.termInstitutions ?? SEEDED_TERM_INSTITUTIONS
-  const terms = (input.termRequests ?? []).filter((t) => loaded.includes(t.institution)).map((t) => `  (${[
+  const terms = (input.termRequests ?? []).filter((t) => loaded.includes(t.institution) && !isTermRequestNotInUse(input.notInUse, t)).map((t) => `  (${[
     sqlLiteral(t.institution), sqlLiteral(t.product), sqlLiteral(t.purpose), sqlLiteral(t.document_key),
     `${sqlLiteral(JSON.stringify(t.selector))}::jsonb`, sqlLiteral(t.quote_mode),
   ].join(", ")})`)
