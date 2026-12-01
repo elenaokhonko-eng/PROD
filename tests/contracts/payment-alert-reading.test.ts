@@ -51,12 +51,15 @@ const tables = (): Record<string, Row[]> => ({
   case_documents_content: [{ id: 'c1', text_content: text }],
 })
 
+// The parts are read at the same time, so the order in which they reach the model is not fixed: nothing here may rest on it.
+const FIRST_PART = 'This is part 1 of '
+
 /** Answers each part with one entry per alert line it was sent, and, as the model may, names a later part a statement. */
 const model = (asked: string[], entries: (lines: string[]) => string[] = (all) => all) => async (prompt: string) => {
   asked.push(prompt)
   const lines = [...new Set(prompt.split('\n').filter((l) => /Synthetic Bank alert: you paid/.test(l)))]
   return {
-    document_type: asked.length === 1 ? 'payment_alerts' : 'bank_statement',
+    document_type: prompt.includes(FIRST_PART) ? 'payment_alerts' : 'bank_statement',
     access_events: entries(lines).map((quote) => ({ timestamp: `2026-08-14T${quote.slice(12, 17)}`, kind: 'alert_sent', payment_alert: true, quote, confidence: 0.9 })),
   }
 }
@@ -71,7 +74,9 @@ test('143 alerts are read as events, with no payment and nothing read again as l
   assert.equal(stored(db, 'transactions').length, 0)
   // 143 lines go in three parts of at most 60: three calls means no part was read again as having lost payments.
   assert.equal(asked.length, 3)
-  assert.ok(asked.slice(1).every((p) => p.includes('of a list of alert messages, not a statement.')))
+  const later = asked.filter((p) => !p.includes(FIRST_PART))
+  assert.equal(later.length, 2)
+  assert.ok(later.every((p) => p.includes('of a list of alert messages, not a statement.')))
 })
 
 test('a reading that misses some alerts keeps none of them', async () => {
