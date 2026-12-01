@@ -1519,6 +1519,20 @@ The walkthrough sheet is rewritten for `c20d89d`. Elena's walkthrough is also he
 
 **Checked.** Failing tests first (the date test showed the gate's date pair 6). Type check, build, project checks, 891 tests (1 skipped). Confirm step in a locally served app with made-up facts: date box, amount box, both, a date to be corrected, nothing outstanding. The new picture reached Ready on staging in 20 s (case db4c4990). Not checked: the confirm step on staging with a real case; the browser tests themselves.
 
+### 12.60 b8c632f on staging; confirm step checked; gate run started (1 Dec)
+
+**Decisions (Elena).** Approved: "1 fact left to check." / "2 facts left to check."; "Tick the boxes above to continue." for more than one unticked box; "Correct the date above to continue." for a date that must be corrected; "Tick the box above to continue.". Then: merge, deploy web and worker, check the confirm step on staging in all three states, refresh the saved test cases, one gate run, no retries. Settings file left as it is until #121 is in production.
+
+**Staging.** release/part-b-fixes = b8c632f on web and worker. No migration, no function. To undo: redeploy both at cb07979.
+
+**Confirm step on staging (case e58e9891, free evaluation, no documents).** Date to be corrected plus one unticked box: "2 facts left to check.", "Correct the date above to continue.". After correcting it, two boxes: "2 facts left to check.", "Tick the boxes above to continue.". One ticked: "1 fact left to check.", "Tick the box above to continue.". Both ticked: "Everything is confirmed.", button on, confirmation accepted (HTTP 200).
+
+**Saved test cases.** Refreshed: 38 recreated, all owned by the three test accounts; other cases (583), documents (705), purchases (206) and account plans (468) unchanged; the two fixture secrets updated. Saved sign-ins not replaced: valid to 8 Dec.
+
+**Note (second session, reported by Elena).** The backend-design plugin's 112 automatic checks achieved nothing: its warnings never reach the agent.
+
+**Gate.** One run, no retries: 46598761724 on b8c632f, started 15:29 SGT. Result to follow.
+
 ## 13. What one real case needs (counts only, 29 Nov)
 
 A former client's document set, used with her consent, was measured by the reviewer outside the repository. Nothing from the documents is recorded here except counts and layout types: no names, file names, amounts, dates or references. The set is the case this release and the update have to be able to process on production.
