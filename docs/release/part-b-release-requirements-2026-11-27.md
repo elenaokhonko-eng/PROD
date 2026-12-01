@@ -1511,6 +1511,14 @@ The walkthrough sheet is rewritten for `c20d89d`. Elena's walkthrough is also he
 
 **Proposed, not done.** Tests only: date the complaint 45 days ago, and upload a synthetic image with readable text.
 
+### 12.59 Fixes for 12.58 on a branch (1 Dec)
+
+**Decisions (Elena).** Fix the two tests on a branch: the complaint date set relative to the payment date, and a made-up image with readable text. Fix the confirm step, failing test first: it must not say "Everything is confirmed." while a date or amount tick is outstanding; beside the greyed-out button: "Tick the box above to continue." (approved). Show the branch before any deploy, then one gate run, no retries.
+
+**Built.** fix/part-b-round8, from cb07979; not deployed. Web and browser tests only: no migration, no function. Each outstanding box counts as a fact left to check, so the header reads "1 fact left to check." (or "2 facts ...") in place of "Everything is confirmed.". A date that must be corrected counts too and has no tick line. The complaint is dated five days after the payment; the final reply stays ten days before the run.
+
+**Checked.** Failing tests first (the date test showed the gate's date pair 6). Type check, build, project checks, 891 tests (1 skipped). Confirm step in a locally served app with made-up facts: date box, amount box, both, a date to be corrected, nothing outstanding. The new picture reached Ready on staging in 20 s (case db4c4990). Not checked: the confirm step on staging with a real case; the browser tests themselves.
+
 ## 13. What one real case needs (counts only, 29 Nov)
 
 A former client's document set, used with her consent, was measured by the reviewer outside the repository. Nothing from the documents is recorded here except counts and layout types: no names, file names, amounts, dates or references. The set is the case this release and the update have to be able to process on production.
