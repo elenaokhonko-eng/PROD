@@ -24,6 +24,8 @@ export function FidrecPackView({ pack, createdAt, onDownload, onDownloadWord }: 
   const generated = createdAt
     ? new Date(createdAt).toLocaleString(undefined, { dateStyle: 'medium', timeStyle: 'short', timeZone: 'Asia/Singapore' })
     : null
+  // The screen speaks to "you"; only the printed pack says "the Complainant". An older report has one list only.
+  const checklist = pack.screen_checklist ?? pack.evidence_checklist
   return (
     <div className="space-y-4" data-fidrec-pack>
       <div className="flex flex-wrap items-start justify-between gap-3">
@@ -121,9 +123,9 @@ export function FidrecPackView({ pack, createdAt, onDownload, onDownloadWord }: 
       {pack.rules_assessment ? <Section title="How the rules may apply"><Prose>{pack.rules_assessment}</Prose></Section> : null}
 
       <Section title="Evidence checklist">
-        {pack.evidence_checklist?.length ? (
+        {checklist?.length ? (
           <ul className="space-y-1 text-sm">
-            {pack.evidence_checklist.map((item, i) => (
+            {checklist.map((item, i) => (
               <li key={i} className={item.present ? '' : 'text-muted-foreground'}>{item.differs ? 'Differs' : item.present ? 'Shown' : 'Missing'}: {item.label}</li>
             ))}
           </ul>

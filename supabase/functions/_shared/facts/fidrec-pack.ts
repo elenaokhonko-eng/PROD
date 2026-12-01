@@ -9,7 +9,8 @@ import { APPROVED } from "./approved-wording.ts";
 import { differenceNote } from "./difference.ts";
 import { formatDate, formatMoney } from "./display.ts";
 import { DOCUMENT_CONFIDENCE_THRESHOLD } from "./extraction.ts";
-import { COMPLAINANT_ITEM_LABELS, DOCUMENT_LABELS, documentsShowing, type EvidenceFinding, evidenceLists, labelInPackVoice, POLICE_REPLY_SUGGESTION_PACK } from "./free-sections.ts";
+import { COMPLAINANT_ITEM_LABELS, DOCUMENT_LABELS, documentsShowing, type EvidenceFinding, evidenceLists, labelInPackVoice, CREDIT_BUREAU_REPORT_SUGGESTION, POLICE_REPLY_SUGGESTION, POLICE_REPLY_SUGGESTION_PACK, suggestsCreditBureauReport } from "./free-sections.ts";
+import { isCreditBureauReportType } from "./rules/dispute-charges-checks.ts";
 import { type BankReply, FACT_LABELS, type FactKey, type Instrument, type Money, type ReportedEvent, type Transaction } from "./keys.ts";
 import { ACCOUNT_SENTENCE_RULE, moneyTakenFrom, withAccountSentence, givenWords, keepingGivenWords, theInstitution, withCapitalComplainant, withoutAccountFact } from "./pack-voice.ts";
 import { appliesToCase, appliesToLabel, instrumentsOf } from "./rules/instrument-scope.ts";
@@ -411,9 +412,10 @@ export function policeReplyEvidenceIds(index: readonly EvidenceIndexEntry[], doc
 export function policeReplyChecklistItem(
   shown: readonly string[],
   provided: boolean,
+  suggestion: string = POLICE_REPLY_SUGGESTION_PACK,
 ): { label: string; present: boolean } | null {
   const factLabel = FACT_LABELS.police_investigation_reply;
-  if (!provided) return { label: POLICE_REPLY_SUGGESTION_PACK, present: false };
+  if (!provided) return { label: suggestion, present: false };
   if (shown.some((s) => s.startsWith(`${factLabel}:`))) return null;
   // Wording awaiting Elena's approval.
   return { label: `${factLabel}: shown by ${DOCUMENT_LABELS[POLICE_REPLY_DOCUMENT_TYPE]}.`, present: true };
@@ -850,6 +852,8 @@ export interface FidrecPackReport {
   total_loss: string | null;
   evidence_index: Array<{ id: string; document: string }>;
   evidence_checklist: Array<{ label: string; present: boolean; differs?: boolean }>;
+  /** The same list for the screen, which speaks to "you" (Elena, 1 Dec 2026). Only printed packs use the other. */
+  screen_checklist: Array<{ label: string; present: boolean; differs?: boolean }>;
   route: string;
   rules_assessment: string;
   /** Whether the institution's position was written from its final-reply letter. */
@@ -895,6 +899,8 @@ export function assembleFidrecPack(args: {
   update?: (RenderedUpdate & { generatedOn: string }) | null;
   /** CR-1, switch on only: the E-numbers of the documents read as the police's reply (`policeReplyEvidenceIds`). */
   policeReplyEvidenceIds?: readonly string[];
+  /** The kinds of the case's documents (`verified_document_type`), for A-18. */
+  documentTypes?: ReadonlyArray<string | null>;
   /** Singapore date (YYYY-MM-DD), to say whether the six months after the final reply have passed. */
   today?: string;
 }): FidrecPackReport {
@@ -905,9 +911,21 @@ export function assembleFidrecPack(args: {
     evidenceId: (documentId) => args.evidenceIndex.find((e) => e.documentId === documentId)?.id ?? null,
   });
   // CR-1: the police's reply in the list of documents to provide, as optional; switch on only.
-  const policeReply = args.update
-    ? policeReplyChecklistItem(shown, (args.policeReplyEvidenceIds?.length ?? 0) > 0 || Boolean(facts.police_investigation_reply?.value))
+  const policeProvided = (args.policeReplyEvidenceIds?.length ?? 0) > 0 || Boolean(facts.police_investigation_reply?.value);
+  const policeReply = args.update ? policeReplyChecklistItem(shown, policeProvided) : null;
+  // The screen's list, in the screen's words. A-18 shows there too, with the switch on only.
+  const screen = evidenceLists(facts, args.findings);
+  const screenPolice = args.update ? policeReplyChecklistItem(screen.shown, policeProvided, POLICE_REPLY_SUGGESTION) : null;
+  const screenBureau = args.update && suggestsCreditBureauReport(confirmedValue<string[]>(facts, "account_types")) &&
+      !(args.documentTypes ?? []).some(isCreditBureauReportType)
+    ? { label: CREDIT_BUREAU_REPORT_SUGGESTION, present: false }
     : null;
+  const screenChecklist = [
+    ...screen.shown.map((label) => ({ label, present: true, ...(screen.differs.includes(label) ? { differs: true } : {}) })),
+    ...screen.missing.map((label) => ({ label, present: false })),
+    ...(screenPolice ? [screenPolice] : []),
+    ...(screenBureau ? [screenBureau] : []),
+  ];
   const loss = confirmedValue<Money>(facts, "total_loss");
   const srf = assessSrf(srfFactsFromSnapshot(facts));
   const printed = args.update ? { update_sections: args.update.sections } : {};
@@ -922,7 +940,7 @@ export function assembleFidrecPack(args: {
     : {};
   // "The institution", not "the bank", in what was written for the pack; quotations stay as written.
   const prose = mapFidrecPackProse(args.prose, theInstitution);
-  const report = withCapitalComplainant<FidrecPackReport>({
+  const report = withCapitalComplainant<Omit<FidrecPackReport, "screen_checklist">>({
     report_version: FIDREC_PACK_VERSION,
     ...prose,
     executive_summary: withAccountSentence(prose.executive_summary, moneyTakenFrom(facts, "complainant")),
@@ -957,5 +975,6 @@ export function assembleFidrecPack(args: {
     prose_source: args.source,
   });
   // The update's sections arrive already in the pack's voice, with their quotations untouched (update/render.ts).
-  return { ...report, ...printed, ...pinned };
+  // Added after the pack's wording rules: the screen's words stay the screen's.
+  return { ...report, screen_checklist: screenChecklist, ...printed, ...pinned };
 }

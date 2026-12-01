@@ -40,6 +40,8 @@ export interface FidrecPackJson {
   total_loss?: string | null
   evidence_index?: Array<{ id: string; document: string }>
   evidence_checklist?: Array<{ label: string; present: boolean; differs?: boolean }>
+  /** The same list in the screen's words; absent on a report made before 1 Dec 2026. */
+  screen_checklist?: Array<{ label: string; present: boolean; differs?: boolean }>
   route?: string
   rules_assessment?: string
   final_reply_used?: boolean

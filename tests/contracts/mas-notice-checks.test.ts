@@ -107,7 +107,7 @@ test('no route compares against FSM-N06 4.6 (its wording is about the bank\'s ow
 
 // Changed with the review of 24 Nov 2026 (issue 1): the bank route is now keyed, so the unkeyed route tested is the
 // payment-system licensee's.
-test('the bank route compares against FSM-N05 paragraph 9; a route whose clause is not located yet prints the opening only', async () => {
+test('the bank route compares against FSM-N05 paragraph 9; a route whose clause is not located yet prints nothing and is flagged', async () => {
   assert.equal(MAS_NOTICE_ROUTES.bank.customerInformationClause, 'mas.fsm-n05/9')
   const bank = await run(accountSrfCase.data)
   assert.ok(comparisons(bank).length > 0)
@@ -116,8 +116,7 @@ test('the bank route compares against FSM-N05 paragraph 9; a route whose clause 
   const d = clone(accountSrfCase.data)
   d.institution = { name: 'Example Pay', type: 'payment_service_provider', code: null, paymentInstitutionKind: 'dpt_service_provider' }
   const r = await run(d)
-  assert.deepEqual(statementKeys(r), ['bridge.mas_requirement'])
-  assert.equal(comparisons(r).length, 0)
+  assert.deepEqual(r.lines, [])
   assert.deepEqual(r.flags, [{ code: 'clause_not_held', key: 'mas.fsm-n13', onDate: '2025-07-03' }])
 })
 
