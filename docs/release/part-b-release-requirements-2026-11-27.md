@@ -1491,6 +1491,26 @@ The walkthrough sheet is rewritten for `c20d89d`. Elena's walkthrough is also he
 
 **Gate.** One run, no retries: 46474529377 on cb07979, started 01:32 SGT. Result to follow.
 
+### 12.58 Gate run 46474529377 on cb07979 failed: causes (1 Dec)
+
+**Run.** One run, no retries, 01:32 to 02:23 SGT (17:32 to 18:23 UTC 30 Nov). 151 passed, 2 failed, 111 skipped by the tests' own rules. Signed-in tests 40 minutes, iPhone Safari included. Both failures on desktop (chromium-1440).
+
+**Decision (Elena).** Find both causes first: no rerun, fix or deploy. A new gate run only after the cause is found, fixed and recorded, and on her word. A cause in the code is shown as a fix on a branch first.
+
+**1. FIDReC pack bought first (case 838ad5fa).** Cause: test data. The test dates the written complaint 60 days before today and its story dates the payment 3 October 2026; on this run the complaint fell on 2 October, a day before the payment. The app asked the person to confirm the two dates (12.19, 12.24). The test helper does not tick date boxes, so the confirm button stayed off. Three documents ready by 18:10:53; last reading done 18:11:06; last question answered 18:11:26; test gave up 18:12:06. Applying the app's rules to the stored answers: no open question, one block, the date box, which can be ticked. Not retried in a browser: the test removes its account. The test would pass from 2 December only because of the calendar.
+
+**2. Document upload (case 9fff34ef).** Cause: test data. The test uploads a blank 1x1 image. Since 99bcf8f (27 Nov) an empty reading is a failed reading. Three attempts failed (document_part_abbreviated) at 18:16:18, :28 and :38; the document could not reach Ready; test gave up 18:18:22 and removed its records. First desktop run of this test since that rule.
+
+**Shared cause: none.** Both are older test data meeting newer rules.
+
+**Worker.** Built and started once at 17:22:37 on cb07979; no restart. During the run 16 jobs started, 13 completed, 3 failed (the three above).
+**Handshake step.** Skipped because the step before it failed (it has no run-always condition). The worker version and end-to-end handshake are therefore not checked.
+**AI limit.** No usage-limit refusal in the web log (17:15 to 18:30 UTC). The 12 refusals logged are the checkout tests' deliberate bad requests. 113 model calls in the hour to 18:23, all succeeded, none rate-limited, all during the signed-in tests; the hand checks made none. The limit itself counts requests per internet address, is not logged per request, and its staging value cannot be read with the deploy key.
+
+**Seen while looking (not a cause, not changed).** When a date box or the amount box is the only thing left, the confirm step still says "Everything is confirmed." and gives no reason under the disabled button (read from the code).
+
+**Proposed, not done.** Tests only: date the complaint 45 days ago, and upload a synthetic image with readable text.
+
 ## 13. What one real case needs (counts only, 29 Nov)
 
 A former client's document set, used with her consent, was measured by the reviewer outside the repository. Nothing from the documents is recorded here except counts and layout types: no names, file names, amounts, dates or references. The set is the case this release and the update have to be able to process on production.
