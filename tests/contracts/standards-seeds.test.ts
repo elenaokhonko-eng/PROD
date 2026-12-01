@@ -35,8 +35,9 @@ test('institutions: fixed codes, unique names and aliases, each the name institu
   assert.equal(new Set(institutions.map((i) => i.code)).size, institutions.length)
 })
 
-test('statement drafts: exactly the contract keys Lane 1 owns, one revision each', () => {
-  const owned = [...STATEMENT_KEYS.eupg, ...STATEMENT_KEYS.srf, ...STATEMENT_KEYS.abs, ...STATEMENT_KEYS.mas_reply, ...STATEMENT_KEYS.link]
+// U-7: the card scheme statements are seeded too, from their own sub-folder.
+test('statement drafts: exactly the contract keys the seed step owns, one revision each', () => {
+  const owned = [...STATEMENT_KEYS.eupg, ...STATEMENT_KEYS.srf, ...STATEMENT_KEYS.abs, ...STATEMENT_KEYS.mas_reply, ...STATEMENT_KEYS.link, ...STATEMENT_KEYS.visa, ...STATEMENT_KEYS.mastercard]
   assert.deepEqual(statements.map((s) => s.statement_key).sort(), [...owned].sort())
   for (const s of statements) {
     assert.equal(s.revision, 1, s.statement_key)
@@ -44,7 +45,8 @@ test('statement drafts: exactly the contract keys Lane 1 owns, one revision each
     assert.ok(s.text.trim().length > 0, s.statement_key)
     assert.ok(s.applies_to_instrument.length > 0, s.statement_key)
     const prefix = s.statement_key.split('.')[0]
-    assert.ok(s.file.startsWith(`${prefix}.`) || (prefix === 'mas' && s.file === 'mas.reply.json'), `${s.statement_key} is in ${s.file}`)
+    const file = s.file.replace(/^schemes\//, '')
+    assert.ok(file.startsWith(`${prefix}.`) || (prefix === 'mas' && file === 'mas.reply.json'), `${s.statement_key} is in ${s.file}`)
   }
 })
 
