@@ -1,0 +1,340 @@
+{
+  "$comment": "MAS Notice FSM-N13, Notice on Technology Risk Management, to operators and settlement institutions of designated payment systems and to digital payment token service providers. Issued 9 May 2024. Paragraph 10 gives two start dates: 10 May 2024 for operators and settlement institutions, 6 November 2024 for digital payment token service providers. Clause text is cut from the private source file.",
+  "document": {
+    "document_key": "mas.fsm-n13",
+    "title": "Notice on Technology Risk Management (FSM-N13)",
+    "publisher": "Monetary Authority of Singapore",
+    "binding_level": "notice",
+    "applies_to": ["payment_system_operator", "settlement_institution", "dpt_service_provider"],
+    "instrument_scope": ["account_transfer", "sg_card", "ewallet"],
+    "institution": null,
+    "card_scheme": null,
+    "canonical_url": "https://www.mas.gov.sg/regulation/notices/notice-fsm-n13"
+  },
+  "version": {
+    "version_label": "9 May 2024",
+    "effective_from": "2024-05-10",
+    "effective_from_basis": "document",
+    "effective_from_basis_status": "proposed",
+    "effective_from_evidence": "Paragraph 10(a) (page 3): 10 May 2024 for operators and settlement institutions of designated payment systems. Paragraph 10(b): 6 November 2024 for digital payment token service providers.",
+    "issued_on": "2024-05-09",
+    "retrieved_at": "2026-12-01T14:24:38Z",
+    "source_url": "https://www.mas.gov.sg/-/media/mas-media-library/regulation/notices/trpd/notice-fsm-n13/mas-notice-fsm-n13.pdf",
+    "snapshot_path": "mas.fsm-n13/current/mas-notice-fsm-n13.pdf",
+    "content_sha256": "33f45d73d17d9cf3f93b223c3d742c5f816cc9779bd697e5ae2936aa01c8bccf",
+    "provenance": "publisher_site",
+    "coverage": "full"
+  },
+  "extraction": {
+    "format": "pdf",
+    "extractor": "pdftotext 4.00 (poppler), -enc UTF-8",
+    "remove": []
+  },
+  "markers": [
+    {
+      "at": "^1. ",
+      "clause": "mas.fsm-n13/1",
+      "skip": true
+    },
+    {
+      "at": "^Definitions$",
+      "clause": null
+    },
+    {
+      "at": "^2. ",
+      "clause": "mas.fsm-n13/2",
+      "skip": true
+    },
+    {
+      "at": "^“critical system”",
+      "clause": "mas.fsm-n13/2(critical-system)"
+    },
+    {
+      "at": "^“designated payment system”",
+      "clause": "mas.fsm-n13/2(designated-payment-system)"
+    },
+    {
+      "at": "^“digital payment token service”",
+      "clause": "mas.fsm-n13/2(digital-payment-token-service)"
+    },
+    {
+      "at": "^“IT security incident”",
+      "clause": "mas.fsm-n13/2(it-security-incident)"
+    },
+    {
+      "at": "^“operator”",
+      "clause": "mas.fsm-n13/2(operator)"
+    },
+    {
+      "at": "^“payment service”",
+      "clause": "mas.fsm-n13/2(payment-service)"
+    },
+    {
+      "at": "^“relevant incident”",
+      "clause": "mas.fsm-n13/2(relevant-incident)"
+    },
+    {
+      "at": "^“settlement institution”",
+      "clause": "mas.fsm-n13/2(settlement-institution)"
+    },
+    {
+      "at": "^“system”",
+      "clause": "mas.fsm-n13/2(system)"
+    },
+    {
+      "at": "^“system malfunction”",
+      "clause": "mas.fsm-n13/2(system-malfunction)"
+    },
+    {
+      "at": "^3. ",
+      "clause": "mas.fsm-n13/3",
+      "skip": true
+    },
+    {
+      "at": "^Technology Risk Management$",
+      "clause": null
+    },
+    {
+      "at": "^4. ",
+      "clause": "mas.fsm-n13/4",
+      "skip": true
+    },
+    {
+      "at": "^5. ",
+      "clause": "mas.fsm-n13/5",
+      "skip": true
+    },
+    {
+      "at": "^6. ",
+      "clause": "mas.fsm-n13/6",
+      "skip": true
+    },
+    {
+      "at": "^7. ",
+      "clause": "mas.fsm-n13/7",
+      "skip": true
+    },
+    {
+      "at": "^8. ",
+      "clause": "mas.fsm-n13/8",
+      "skip": true
+    },
+    {
+      "at": "^9. ",
+      "clause": "mas.fsm-n13/9",
+      "skip": true
+    },
+    {
+      "at": "^Effective Date$",
+      "clause": null
+    },
+    {
+      "at": "^10. ",
+      "clause": "mas.fsm-n13/10",
+      "skip": true
+    }
+  ],
+  "clauses": [
+    {
+      "clause_key": "mas.fsm-n13/1",
+      "clause_ref": "1",
+      "heading_path": ["Introduction"],
+      "tags": [],
+      "instrument_scope": null,
+      "effective_from_override": null,
+      "pages": [1],
+      "text_sha256": "92440967604ba71d4899a89b761d744f27b60e3cd8fc498faffc836ea7387bcb"
+    },
+    {
+      "clause_key": "mas.fsm-n13/2",
+      "clause_ref": "2",
+      "heading_path": ["Definitions"],
+      "tags": [],
+      "instrument_scope": null,
+      "effective_from_override": null,
+      "pages": [1],
+      "text_sha256": "4c88f0c894168e1ac6ad350da4659a21d9763b63c8b6422f1106054bc5a74fce"
+    },
+    {
+      "clause_key": "mas.fsm-n13/2(critical-system)",
+      "clause_ref": "2 \"critical system\"",
+      "heading_path": ["Definitions"],
+      "tags": [],
+      "instrument_scope": null,
+      "effective_from_override": null,
+      "pages": [1],
+      "text_sha256": "c937eedc23699e392c2f25f0e64c100ba53e57d9ca641f9d1232bea360a81164"
+    },
+    {
+      "clause_key": "mas.fsm-n13/2(designated-payment-system)",
+      "clause_ref": "2 \"designated payment system\"",
+      "heading_path": ["Definitions"],
+      "tags": [],
+      "instrument_scope": null,
+      "effective_from_override": null,
+      "pages": [1],
+      "text_sha256": "4e3f74058fb200a087c0a1d6691d8bfaf6b372aca44b7c7fff12f55a95b733cc"
+    },
+    {
+      "clause_key": "mas.fsm-n13/2(digital-payment-token-service)",
+      "clause_ref": "2 \"digital payment token service\"",
+      "heading_path": ["Definitions"],
+      "tags": [],
+      "instrument_scope": null,
+      "effective_from_override": null,
+      "pages": [1],
+      "text_sha256": "e7ba451574c7003cb0e0ba4db2303d7d3f535090fdeba151a6be6028346c8d46"
+    },
+    {
+      "clause_key": "mas.fsm-n13/2(it-security-incident)",
+      "clause_ref": "2 \"IT security incident\"",
+      "heading_path": ["Definitions"],
+      "tags": [],
+      "instrument_scope": null,
+      "effective_from_override": null,
+      "pages": [2],
+      "text_sha256": "3aac450a0da5a0ab6a3f8181fed1facd940ed5b6c8496c17e3005019cf72737a"
+    },
+    {
+      "clause_key": "mas.fsm-n13/2(operator)",
+      "clause_ref": "2 \"operator\"",
+      "heading_path": ["Definitions"],
+      "tags": [],
+      "instrument_scope": null,
+      "effective_from_override": null,
+      "pages": [2],
+      "text_sha256": "c7bc9e7ad7b15e70158f28b8e12922353e3b45aa4604acdb81ed13c1a1456762"
+    },
+    {
+      "clause_key": "mas.fsm-n13/2(payment-service)",
+      "clause_ref": "2 \"payment service\"",
+      "heading_path": ["Definitions"],
+      "tags": [],
+      "instrument_scope": null,
+      "effective_from_override": null,
+      "pages": [2],
+      "text_sha256": "d496609abbd5517cd76479fcc7882e3e9dee2efa56bf89bb31915cd8d757e370"
+    },
+    {
+      "clause_key": "mas.fsm-n13/2(relevant-incident)",
+      "clause_ref": "2 \"relevant incident\"",
+      "heading_path": ["Definitions"],
+      "tags": [],
+      "instrument_scope": null,
+      "effective_from_override": null,
+      "pages": [2],
+      "text_sha256": "a94329a6d2f9ce84000a5fb78e7a8c908c5c23588b73a4cbdb4bebc4dcf13875"
+    },
+    {
+      "clause_key": "mas.fsm-n13/2(settlement-institution)",
+      "clause_ref": "2 \"settlement institution\"",
+      "heading_path": ["Definitions"],
+      "tags": [],
+      "instrument_scope": null,
+      "effective_from_override": null,
+      "pages": [2],
+      "text_sha256": "9207297981cfea8b795e1f09b0f138074194bd2cfc4e7087232dcdee90ff8ffa"
+    },
+    {
+      "clause_key": "mas.fsm-n13/2(system)",
+      "clause_ref": "2 \"system\"",
+      "heading_path": ["Definitions"],
+      "tags": [],
+      "instrument_scope": null,
+      "effective_from_override": null,
+      "pages": [2],
+      "text_sha256": "0a5dbc86de7f5c1eea49a54f5226cdebea8f2e9e124eb7abbe390e9dd490a8bc"
+    },
+    {
+      "clause_key": "mas.fsm-n13/2(system-malfunction)",
+      "clause_ref": "2 \"system malfunction\"",
+      "heading_path": ["Definitions"],
+      "tags": [],
+      "instrument_scope": null,
+      "effective_from_override": null,
+      "pages": [2],
+      "text_sha256": "b44a2c5f140cdc1bfa1292dcd3725006c07c94ec130b04ae35317a6a4d7e7a00"
+    },
+    {
+      "clause_key": "mas.fsm-n13/3",
+      "clause_ref": "3",
+      "heading_path": ["Definitions"],
+      "tags": [],
+      "instrument_scope": null,
+      "effective_from_override": null,
+      "pages": [2],
+      "text_sha256": "83783682af5ea8383108259ae4f4d88d916a72ec613cafabe94e3c9149f295b0"
+    },
+    {
+      "clause_key": "mas.fsm-n13/4",
+      "clause_ref": "4",
+      "heading_path": ["Technology Risk Management"],
+      "tags": [],
+      "instrument_scope": null,
+      "effective_from_override": null,
+      "pages": [2],
+      "text_sha256": "855036180fe11e9c7173fdf97138a747628c3d652684c0f5a0c0df5139aed30e"
+    },
+    {
+      "clause_key": "mas.fsm-n13/5",
+      "clause_ref": "5",
+      "heading_path": ["Technology Risk Management"],
+      "tags": [],
+      "instrument_scope": null,
+      "effective_from_override": null,
+      "pages": [2],
+      "text_sha256": "4273f91a7c6ced315522026055801aac61e1989f49fd02436c0176e79091a30c"
+    },
+    {
+      "clause_key": "mas.fsm-n13/6",
+      "clause_ref": "6",
+      "heading_path": ["Technology Risk Management"],
+      "tags": [],
+      "instrument_scope": null,
+      "effective_from_override": null,
+      "pages": [2],
+      "text_sha256": "0ec5ac43c8dfd1c9e86116793b4e4da45b351084c1c226c407b7362cbb517a60"
+    },
+    {
+      "clause_key": "mas.fsm-n13/7",
+      "clause_ref": "7",
+      "heading_path": ["Technology Risk Management"],
+      "tags": [],
+      "instrument_scope": null,
+      "effective_from_override": null,
+      "pages": [3],
+      "text_sha256": "a9ba61e8ca27aad9f9cedc0351433d13d8978ebe996b1332dd1fb321830e5e18"
+    },
+    {
+      "clause_key": "mas.fsm-n13/8",
+      "clause_ref": "8",
+      "heading_path": ["Technology Risk Management"],
+      "tags": [],
+      "instrument_scope": null,
+      "effective_from_override": null,
+      "pages": [3],
+      "text_sha256": "5ac9e707e807ccdcdf26f1fa48be313310d45aa1cbb65fd32c80d0c70c75f116"
+    },
+    {
+      "clause_key": "mas.fsm-n13/9",
+      "clause_ref": "9",
+      "heading_path": ["Technology Risk Management"],
+      "tags": [],
+      "instrument_scope": null,
+      "effective_from_override": null,
+      "pages": [3],
+      "text_sha256": "bc677cbec3e07d50952136db3170d3286646b91e7a16dbd507ddf845a5bac453",
+      "note": "The customer-information paragraph of this notice: the counterpart of FSM-N05 and FSM-N07 paragraph 9."
+    },
+    {
+      "clause_key": "mas.fsm-n13/10",
+      "clause_ref": "10",
+      "heading_path": ["Effective Date"],
+      "tags": [],
+      "instrument_scope": null,
+      "effective_from_override": null,
+      "pages": [3],
+      "text_sha256": "a2471107e9f7c2d97f8c43cf70cb942dd78b9442ddf7759ec3c8fd5d9788a3f7"
+    }
+  ]
+}
