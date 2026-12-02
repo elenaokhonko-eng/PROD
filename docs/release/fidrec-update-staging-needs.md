@@ -6,7 +6,7 @@ Written 30 Nov 2026 for Elena. Nothing here has been run or changed. Every migra
 
 **How staging was checked (read-only):** function list, secret names and schema names through the Supabase CLI. The web service's settings on Render were **not** checked.
 
-## 1. Migrations (7, none on staging)
+## 1. Migrations (8, none on staging)
 
 None of the tables or database functions they create is in staging's schema. Apply in this order.
 
@@ -19,6 +19,7 @@ None of the tables or database functions they create is in staging's schema. App
 | `20261204120100_standards_published_pages.sql` | A bank's published web page as its own document kind |
 | `20261204120200_case_ip_locations.sql` | The IP database and each case's lookups |
 | `20261205120000_standards_clause_nearest.sql` | "Nearest version held" read. Its header says it needs Elena's approval before it is merged or applied anywhere |
+| `20261206120000_standards_scheme_statement_reviews.sql` | A card scheme statement is read for an edition only where its review against that edition is recorded (U-7). Run on a throwaway local database only; hosted needs Elena's go |
 
 These are dated 1 to 5 December. Any migration written for `main` from 1 December on must not be given a date that sorts between or after them without checking the order first.
 

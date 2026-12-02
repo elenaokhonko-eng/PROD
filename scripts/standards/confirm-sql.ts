@@ -6,7 +6,7 @@
 // decide: a version with an unreviewed dependant, or a statement resting on a clause that is not verified and in
 // force, is refused there. Running the SQL again changes no row.
 
-import type { ConfirmationPlan, PlannedApproval, PlannedReview, PlannedVersion } from "./confirmations.ts"
+import type { ConfirmationPlan, PlannedApproval, PlannedReview, PlannedTerm, PlannedVersion } from "./confirmations.ts"
 import { sqlLiteral, sqlTextArray } from "./sql.ts"
 
 function timestamp(value: string): string {
@@ -29,6 +29,17 @@ function reviewSql(v: PlannedVersion, r: PlannedReview): string {
   INSERT INTO public.standard_dependant_reviews AS r (version_id, statement_id, clause_text_sha256, outcome, reviewed_by, reviewed_at, note)
   SELECT v_id, s.id, ${values} FROM public.definition_statements s WHERE ${match}
   ON CONFLICT (version_id, statement_id) WHERE statement_id IS NOT NULL ${update};`
+  }
+  if (r.kind === "term") {
+    const [institution, product, purpose] = r.id.split("/")
+    const match = `t.institution = ${sqlLiteral(institution)} AND t.product = ${sqlLiteral(product)} AND t.purpose = ${sqlLiteral(purpose)}
+      AND t.confirmed_at IS NOT NULL`
+    return `  IF NOT EXISTS (SELECT 1 FROM public.institution_term_requests t WHERE ${match}) THEN
+    RAISE EXCEPTION 'confirm: term request % is not loaded and confirmed', ${sqlLiteral(r.id)};
+  END IF;
+  INSERT INTO public.standard_dependant_reviews AS r (version_id, term_request_id, clause_text_sha256, outcome, reviewed_by, reviewed_at, note)
+  SELECT v_id, t.id, ${values} FROM public.institution_term_requests t WHERE ${match}
+  ON CONFLICT (version_id, term_request_id) WHERE term_request_id IS NOT NULL ${update};`
   }
   return `  IF NOT EXISTS (SELECT 1 FROM public.standard_rule_citations c WHERE c.rule_id = ${sqlLiteral(r.id)}) THEN
     RAISE EXCEPTION 'confirm: rule % is not in standard_rule_citations', ${sqlLiteral(r.id)};
@@ -78,6 +89,9 @@ BEGIN
     IF v_by IS DISTINCT FROM ${sqlLiteral(v.by)} OR v_at IS DISTINCT FROM ${timestamp(v.at)} THEN
       RAISE NOTICE 'confirm: % was already verified by % at %; left as it is', ${name}, v_by, v_at;
     END IF;
+    -- A review recorded since (a new revision of a card scheme statement, say) is added. One already there is left; a
+    -- different result for it is refused by the database.
+${v.reviews.map((r) => reviewSql(v, r)).join("\n\n")}
     RETURN;
   END IF;
   IF v_status <> 'draft' THEN
@@ -125,20 +139,69 @@ END
 $confirm$;`
 }
 
+/** Step 1 of C-2: what the person found goes onto the request's row, once; the clauses read become its clauses. */
+function termSql(t: PlannedTerm): string {
+  const name = sqlLiteral(`${t.institution}/${t.product}/${t.purpose}`)
+  const held = t.clauses.map((c) => `  IF NOT EXISTS (SELECT 1 FROM public.standard_clauses c WHERE c.clause_key = ${sqlLiteral(c.clause_key)} AND c.text_sha256 = ${sqlLiteral(c.text_sha256)}) THEN
+    RAISE EXCEPTION 'confirm: term request % rests on a clause that is not loaded as it was read (%)', ${name}, ${sqlLiteral(c.clause_key)};
+  END IF;`).join("\n")
+  const set = [
+    ...(t.clauseKeys.length ? [`selector = jsonb_build_object('clause_keys', to_jsonb(${sqlTextArray(t.clauseKeys)}))`] : []),
+    `term_outcome = ${sqlLiteral(t.outcome)}`,
+    `term = ${sqlLiteral(t.term)}`,
+    ...(t.wallet
+      ? [
+        `wallet_waiting_period_stated = ${t.wallet.waiting_period_stated === null ? "NULL" : t.wallet.waiting_period_stated}`,
+        `wallet_waiting_period_hours = ${t.wallet.waiting_period_hours ?? "NULL"}`,
+        `wallet_authentication_required = ${sqlLiteral(t.wallet.authentication_required)}`,
+        `wallet_applies_from = ${sqlLiteral(t.wallet.applies_from)}::date`,
+      ]
+      : []),
+    `confirmed_by = ${sqlLiteral(t.by)}`,
+    `confirmed_at = ${timestamp(t.at)}`,
+  ].join(",\n    ")
+  return `-- Term request ${t.institution}/${t.product}/${t.purpose}: confirmed by ${t.by} at ${t.at}.
+DO $confirm$
+DECLARE
+  t_id uuid;
+  t_by text;
+  t_at timestamptz;
+BEGIN
+  SELECT t.id, t.confirmed_by, t.confirmed_at INTO t_id, t_by, t_at
+  FROM public.institution_term_requests t
+  WHERE t.institution = ${sqlLiteral(t.institution)} AND t.product = ${sqlLiteral(t.product)} AND t.purpose = ${sqlLiteral(t.purpose)}
+    AND t.document_key = ${sqlLiteral(t.document_key)};
+  IF t_id IS NULL THEN
+    RAISE EXCEPTION 'confirm: term request % is not loaded', ${name};
+  END IF;
+${held ? `${held}\n` : ""}  IF t_at IS NOT NULL THEN
+    IF t_by IS DISTINCT FROM ${sqlLiteral(t.by)} OR t_at IS DISTINCT FROM ${timestamp(t.at)} THEN
+      RAISE NOTICE 'confirm: term request % was already confirmed by % at %; left as it is', ${name}, t_by, t_at;
+    END IF;
+    RETURN;
+  END IF;
+  UPDATE public.institution_term_requests SET
+    ${set}
+  WHERE id = t_id;
+END
+$confirm$;`
+}
+
 /** Null when nothing is ready or the records have errors. */
 export function buildConfirmSql(plan: ConfirmationPlan): string | null {
   if (plan.errors.length) return null
   const versions = plan.versions.filter((v) => !v.waitingOn.length)
   const approvals = plan.approvals.filter((a) => !a.waitingOn.length)
-  if (!versions.length && !approvals.length) return null
+  if (!versions.length && !approvals.length && !plan.terms.length) return null
   return `-- Generated by scripts/standards/confirm.ts from supabase/standards/confirmations. Applies a person's recorded
--- confirmations: ${versions.length} version(s), ${approvals.length} statement(s). Run with psql; a second run changes nothing.
+-- confirmations: ${plan.terms.length} term request(s), ${versions.length} version(s), ${approvals.length} statement(s). Run with psql; a second
+-- run changes nothing.
 \\set ON_ERROR_STOP on
 BEGIN;
 
 CREATE TEMP TABLE _confirm_clauses (clause_key text PRIMARY KEY, text_sha256 text NOT NULL) ON COMMIT DROP;
 
-${[...versions.map(versionSql), ...approvals.map(approvalSql)].join("\n\n")}
+${[...plan.terms.map(termSql), ...versions.map(versionSql), ...approvals.map(approvalSql)].join("\n\n")}
 
 COMMIT;
 `
