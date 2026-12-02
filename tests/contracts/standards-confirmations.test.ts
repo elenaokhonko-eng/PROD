@@ -149,16 +149,9 @@ test('malformed and contradicting records stop everything', () => {
   assert.equal(buildConfirmSql(twice), null)
 })
 
-test('a result for a statement the seed step does not load is an error, and an undated version waits', () => {
+// The seed step loads the card scheme statements since U-7, so no result is refused for a statement it does not load.
+test('an undated version waits', () => {
   const w = world()
-  const [one] = w.statements
-  const plan = planConfirmations({
-    files: [file('a.json', { statements: [w.approval(one, '2025-06-01')] })], manifests: w.manifests, statements: w.statements, citations: w.citations,
-    notLoaded: new Set([one.statement_key]),
-  })
-  assert.match(plan.errors[0], /is not loaded by the seed step yet/)
-  assert.equal(buildConfirmSql(plan), null)
-
   w.manifests[0].manifest.version.effective_from = null
   const undated = planConfirmations({ files: [file('b.json', { versions: [w.version(0)] })], manifests: w.manifests, statements: [], citations: [] })
   assert.match(undated.versions[0].waitingOn[0], /an in-force date/)

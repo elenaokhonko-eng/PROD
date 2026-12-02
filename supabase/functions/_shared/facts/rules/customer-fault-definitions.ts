@@ -116,7 +116,8 @@ async function buildDefinitions(input: SectionInput, options: CustomerFaultDefin
     const dateOf = (index: number | null) => card.find((p) => p.index === index)?.date ?? null;
     const threeDsDates = distinctDates(
       events
-        .filter((e) => isThreeDs(e.authentication) && (e.authenticationResult === "authenticated" || e.authenticationResult === "attempted"))
+        // Authenticated payments only: one only attempted brings in nothing (Elena, 1 Dec 2026).
+        .filter((e) => isThreeDs(e.authentication) && e.authenticationResult === "authenticated")
         // U-6: the MAS reply on 3-D Secure is not brought in by a token that is not theirs.
         .filter((e) => !approvedWithAnothersToken(e, input))
         .map((e) => dateOf(e.transactionIndex)),
