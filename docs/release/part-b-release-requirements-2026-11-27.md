@@ -1539,6 +1539,33 @@ One run, no retries, 15:29 to 16:18 SGT. Every job passed. Signed-in tests: 153 
 
 Walkthrough sheet updated for b8c632f. No gate run while Elena tests. Open: how many of the three runs after the walkthrough this run counts as; the saved test cases need refreshing before each further run; saved sign-ins valid to 8 Dec. Production is a separate decision.
 
+### 12.62 `fix/out-of-scope-story`: a failing test, its cause, and the checks before a gate (2 Dec)
+
+The branch is `fix/out-of-scope-story`, built on `feat/fidrec-update`. It is not merged and not deployed. Nothing here touches `b8c632f`.
+
+**The first-run failure.** In the first full run of the public tests on 1 Dec (commit `56b5db2`), one iPhone Safari test failed: "No on a recorded story" did not reach the stop screen. The same run also had one browser that failed to start. It passed in three runs on its own and in a second full run, so it was not explained that day.
+
+**Elena's checks of 2 Dec, and what they found**
+
+1. **The test, 20 times on its own.** 20 of 20 passed on `56b5db2`. The machine was not idle: CPU was between 43% and 100% throughout, from other programs on the PC, and could not be cleared without closing Elena's other work. So this ran under load.
+2. **The full public set, five times in a row, on `56b5db2`.** Four runs passed with 548 tests each. One run (the third) failed one test: "Yes carries on to sign-up", iPhone Safari, the question card still showing 30 seconds after the tap.
+3. **Cause, found from the trace.** The page scrolls smoothly (`scroll-behavior: smooth` in `app/globals.css`), and the question card brought its heading into view with that animation. For about a second after the card appeared, the Yes and No buttons were still moving, so a tap could miss. A new test measured the button's top edge over 1.5 seconds: it moved from 82 to 148 pixels in iPhone Safari in 3 of 3 runs, and held still in Chromium. The failing test and the earlier "No on a recorded story" failure are the same fault.
+4. **Fix, commit `5aa9e42`.** The card is scrolled into place instantly, before it is painted, with room under the header. The test "the question holds still from the moment it shows" failed before the fix and passes after, in all four browser sizes.
+5. **After the fix.** The two question tests 20 times each in iPhone Safari: 40 of 40 passed. The full public set five times: 552 passed, 8 skipped, none failed, in every run. The machine was again under load (CPU 79% to 100% at the start of each run). Contract tests: 1,500 passed, 8 skipped, none failed.
+
+**The paid check, against a real database.** A copy of the branch was built wired to the staging database and sign-in (Clerk development), with only the settings it needs. It asked `/api/story-question` as real staging test accounts, with the database's own access rules:
+
+| Account's situation | Answer |
+|---|---|
+| Not signed in | asked |
+| A case waiting for its story, with a paid purchase (`user_3Mpq9UC…`) | not asked |
+| Nothing waiting (`user_3MsHGPM…`) | asked |
+| A case waiting, checkout left unpaid (the same account, after the waiting case `09f9804c` was made through the pack route) | asked |
+
+The waiting case `09f9804c` was left on staging, on that test account. Nothing was deleted. The copy of the staging service key and the sign-in tickets used for this were removed afterwards.
+
+**The signed-in tests: not run.** They drive the deployed staging app, so the branch would first have to be on staging, with its web and worker. That is not done, for three reasons: nothing is deployed without Elena's word; staging holds `b8c632f` for her walkthrough; and the branch is built on the FIDReC update, whose seven migrations are not on staging. The run waits for the update to be on staging, then the gate's signed-in job runs with the branch, including `pack-first.spec.ts`, which this branch changed.
+
 ## 13. What one real case needs (counts only, 29 Nov)
 
 A former client's document set, used with her consent, was measured by the reviewer outside the repository. Nothing from the documents is recorded here except counts and layout types: no names, file names, amounts, dates or references. The set is the case this release and the update have to be able to process on production.
@@ -1615,6 +1642,7 @@ Requirements recorded now and built after both releases. Not to be built in #121
 | L-5 | **Type-of-scam gap** (Elena, 1 Dec). A person who paid a seller by bank transfer has a bank involved, so passes the institution question on `fix/out-of-scope-story` and is not told that this kind of scam is outside what GuideBuoy supports. It needs a view on the type of scam. | Elena, 1 Dec |
 | L-6 | **Step 3 chooses the institution from the institutions list, with "Other".** Today any text except a blank or a placeholder is accepted as a name. | Elena, 1 Dec |
 | L-7 | **At the release of `fix/out-of-scope-story`:** run the signed-in tests, including the one changed on that branch, and deploy the two older report functions `run_case_extract_v4` and `run_report_selfserve_v1`. | Elena, 1 Dec |
+| L-8 | **Before `fix/out-of-scope-story` goes to a gate:** the signed-in tests run with the branch on staging, including `pack-first.spec.ts`, after the FIDReC update and its migrations are on staging (see 12.62). | Elena, 2 Dec |
 
 ### 12.33 Reviewer's check of the proposed fix for protected PDFs (29 Nov, 19:25)
 
