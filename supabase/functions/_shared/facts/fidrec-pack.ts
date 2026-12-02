@@ -741,8 +741,11 @@ function summariseValue(value: unknown): string {
   return String(value ?? "not known").replace(/_/g, " ");
 }
 
+/** The chronology's own line for the report to the institution; with the update on, step 9 says it instead (G-4). */
+export const REPORTED_TO_INSTITUTION_EVENT = "The complainant reported the scam to the institution";
+
 const EVENTS: Array<[FactKey, string]> = [
-  ["reported_to_bank", "The complainant reported the scam to the institution"],
+  ["reported_to_bank", REPORTED_TO_INSTITUTION_EVENT],
   ["written_complaint_sent", "The complainant sent a written complaint"],
   ["reported_to_police", "The complainant reported the scam to the police"],
 ];

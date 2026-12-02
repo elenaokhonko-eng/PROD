@@ -91,7 +91,7 @@ test('card-only: token, device statement, alert, login, wallet, payments and the
   ])
   const linked = texts(r).find((l) => l.step === 8)!
   assert.deepEqual(linked.evidenceIds, ['E4', 'E6'])
-  assert.deepEqual(step(r, 9), ['The complainant reported to the institution on 13 September 2025. The record shows the card blocked at 08:45 on 13 September 2025.'])
+  assert.deepEqual(step(r, 9), ['The complainant states that the disputed payments were reported to the institution. The record shows the card blocked at 08:45 on 13 September 2025.'])
 })
 
 test('mixed: no token, so the link is not_shown; the wallet was added by SMS code; payments grouped by method', async () => {

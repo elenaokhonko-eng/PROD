@@ -9,6 +9,8 @@ import type { FidrecPackWithUpdate } from "@/lib/server/facts/fidrec-pack-pdf"
 import type { PackDocument } from "@/lib/server/pack-document"
 import { normaliseDate } from "../../../supabase/functions/_shared/facts/normalise"
 import { formatDate } from "../../../supabase/functions/_shared/facts/display"
+import { REPORTED_TO_INSTITUTION_EVENT } from "../../../supabase/functions/_shared/facts/fidrec-pack"
+import { REPORT_LINE_LEAD } from "../../../supabase/functions/_shared/facts/rules/account-access-sequence"
 
 type Section = NonNullable<FidrecPackWithUpdate["update_sections"]>[number]
 type Line = Section["lines"][number]
@@ -51,8 +53,16 @@ async function chronology(builder: PackDocument, pack: FidrecPackWithUpdate, seq
   const dated: Entry[] = []
   const undated: string[] = []
   const rest: Line[] = []
+  // G-4 (Elena, 2 Dec 2026): step 9 states the report to the institution, so the chronology's own line for it is left
+  // out on a day step 9 gives it; where the two days differ, both stay.
+  const reportDays = new Set(
+    (sequence?.lines ?? [])
+      .filter((l) => l.entry?.toLowerCase().startsWith(REPORT_LINE_LEAD.toLowerCase()) && l.at)
+      .map((l) => l.at!.slice(0, 10)),
+  )
   for (const item of pack.timeline ?? []) {
     const at = item.date ? normaliseDate(item.date) : null
+    if (at && reportDays.has(at.slice(0, 10)) && item.event.toLowerCase() === REPORTED_TO_INSTITUTION_EVENT.toLowerCase()) continue
     if (at) dated.push({ at, text: item.event, after: [] })
     else undated.push(item.date ? `${item.date}: ${item.event}` : item.event)
   }

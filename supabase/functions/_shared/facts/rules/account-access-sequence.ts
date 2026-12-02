@@ -49,6 +49,9 @@ import {
 // ---------------------------------------------------------------------------------------------------------------
 
 /** The evidence IDs behind the given facts, in first-seen order. */
+/** The start of the step 9 line that states the report (G-4); the pack's chronology keys on it. */
+export const REPORT_LINE_LEAD = "The complainant states";
+
 export function evidenceFor(input: Pick<SectionInput, "evidenceIds">, ...keys: ContractFactKey[]): string[] {
   const out: string[] = [];
   for (const key of keys) for (const id of input.evidenceIds[key] ?? []) if (!out.includes(id)) out.push(id);
@@ -468,8 +471,14 @@ async function buildSequence(input: SectionInput): Promise<SectionResult> {
   const cardOnly = input.payments.length > 0 && input.payments.every(isCardPayment);
   const blockedWhat = cardOnly ? "the card" : "access to the account";
   const block = access.find((e) => e.kind === "account_blocked" && e.timestamp);
-  const reportLine = reported && reported.value === "yes" && reported.date
-    ? `The complainant reported to the institution on ${formatDate(reported.date)}.`
+  const reportDated = reported?.value === "yes" && reported.date;
+  const reportDocs = evidenceFor(input, "reported_to_bank");
+  // G-4 (Elena, 2 Dec 2026): one line for the report, the Complainant's own account, with the documents that also
+  // show it named in the sentence. The record number at the end belongs to the block only.
+  const reportLine = reportDated
+    ? reportDocs.length > 0
+      ? `${REPORT_LINE_LEAD}, and ${reportDocs.join(" and ")} ${reportDocs.length === 1 ? "shows" : "show"}, that the disputed payments were reported to the institution.`
+      : `${REPORT_LINE_LEAD} that the disputed payments were reported to the institution.`
     : "The records provided do not show when the complainant reported to the institution.";
   const blockLine = block
     ? `The record shows ${blockedWhat} blocked at ${formatDateTime(block.timestamp!)}.`
@@ -477,7 +486,7 @@ async function buildSequence(input: SectionInput): Promise<SectionResult> {
   out.text(`${reportLine} ${blockLine}`, {
     step: 9,
     at: (reported?.value === "yes" ? reported.date : null) ?? block?.timestamp,
-    evidenceIds: [...evidenceFor(input, "reported_to_bank"), ...(block ? accessIds : [])].filter((v, i, a) => a.indexOf(v) === i),
+    evidenceIds: [...(reportDated ? [] : reportDocs), ...(block ? accessIds : [])].filter((v, i, a) => a.indexOf(v) === i),
   });
 
   if (cardPayments.length > 0) {
