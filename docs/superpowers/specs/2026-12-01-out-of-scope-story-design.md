@@ -10,7 +10,9 @@ none of these, and every case was stored as "phishing" by default.
 - One question after the story: everyone telling a story from the home page, and signed-in people starting a new free
   case. Only those who paid before telling their story are not asked. No name matching.
 - "Yes": as before. "No": a stop screen with the "ScamShield website" link; no account, upload or AI call.
-- A recording is not sent for transcription until the answer is "Yes".
+- A recording is sent for transcription when the person stops recording, as before (decision of 2 Dec, replacing
+  1 Dec). The question comes afterwards, when the story is submitted, before sign-up. The line under the story box
+  stays as it is.
 - Step 3 refuses "None", "N/A" and a blank: "Enter the name of the bank, card company, e-wallet or insurer."
 - The stored type is not shown or emailed; the older report's label is "Disputed transfer(s)". No database change.
 
@@ -23,10 +25,6 @@ none of these, and every case was stored as "phishing" by default.
 ## How "paid before the story" is known
 `/api/story-question` looks for a case waiting for its story that has a paid purchase. Signed out, or any failed read:
 the question is asked.
-
-## Waiting for her approval
-- The privacy line under the story box still says "Voice is sent for transcription when you stop recording." For
-  anyone asked, it is now sent only after "Yes".
 
 ## Later items (not built)
 - **Type-of-scam gap** (L-5): a person who paid a seller by bank transfer is not told this kind of scam is unsupported.

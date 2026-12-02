@@ -51,7 +51,8 @@ test('a story that names a bank is asked too', async ({ page }) => {
   expect(new URL(page.url()).pathname).toBe('/')
 })
 
-// A recording is not sent anywhere until the question is answered "Yes".
+// A recording is sent for transcription when the person stops, as before (Elena, 2 Dec 2026). The one question comes
+// afterwards, when the story is submitted, before sign-up.
 async function record(page: Page) {
   const sent: string[] = []
   await installMockRecorder(page)
@@ -65,26 +66,25 @@ async function record(page: Page) {
   await page.getByRole('button', { name: 'Record my story' }).click()
   await page.getByRole('button', { name: /Start recording/ }).click()
   await page.getByRole('button', { name: 'Stop' }).click()
-  await expect(page.getByRole('heading', { name: QUESTION })).toBeVisible()
-  expect(sent).toEqual([])
-  return sent
-}
-
-test('a recording is sent only after "Yes", and the question is not asked twice', async ({ page }) => {
-  const sent = await record(page)
-  await page.getByRole('button', { name: 'Yes', exact: true }).click()
   await expect(page.getByRole('textbox', { name: 'Your story' })).toHaveValue(STORY)
   expect(sent).toHaveLength(1)
+  await expect(page.getByRole('heading', { name: QUESTION })).toHaveCount(0)
+}
+
+test('a recording is sent when the person stops; the question comes after, then sign-up', async ({ page }) => {
+  await record(page)
   await page.getByRole('button', { name: 'Get my free evaluation' }).click()
+  await expect(page.getByRole('heading', { name: QUESTION })).toBeVisible()
+  await page.getByRole('button', { name: 'Yes', exact: true }).click()
   await page.waitForURL(/\/sign-up/)
 })
 
-test('after "No" the recording is not sent, unless it was a mistake', async ({ page }) => {
-  const sent = await record(page)
+test('after "No" on a recorded story: the stop screen, no account', async ({ page }) => {
+  await record(page)
+  await page.getByRole('button', { name: 'Get my free evaluation' }).click()
   await page.getByRole('button', { name: 'No', exact: true }).click()
   await expect(page.getByRole('heading', { name: "GuideBuoy can't help with this one" })).toBeVisible()
-  expect(sent).toEqual([])
+  expect(new URL(page.url()).pathname).toBe('/')
   await page.getByRole('button', { name: 'I made a mistake, one was involved' }).click()
-  await expect(page.getByRole('textbox', { name: 'Your story' })).toHaveValue(STORY)
-  expect(sent).toHaveLength(1)
+  await page.waitForURL(/\/sign-up/)
 })

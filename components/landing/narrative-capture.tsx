@@ -44,8 +44,6 @@ export function NarrativeCapture({ initialNarrative = '', variant = 'public' }: 
   const [isAsking, setIsAsking] = useState(false)
   // True once the person has answered "Yes": asked once for a story, however it was told.
   const answeredRef = useRef(false)
-  // A recording held back until the question is answered. It has been sent nowhere.
-  const heldRecordingRef = useRef<Blob | null>(null)
   const recorderRef = useRef<MediaRecorder | null>(null)
   const streamRef = useRef<MediaStream | null>(null)
   const abortRef = useRef<AbortController | null>(null)
@@ -137,10 +135,6 @@ export function NarrativeCapture({ initialNarrative = '', variant = 'public' }: 
           return nextPreview
         })
         recorderRef.current = null
-        if (await askFirst()) {
-          heldRecordingRef.current = blob
-          return
-        }
         await transcribe(blob)
       }
       recorder.start()
@@ -152,7 +146,8 @@ export function NarrativeCapture({ initialNarrative = '', variant = 'public' }: 
     }
   }
 
-  // Puts the question up if it has to be asked. Nothing is sent to be read before this has said no.
+  // Puts the question up if it has to be asked: when the story is submitted, whether typed or spoken. A recording is
+  // sent for transcription when the person stops, as before (Elena, 2 Dec 2026).
   const askFirst = async () => {
     if (answeredRef.current) return false
     setIsAsking(true)
@@ -245,18 +240,11 @@ export function NarrativeCapture({ initialNarrative = '', variant = 'public' }: 
     else router.push('/sign-up?redirect_url=/onboarding')
   }
 
-  // "Yes", or "I made a mistake, one was involved": a held recording is now sent and shown in the box; a story already
-  // in the box carries on.
+  // "Yes", or "I made a mistake, one was involved": the story carries on.
   const answerYes = async () => {
     answeredRef.current = true
     rememberStoppedStory(null)
     setCheck(null)
-    const held = heldRecordingRef.current
-    if (held) {
-      heldRecordingRef.current = null
-      await transcribe(held)
-      return
-    }
     setIsProcessing(true)
     try {
       await carryOn()
@@ -344,7 +332,7 @@ export function NarrativeCapture({ initialNarrative = '', variant = 'public' }: 
           <div className="mb-4 rounded-xl border bg-harbor-teal-tint p-4">
             <div className="flex flex-wrap items-center gap-3">
               {!isRecording ? (
-                <Button type="button" onClick={() => void startRecording()} disabled={isAsking || isTranscribing || !isOnline}>
+                <Button type="button" onClick={() => void startRecording()} disabled={isTranscribing || !isOnline}>
                   <Mic aria-hidden="true" /> Start recording
                 </Button>
               ) : (

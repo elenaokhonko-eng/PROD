@@ -68,7 +68,6 @@ test('voice story is transcribed and follows the same auth handoff', async ({ pa
   await expect(startRecording).toBeVisible()
   await startRecording.click()
   await capture.getByRole('button', { name: 'Stop' }).click()
-  await page.getByRole('button', { name: 'Yes', exact: true }).click()
 
   await expect(capture.getByRole('textbox', { name: 'Your story' })).toHaveValue(narrative)
 
@@ -83,6 +82,8 @@ test('voice story is transcribed and follows the same auth handoff', async ({ pa
   }
 
   await capture.getByRole('button', { name: 'Get my free evaluation' }).click()
+  // The question takes the story box's place, so it is not inside the region the box is named by.
+  await page.getByRole('button', { name: 'Yes', exact: true }).click()
   await expect(page).toHaveURL(handoffUrlMatches)
 })
 
