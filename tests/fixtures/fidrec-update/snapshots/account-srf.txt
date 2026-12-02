@@ -32,7 +32,7 @@ An IP location is the provider's estimate of where the network is registered or 
 - 4. The record shows an alert about the activation sent at 21:06 on 3 July 2025 to registered mobile number. (E4)
 - 5. The record shows a login at 21:10 on 3 July 2025 from this device, authorised by digital token. (E4)
 - 5. The record shows a payee added at 21:20 on 3 July 2025 from this device, authorised by digital token. (E4)
-- 9. The Complainant reported to the institution on 4 July 2025. The record shows access to the account blocked at 09:30 on 4 July 2025. (E4)
+- 9. The Complainant states that the disputed payments were reported to the institution. The record shows access to the account blocked at 09:30 on 4 July 2025. (E4)
 ## duty_time_checks: Time-stamped points in the SRF Guidelines and the E-Payments User Protection Guidelines
 MAS guidelines that set out the duties of institutions and account holders and how losses are shared.
 ### The 12 hours after the digital token was activated

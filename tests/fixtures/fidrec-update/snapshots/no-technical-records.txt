@@ -1,7 +1,7 @@
 ## account_access_sequence: The sequence the records show
 - 1. The Complainant states that they entered their credentials, card details or a one-time code on a fake website or app.
 - 2. The records provided do not show a digital token activated or a device registered.
-- 9. The Complainant reported to the institution on 3 August 2025. The records provided do not show access to the account blocked.
+- 9. The Complainant states that the disputed payments were reported to the institution. The records provided do not show access to the account blocked.
 ## duty_time_checks: Time-stamped points in the SRF Guidelines and the E-Payments User Protection Guidelines
 MAS guidelines that set out the duties of institutions and account holders and how losses are shared.
 Factual Record: The records provided include no record from the institution of logins, devices and alerts.

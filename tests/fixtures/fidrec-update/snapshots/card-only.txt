@@ -23,7 +23,7 @@ An IP location is the provider's estimate of where the network is registered or 
 - 6. The record shows the card ending 0001 added to a mobile wallet at 20:32 on 12 September 2025 on a device labelled 'Phone model EX-300', authorised by the digital token. (E6)
 - 7. The record shows 3 card payments totalling S$7,550 between 20:48 on 12 September 2025 and 00:15 on 13 September 2025, approved with the digital token. (E6)
 - 8. On the records provided, 3 of these payments were approved with the digital token activated at 20:10 on 12 September 2025 on the device labelled 'Phone model EX-300'. (E4, E6)
-- 9. The Complainant reported to the institution on 13 September 2025. The record shows the card blocked at 08:45 on 13 September 2025. (E4)
+- 9. The Complainant states that the disputed payments were reported to the institution. The record shows the card blocked at 08:45 on 13 September 2025. (E4)
 Card scheme rules are an agreement between the card scheme and the card issuer. The cardholder is not a party to them. They are shown here as the process available to the issuer.
 This pack holds selected sections of Visa's rules, edition dated 1 March 2025, on how unauthorised payments are handled. It does not hold the full rules. (R1)
 A summary of this point is not yet available.

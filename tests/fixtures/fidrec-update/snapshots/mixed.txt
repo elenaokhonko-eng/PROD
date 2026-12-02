@@ -23,7 +23,7 @@ An IP location is the provider's estimate of where the network is registered or 
 - 7. The record shows 1 card payment of S$415.50 at 01:10 on 21 May 2025, with no authentication recorded. (E6)
 - 7. The record shows 1 card payment of S$1,240 at 13:45 on 21 May 2025, authenticated by the mobile wallet on the device labelled 'Phone model EX-400'. (E6)
 - 8. The records provided do not show which device or token authenticated these payments.
-- 9. The Complainant reported to the institution on 22 May 2025. The record shows access to the account blocked at 09:15 on 22 May 2025. (E4)
+- 9. The Complainant states that the disputed payments were reported to the institution. The record shows access to the account blocked at 09:15 on 22 May 2025. (E4)
 Card scheme rules are an agreement between the card scheme and the card issuer. The cardholder is not a party to them. They are shown here as the process available to the issuer.
 This pack holds selected sections of Mastercard's rules, edition dated 1 March 2025, on how unauthorised payments are handled. It does not hold the full rules. (R1)
 A summary of this point is not yet available.
