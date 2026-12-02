@@ -45,6 +45,29 @@ test('"Yes" carries on to sign-up', async ({ page }) => {
   await page.waitForURL(/\/sign-up/)
 })
 
+// The buttons are tapped as soon as they show. If the page is still scrolling the card into place, a tap can miss
+// (iPhone Safari failed twice in 2 Dec runs). So once the question shows, nothing may move it.
+test('the question holds still from the moment it shows', async ({ page }) => {
+  await submit(page, STORY)
+  const yes = page.getByRole('button', { name: 'Yes', exact: true })
+  await yes.waitFor()
+  const tops = await page.evaluate(
+    () =>
+      new Promise<number[]>((resolve) => {
+        const button = [...document.querySelectorAll('button')].find((b) => b.textContent?.trim() === 'Yes')!
+        const seen: number[] = []
+        const start = performance.now()
+        const tick = () => {
+          seen.push(Math.round(button.getBoundingClientRect().top * 10) / 10)
+          if (performance.now() - start < 1500) requestAnimationFrame(tick)
+          else resolve(seen)
+        }
+        tick()
+      }),
+  )
+  expect(Math.max(...tops) - Math.min(...tops), `button top over 1.5 s: ${[...new Set(tops)].join(', ')}`).toBeLessThanOrEqual(1)
+})
+
 test('a story that names a bank is asked too', async ({ page }) => {
   await submit(page, 'A synthetic story: the money left my DBS account.')
   await expect(page.getByRole('heading', { name: QUESTION })).toBeVisible()

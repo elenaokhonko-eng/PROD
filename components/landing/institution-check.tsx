@@ -1,6 +1,6 @@
 'use client'
 
-import { useEffect, useRef } from 'react'
+import { useLayoutEffect, useRef } from 'react'
 import { Button } from '@/components/ui/button'
 import { INSTITUTION_QUESTION, STOP_BACK, STOP_BODY, STOP_TITLE } from '@/lib/journey/institution-question'
 import { OFFICIAL_SOURCES } from '@/lib/resources/official-help'
@@ -10,11 +10,18 @@ const SCAMSHIELD = OFFICIAL_SOURCES.find((source) => source.id === 'scamshield')
 // Takes the story box's place: first the question, then, after "No", the stop screen.
 export function InstitutionCheck({ stopped, onYes, onNo }: { stopped: boolean; onYes: () => void; onNo: () => void }) {
   const headingRef = useRef<HTMLHeadingElement>(null)
-  useEffect(() => headingRef.current?.focus(), [stopped])
+  // The card is put in place before it is painted, and instantly: the page scrolls smoothly, and a card still sliding
+  // when the buttons show can miss a tap (iPhone Safari, 2 Dec 2026).
+  useLayoutEffect(() => {
+    const heading = headingRef.current
+    if (!heading) return
+    heading.focus({ preventScroll: true })
+    heading.scrollIntoView({ block: 'start', behavior: 'instant' as ScrollBehavior })
+  }, [stopped])
 
   return (
     <section className="gb-card-raised p-5 sm:p-7" aria-labelledby="institution-check-title">
-      <h2 id="institution-check-title" ref={headingRef} tabIndex={-1} className="text-2xl font-semibold text-harbor-deep">
+      <h2 id="institution-check-title" ref={headingRef} tabIndex={-1} className="scroll-mt-24 text-2xl font-semibold text-harbor-deep">
         {stopped ? STOP_TITLE : INSTITUTION_QUESTION}
       </h2>
       {stopped ? (
