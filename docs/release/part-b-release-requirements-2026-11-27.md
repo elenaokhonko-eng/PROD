@@ -1,0 +1,1882 @@
+# Part B release (#121): findings, fixes and final requirements
+
+Written 27 Nov 2026, 21:00 Singapore time, for Elena and the coding agent. Section 8 added at 22:15, section 9 at 23:45, section 10 at 01:00 on 28 Nov, section 11 later on 28 Nov. It consolidates the Part B register, CR-2 and the decisions of 25 to 27 Nov. Where this file and an older one differ, this file is the requirement.
+
+No case data: IDs, counts and synthetic test names only.
+
+## 1. Where the release stands
+
+Updated 29 Nov, 17:40, by the reviewer. Sections 8 to 12 hold the detail.
+
+| Item | State |
+|---|---|
+| Release branch and PR | `release/part-b-fixes`, draft PR #121 into `main`, head `b6be3f3`, no conflicts with main. It has not passed a gate series |
+| Fix branch | `fix/part-b-retest`, head `063c597` at 18:10 on 29 Nov, ahead of the release branch and 3 commits behind it. Not merged into it |
+| Staging | Web app, worker and Edge functions on `c098c51`, an earlier commit of the fix branch. Nothing built on 29 Nov is deployed |
+| Database | Two new migrations applied to staging only |
+| Gate | No series has passed on this batch since `9b8a813`. None has been started on the fix branch |
+| Smoke test of `c098c51` | Tests 1, 3 and 5 passed. Tests 2 and 4 failed (12.2, 12.13). Test 6 did not measure a FIDReC pack (12.17 D) |
+| Seen in a browser | Nothing built after `c098c51` |
+| Production | Untouched. Still on main at `0994bc5`. FIDReC packs are not on sale there |
+
+## 2. What is left before production
+
+In order. Each step needs the one before it. Every deploy and every migration needs Elena's go in her own words.
+
+1. **Elena's decisions still open** (most were given on 29 Nov, 12.21): who the Bank dispute pack speaks to (12.19); the method names for the tables (12.21); the further date pairs and the 11 rules texts (12.20).
+2. **Build 1 (the agent).** Already built and not deployed: the second reading of a part and keeping what was read (12.9), the confirmed difference (12.11), the early limit and restart cap (12.13), the approved wording of 12.16, the ceiling and the items listed in 12.21. Still to build: the code reader in use (12.12), the method question asked once per statement (12.17 O-7), protected PDFs (13.2 C-1), the count that takes an IP address for an amount (C-5), tick all (C-9), and the limits of 12.30. The tick list is built (12.29). Proof before deploy: the 150-row file read ten times with the same result.
+3. **Staging go for Build 1**, with the Edge functions and the two raised staging limits in the same restart. The agent checks the build in a browser before Elena tests.
+4. **Elena re-tests Build 1:** Tests 2, 4 and 6 again; Test 5 again, because the reading changed; the amount difference with its tick box; the over-limit message at upload. A FIDReC pack is generated and read in full: none has been seen on this batch since `b6be3f3`.
+5. **Build 2 (the agent).** Adding and editing payments; the output faults of 12.17 not yet built (12.21 lists them); the dates check and the rules text in "the Complainant" (12.19); 12.5 and 12.6. Then a staging go, a browser check, and Elena regenerates a free evaluation, a Bank dispute pack and a FIDReC pack and reads them against 12.17.
+6. **The fix branch is merged into `release/part-b-fixes`** and staging runs that exact commit.
+7. **Three gate runs in a row pass on that commit.** No test gets a retry. Open before the series: the cause of the test file that failed once and of the locked build file (12.9); the unexplained "Save answer" failure of scout run 46021403378; the gate fixtures that live in the staging database; KI-1, waived once.
+8. **Elena's re-test on the shorter sheet.** Step D.8 by hand whatever the gate says.
+9. **Elena merges #121 into main.** The separate draft PRs it replaces are closed unmerged.
+10. **Counts before production (counts only):** documents whose stored text is far shorter than their page count suggests, and their cases (section 9); how often the summary version of the free evaluation was used in 30 days (section 7); cases whose two figures differ with no confirmation (12.11). The agent reads production's limit settings. Section 7 item 4 is answered.
+11. **Elena approves both migrations for production.** They are applied before the production deploy.
+12. **Production deploy:** web app, worker and the changed Edge functions. Earlier cases are processed again from their stored files so the code reader has their rows (12.12).
+13. **The free evaluation test set is re-run,** because its checks changed.
+
+Production is a separate decision by Elena. Nothing in this file is that decision.
+
+## 3. Findings and fixes
+
+Status values: **In batch** means the fix is in #121. **Update** means it goes with `feat/fidrec-update`. "Reported" means the agent states it and it has not been re-checked by hand.
+
+### 3.1 First walk-through, 25 Nov (staging `0994bc5`)
+
+| ID | Finding | Fix | Status |
+|---|---|---|---|
+| PB-1 | A bank named on a statement did not count as shown | The issuing bank of a statement or letter counts as shown | In batch |
+| PB-2 | Confirming facts before the last document left the paid step silent, then refused the first press | A document read after confirming returns the person to their facts | In batch. Re-test step A.3 failed on 26 Nov and is not yet explained; check again |
+| PB-3 | The screen did not name what was missing | Wording approved by Elena | In batch |
+| PB-4 | The bank pack offer named only the SRF | Wording approved by Elena | In batch |
+| PB-5 | Two packs on one page looked like one report shown twice | Each pack is labelled | In batch. Step A.8 not yet tested |
+| PB-6 | "Consultation unavailable" under a line saying how to book | Button removed | In batch |
+| PB-7 | The FIDReC duties did not say whose rule each point is | Verified sources replace the old source store | Update |
+| PB-8 | A bank letter about a different payment counted as proof | Demote only when it names a different payment | Update |
+| PB-10 | Dates in machine format | Dates read "3 Oct 2026" | In batch |
+| PB-11 | System values in the text ("sg_card") | Written in words ("Card payment") | In batch |
+| PB-12 | Citations printed twice | Printed once | In batch |
+| PB-13 | Whose date the FIDReC deadline is counted from | The line names the letter and its evidence number, and "(six months after the final reply)" | In batch |
+| PB-14 | FIDReC PDF layout | Cosmetic | Not scheduled |
+| PB-16 | Paid pack buttons on the pricing page were outlined | Filled | In batch |
+| PB-17 | The FIDReC route question could not show its answer or be changed | Replaced by the timeline questionnaire (section 4.3) | In batch |
+| PB-18, PB-19 | The pricing button led to the story page; two question sets on one screen | Replaced by CR-2 (section 4.1). PR #118 is not used | In batch |
+| PB-20 | The same file could be uploaded twice | Refused: "You have already added this file to your case." | In batch |
+| PB-21 | A document matching no item was silent | Wording approved by Elena | In batch |
+| PB-22 | A document marked by hand as the police report was not used by the facts | Read as that kind and named "a document identified by the complainant as a police report" | In batch. Finding R-8 remains |
+| PB-23 | The FIDReC duties ignored the scam type | Note before the duties, wording chosen by Elena | In batch |
+| PB-24 | The "Filing with FIDReC" section ignored a confirmed final reply | Deadline from the confirmed final reply; a clash between an answer and a letter is put to the person | In batch |
+| PB-25 | An unsigned acknowledgement was filed as a letter from the bank | A bank letter must come from a bank | In batch |
+| PB-26 | Three card payments became one | A total is not a payment | In batch |
+
+### 3.2 Rules review, 25 Nov (wording against the source text)
+
+| ID | Finding | Fix | Status |
+|---|---|---|---|
+| Row 6 | The SMS line said the bank assesses the mobile operator's part | "Your bank is your point of contact and passes the claim to the operator, which investigates its own duties. If you disagree with the operator's assessment, you can write to IMDA." | In batch |
+| Rows 8, 11 | "Not covered by a liability framework" for payments made knowingly | "Under the EUPG, the account holder is liable for payments an account user knew of and consented to, up to the agreed limits (paragraph 5.3). You can complain to your bank in writing." | In batch |
+| Row 8 | The FIDReC sentence had no source | "MAS's workflow for the SRF states that FIDReC's assessment includes obligations outside the SRF, for example under statute, common law or the EUPG." | In batch |
+| Row 18 | The SMS line did not say which operators | "The SRF applies to four mobile network operators only: Singtel, M1, StarHub and SIMBA. It does not apply to other mobile providers." | In batch |
+| Row 19 | The court route was not mentioned | "MAS and IMDA's Response to Consultation also states that scam victims can pursue civil claims against the relevant entities through the courts (paragraph 6.11(d))." | In batch |
+| Row 20 | The card line's last sentence was not from the ABS code | MAS's written reply of 7 January 2025 on 3DS, quoted, with what 3DS is | In batch |
+| Row 21 | The pack did not know FIDReC's earlier route | Rule 13(1)(i) is part of the questionnaire's logic (section 4.3) | In batch |
+| Row 22 | Nothing was said to a person whose final reply is over six months old | Two-dates sentence and the Rule 13(2) passage (section 5) | In batch |
+| Row 27 | FIDReC Rule 5(iv), police investigation, was not mentioned | "Police investigation" section, CR-1 | Update (merged there as #123) |
+
+### 3.3 Gate runs, 25 to 27 Nov
+
+| ID | Finding | Fix | Status |
+|---|---|---|---|
+| G-1 | Route question: the form could show before the saved answer loaded, and a redraw lost the choice | Wait for the saved answer; keep the choice | In batch |
+| G-2 | Route question: a finishing save closed an answer the person had started changing | "Change my answer" is disabled while saving; a save resets only what it submitted | In batch, then replaced by the questionnaire |
+| G-3 | A paid FIDReC pack was delivered in a reduced form after two failed AI attempts | Never delivered or saved in reduced form (section 4.5) | In batch |
+| G-4 | A changed route answer left the earlier answer's dates in the facts | A changed answer clears what the earlier one filled in | In batch |
+| KI-1 | Story hand-over failed once on the mobile Safari profile (run 45691510299) | Not reproduced. Waived once by Elena after 4 of 4 clean tries on an iPhone. No retry added | Open, watched |
+
+### 3.4 Re-test, 26 Nov (staging `9b8a813`): 37 passed, 5 failed, 1 skipped
+
+| ID | Finding | Fix | Status |
+|---|---|---|---|
+| R-1 | S$188 paid, then the pack was refused, with no way to edit the facts | One shared check for the questionnaire and the generator; a final reply read from a letter counts | In batch |
+| R-2 | "Generate my free evaluation" opened a hanging Stripe page | CR-2 removes the carried pack choice; a test checks the button never opens Stripe | In batch. Not reproduced by hand |
+| R-3 | Pack buttons and "create your case" led a signed-in person to the public home page, in a loop for a new account | CR-2 (section 4.1) | In batch. Gate checks twelve buttons; step D.8 to be checked by hand |
+| R-4 | The Rule 13(1)(i) and 13(2) text never appeared | They show whether paid stages are on or off | In batch |
+| R-5 | The evaluation told a person to go to FIDReC after the six months had passed | That clause is dropped when the window has closed | In batch |
+| R-6 | A date showed as "2026-12-12" | "12 Dec 2026" | In batch |
+| R-7 | "They offered all of it back" as an answer option | Removed from the question; a letter saying so is still read | In batch |
+| R-8 | The FIDReC pack used the police report as evidence and also listed it as missing | Not fixed | Update |
+| R-9 | The bank pack said "I have not yet sent a written complaint" | The AI rewrites; no sentence is removed | In batch |
+| R-10 | Two FIDReC pack sources are not in the verified documents; the "Sources" line omits the ABS code, the MAS reply and the Response to Consultation | Verified sources | Update |
+| R-11 | A final reply showed "no supporting document" although a bank letter was uploaded | Not investigated | Open |
+| R-12 | No progress line during a 20 to 30 second upload; the "You chose…" note not seen | The note is removed by CR-2. The progress line sits above the fold | Open, low |
+
+### 3.5 Inventory under "a pack is never reduced", 27 Nov
+
+Twenty-one places where an output dropped, shortened or swapped content. The agent reports all are built in `3083f1a`. The ones a customer would notice most:
+
+| Item | Before | Now |
+|---|---|---|
+| 1 | Bank pack fell back to one line and a list of facts | Not delivered; the person can try again |
+| 9 | Free evaluation fell back to a "summary version" | Not delivered. See section 7, question 2 |
+| 12 | Only the first 5 payments shown on screen; document reading stopped at 15,000 characters | All payments shown; reading raised to 100,000 characters. See section 7, question 1 |
+| 16 | FIDReC pack delivered without its duties when the rule lookup failed | Not delivered if the lookup fails; says so if no clause applies |
+| 17, 18, 14 | Empty sections disappeared | Each section stays, with a plain sentence |
+| 19 | An unreadable document was left out of the evidence index | Listed as a document that could not be read |
+
+## 4. Final requirements
+
+### 4.1 One flow inside "My cases" (CR-2)
+
+After sign-in, everything happens inside the "My cases" dashboard. The public home page is for visitors who are not signed in.
+
+**Free evaluation first.**
+1. The visitor tells the story on the public home page and signs up.
+2. Free evaluation: story, questions, documents, results, report.
+3. Under the report: the Bank dispute pack, then the FIDReC pack.
+4. Choosing a pack goes straight to Stripe. After payment the person returns to that case.
+
+**Pack first.**
+1. A pack card on the home page or a button on the pricing page. Both lead the same way.
+2. Sign up.
+3. Straight to Stripe, for both packs. The FIDReC pack shows one statement and the buy button first (section 5.1).
+4. After payment: "My cases".
+5. "Add a new case" opens the in-dashboard story page. For a FIDReC pack, the timeline questionnaire comes first.
+6. "Submit the story" leads to the documents for the pack bought.
+
+**Screens.**
+- "My cases" always shows "Add a new case".
+- The in-dashboard story page is the story box only (type or speak), inside the dashboard frame, with the button "Submit the story".
+- A signed-in person is never sent to the public home page by a pack button, a "create your case" link or a return from Stripe.
+- The FIDReC pack's report page offers no Bank dispute pack. The packs stay independent. A person who bought both sees both.
+
+### 4.2 Pack buttons for a signed-in person
+
+A person is never charged on an empty case when they already have a real one.
+
+| The person has | A pack button leads to |
+|---|---|
+| No case with a story | The pack-first flow |
+| Exactly one case with a story | That case, with the offer shown. Nothing is charged until they press it |
+| Several cases with a story | "My cases", to choose a case or add one. Both lead to payment first (section 10.1) |
+| One case that already has a FIDReC report, and they press the bank pack | "My cases", to add a new case |
+
+A story told on the public home page fills a waiting empty case first. Backing out of Stripe reuses the same empty case.
+
+### 4.3 The FIDReC pack is sold upfront
+
+Purchase and generation are blocked as little as FIDReC's own rules allow. The worst case for a buyer is that the pack waits.
+
+- No question before payment. One statement is shown (section 5.1).
+- After payment the timeline questionnaire is the first step of the FIDReC case.
+- The questionnaire, the "can generate" decision and the generator use one shared check.
+- No screen offers a refund. The Terms apply to a customer who asks.
+- A FIDReC buyer who has not complained to the bank yet pays S$18 for the Bank dispute pack.
+- Nothing says or implies that a new letter from the bank restarts the six months.
+
+**Questionnaire, titled "Your timeline with your bank".**
+
+| Question | Answers |
+|---|---|
+| Have you complained to your bank in writing? | Yes / Not yet |
+| Date of your written complaint | a date |
+| Has your bank answered your complaint? | Yes, it gave its answer / It said it is still looking into it / No, not yet |
+| Does the reply say it is your bank's final reply? | Yes / No |
+| Date of the final reply, or date of the bank's answer | a date |
+
+**What each situation leads to.**
+
+| Situation | Rule | Result |
+|---|---|---|
+| The bank gave its answer and the matter is not resolved | 13(1)(i) | Generate |
+| Four weeks have passed since the written complaint | 13(1)(i), 4(1)(v) | Generate |
+| Complained; no answer, or "still looking into it"; under four weeks | 13(1)(i) | The pack waits and shows the date (section 5.2) |
+| Not complained to the bank in writing | 4(2) | The pack waits; the Bank dispute pack is offered at S$18 (section 5.3) |
+| A final reply more than six months old | 13(1)(ii), 5(vi), 13(2) | Generate. The pack states both dates and the rules (section 5.4) |
+
+### 4.4 Paying before a case exists
+
+An empty case is created before Stripe. The purchase attaches to it and "Add a new case" fills it. Only the server can create or mark such a case. Migrations `20261127120000_pack_first_cases` and `20261128120000_fidrec_sold_upfront`, both approved for staging only.
+
+After Stripe, "My cases" shows "Confirming your payment" until the purchase is recorded.
+
+### 4.5 A pack is never reduced
+
+1. Every section of the confirmed schema is always present in the free evaluation, the Bank dispute pack and the FIDReC pack.
+2. A conflict, a doubtful document or a detail a safety check will not print is described in neutral words, never dropped. The model is "a document identified by the complainant as a police report".
+3. Safety checks stay. A blocked reference is described by its source. One with no source is rewritten by the AI.
+4. No sentence is removed from what the AI wrote. The AI is asked to rewrite.
+5. A pack that cannot be completed is not delivered and not saved. The person is told and can try again.
+6. Every new sentence a customer reads needs Elena's approval before it merges.
+
+### 4.6 Gate rules (unchanged)
+
+- Three gate runs in a row pass on one commit before Elena's re-test.
+- No test gets a retry.
+- A dropped connection restarts the count once. Any other failure stops the series until the cause is known.
+- Staging is on the exact commit the gate tests.
+- Every deploy and every migration needs Elena's go in her own words. Production needs a separate one.
+
+## 5. Approved wording
+
+Approved by Elena on the dates shown. Use exactly as written.
+
+**5.1 Before Stripe, FIDReC pack (27 Nov).**
+"FIDReC takes a complaint after you have complained to your bank, and the bank has answered or four weeks have passed. If that is not yet your situation, your pack waits for you until it is."
+
+**5.2 Complained, no answer yet, under four weeks (27 Nov).**
+"FIDReC takes a complaint once your bank has answered and the matter is not resolved, or four weeks after your written complaint (Rule 13(1)(i)). Your written complaint is dated [date], so the four weeks end on [date]. You can wait for your bank's reply, or write to your bank now and ask for its answer. Your pack is ready to generate as soon as either happens."
+
+**5.3 Not complained to the bank yet (27 Nov).**
+"FIDReC sends back a dispute that was not first raised with the bank (Rule 4(2)). The Bank dispute pack prepares that written complaint from your facts. Send it to your bank, then come back here when your bank replies, or when its reply does not resolve the matter. Your FIDReC pack waits for you."
+
+**5.4 A final reply more than six months old (26 and 27 Nov).**
+"The final reply you told us about is dated [date]. Six months from that date ended on [date] (Rule 13(1)(ii); Rule 5(vi))."
+Where a bank letter shows the date, the first sentence is: "The institution's letter dated [date] says it is its final reply (E#)."
+Then, once: "FIDReC's Terms of Reference say a final reply is a letter that expressly states it is the institution's final reply, tells you that you can contact FIDReC within six months, and gives FIDReC's contact details (Rule 13(2)). If the reply you received did not state these, you can ask your bank in writing to confirm whether it was its final reply. Whether a document is a final reply is decided by FIDReC."
+
+**5.5 Asking the bank again (27 Nov).**
+"You can ask your bank to confirm in writing: (a) whether its reply was its final reply; (b) whether you can take the dispute to FIDReC, and by when; (c) what it offers: nothing, part of the amount, or all of it. Whether a later letter starts a new six-month period is decided by FIDReC (Rule 13(2)). When you have the bank's letter, add it to your case."
+
+**5.6 FIDReC pack, deadline (25 Nov).**
+"The institution's letter dated [date] says it is its final reply (E#). Counted from that date, FIDReC must receive the complaint by [date] (six months after the final reply)."
+From the person's own answers: "You told us the final reply is dated [date]. Counted from that date, FIDReC must receive the complaint by [date] (six months after the final reply)."
+
+**5.7 FIDReC pack, answered but not final (27 Nov).**
+"The institution has answered the complaint and the matter is not resolved (Rule 13(1)(i))."
+
+**5.8 FIDReC pack, before the duties (25 Nov).**
+"This payment is likely not covered by the SRF (see 'How the rules may apply'). The duties below are listed because FIDReC can consider how the institution handled the case."
+
+**5.9 Failure messages (27 Nov). No refund sentence.**
+- FIDReC pack: "We couldn't complete your FIDReC pack this time. You can try again now. If it still doesn't work, email info@guidebuoyai.sg."
+- Bank dispute pack: the same, naming the Bank dispute pack.
+- Free evaluation: "We couldn't complete your free evaluation this time. You can try again now. If it still doesn't work, email info@guidebuoyai.sg."
+
+**5.10 "My cases" messages (27 Nov).**
+- "Payment received for your [Bank dispute pack / FIDReC pack]. Add a new case to tell your story."
+- "Payment cancelled. You have not been charged."
+- "Choose the case your [pack name] is for, or add a new case."
+- Empty state: "Start with your story. GuideBuoy does not send anything to your bank or any other organisation."
+- No saved draft: "We couldn't find a story saved in this browser tab, so no case was started. Add a new case to write your story."
+
+**5.11 A reference a safety check will not print (27 Nov).**
+- FIDReC pack, from a document: "the reference shown in [the institution's letter / the bank statement / the card statement / the police report / the scam message / an uploaded document] (E#)"
+- FIDReC pack, from the story only: "a reference given in the complainant's account, with no supporting document"
+- Bank pack, from a document: "the reference shown in [my bank's letter or email / my bank statement / my card statement / my police report / the scam message / my uploaded document]"
+- Bank pack, from the story only: "a reference I gave in my account, with no supporting document"
+
+**5.12 Other sentences approved on 27 Nov.**
+- "No duty could be set out from the matched rule clauses and the documents."
+- "This document was not read when this pack was written."
+- "We couldn't read this file, so it is not part of your case. Please upload it again, or upload a different document."
+- "My bank replied."
+- Duplicate file: "You have already added this file to your case."
+
+The rule wording of section 3.2 is also approved and is not repeated here.
+
+## 6. Not in this release
+
+With `feat/fidrec-update`:
+- the "Police investigation" section (CR-1), with its optional police outcome document;
+- verified sources in the FIDReC pack, and a complete "Sources" line (R-10, PB-7);
+- the police report contradiction (R-8) and PB-8;
+- the new citations added to the clause-key lists, after main is merged in;
+- the standards confirmations (#115): 15 of 20 regulator documents are ready to verify; five wait for the rule wording of section 3.2 to reach that branch;
+- raising the amount of each document read when the FIDReC pack is written.
+
+Not scheduled: PB-14, R-11, R-12, an email alert to Elena when a paid pack fails, and the gate workflow follow-ups (a Windows fault skipping the staging jobs, stale version labels, cookie lines in test logs).
+
+## 7. Open questions before production
+
+1. **Long documents.** Answered in part on 27 Nov: the test showed documents of 5 pages or more lose almost all their text (section 9.1). The fix is section 9.2. Still open: where reading runs and its time limit, and the count of affected production documents.
+2. **The free evaluation now fails outright** where it used to give a summary version, including when the daily spending cap is reached. How often was the summary version used in the last 30 days, on staging and production? Counts only.
+3. **The upload box sentence** about how much of each document is read. Answered by Elena on 27 Nov: it comes out. Every document is read in full (section 8.1).
+4. **The rejected reference** in gate run 45867707804. The staging log query will show whether it was a notice name from the rule text or a number the AI made up. That part of the check is not to be changed until the log says.
+
+## 8. Three changes decided by Elena on 27 Nov, 21:05 (to build before the next gate series)
+
+These change the build on staging (`b6be3f3`), so they make a new commit and the three gate runs start again after them.
+
+### 8.1 Every document is read in full
+
+**Rule.** Every document a person uploads is read in full, at every step that uses it. The product never reads only part of a document, and never tells a customer that it did.
+
+**Remove:**
+- the upload box sentence about how much of each document is read when a FIDReC pack is written;
+- the sentence "Only part of this document was read when this pack was written." (inventory item 20), because the situation it describes must no longer occur.
+
+**Consequence for the agent to report before building.** Today the step that writes the FIDReC pack reads about 4,000 characters of each document and 24,000 in total. Under this rule it must read all of each document, or be written from what was already read document by document. Report, with measurements on synthetic documents and counts only:
+1. how many documents of 15 pages that step can read in full in one pack today;
+2. how long it takes and what it costs per pack at that number;
+3. where each reading step runs and its time limit (a staging function was cut off at about 150 seconds on 25 Nov).
+
+A limit in 8.2 may not be higher than the number that can be read in full.
+
+### 8.2 Limits on uploads
+
+Limits are enforced at upload, before anything is stored or read. The same limits are checked on the server.
+
+| | Documents | Pages per document |
+|---|---|---|
+| Free evaluation | 10 | 15 |
+| Bank dispute pack | 10 (see 11.1) | 15 |
+| FIDReC pack | 10 (see 11.1). Target 50 with a later update | 15 |
+
+- The existing limits of 15 MB per file and the file types (PDF, PNG, JPEG) stay.
+- The page limit replaces today's 30 pages.
+- An image counts as one page.
+- A document already in a case when the limit changes is kept. The limit applies to new uploads.
+- Decided on 28 Nov: 10 documents for all three (section 11.1).
+
+### 8.3 Failure messages name the fault
+
+**Rule.** When something fails, the person is told what failed, in plain words, and what to do next. A technical fault asks them to try again now. The daily cap asks them to come back tomorrow. No message mentions cost or spending.
+
+**Wording proposed by the reviewer on 27 Nov. Not yet approved by Elena. Do not merge until she approves.**
+
+| Situation | Proposed wording |
+|---|---|
+| A file over the page limit, at upload | "This file has more than 15 pages. Please upload only the pages that matter, as a separate file." |
+| Too many files | "You can add up to [number] documents for this [evaluation / pack]." |
+| Reading did not finish in time | "Reading your documents took too long and did not finish. Please try again now." |
+| The AI service failed or its checks failed twice | The approved failure message for that output (section 5.9) |
+| The daily cap is reached (free evaluation) | "We've reached today's limit for free evaluations. Your answers are saved. Please come back tomorrow." |
+
+Elena's own phrasing for the cap was "due to increased demand". The reviewer left it out because the cap can be reached on a quiet day, when that would be untrue. Elena decides.
+
+- The daily cap message replaces the generic failure message in that case only. The person's answers and documents are kept.
+- The log records which fault it was (too long, timed out, service failed, cap), with no case content, so the count in section 7, question 2 can be answered.
+
+### 8.4 Tests
+
+- Upload: a file of 16 pages is refused with the message; a file of 15 is accepted; the document count limit is enforced for each of the three outputs, on the screen and on the server.
+- No output contains a sentence saying a document was read in part.
+- Each failure in 8.3 shows its own message, and the cap case keeps the person's answers.
+- A document at the page limit is read in full by every step that uses it, shown by a fact taken from its last page.
+
+## 9. Reading documents in parts, payments shown as a table, and 150 payments (27 Nov, 23:45)
+
+Found by Elena's upload test on staging `b6be3f3` with five synthetic statements, and by the agent's measurements. Build together with section 8, then one gate series.
+
+### 9.1 The fault: long documents lose almost all their text and still say "ready"
+
+| Synthetic file | Text kept | Expected, about | Result |
+|---|---|---|---|
+| 1 page | 2,468 characters | 2,600 | Complete |
+| 3 pages | 7,300 | 7,600 | Complete |
+| 5 pages | 213 | 12,700 | Under 2% kept |
+| 10 pages | 272 | 25,400 | About 1% kept |
+| 15 pages | 272 | 38,000 | Under 1% kept |
+
+The AI abbreviated the text ("...") and the reading finished normally, so nothing flagged it. Later steps work only from the stored text. The agent reports that production runs the same instructions and the same answer cap, so real documents of 5 pages or more are probably affected there today. Not yet tested on production.
+
+### 9.2 Requirement: every document is read in parts and joined
+
+1. Each file is read in parts of up to 3 pages. Each part asks only for the text. The parts are joined in page order.
+2. A part that comes back abbreviated, shortened or empty is a failed reading. The document is not marked ready. The person sees: "We couldn't read this file, so it is not part of your case. Please upload it again, or upload a different document." (approved 27 Nov).
+3. A document is "ready" only when every page has been read. The stored record shows the number of pages read and the number in the file, and they must match.
+4. Facts are read in parts too, so a long list of payments cannot make the "Confirm your facts" step fail.
+5. The page limit per file in section 8.2 is the largest size that passes Elena's five-file test after this fix, and not above 15.
+6. The time limit of the place where reading runs is stated, and reading in parts stays inside it.
+
+**Before production, counts only:** the number of production documents whose stored text is far shorter than their page count suggests, and the number of cases they belong to. Elena decides what to do about those cases.
+
+### 9.3 Requirement: up to 150 payments
+
+A case with up to 150 payments goes through every step without failing: reading, confirming the facts, the free evaluation, the Bank dispute pack and the FIDReC pack. Every payment appears once in the payments table, with nothing dropped or merged, and the total equals the sum of the rows.
+
+Above 150 payments the person is told plainly and nothing is cut silently. Wording for Elena's approval: "This case has more than 150 payments. Please email info@guidebuoyai.sg so we can help you with it."
+
+### 9.4 Requirement: payments are shown as a table, never as a sentence
+
+**In the Bank dispute pack and the FIDReC pack.** Payments appear once, as a table with the columns Date, Amount, Paid to and Method, on screen and in the PDF, followed by the total. The table continues across pages in the PDF with its header repeated.
+
+**In the free evaluation** (summary, evidence checklist, facts confirmed) and on the "Confirm your facts" screen, payments are given as a count, a total and a date range. The full list is not printed in running text anywhere. Where the person needs to check individual payments, such as on the confirm screen, they are shown as a table.
+
+**Where a document and the confirmed facts differ**, the difference is stated in numbers and the table marks the rows. The list is never repeated in a sentence. This replaces the form of inventory item 6 for payments.
+
+**One output never contradicts itself about the total.** If a total is shown anywhere in an output, no sentence in that output says the total is not stated.
+
+**Example wording, for Elena's approval. Not to merge until she approves.**
+
+| Where | Example |
+|---|---|
+| Evidence checklist, payments shown by a document | "The payments you dispute: 120 payments, S$5,700 in total, 1 to 28 Oct 2026. Shown by your bank statement (uploaded)." |
+| Facts confirmed | "The payments you dispute: 120 payments, S$5,700 in total, 1 to 28 Oct 2026." |
+| A document shows fewer than were confirmed | "You confirmed 120 payments. Your bank statement (uploaded) shows 50 of them." |
+| A document shows payments that were not confirmed | "Your bank statement (uploaded) shows 8 payments that are not in your confirmed facts." |
+| FIDReC pack, the same two cases | "The complainant states 120 payments. The bank statement (E1) shows 50 of them." and "The bank statement (E1) shows 8 payments that are not in the confirmed facts." |
+| Summary, when no total is confirmed | "The total amount lost is not confirmed." (approved 27 Nov, inventory item 14) |
+| Table column for a marked row | "Not shown in a document" |
+
+### 9.5 Tests
+
+- Elena's five synthetic files (1, 3, 5, 10 and 15 pages) each keep their full text, checked by character count against the source and by a fact taken from the last page.
+- A part forced to come back abbreviated makes the reading fail with the approved message.
+- A synthetic statement with 150 payments: the count is 150 after reading, after confirming, and in each of the three outputs; the total equals the sum.
+- No output contains a list of payments in running text. A test checks that a case with 20 payments prints them only in a table.
+- An output that shows a total does not also say the total is not stated.
+
+### 9.6 Also seen in the same evaluation, to check
+
+- The scam type read "Phishing by SMS or messaging app" while the first contact read "Email". Confirm whether that came from the test answers or is a fault.
+
+## 10. From Elena's test of staging `26ba685` (28 Nov, 01:00)
+
+### 10.1 A pack button always leads to payment, then to that pack's path
+
+**Found.** Signed in to an account with several cases, Elena pressed the FIDReC pack. She was sent to "My cases" (correct), added a new case, was never asked to pay, and ended with a free evaluation. Section 4.2 said "My cases, no payment, to choose a case or add one" and did not say what happens next. That was a gap in the requirement.
+
+**Requirement, decided by Elena.** A person who reaches "My cases" from a pack button has two options, and both lead to payment first:
+
+| The person chooses | Then |
+|---|---|
+| An existing case | The payment step for that pack on that case, then Stripe. After payment they return to that case, on that pack's path |
+| "Add a new case" | An empty case is opened for the pack, then the payment step and Stripe. After payment they continue on that pack's path in the new case |
+
+- The FIDReC pack's path starts with the timeline questionnaire ("Your timeline with your bank"), then the story if the case has none, then the documents.
+- The Bank dispute pack's path starts with the story if the case has none, then the documents.
+- The FIDReC payment step shows the approved statement (section 5.1) before Stripe.
+- The pack chosen is carried in the address of "My cases" and of the step that follows, not in the browser's memory. Leaving "My cases" any other way drops it.
+- If the chosen case already has that pack, the person goes to that case and is not asked to pay again.
+- A case never reaches a free evaluation as the result of pressing a pack button without the person having been offered the payment step.
+
+This replaces the "several cases" row of section 4.2. The "exactly one case" row stays: that case opens with the offer shown.
+
+**Tests.** Signed in with several cases, for each pack: choosing an existing case reaches Stripe and returns to that case on the pack's path; "Add a new case" reaches Stripe and continues on the pack's path; in neither does the person reach a free evaluation without passing the payment step.
+
+### 10.2 The bank field filled with scraps of the story
+
+**Found.** In a free evaluation from a case whose story was the example text, "Banks or payment providers involved" printed fragments of the story, split at commas, in place of a bank's name.
+
+**Requirement.** A fact that names a bank or payment provider holds names only. Text that is not a name is not stored there; the fact is then "not stated". A test covers a story that names no bank and a story that contains the example text.
+
+### 10.3 "Shown by your bank statement" when several documents were uploaded
+
+**Found.** One line said all 354 payments were "shown by your bank statement (uploaded)". The next said the statement shows 155.
+
+**Requirement.** The first line names only what the documents together show, and the count it gives is the count the documents show. Where more than one document is involved it says "your bank statements (uploaded)". The two lines never give different counts for the same documents.
+
+### 10.4 The date printed on an output
+
+**Found.** A free evaluation generated after midnight in Singapore on 28 Nov printed "Generated: 27 Nov 2026".
+
+**Requirement.** Every date the product prints or counts from uses Singapore time: the "Generated" date on all three outputs, FIDReC deadlines, the four-week date, and "today" in every check. A test generates an output just after midnight Singapore time.
+
+### 10.5 A case above the payment limit
+
+**Found.** The same case had 354 payments. Nothing said it was above 150. The approved message (section 9.3) is not built yet. Build it with this batch.
+
+## 11. Elena's decisions of 28 Nov, after the overnight build
+
+### 11.1 Upload limits: decided and closed
+
+- 10 documents, 15 pages each, for the free evaluation, the Bank dispute pack and the FIDReC pack. This replaces the 15 for the packs in section 8.2.
+- This change request is closed.
+- With a later update: work out how to raise the number for the Bank dispute pack and the FIDReC pack. The target is 50. The FIDReC pack is expected to be the densest.
+- Of section 8.1, only the number that fits by size has been reported. Time per pack is to be measured on staging (11.6). Elena will test costs further on production.
+
+### 11.2 Wording variants: approved
+
+The singular and plural forms of the section 9.4 sentences, the forms naming card statements, police reports, bank letters or documents, and the mark in the "Not shown in a document" column are approved. Every number in them is counted from the person's own confirmed payments and documents. No number is fixed in the text.
+
+### 11.3 Choosing a case from "My cases" (adds to 10.1)
+
+- A case with the Bank dispute pack can be chosen to add the FIDReC pack. The person is asked to pay for the FIDReC pack.
+- A case with the FIDReC pack is not asked to pay.
+- A case with only the free evaluation has no pack.
+
+### 11.4 The same key questions in every path
+
+A Bank dispute pack or FIDReC pack can be bought without a free evaluation. Where there is no free evaluation on the case, the pack asks the free evaluation's questions before the facts. Where there is one, they are not asked again.
+
+### 11.5 Reading payments and the size of a FIDReC pack (reviewer's instructions, pasted by Elena)
+
+1. Elena runs the two queries for the affected staging case. Until then the fact-reading code is not changed.
+2. Whatever the cause, each part must carry the document's heading lines and say which part it is and what kind of document. **Not built.**
+3. The "fewer than a quarter" guard is replaced: payments read are compared with the payment lines in the file's own text, both numbers show on the confirm screen, and a difference stops. **Not built.** The sentence on the confirm screen needs Elena's approval.
+4. One real FIDReC pack is measured at about 90,000 characters and one at about 400,000: seconds, and whether it finishes inside the time limit. The release limit is whatever passes. **Not measured:** it needs a staging deploy.
+5. A proposal for writing the pack from per-document notes, for the update branch: `proposal-pack-from-document-notes.md`.
+
+Open point on item 3, raised by the agent: a line with a date and an amount is not always a payment (balances, deposits, fees), and a scanned file has no text of its own. An exact match would stop ordinary statements. What counts as a payment line has to be agreed before it is built.
+
+### 11.6 To check on staging
+
+- Time each step: reading each document, reading the facts, the free evaluation, each pack.
+- A fact taken from the last page of a 15-page file reaches the confirm screen, the free evaluation, the Bank dispute pack and the FIDReC pack (section 8.4).
+
+### 11.7 "Which of these are involved?"
+
+Elena asked for this gap to be fixed before staging.
+
+- **Mobile operator: built (1896875).** The choice reads "the scam SMS came through it", so it records that the scam came by SMS. A different answer elsewhere shows on the confirm screen as a conflict.
+- **E-wallet: not built, waiting for Elena.** "Involved" does not say that money was taken from the e-wallet, and the rules and packs need that. Proposed wording for the choice, which she has not approved: "An e-wallet or payment app (money was taken from it)".
+- The bank and "something else" choices state no fact on their own.
+
+### 11.8 Decisions on the build report (28 Nov)
+
+- The three text changes (renumbered bank questions after the FIDReC timeline; no "free triage" sentence for a paid buyer; "15 pages each") are approved.
+- The payment-loss guard stays until it is replaced. It is still in place.
+- Item 3 of 11.5 is changed: show both numbers and do not stop. **Built (3ef07ae).** Sentence: "This statement has [N] lines with a date and an amount. [M] payments were read from it. Please check the table below."
+- As built: one box for each bank or card statement, whether or not the numbers differ, with the file name above and the payments read from that file below. "1 line" and "1 payment was" for one. A file from which nothing at all was read also gets a box if it has such lines. Letters and police reports get none. For a scan or photo, the lines are counted in the AI's transcript.
+
+### 11.9 The 91 of 150 payments: query results and what was built
+
+Staging counts only. Part 1 of the statement: 3,035 tokens in, 6,022 out, 31 seconds (91 payments). Part 2: 2,331 in, 197 out, 3 seconds (59 payments). 91 payments were stored from the document. So part 2 was received and almost nothing was returned.
+
+**Built (c098c51):**
+- Every part says which part it is. Each later part also says what kind of document it is and repeats its heading lines. This closes item 2 of 11.5.
+- A part holds at most 60 payment lines (and 5,000 characters as before). 91 payments used 6,022 of the 8,192 answer tokens, so about 120 is the most one answer can take.
+- Parts are still read at the same time. The kind therefore comes from the file's own heading words, not from part 1's answer; where the heading does not say, the part is called "a document".
+- The e-wallet choice reads "An e-wallet or payment app (money was taken from it)" (approved) and records the e-wallet as an account the money was taken from. It saves a new value, so ticks made under the old wording are not read that way. This closes 11.7.
+
+**Not proven:** that the missing heading is why part 2 came back empty. No AI call has been made. The proof is the same file showing 150 on staging; the part sizes changed too, so that test does not say which of the two changes did it.
+
+**Limits:**
+- The 150-payment test file has no column titles. Its later parts gain its one heading line and the kind.
+- The e-wallet answer shows as an account the money was taken from. The SRF line about e-wallets still appears only when a payment or an amount lost is itself marked as e-wallet.
+- Existing cases are not read again: the prompt version was not changed.
+
+## 12. From Elena's smoke test of staging `c098c51` (29 Nov)
+
+Case `93dc9fc6` on staging, the synthetic 150-payment statement, a story that names no bank. Counts and statuses only.
+
+### 12.1 What happened
+
+| Finding | Evidence |
+|---|---|
+| The facts step failed seven times, then completed | `case_fact_reconcile_runs`: 7 rows `failed` / `reconcile_failed` with 0 facts saved, each after 20 to 26 seconds; the 8th `completed` with 52 facts and 150 document payments. Same file every time |
+| On the completed run the statement's payments were set aside | `case_fact_candidates`: 150 payments, kind `bank_statement`, `context` true, confidence 0.3. The threshold is 0.7 |
+| The stated loss was never compared with the statement | Elena entered S$20,000. The 150 payments add up to S$7,372.50. Nothing was asked. S$20,000 was used throughout |
+| The free evaluation said "No document supports a confirmed fact yet" | With the statement uploaded and read |
+| A pack button led to an unfinished case | With a free evaluation stuck at the upload step, pressing the FIDReC pack on the home page did not open "My cases". It opened a case showing the bank pack card, with the unfinished evaluation's screen under it |
+| The upload box does not say how many files | And its sentence appears twice |
+
+### 12.2 Requirement: reading payments must give the same result every time
+
+One success in eight attempts on the same file is not usable.
+
+1. **First, the cause.** From the staging web log, the agent reports for each failed run the `[facts] … part N of 3` lines and the logged error. No code change before that.
+2. **Where a PDF has its own text, payment rows are read by ordinary code,** not by the AI. The AI names the kind of document and reads what is not a table. The same file gives the same payments on every attempt.
+3. **Where the AI must read rows** (scans, photos), a part that fails its check is read again once on its own, with the reason given. The other parts are kept. Only then does the reading fail, with the approved message.
+4. **A facts run that fails saves what it read,** so "Try again" does not start from nothing and pay for every call again.
+5. **Test:** the 150-payment file read ten times in a row gives 150 payments each time.
+
+### 12.3 Requirement: a statement's payments are never set aside by one low score
+
+**Cause.** A document's payments carry one confidence figure, the lowest of all its payments, for "is this about this scam". One doubtful row marks all 150 as background. A general story gives the AI little to tie a statement to, so the figure is low.
+
+1. **Confidence is kept per payment,** never as the lowest for the whole list.
+2. **No payment read from a statement is hidden.** Payments the AI ties to the scam are listed as the payments disputed. The others are shown on the confirm screen in the same table, for the person to include or leave out. The person decides which payments are disputed; the product does not decide for them and does not drop any.
+3. **A payment the person confirms that appears in a statement is shown by that statement,** in the evidence list of every output.
+4. **Wording for Elena's approval:** above the rows the AI did not tie to the scam: "These payments are also in your statement. Tick any that are part of this dispute."
+
+### 12.4 Requirement: the amount lost is compared with the payments
+
+When the amount the person gave differs from the sum of the payments in their documents, the confirm screen shows both and asks. It does not choose. The difference may be real, such as payments with no document yet.
+
+**Wording approved by Elena on 29 Nov:** "You told us you lost S$[amount]. The payments in your documents add up to S$[amount]."
+
+The outputs then state what the person confirmed, and where the two still differ, both figures, following section 4.5.
+
+### 12.5 Requirement: "What you've shown us" reflects the documents read
+
+"No document supports a confirmed fact yet" is printed only when no document was read, or none of them bears on any confirmed fact. A statement whose payments were read is listed. Fixing 12.3 should fix this; a test checks it on its own.
+
+### 12.6 Requirement: a pack button with cases always opens "My cases"
+
+Decided by Elena on 29 Nov. This replaces the "exactly one case" row of section 4.2.
+
+1. A signed-in person who has any case and presses a pack button, anywhere, lands on "My cases", to choose a case or add a new one. They are never taken straight into a case.
+2. A person with no case goes to the pack-first flow, as before.
+3. **Each case is its own space.** Nothing from one case's free evaluation, including an unfinished upload or a facts check still running, appears on any screen but that case's own.
+4. **Choosing a case whose free evaluation is unfinished** returns the person to the step they left, such as the upload. They finish it, and the pack's payment step follows on that same case.
+5. Choosing a case whose evaluation is finished, or "Add a new case", is as in section 10.1.
+6. **Test:** with one unfinished case, pressing each pack button opens "My cases"; choosing that case opens its unfinished step and nothing of it shows elsewhere.
+
+### 12.7 The upload box
+
+**Wording approved by Elena on 29 Nov,** shown once: "Up to 10 files. PDF, PNG or JPEG, up to 15 MB and 15 pages each."
+
+### 12.8 Effect on the release
+
+The build on staging is not ready for the gate runs. 12.2 and 12.3 come first: they decide whether the product reads a statement at all. Timing from this case: the longest single AI call was 26 seconds, and the whole case cost about 4 US cents across 27 calls.
+
+
+### 12.9 Agent report, 29 Nov: log lines, two explanations, what is built, and the proposal for 12.2 item 2
+
+**12.2 item 1. Staging web log, case `93dc9fc6`.** Each part is lines with a date and an amount, then payments listed. Every failed run logged `Fact reconciliation failed` with the error `Payments missing from a part of a document`.
+
+| Run | Part 1 (60) | Part 2 (60) | Part 3 (30) | Result |
+|---|---|---|---|---|
+| `ddf7ac2c` | 60 | 60 | 0 | failed |
+| `54af3dc1` | 60 | 0 | not logged | failed |
+| `45a3a195` | 60 | 60 | 0 | failed |
+| `4873acb3` | 60 | 60 | 0 | failed |
+| `afc25f35` | 60 | 60 | 0 | failed |
+| `27ba143e` | 60 | 60 | 0 | failed |
+| `5a150c71` | 60 | 60 | 0 | failed |
+| eighth | 60 | 60 | 30 | completed |
+
+In every case the number the AI answered equals the number listed: the AI returned no payments, and nothing was removed afterwards.
+
+**Cause.** The failure is established: the AI sometimes returns no payments for a later part. Why it does so is not established. The suspicion is that a part with nothing tying it to the scam is treated as having nothing to list (12.3). No test call was made: reading the local key files was refused.
+
+**The stated loss was not compared (12.4).** Two separate reasons:
+1. The payments were marked as background (confidence 0.3), and background values are left out of reconciliation.
+2. The comparison in `snapshot.ts` runs only when the amount lost is labelled `confirmed`. An amount the person keeps as their own account, with no document, is labelled `claimant_only`, so it is skipped even when the payments are confirmed. **Fixing 12.3 alone does not fix 12.4.**
+
+**"No document supports a confirmed fact yet" (12.5).** With the payments left out, no finding had a document behind it. The statement names no bank, so it supported no other fact either.
+
+**Built (`41bc363`, not deployed):**
+- 12.2 item 3: a part that comes back without its payments is asked again once, on its own, with the reason.
+- 12.2 item 4: a failed run saves the answers that passed, with that run; the next attempt asks only for what is missing. No database change.
+- 12.7: the upload box, in the approved wording, shown once.
+
+**Not built:** 12.2 item 2 (below), 12.2 item 5 (the ten-times test), 12.3 (its sentence awaits approval), 12.4, 12.5, 12.6. The re-read has not been tried against the AI.
+
+**Proposal for 12.2 item 2.** The app already records whether a document's text came from the PDF itself (`text_source`). That text has one space between columns, so for a statement with money-out, money-in and balance columns, code cannot tell which amount is which. A reader working from that text would pass the test file and be wrong or unusable on many real statements. Proposed instead:
+1. When the PDF is processed, keep each row's cells with their positions.
+2. Code finds the column titles and takes amounts by column. Money in and balances are not payments.
+3. Where there are no recognised titles, code reads only rows with exactly one amount. Anything else goes to the AI reading, as now.
+4. The AI is sent the heading and first rows to name the kind of document, and the text that is not a table.
+5. Cases processed earlier have no positions stored: they need the file uploaded again.
+
+**Decisions needed before building it:**
+- "Paid to" would show the row's whole description as printed, not a shop name picked out of it.
+- Payment method affects the rules assessment. Proposed: a card statement gives card payments; on a bank statement, the words PayNow, FAST or transfer give a bank transfer, an e-wallet name gives e-wallet, and anything else is "other".
+- Samples of the column layouts that matter (made-up values only), so the titles are recognised.
+
+
+### 12.10 The amount lost must match the payments disputed (Elena, 29 Nov, after Test 1)
+
+"There should be a check between amount lost and payments you dispute: total must match up." Seen: S$12,900 lost and one payment of S$1,200, neither with a document, both accepted.
+
+This changes 12.4, which allowed a difference to stand after asking.
+
+**Built (`a3ad2ff`, not deployed):** the existing comparison (tolerance S$1) now also runs when either figure is kept with no supporting document, and stops Continue with the existing message. A figure marked "I'm not sure" or not known is not compared.
+
+**Limits:**
+- The disputed payments cannot be added or edited on the confirm screen. A person whose story names only some payments can change the amount lost, mark the payments "I'm not sure", or upload a statement.
+- The rule is checked again at generation. A case already confirmed with two different figures is sent back to the confirm step. Before this reaches production, count such cases.
+- The Edge functions that share this file need deploying with the web app.
+
+### 12.11 A difference is shown and confirmed by the person; it does not block (Elena, 29 Nov, 16:00)
+
+This is the requirement. Where 12.4 or 12.10 differ from it, this section applies.
+
+**Elena's rule.** The payments disputed, added up, are expected to equal the amount lost. Where the two answers differ, for whatever reason, the system highlights the difference and asks the person to confirm it explicitly. The decision is the person's.
+
+**Requirements**
+1. On the confirm screen, when the amount lost and the total of the payments disputed differ by more than S$1, the screen shows both figures and the difference between them.
+2. The person can then correct either figure, or confirm the difference with a separate, deliberate action (a tick box that starts empty). Continue is available once the figures agree or the difference is confirmed.
+3. The system never chooses a figure, never changes one, and does not ask for a reason.
+4. The comparison runs with or without supporting documents (kept from 12.10). A figure marked "I'm not sure" or not known is not compared.
+5. If either figure changes after the difference was confirmed, the confirmation is cleared and asked again.
+6. The confirmation is stored with the case: both figures, the difference and the time.
+7. The outputs state both figures and that the person confirmed them, in neutral wording, following section 4.5. Nothing is left out.
+8. At generation, a case with a confirmed difference goes ahead. Only a case whose figures differ with no confirmation is sent back to the confirm step. The count of such cases before production (12.10) still applies.
+
+**This changes `a3ad2ff`,** where a difference stops Continue with no way forward except changing a figure.
+
+**Adding and editing the payments disputed on the confirm screen** (the agent's suggestion in 12.10) is still wanted, because it lets a person correct the list. It is no longer a condition for production, since a difference can now be confirmed.
+
+**Wording proposed, awaiting Elena's approval. Not to be built into customer screens or outputs before approval.**
+- On the screen: "The amount you lost (S$[amount]) and the payments you dispute (S$[total]) differ by S$[difference]. Please check both."
+- The tick box: "Both figures are correct. I confirm the difference of S$[difference]."
+- In the outputs: "The claimant states a total loss of S$[amount]. The payments disputed add up to S$[total]. The claimant has confirmed both figures."
+
+**Open questions for the agent** (from the reviewer's reply of 29 Nov): which sentence shows in which case, including the sentence approved in 12.4; how money the bank has already returned and payments in a foreign currency are treated in the total.
+
+**Test:** with two figures that differ, Continue is not available until a figure is corrected or the box is ticked; after ticking, the pack states both figures; changing a figure afterwards clears the tick.
+
+
+### 12.12 Agent report, 29 Nov: Elena's instruction to act on both review blocks
+
+**12.11 is not built.** `a3ad2ff` still stops Continue where the figures differ. It was written before this report had read 12.11; Elena is asked to confirm 12.11 before the code changes.
+
+**Built (`20668e1`, not deployed).**
+- A row reader (`_shared/statement-rows.ts`). **The product does not use it yet.** Money out is taken by column title, or without titles only with a minus sign or DR mark. A card statement's unmarked amounts are charges. Printed totals and running balances are checked. Anything uncertain returns a reason and is left to the AI reading.
+- The approved payment-method table, including "not clear". FAST counts only in capitals.
+- For a document answer with no payments: a log line with status, stop reason, output tokens and size only.
+
+**Proof so far.** Made-up layouts resembling DBS/POSB, OCBC, UOB and a card statement are read in tests; they are not copies of real layouts. 150 rows give the same result ten times. On the synthetic PDFs: column files A and B give 69 payments, S$15,223.75 each. Column file C goes to the AI (no year printed). **The 150-payment file goes to the AI** because it has no column titles and no minus or DR marks, as condition (a) requires, so the ten-times proof on it needs a version with column titles.
+
+**What wiring it needs.** The processing function must keep each cell's position; the person must be able to choose the disputed rows (12.3 sentence, still awaiting approval) and a method where it is not clear. Without the tick list, every ordinary row on a statement would be treated as disputed.
+
+**Original files** are kept: they are removed only when the document is deleted. Earlier cases can be re-processed without a new upload.
+
+**Comparison of lost amount and payments.** Money the bank has returned is not subtracted. Where any payment is in another currency, no comparison is made and nothing says so.
+
+**Sentences.** Only the existing block message shows today, in every case. The approved 12.4 sentence is not yet shown anywhere.
+
+**Not done.** Adding and editing payments (wording first); neutral wording for "not sure" figures; counting mismatched cases on staging (the database connector refused the query); the browser check (needs a signed-in case with a database: not deployed, no local stack set up).
+
+**Faults seen once.** The test file `confirm-double-click.test.ts` failed as a whole once; eight further full runs passed and the original output was not saved. One build stopped with a locked file in the `caniuse-lite` package. **Neither cause is known**; both are open before a gate series.
+
+**5-case limit.** The sentence shown is "You've reached today's limit. Please try again tomorrow, or email info@guidebuoyai.sg." under "We couldn't start your case. Your saved draft is still here." The limit is the last 24 hours, not a calendar day.
+
+**Count of confirmed cases whose figures differ** (run in the SQL editor of each environment):
+
+```sql
+with latest as (
+  select distinct on (case_id, stage) case_id, stage, facts
+  from case_fact_snapshots
+  order by case_id, stage, created_at desc
+), figures as (
+  select l.case_id, l.stage, (l.facts->'total_loss'->'value'->>'amount')::numeric as lost, t.paid, t.n, t.same
+  from latest l
+  cross join lateral (
+    select sum((x->'amount'->>'amount')::numeric) as paid, count(*) as n,
+           bool_and(x->'amount'->>'currency' = l.facts->'total_loss'->'value'->>'currency') as same
+    from jsonb_array_elements(case when jsonb_typeof(l.facts->'transactions'->'value') = 'array'
+                                   then l.facts->'transactions'->'value' else '[]'::jsonb end) x
+  ) t
+  where l.facts->'total_loss'->>'label' in ('confirmed', 'claimant_only')
+    and l.facts->'transactions'->>'label' in ('confirmed', 'claimant_only')
+)
+select stage, count(*) as with_both_figures,
+       count(*) filter (where abs(paid - lost) > 1) as figures_differ
+from figures where n > 0 and same
+group by stage;
+```
+
+### 12.13 Too many payment lines: stop before the AI reads, and never restart without limit (Elena's Test 2, 29 Nov)
+
+**Seen on staging (`c098c51`).** Four made-up documents with more than 1,000 payment lines between them. Counts only:
+
+| What | Count |
+|---|---|
+| Fact reading calls to the AI | 379, over about 53 minutes from first to last |
+| Tokens in / out for those calls | about 889,000 / 1,107,000 |
+| Readings of the case (`case_fact_reconcile_runs`) | 25 `failed` / `reconcile_failed`, 2 `failed` / `superseded`, 1 `completed`, 1 still `running` when counted |
+
+Nothing told the person the case was over the limit while this went on.
+
+**Cause, from the code.**
+1. The 150 limit (`MAX_PAYMENTS` in `snapshot.ts`) is applied when the confirmed facts are built, after every line has been read by the AI.
+2. The number of payment lines is known earlier with no AI call: `paymentRows` in `document-parts.ts` counts them as soon as a file's text exists.
+3. A reading that fails saves nothing on this build, and the next request for the facts starts a new reading from the beginning. The page asks every 5 seconds. Nothing limits how many times this happens.
+
+**Requirement (Elena, 29 Nov):** as soon as the files are read and the system finds more than 150 payment records across them, processing stops. The person is told then, not after the AI has read every line.
+
+1. When the text of every uploaded file exists, code adds up the payment lines across the files. Above the limit, no fact reading starts.
+2. The person is told on the upload screen, as soon as the count is known.
+3. Until rows are read by code (12.12), the limit counts payment lines, because every line goes to the AI. Once rows are read by code, the limit applies to the payments the person marks as disputed, and rows read by code cost no AI call.
+
+**Proposed by the reviewer, awaiting Elena's decision:**
+- A case's reading is not restarted automatically more than twice after it fails. After that the failure message shows and reading again is the person's choice. Each case also has a ceiling on AI calls.
+- The limit is stated before upload, next to the upload box wording in 12.7. A person who bought a pack first otherwise learns it after paying.
+- The message gives a way forward. Proposed wording, not approved: "Your documents show more than 150 payment lines. Please upload statements for the period of the scam only, or email info@guidebuoyai.sg." It would replace the sentence in 9.3, which offers the email address only.
+
+**Test:** uploading the same four files makes no fact reading call and shows the message once the files are read; a case whose reading fails is read at most three times without the person asking.
+
+
+### 12.14 Agent report, 29 Nov: what restarted the reading, and what is built for 12.13
+
+**Staging log (counts).** The Test 2 case failed 27 times in the log window, every time with `Payments missing from a part of a document`. These were not time-outs. The last AI call was at 16:17 Singapore time.
+
+**What restarted it.** The page asks again every 5 seconds while its last good answer says a reading is in progress. When a later request fails, the page library keeps that answer, so the timer went on under the failure message.
+
+**Built (`b83fbfe`, not deployed):**
+- 12.13 items 1 and 3: payment lines are added up across the files; above 150 no AI call is made and no reading is started.
+- The existing sentence from 9.3 is shown, with no "Try again". The proposed new sentence is not used.
+- The page stops asking by itself once a request has failed.
+
+**Not built:** 12.13 item 2 as written. The message shows at the facts step that follows the upload, not on the upload screen itself. Also not built: the restart cap and call ceiling (awaiting decision), and the limit stated before upload.
+
+**Still possible without the cap:** a reading that outlasts the web connection, and then fails, can be started again by the page.
+
+**Strictness:** every line with a date and an amount counts, including balance lines that carry a date. A file with exactly 150 is read.
+
+
+### 12.15 Agent report, 29 Nov: 12.13 and 12.11 built
+
+**Approved by Elena (29 Nov):** the four 12.11 sentences, including the free evaluation sentence, and the 12.3 tick-list sentence.
+
+**12.13 (`48d3943`, not deployed):**
+- Above 150 payment lines no AI call is made.
+- The upload screen says so, using the sentence already approved in 9.3. The new over-limit wording waits for approval.
+- A failed reading restarts by itself at most twice for the same files and answers; "Try again" is always allowed. A changed file or answer starts afresh.
+- Not built: a ceiling on AI calls per case; the limit stated before upload.
+
+**12.11 (`b40e087`, not deployed):**
+- The confirm screen shows the approved sentence, "Change" links to both figures, and a tick box that starts empty.
+- The tick is saved with the confirmed facts (both figures, the difference; the time is the record's own). No database change. A changed figure no longer matches it.
+- Packs state the approved sentence beside "Amount lost"; the free evaluation under "Facts you confirmed". The saved tick is not sent to the AI as a fact.
+- The old totals message is gone. Two tests that described it were updated.
+- Edge functions to deploy with the web app: `bright-function`, `run_bank_pack_v1`, `run_fidrec_pack_v1`.
+
+**Not yet built for the staging build:** the 12.3 tick list, and the code reader in use. A payment whose method is not clear needs a chooser whose labels are not yet approved.
+
+**Not checked:** nothing here has been seen in a browser.
+
+
+### 12.16 Elena's decisions of 29 Nov (after Tests 5 and 6 passed), and what is built
+
+**Test 5 and Test 6 passed** on `c098c51`, as Elena reported. **Correction (12.17 D):** the usage copied for case `1c3d2f5d` has no `fidrec_pack` call, so the size and time of a FIDReC pack are **not measured**.
+
+**Approved:** the over-limit message; "How was this paid?" with the choices "Bank transfer", "Card", "An e-wallet or payment app (money was taken from it)", "Something else", "I'm not sure", also in the adding-payments form; "Upload statements for the period of the scam only." before upload; the two endings for an "I'm not sure" figure; balance lines left out of the 150 count; a ceiling on AI calls per case (number to be proposed).
+
+**Built (`f955c3a`, not deployed):**
+- The over-limit message replaces the 9.3 sentence everywhere it showed.
+- The line before upload, in the upload box.
+- Lines labelled as a balance are not counted towards 150.
+- Where one figure is marked "I'm not sure" and the two differ, both packs state both figures and the approved ending. The free evaluation has no such sentence: its wording is not approved.
+- Fault in `b40e087` fixed: where a figure's sources agreed, its "Change" link led nowhere. Both figures now have a card while they differ.
+
+**Rows read by code and the 150 limit.** Confirmed as the rule (12.13 item 3), not yet true: the code reader is not in use. Once it is, rows it reads do not count and the limit applies to the payments ticked; rows still read by the AI (scans, layouts the code cannot be sure of) still count.
+
+**The "Change" link for the payments** leads to the payments card on the confirm screen. There the person can press Change, untick a list of payments or choose "I'm not sure". Payments cannot be added or edited there yet.
+
+**Proposed, awaiting Elena:** 300 fact-reading calls per case. No approved message fits; proposed: "We couldn't finish checking this case. Your story and documents are saved. Please email info@guidebuoyai.sg and we'll help you with it."
+
+**Not yet built:** the 12.3 tick list, the code reader in use, adding and editing payments, the ceiling. Nothing has been checked in a browser.
+
+### 12.17 Faults in the five outputs of the smoke test (reviewer, 29 Nov)
+
+Elena generated four free evaluations and one Bank dispute pack on staging `c098c51`, all from made-up test data, and asked for every fault to be listed with its fix. Cases are named by the first part of their ID. Sentences written by the AI and figures from the outputs are described here, not copied.
+
+**A. Already known; the fix is built or planned.** No new requirement.
+
+| Seen in | Fault | Covered by |
+|---|---|---|
+| Evaluation `93dc9fc6` | The statement's payments are absent, the amount lost is not compared, and "No document supports a confirmed fact yet" is printed | 12.3, 12.5, 12.11 |
+| Bank pack `53ac970e` | The amount lost reads as not confirmed beside a table of payments | The "I'm not sure" sentences approved in 12.16 |
+| Confirm screen, Test 2 | The over-limit sentence shown under "Two answers don't fit together", twice | 12.13; give it its own heading |
+
+**B. New requirements.** Each fault makes an output wrong or contradicts itself.
+
+| No. | Seen in | Fault | Requirement |
+|---|---|---|---|
+| O-1 | Bank pack `53ac970e`, evidence checklist | A difference between the person's answer and a document is printed under the label "Shown:". The code has two labels only (`present ? "Shown" : "Missing"` in `bank-pack-pdf.ts` and `fidrec-pack-pdf.ts`) | A difference has its own label in both packs. It is never printed as shown |
+| O-2 | Bank pack `53ac970e` | The pack cites the number of an uploaded police report, lists reporting to the police as missing, suggests a police report as the document that could show it, and carries a sentence that says both things at once | An uploaded police report with a report number supports "reported to the police". No output says a fact is unconfirmed while citing the document that shows it. R-8 covered the FIDReC pack and was left for the update; this is the Bank dispute pack of this release |
+| O-3 | Bank pack `53ac970e`, evidence checklist | "Your documents (uploaded) show 1 payment that is not in your confirmed facts" does not say which payment or which document | The line gives the date, the amount and the document. On the confirm screen the person can add it to the payments disputed or leave it out |
+| O-4 | Bank pack `53ac970e`, payments table | The rows are not in date order: the dates run up to the 28th and then start again at the 1st | The agent checks the test file: if the later rows carry another month, the month was misread and that is a reading fault. In every output the table is in date order |
+| O-5 | Bank pack `53ac970e`, timeline | "My bank replied." is printed where the bank only acknowledged the report. The entry has no date and the entries are not in date order | An acknowledgement is stated as an acknowledgement. "My bank replied." is used only for an interim or final reply. Entries are in date order; an entry with no date says so |
+| O-6 | Bank pack `53ac970e`, opening sentence | The account choice is pasted into the sentence as a menu label, next to the bank's name, and reads as an e-wallet held with a bank | The sentence names the account in plain words. The label in outputs matches the approved choice on the screen |
+| O-7 | Bank pack `53ac970e` | Every payment has the method "Other payment" although the person confirmed one account type only, so "How the rules may apply" says "Not clear yet" and no rule is set out | The approved question "How was this paid?" is asked once for all the payments of a statement whose method is not clear, with the option to change single rows. It is not asked row by row |
+| O-8 | Evaluations `1c3d2f5d`, `93dc9fc6`; bank pack `53ac970e` | "What's still missing" asks for a statement as proof of the amount lost, or of the account, when a statement was uploaded and read. In `1c3d2f5d` the amount lost equals the total of the payments the statement shows | Extends 12.5. Where the amount lost equals the total of payments shown by a document, it is shown by that document. No output suggests uploading a kind of document that is already uploaded and read |
+| O-9 | Evaluations `96009273` and `8a39d3a2` | The same situation is written two ways. Both have an amount lost and a police report date with no document. One marks them "(no supporting document provided)" and says so in the summary; the other does not | The same facts give the same wording. The agent finds which label each case holds and why they differ |
+| O-10 | Four of the five outputs (all but evaluation `1c3d2f5d`) | The "Sources" line names two documents. The text also cites the Response to Consultation, and in two evaluations the ABS code and the MAS written reply | Every document cited in the text is on the "Sources" line of that output. R-10 left this for the update; the sentences that cite them are in this release, so the line is corrected in this release |
+| O-11 | Confirm screen, Test 2 | An amount was shown with one decimal place | Amounts show two decimal places, or none for whole dollars |
+| O-12 | Evaluations `93dc9fc6` and `8a39d3a2`, summary | The first uses system words ("classified as", "recorded as"). The second uses an abbreviation that "Terms used" does not explain | The summary uses the person's own answers in plain words. An abbreviation is explained or not used |
+| O-13 | Evaluation and bank pack | The payments tables have different column orders, and the method names differ from the choices of "How was this paid?" | One column order and one set of method names in the screen and all three outputs |
+
+**C. For Elena's decision.**
+
+1. **Dates that do not fit together.** In `1c3d2f5d` and `53ac970e` the payments are dated months after the date the person found out and told the bank. Nothing asked about it and the outputs state both. Proposed: the confirm screen shows such a difference and asks the person to correct a date or confirm, as 12.11 does for amounts.
+2. **Who each part of the Bank dispute pack speaks to.** The letter is written as "I" to the bank. "How the rules may apply" and the evidence checklist speak to the customer as "you". If the customer sends the whole PDF to the bank, those parts read wrongly.
+3. **"Likely covered by the SRF".** It is printed from the type of scam alone, including where the payments are "Not sure" and where the dates do not fit. A reader may take "covered" to mean the loss will be paid back.
+
+**Wording proposed for B, awaiting Elena's approval. Not to be built into outputs before approval.**
+- O-1, the label: "Differs:"
+- O-3: "[Document] shows a payment of S$[amount] on [date] that is not among the payments you dispute."
+- O-5: "My bank acknowledged my report."
+
+**D. Test 6.** 12.16 records Test 6 as passed. The usage Elena copied for case `1c3d2f5d` at steps 6.1 and 6.2 has no `fidrec_pack` call, and that purpose is recorded against the case (`run_fidrec_pack_v1`). The free evaluation of that case holds the Test 5 file's payments, so Tests 5 and 6 used one case. Unless a FIDReC pack was written after that query, its time and size are still not measured.
+
+### 12.18 Agent report, 29 Nov: checks on 12.17, before any of it is built
+
+**O-4.** The test file `synthetic-pages-01.pdf` carries October dates only, and they start again at 1 October after the 28th. No other month was misread. The tables still need to be in date order.
+
+**O-9, cause from the code (case labels not read: the database connector refused the agent).** A box kept as found with no document is saved as `claimant_only`. An amount typed or corrected, or chosen between answers that differ, is saved as `confirmed`, document or not. The summary is told "no document" only for `claimant_only`. Proposed fix: decide "no document" from the sources, whatever the label. To confirm the two cases, run in the staging SQL editor (labels only):
+
+```sql
+select left(case_id::text, 8) as case_ref, stage, created_at,
+       facts->'total_loss'->>'label' as amount_label,
+       facts->'reported_to_police'->>'label' as police_label
+from case_fact_snapshots
+where left(case_id::text, 8) in ('96009273', '8a39d3a2')
+order by case_ref, created_at;
+
+select left(case_id::text, 8) as case_ref, fact_key, finding_type, resolution->>'kind' as answered_by
+from case_fact_findings
+where left(case_id::text, 8) in ('96009273', '8a39d3a2')
+  and fact_key in ('total_loss', 'reported_to_police') and invalidated_at is null
+order by case_ref, fact_key;
+```
+
+**O-11.** The one-decimal amount matches the old totals message, which `b40e087` removed. Other amounts use one formatter that prints two decimals or none. A test is still to be added.
+
+**Where the agent disagrees or needs something first:**
+- **O-8:** "no output suggests uploading a kind of document already uploaded" is too wide. With two banks or two cards, a statement for one does not cover the other. Proposed: do not ask again for a document covering the same bank or account.
+- **O-12:** the summary is written by the AI. It can be instructed, and system words replaced, but not guaranteed. A check that rejects the whole evaluation for an unexplained abbreviation would leave people with no evaluation. Proposed: instruct and replace; do not reject.
+- **O-3, O-7:** need the tick list and the method chooser first; O-7 also needs labels for asking once and changing single rows.
+- **O-5:** an undated entry needs words for "no date". **O-6:** needs the plain sentence naming the account. **12.17 A:** the over-limit message needs its own heading. None of these words is approved.
+
+
+### 12.19 Elena's decisions on 12.17 C, and the reviewer's answers to 12.18 (29 Nov, 17:12)
+
+**Decided by Elena**
+
+1. **Dates that do not fit (12.17 C1): yes.** Where dates do not fit together, the confirm screen shows it in the usual way and the correct dates must be confirmed before the person goes on. First pairs to check: a payment dated after the date the person found out, and a payment dated after the date they told the bank. The agent lists any other pairs the facts allow and proposes them. As in 12.11, the person corrects a date or confirms the dates; the system changes nothing.
+2. **Who the outputs speak to (12.17 C2).** The screens say "you" while the customer fills in the case. A generated pack says "the Complainant". This applies to the parts of the Bank dispute pack and the FIDReC pack that say "you" today: "How the rules may apply" and the evidence checklist.
+
+**Open under decision 2, for Elena:**
+- Whether the letter in the Bank dispute pack stays in "I" (its approved sentences in section 5 use "I" and "my"), with only the rules section and the checklist in "the Complainant".
+- The pack sentences approved in 12.11 and 12.16 say "the claimant". For one term everywhere they would read "the Complainant". They were approved as written, so the change needs her yes.
+- The free evaluation is read by the customer and keeps "you", as approved in 12.11, unless she says otherwise.
+- The rules sentences in `rules/srf.ts` say "you" and "your" throughout. The agent lists each one with its pack version for approval; the meaning does not change.
+
+**Reviewer's answers to 12.18**
+- **O-4:** accepted. The file's dates start again in the same month, so nothing was misread. The requirement is date order only.
+- **O-8:** the agent's narrower rule is accepted: do not ask again for a document that covers the same bank or account.
+- **O-12:** accepted: instruct the AI and replace system words; do not reject an evaluation for an abbreviation.
+- **O-9:** the proposed fix is accepted: "no document" is decided from the sources, whatever the label.
+
+**Wording proposed, awaiting Elena's approval. Not to be built into screens or outputs before approval.**
+
+*"Likely covered by the SRF" (12.17 C3).* The three headings in `rules/srf.ts` become:
+- "The SRF applies to this type of scam" (today "Likely covered by the SRF")
+- "The SRF likely does not apply" (today "Likely not covered by the SRF")
+- "Not clear yet" (unchanged)
+
+Under the first heading, after the existing reason, one added paragraph. It follows the approved statement `srf.fault.allocation`:
+"This does not decide who bears the loss. Under Section 6 of the SRF Guidelines, the bank bears a loss that arises from not meeting one of its duties, or from its own fraud or negligence (paragraphs 6.2 and 6.3). If the bank met its duties and the scam came by SMS, the mobile operator bears a loss that arises from not meeting one of its duties (paragraph 6.4). Otherwise the account holder bears the loss and may seek recourse, such as FIDReC (paragraphs 6.7, 6.8 and 7.11)."
+
+*Dates (decision 1).*
+- On the screen: "Your payments are dated [first date] to [last date]. You told us you found out on [date]. Please check the dates."
+- The tick box: "These dates are correct."
+
+*The words 12.18 says are missing.*
+- Over-limit heading: "Too many payment lines"
+- O-1, checklist label for a difference: "Differs:"
+- O-3, in a pack: "[Document] shows a payment of S$[amount] on [date] that is not among the payments the Complainant disputes."
+- O-5, an acknowledgement in the timeline: "My bank acknowledged my report." An entry with no date starts "Date not given:".
+- O-6, account names in outputs: "Bank account", "Credit card", "Debit card", "E-wallet or payment app".
+- O-7, asked once for a statement: "How were the payments in this statement paid?" with the five approved choices, and a link "Change one payment".
+
+### 12.20 Agent answers, 29 Nov: the ceiling, further date pairs, rules wording
+
+Nothing in this section is built or approved.
+
+**Ceiling of 300 reading calls (proposed design).** Counted for the life of the case, from the usage records of that case; it does not reset by itself. Unchanged files are not read again, so ordinary use does not add to it. To lift it for a customer who emails: add the case ID to a server setting that allows that case another 300, which restarts the web app. No database change. Lifting it without a restart would need a database change.
+
+**Further date pairs the facts allow (12.19 decision 1), proposed:** a payment dated after the police report; the date found out later than the date the bank was told; a bank reply dated before the bank was told; a written complaint dated before the first payment; a FIDReC filing dated before the written complaint; any date in the future.
+
+**Rules wording for approval (12.19 decision 2).** 11 texts in `rules/srf.ts`, printed in `bank_pack_v1` and `fidrec_pack_v1`; rules carry no version of their own. Today's text and the proposed "the Complainant" text, side by side: https://claude.ai/artifact/JesaCJPBuNpPHb9jLwZERA. In two places the proposal rewords more than the pronoun (card liability; the instruction to ask the card issuer). The final-reply advice in `rules/fidrec.ts` shows on screen only, so it keeps "you".
+
+**Agent's view on two builds.** Agreed. The method question (O-7) belongs in Build 1 with the code reader, because the reader leaves some methods not clear.
+
+### 12.21 Elena's approvals of 29 Nov (evening), and what is built
+
+**Approved:** the narrower O-8 and O-12; "Differs:", "My bank acknowledged my report.", "Date not given", "Too many payment lines"; the unlisted-payment sentence ending "the Complainant disputes"; "The money was taken from [account]." for every account type; "How were the payments in this statement paid?" with "Change for one payment"; the dates check and its wording; "the Complainant" in the pack sentences, "you" in the free evaluation; the SRF headings and added paragraph; the 300-call ceiling and its message; the free evaluation's "not sure" sentence.
+
+**Open:** who the Bank dispute pack speaks to (the option was left blank).
+
+**Built (`bcf03ac`, not deployed):**
+- O-2: an uploaded police report carrying the report number shows that the police were told. The cause on case `53ac970e` itself was not checked.
+- O-4: every payments table is in date order, undated rows last.
+- O-9: "no document" is decided from the sources, for the payments, the amount lost, the police report and the bank's reply.
+- O-10: the "Sources" line names every document the rules text cites.
+- O-13, column order only: one order everywhere. Likely cause: a saved pack does not keep the order of its keys. The method names wait for approval.
+- "the Complainant" in the 12.11 and 12.16 pack sentences; the free evaluation's "not sure" sentence.
+- SRF headings and the added paragraph, said once.
+- "Too many payment lines" over the over-limit message.
+- The ceiling: 300 reading calls per case and the approved message.
+
+**The ceiling's count** is for the life of the case and does not reset. To lift it for a customer: add the case ID to `FACT_CALL_CEILING_RAISED_CASE_IDS` on the web service (it allows another 300 and restarts the web app).
+
+**Not built yet:** O-1, O-3, O-5, O-6, O-7, O-8, O-11's test, O-12, the dates check, the rules text in "the Complainant", the 12.3 tick list, the code reader in use, adding payments. Nothing has been seen in a browser.
+
+**Method names proposed for the tables (O-13), awaiting approval:**
+
+| Choice in "How was this paid?" | In tables today | Proposed in tables |
+|---|---|---|
+| Bank transfer | Bank account payment | Bank transfer |
+| Card | Card payment | Card |
+| An e-wallet or payment app (money was taken from it) | E-wallet payment | E-wallet or payment app |
+| Something else | Other payment | Something else |
+| I'm not sure | Not known | Not sure |
+
+Columns, everywhere: Date, Amount, Paid to, Method, then the mark for a payment no document shows.
+
+
+### 12.22 Rules wording in the packs (Elena, 29 Nov)
+
+Of the 11 texts listed in 12.20, **1 to 10 keep today's "you" wording**, in the packs as elsewhere. This replaces 12.19 decision 2 for those texts. No code change: they were not altered.
+
+**Open:** text 11 (the opening line of "How the rules may apply") has no answer. Whether the evidence checklist in a generated pack still says "the Complainant" (12.19 decision 2) is to be confirmed.
+
+### 12.23 Method names approved and built (Elena, 29 Nov)
+
+All five names in the 12.21 table are approved and built (`5c00838`, not deployed): "Bank transfer", "Card", "E-wallet or payment app", "Something else", "Not sure".
+
+- "Something else" also shows where the reading itself found no better method, before anyone is asked.
+- "Not sure" is not shown yet: it is for a person who chooses "I'm not sure", and the question is not built. A payment with no method still reads "Not known".
+
+### 12.24 Date pairs: which can be true (Elena, 29 Nov)
+
+| No. | The screen asks when | Elena's answer |
+|---|---|---|
+| 1 | a payment is dated after the date the person found out | Possible. Approved: the bank may not stop an already reported scam |
+| 2 | a payment is dated after the date the bank was told | Possible |
+| 3 | a payment is dated after the police report | Possible, unlikely |
+| 4 | the person found out later than they told the bank | Not possible |
+| 5 | the bank's reply is dated before the bank was told | Impossible |
+| 6 | the written complaint is dated before the first payment | Possible, very rare |
+| 7 | the FIDReC filing is dated before the written complaint | Not possible |
+| 8 | any date is in the future | Not possible (the table's "No") |
+
+**Agent's reading, to be confirmed.** A possible pair (1, 2, 3, 6): the person corrects a date or ticks "These dates are correct." An impossible pair (4, 5, 7, 8): no tick; a date must be corrected before Continue. A same-day date does not count as before or after.
+
+**Wording.** Only pair 1's sentence and the tick box are approved (12.19). Proposed, not approved:
+- 2: "Your payments are dated [first date] to [last date]. You told us you told your bank on [date]. Please check the dates."
+- 3: "Your payments are dated [first date] to [last date]. You told us you reported to the police on [date]. Please check the dates."
+- 4: "You told us you found out on [date], but told your bank on [earlier date]. Please correct one of these dates."
+- 5: "Your bank's reply is dated [date], before you told your bank on [date]. Please correct one of these dates."
+- 6: "You told us you sent a written complaint on [date]. Your first payment is dated [date]. Please check the dates."
+- 7: "Your FIDReC filing is dated [date], before your written complaint on [date]. Please correct one of these dates."
+- 8: "[Date] is in the future. Please correct it."
+
+Not built.
+
+### 12.25 Date check accepted and built (Elena, 29 Nov)
+
+**Accepted:** all eight pairs. Condition: pairs 1 to 3 are often true, so the screen only asks the person to confirm and never suggests the dates are wrong. Pair 8: correction only, no tick box.
+
+**Built (`063c597`, not deployed).**
+- Pairs 1, 2, 3 and 6: the sentence, "Change" links and the box "These dates are correct." Pairs 4, 5, 7 and 8: no box; a date has to be corrected.
+- A tick is saved with the confirmed facts and no longer counts once its dates change. It is not sent to the AI. No database change.
+- Sentences 1 to 3 end "Please confirm the dates." (12.24 proposed "Please check the dates.", changed to meet the condition). A pair that can be true has no warning colour.
+- One payment date reads "Your payments are dated [date]." without "to".
+
+**Limits.**
+- Payment dates cannot be edited on the screen. A future payment date can only be left out or marked "I'm not sure", or the file replaced.
+- Each stage (free, bank, FIDReC) asks for its own tick.
+- A case already confirmed with such dates is sent back to the confirm step when a pack is generated.
+- Not seen in a browser.
+
+
+### 12.26 Who each generated document speaks to: option A (Elena, 29 Nov, 18:08)
+
+**Elena's rule.** If the letter, the rules and the checklist all appear in a single generated document, option A applies. If they were separate documents, today's wording would stay.
+
+**The fact, from the code.** Each output is one PDF.
+- Bank dispute pack (`bank-pack-pdf.ts`), in this order: Executive summary, Timeline, Disputed transactions, How the rules may apply, Requested resolution, Evidence checklist. The summary and the requested resolution are written as "I". The rules section and the checklist sit in the same PDF and say "you".
+- FIDReC pack (`fidrec-pack-pdf.ts`): written in the third person throughout, with "How the rules may apply" and "Evidence checklist" as its last two sections, which say "you".
+- Free evaluation: one PDF addressed to the customer. It has no letter.
+
+**So option A applies. This replaces 12.22.**
+1. Bank dispute pack: the letter parts stay in "I" and "my". "How the rules may apply" and the evidence checklist say "the Complainant".
+2. FIDReC pack: "How the rules may apply" and the evidence checklist say "the Complainant", like the rest of the pack. Its headings write "complainant" in lower case; one spelling is used throughout.
+3. Free evaluation: "you" everywhere, as approved in 12.11.
+4. The 11 rules texts of 12.20 use their pack versions in the two packs and today's versions in the free evaluation and on screen. Texts 5 and 6 change more than the pronoun; Elena has seen both changes. Her approval of the 11 pack versions is still to be given.
+
+**Still for Elena's approval:** the sentences for date pairs 2 to 8 in 12.24, which 12.25 built before approval, with "Please confirm the dates." for pairs 1 to 3.
+
+### 12.27 Rules texts: keep the current versions (Elena, 29 Nov, after 12.26)
+
+Elena, replying to the explanation of the 11 rules texts: "keep current versions only. no need to change anything."
+
+**Agent's reading:** the 11 texts keep today's "you" wording everywhere, the two packs included. This replaces item 4 of 12.26, and the rules section part of items 1 and 2. No code change: the texts were not altered.
+
+**To be confirmed:** whether the evidence checklist in the packs still changes to "the Complainant" (12.26 items 1 and 2), and whether the tick list, code reader and statement question are to be started.
+
+### 12.28 Option A confirmed for both packs (Elena, 29 Nov, 18:22)
+
+Elena to the reviewer: she agrees with option A for the FIDReC pack and the Bank dispute pack, to be used across all reports.
+
+**Settled**
+- Bank dispute pack: the letter stays in "I".
+- Both packs: the evidence checklist says "the Complainant". This answers the open point of 12.27.
+- Free evaluation: "you" everywhere.
+
+**One point where two instructions differ.** 12.27 (recorded at 18:21) keeps the 11 rules texts in "you" in the packs. Option A as agreed at 18:22 puts "How the rules may apply" in "the Complainant" in the packs. The agent does not change the rules texts until Elena says which stands.
+
+### 12.29 Agent report: four confirmations given to the agent, the tick list and carried ticks
+
+**Confirmed to the agent:** (1) the evidence checklist in the packs stays as "you", like the rules texts. **This differs from 12.28**, which records the checklist as "the Complainant"; Elena to say which stands, and the checklist has not been changed. (2) Start the tick list, then the code reader and the whole-statement question. (3) "I would accept all eight" approved the date sentences, 2 to 8 included. (4) A date or amount tick carries to the next stage while the figures and dates are unchanged.
+
+**Built (`9d4c69e`, not deployed):**
+- A statement's payments are scored one by one. Those the reading ties to the scam are the disputed ones; every other row is listed under the approved sentence with a tick box. A tick moves the payment into the disputed list, shown by that statement. No AI call. No database change (the ticks are saved as a case answer).
+- Ticks for a difference or for dates carry across stages.
+
+**Limits:**
+- Each tick is saved at once and the screen reloads; ticking many rows is slow (see C-9).
+- Cases read before this build keep their one-score reading: their rows all show for ticking.
+- Where the story lists payments and the ticked list differs from it, both show as differing answers. Choosing both can count a payment twice; the amount check then shows the difference.
+- At the 300-call ceiling, a tick cannot be applied either.
+- Not seen in a browser.
+
+**Not yet built:** the code reader in use, the whole-statement question, the rest of 12.17, adding payments. Section 13 C-1 (protected PDFs cannot be read on this branch) is not yet checked or fixed by the agent.
+
+### 12.30 Elena's decisions of 29 Nov, 18:52: option A in full, limits, and what moves into #121
+
+**Option A is adopted in full.** In the Bank dispute pack and the FIDReC pack, "How the rules may apply" and the evidence checklist say "the Complainant". The Bank dispute pack's letter stays in "I". The free evaluation keeps "you". The 11 rules texts use their pack versions from the page in 12.20 inside the two packs, and today's versions in the free evaluation and on screen. This settles the difference between 12.26 and 12.27, and item 1 of 12.29.
+
+**Into #121 (section 13):**
+- **C-1, protected statements.** Elena can open both files with no password, and so can any reader. The fault is in the code: the library that cuts a PDF into parts refuses a protected file. Fixed in #121.
+- **C-5, the count.** An IP address is not an amount. Recorded as a fix.
+- **C-9, tick all.** Needed with the tick list. 12.29 notes that each tick reloads the screen, so one action must tick every row of a statement, or of a date range, and save once.
+
+**Limits**
+- **Payment lines: 180, everywhere the limit is 150 today** (the count before reading, the payments confirmed, the tests and the approved sentences that state the number). A case with 180 payments goes through every step, as 9.3 required for 150.
+- **Files: 15.**
+- **Pages (decided in 12.31):** Elena can ask a client to split a long file, so C-2 does not block. She asked whether two long files could be allowed (one of 20 pages and one of 30) with the other 13 files at 10 pages each: 180 pages at most. The reviewer's alternative, for her choice: up to 15 files, up to 30 pages in a file, and 150 pages in a case, which is today's total and needs no special cases. Not decided. The upload box sentence changes with either and needs her approval.
+
+**Later, not now (section 14):** C-7, C-8 and C-10. For her client's case Elena will ask for the statements only, without the file of payment alerts.
+
+### 12.31 Elena's decisions of 29 Nov, 19:01: the page rule, option A, the made-up set
+
+- **Upload limits (replaces `MAX_DOCUMENTS = 10` and `MAX_PDF_PAGES = 15`):** up to 15 files in a case, up to 30 pages in a file, and up to 150 pages in a case. The page total is new: it is checked at upload like the other limits, and a file that would take the case over 150 pages is refused by name.
+- **Upload box, approved by Elena:** "Up to 15 files and 150 pages in total. PDF, PNG or JPEG, up to 15 MB and 30 pages each." The refusal sentences of 8.2 that state 15 pages change their number to 30. A sentence for the 150-page total is still to be proposed and approved.
+- **Option A confirmed again, in full** (12.30). It is final.
+- **C-5, in plain words.** The product's line count wrongly takes an IP address for an amount, so sign-in lines are counted as payment lines. Elena's decision is that this fault is fixed in #121. She did not decide that an IP address counts as an amount.
+- **The made-up set (13.5) is on Elena's machine** at `C:\guidebuoy-backups\page-limit-test\real-shape\` (11 PDFs, `README.txt`, `expected-values.json`), for the agent to test with now.
+
+### 12.32 Agent report, 29 Nov (evening): Build 1 items
+
+**Built, not deployed** (`60cd35e`, `34b2cec`):
+- Option A: both packs' rules section (the 11 pack versions) and evidence checklist say "the Complainant"; the bank letter stays in "I"; the free evaluation keeps "you". The checklist's labels and examples were reworded to match and have not been seen by Elena.
+- C-5: an IP address is not an amount. The made-up sign-in log now counts 0.
+- Limits: 180 payment lines (sentences included), 15 files, 30 pages a file; the approved upload box.
+- C-9: "Tick all" for each statement, saved once. By date range: not built.
+- The code reader is connected: the processing step keeps the rows it can read; they are not sent to the AI, do not count towards 180, and all wait for a tick (none is chosen for the person).
+- The statement question, with the approved words and choices.
+- On the made-up set, the code reader matches the expected values on both statements: 140 money-out rows, 22,168.31; 6 card charges, 9,669.49.
+
+**Not built:**
+- **C-1.** A fork of the PDF library that removes the protection (`@cantoo/pdf-lib` 2.11.1, MIT) was tried outside the repository: both protected statements open and their cut parts hold the same text. Adding it to the project was refused by the permission check; it waits for Elena. **Until then the two protected statements still fail at processing.**
+- The 150-page case total: no refusal sentence is approved. Proposed: "This file would take your case over 150 pages. Please upload only the pages that matter, as a separate file." **The upload box already states the total, which is not yet enforced.**
+- The full run of the made-up set, a FIDReC pack included: it needs a deployed build.
+- Browser check; adding payments; O-1, O-3, O-5, O-6, O-8, O-12.
+
+### 12.34 Agent report, 29 Nov: Build 2 started on its own branch
+
+Build 2 is on `fix/part-b-build2`, from `34b2cec`, so that fixes still owed to Build 1 do not land on top of it. `fix/part-b-retest` is unchanged and staging can run exactly Build 1. When Build 1 is finished, its commits are merged into the Build 2 branch.
+
+**Built (`8eb1a74`, not deployed):** O-1 ("Differs:" in both packs, PDF and screen); O-5 (an acknowledgement stated as one, "Date not given:" on an undated entry, in both timelines); O-11 (test); O-12 (the instruction to the AI; system words are not replaced after the fact).
+
+**Not built:** O-3, O-6, O-8, adding and editing payments, 12.5, 12.6.
+
+**The two sentences asked about.**
+- Foreign currency ("We couldn't compare the amount you lost with your payments because some are in another currency."): **not built**, and the agent has no approval of it on record. A mixed-currency case is still compared silently with nothing said.
+- The older over-limit sentence for counts from the story or answers: **not built**, no approval on record. Every over-limit case shows the documents sentence, now saying 180.
+
+**Build 1 still owes:** protected PDFs (C-1, waiting for permission to add the library) and the 150-page case rule (sentence not approved).
+
+### 12.35 Agent report, 29 Nov: the 150-page limit; where C-1 will run
+
+**Approved by Elena:** "This file would take your case over 150 pages. Please upload only the pages that matter, as a separate file." Tick all per statement is enough for now. Browser check and the full run of the made-up set come on her staging go. No deploy yet.
+
+**Built (`c1c91c7`, not deployed):** the 150-page limit, checked in one selection on the screen, and on the server before storing and again after saving. An image counts as one page. No database change.
+
+**C-1, confirmations asked for:**
+- `C:\Users\dance\gb-trial` is a linked worktree of the project repository, on `fix/part-b-retest`, with the same GitHub remote. `C:\dev\guidebuoy` is a separate clone on another branch.
+- The library will run in the Supabase function `evidence_processed_v2`, which names its libraries with `npm:` lines. It will be pinned there as `npm:@cantoo/pdf-lib@2.11.1`, used only to cut a customer's PDF into parts. `pnpm add -D` pins it for the tests only; the code that writes pack PDFs keeps `pdf-lib`.
+- Waiting for Elena to run the command. Build 1 is not ready until C-1 is in.
+
+### 12.36 Agent report, 29 Nov: Build 1 is ready for Elena's staging go
+
+**Build 1: `7335f26` on `fix/part-b-retest`. Not deployed.**
+
+**C-1 under the four conditions of 12.33:** `@cantoo/pdf-lib` pinned at 2.11.1 in `evidence_processed_v2` and in the project (added by Elena); used only to cut a customer's PDF; a made-up protected file is tested (each part holds the same pages, unprotected); a file needing a real password is refused and shows the approved "We couldn't read this file" sentence. All 11 files of the made-up set cut with the same text; the two protected statements also cut under Deno 2.1.4. The Edge function has no lock file, so the library's own four dependencies are not fixed there.
+
+**Also built:** the foreign currency sentence on the confirm screen; the older over-limit sentence, with 180, where the count comes from the story or answers.
+
+**To deploy:** web and worker; Edge functions `evidence_processed_v2`, `bright-function`, `run_bank_pack_v1`, `run_fidrec_pack_v1`. No database or settings change since `c098c51`.
+
+**Not proven until staging:** nothing has been seen in a browser; the made-up set has not been run through every step; no FIDReC pack has been timed.
+
+**Re-test notes:** use new cases. Cases processed earlier have no stored rows and are read by the AI as before.
+
+**Build 2:** Build 1 is merged into `fix/part-b-build2` (`c0fd822`). Still to build there: O-3, O-6, O-8, adding payments, 12.5, 12.6.
+
+### 12.37 Agent report, 29 Nov: Build 1 deployed to staging; what was not done
+
+**Elena's go:** staging updated to `7335f26`, and the staging limits raised to 30 cases and 100 uploads a day.
+
+**Done:** web and worker live on `7335f26`; `evidence_processed_v2` v26, `bright-function` v49, `run_bank_pack_v1` v12, `run_fidrec_pack_v1` v13. No database change. Home and pricing pages load; the web log shows a clean start; each function starts and refuses unsigned calls. Production not touched. To go back: `c098c51`.
+
+**Not done:**
+- **The limits.** Render refused both writes (403). Staging still allows 5 new cases and 20 uploads a day.
+- **The browser check and the run of the made-up set,** including the FIDReC pack. The permission check refused the agent creating a test account. Build 1 has not been seen in a browser; no counts or timings exist.
+
+**Also to know:** a limit of 30 model requests per address per hour is separate and unchanged.
+
+### 12.38 Agent report, 29 Nov: Build 1 browser check on staging, made-up files only
+
+**State:** web and worker on `7335f26`, redeployed after Elena saved the limits. An upload past 20 in the day was accepted, so the higher upload limit works. Render does not let the agent's key read or write these settings. Signed in by Elena; no account created. Production not touched. No code change.
+
+**Counts:** card statement 6 payments (S$9,669.49); account statement 146 lines, 140 payments (S$22,168.31); together 146, S$31,837.80, 3 to 28 Aug 2026. These match the set's expected values. Alerts file: 143 payments read (log).
+
+**Timings:** 3 files ready in about 2 min 25 s; free evaluation about 30 s; bank pack under 1 min; bank reply letter read in under 30 s; FIDReC pack 24 s; all 11 files (63 pages) ready in 4 min 9 s; free evaluation on them 19 s.
+
+**Passed:** upload box wording; tick lists; date checks; "you" in the free evaluation; "I" in the bank letter; "the Complainant" in both packs' rules section and checklist; payment table.
+
+**Faults:**
+1. 14 of 146 payments marked "Not shown in a document"; checklist says 132 shown and 14 not confirmed. Free evaluation and both packs. Likely cause, from reading the code and not yet reproduced: `matchTransactions` pairs within 1% on the first candidate, not the exact one first.
+2. 11 files: `extract` answers 500 ("malformed JSON"), 2 of 2 tries on that case (`4e23cbfc`). After a reload the opening questions return. The free evaluation was still made. Likely cause, not proven: reply cap of 400 tokens (`case_extraction`). The same cap is on `origin/main`; production not checked. The reported stage "00_init" is wrong for every error, because the stage is read once.
+3. A one-day difference (told bank 14 or 15 Aug) is merged; both packs say 15 although the police report says 14.
+4. Answers attributed to sentences that do not say them; the complaint date in the bank's letter offered as "told your bank", shown as a difference in the FIDReC checklist.
+5. Two statements' payments shown as "Different answers".
+6. The 3 alert-only payments are not shown.
+
+**Smaller:** FIDReC evidence index says "your"; its duties section says no duty could be set out; "Debit card" pre-ticked from a savings statement; a partly refused upload shows both "could not be uploaded" and "All files uploaded successfully".
+
+**Not checked:** PDF downloads; test sheet A4, A5, D to J. The set had no bank reply letter; a made-up one was added outside the repository.
+
+### 12.39 Decisions and agent report, 29 Nov: browser check faults fixed on a branch
+
+**Elena's decisions:** fix faults 1 and 2 of 12.38, with fault 3 (a one-day difference in dates shows as a difference), fault 5 (payments from two statements add together) and "your bank" in the FIDReC evidence list. Fault 4: propose before building. Fault 6, the pre-ticked "Debit card" and the double upload message go to Build 2. No deploy.
+
+**Built:** `e6ca815` on `fix/part-b-browser-faults`, from `7335f26`. **Not deployed.** Each fix had a failing test first. 780 of 781 tests pass, 1 skipped; type check, project checks, build and function bundles pass.
+
+- **1.** A payment pairs with the same amount and day before a close one.
+- **2.** The case analysis no longer makes the model repeat the file names; its cap is 800; a cut-off reply says so; errors name the step that failed. The cause is inferred from the code, not read from a log. Only the 11-file run on staging proves it.
+- **3.** Told the bank, told the police, written complaint and bank reply: dates must be the same day. This replaces the plus or minus one day of the design (2.2). Payment matching keeps one day, because statements carry posting dates.
+- **5.** Two statements make one list. A row that both carry counts once.
+- **Evidence list:** "the bank statement", "a letter or email from the bank", and so on, as in the checklist.
+
+**Not changed:** after the case analysis fails for any reason, a reload still shows the opening questions again.
+
+**To deploy:** web and worker; `bright-function`, `run_bank_pack_v1`, `run_fidrec_pack_v1`, `run_case_extract_v4`. No database or settings change.
+
+### 12.40 Agent report, 29 to 30 Nov: staging runs on `7335f26` and `e6ca815`, and a second round of fixes
+
+**Deployed:** `e6ca815` to staging on Elena's go (web, worker, `bright-function`, `run_bank_pack_v1`, `run_fidrec_pack_v1`, `run_case_extract_v4`); web and worker redeployed twice at the same commit for the raised limits. Production not touched. New cases only; nothing deleted.
+
+**On `e6ca815`, made-up files:**
+- Passed: A1 to A4, A6, A7, B1 to B3, C1, D, E1 to E3, G1 to G4, I1, J2 (pack in 31 s).
+- H1, five runs: all 150 listed each time. Parts of 60, 60 and 30 lines; in four runs the second part first came back empty and was read again. Pre-listed as disputed: 90, 90, 90, 120, 150. H2 passed.
+- J1: the pack failed once (`citation_missing`); "Try again" made it in 24 s.
+- 11-file case: the case analysis completes. 146 payments, S$31,837.80.
+- Version 2 set (13.6): confirm screen card 6, S$9,669.49, account 140, S$26,586.09; free evaluation, bank pack and FIDReC pack each 146, S$36,255.58, no "Not shown" mark.
+- Failed: **F1**, the spinner stayed until a reload (the earlier "still checking" answer was shown ahead of the error). **F2**, four readings before the total passed 180 (reading starts when any file is ready).
+- Not run: F3 (needs deleting). A5: its question did not appear.
+
+**Fault 5, "the same row" in `e6ca815`:** same date, amount, currency, card digits and description (kept to 120 characters) in two different documents; within one document nothing is merged. Matching payments to documents uses date (one day), amount (1%) and card digits only. The cross-document merge does not meet 13.6 C-13 as written; Elena to decide.
+
+**Second round, `14f2cd1` on `fix/part-b-round2`, not deployed:** fault 4 (all three parts); F1; the bank pack's column order on screen; page footer joined to a payee; PDF heading overlap; FIDReC title turned into a sentence. 790 of 791 tests pass, 1 skipped; type check, project checks, build and function bundles pass. To deploy: web, worker, `evidence_processed_v2`, `bright-function`, `run_bank_pack_v1`, `run_fidrec_pack_v1`.
+
+**Open:** F2 (a change to when reading starts); "You told us" in the FIDReC pack (new sentence needs approval); internal words such as "claimant-only information" in the FIDReC text; the loss called not documented although the statements total it; the intermittent pack failure; 13.6 C-13; Build 2 items (alert-only payments, "Debit card" pre-ticked, the double upload message).
+
+### 12.41 Elena's decisions of 30 Nov on the staging run, built in `d7cb098` (not deployed)
+
+**Decisions:**
+- F2: reading stays as it is. The test is "no reading starts after the total passes the limit".
+- Identical rows in two documents: keep counting once, as built. The reviewer will correct 13.6.
+- "The Complainant states the final reply is dated [date]." is approved. It is used before and after the six months end, in place of both "You told us" sentences.
+- "claimant-only information" and the other internal words are replaced in the FIDReC text: "stated by the complainant, with no document", "stated by the complainant", "text", "evidence index", "confirmed account". The new sentences were sent to Elena to see.
+- AI-read statements: nothing is pre-listed as disputed. The person ticks, with "Tick all". This replaces the row-by-row score of 12.3.
+- A pack that fails its check is tried once more before a failure is shown. Not for documents that are too long.
+- F3 may remove files in that test case only.
+
+**H1, from the function log** (cases `26536c1c`, `1a66fd89`, `4b124678`, `06d91840`, part 2 of 3, 60 payment lines): each first answer ended with status "completed" and no stop reason; 195, 334, 316 and 334 output tokens (785, 1176, 1158 and 1176 characters). Each second reading returned 60. So the answers were not cut off: the model returned a complete answer that listed no payments. Why it did so is not established. The earlier "150 read, none shown" (case `a03899a4`) did not recur and its cause is not established.
+
+**A5:** the method question is asked only for statement payments with no clear method. Every row of the made-up set names its method, so it was not due.
+
+**Checks on `d7cb098`:** 794 of 795 tests pass, 1 skipped; type check, project checks, build and function bundles pass.
+
+**Open:** the loss called not documented although the statements total it; Build 2 items. The whole sheet runs again after Elena's staging go.
+
+### 12.42 Elena's second decisions of 30 Nov, built in `06ff102` (not deployed)
+
+**Decisions:**
+- "the confirmed facts", not "the confirmed account", everywhere.
+- Both packs write "the Complainant" with a capital C, headings included.
+- With nothing pre-listed, the tick list says "These payments are in your statement. Tick the ones that are part of this dispute." Where a payment is already listed from the story or another document, the earlier "also" sentence stays.
+- The internal-words instruction applies to the bank pack too. The bank pack is a first-person letter that refuses "the complainant", so it says "stated by me, with no document" and "stated by me". Elena to see these.
+- Both time-limit sentences approved.
+
+**Found while building:** a document counted only on the person's word was described in the FIDReC text by its kind ("the police report"), because the label already had the capital C. Fixed.
+
+**The four empty H1 answers:** their text cannot be read from our side. The log keeps only status, stop reason and size, and a failed first answer is not saved. The web app does not set `store` on its OpenAI calls, so OpenAI's default applies and the answers are likely in the OpenAI project's Logs. The same default means document text from real cases is likely kept there too; the privacy policy does not say so. Elena to decide.
+
+**Checks on `06ff102`:** 798 of 799 tests pass, 1 skipped; type check, project checks, build and function bundles pass. To deploy: web, worker, `evidence_processed_v2`, `bright-function`, `run_bank_pack_v1`, `run_fidrec_pack_v1`. No database or settings change.
+
+**To add to the run after the deploy:** a made-up statement whose rows name no method (A5); what the confirm screen shows when no payment is ticked.
+
+### 12.43 Agent report, 30 Nov, night: run on staging `06ff102`; Build 1 did not pass
+
+**Deployed** on Elena's go: web, worker, `evidence_processed_v2`, `bright-function`, `run_bank_pack_v1`, `run_fidrec_pack_v1`. Production not touched. New cases only; files removed in the F3 case only. Run 01:11 to 02:31 Singapore time.
+
+**Passed** (case IDs, first eight characters): A1 to A4, A6, A7, B1 to B3 (`c6db8326`, version 2: 146, S$36,255.58; also version 1, `6b7f6bc3`); C1 (`fe6ca467`, 11 files, 146); D1, D2 (`fabeb85d`); E1 to E3 (`0c020c51`, `f67a5e53`, `107b8f0c`); F1 to F3 (`0de67548`); G1 to G4 (`b66792a3`, `f275c2e2`, `3319cb4e`); H1, H2 (`3727cd20`, one run); J1 23 s (`a02fd2f6`); J2 29 s (`f3b3747c`); A5 (`c14c9f53`).
+
+**Failed: I1** (`06255370`). Part 7 of 8 read both payments; they were then neither listed nor offered, with no message. Cause: a document read in parts took its kind from part one alone, and part one held only notes. Probably also the cause of "150 read, none shown" on `7335f26` (not proved).
+
+**Also found:** the v2 bank letter said "The confirmed payment information records".
+
+**Observed, not changed:**
+- With no payment ticked, the confirm screen says "Everything is confirmed." and Continue is on; it says nothing about payments.
+- "Amount lost": the confirmed figure stays ticked when the card is reopened, so "Something else" adds to it.
+- After the method question is answered, the statement table keeps "Not known"; the disputed table is right.
+
+**Fixed in `aa73215` on `fix/part-b-round3`, not deployed**, failing tests first: a later part that names a statement, or the file's heading over payment lines, decides the kind; "confirmed payment information" reads "the confirmed facts". 801 of 802 tests pass, 1 skipped; type check, project checks, build and bundles pass. To deploy: web, worker, `bright-function`, `run_bank_pack_v1`, `run_fidrec_pack_v1`.
+
+**Build 2 not started** (Build 1 did not pass).
+
+**The update branch** (`feat/fidrec-update` at `f87abd8`, assessed in a throwaway copy with no remote; nothing pushed):
+- As it stands: 988 tests, 980 pass, 8 skipped, 0 fail; type check, project checks and build pass. No gate run and no staging run.
+- Trial merge of `fix/part-b-round3`: 12 files conflict, 34 blocks. Facts functions 6 (`bank-pack`, `extraction`, `fidrec-pack`, `free-sections`, `index`, `reconcile`), `lib/server/facts` 4 (`run-reconcile`, `facts-service`, both pack PDFs), the two pack functions 2. Tests of the merged result not run.
+- `main` is not in the update branch (34 commits). Migrations: 7 on the update, 2 on Build 1, no file in common; order against production not checked.
+- Section 6: CR-1 is merged there (#123), behind `FIDREC_UPDATE_SECTIONS_ENABLED`. Not verified or open: verified sources and the Sources line (R-10, PB-7); R-8 and PB-8; the new citations in the clause-key lists (after `main` is merged); the standards confirmations that wait for the section 3.2 wording. Whole-document reading arrives with the merge.
+- 13.3: more document kinds (bank alert, device or login log) are not in the reading; C-7, C-8, C-10 (asking on the confirm screen) open. C-2, C-3, C-6, C-9, C-12 are covered by Build 1.
+- Section 14 (L-1 to L-3): after both releases.
+
+### 12.44 Elena's decisions of 30 Nov, 09:38
+
+**Where payments come from: closed by design.** A payment is read only from a bank or card statement, and later from screenshots of payment alerts (section 14, L-1 and L-2). Every other document, such as a police report or a bank letter, repeats what those two hold, so payments are not taken from them and nothing has to be offered from them on the confirm screen. The reviewer's proposal of 30 Nov, that any payment read from any document be offered for ticking, is not adopted. What matters is that a statement is recognised as a statement and read in full; the I1 fix in `aa73215` serves that and stays. The three alert-only payments of 12.38 fault 6 are closed with this decision until L-1 is built.
+
+**Decided**
+- "Amount lost": a correction replaces the earlier figure. It does not add to it.
+- Nothing ticked: Continue stays off until the person ticks a payment or chooses "I'm not sure". Approved sentence: "You have not ticked any payment. Tick the payments that are part of this dispute, or choose 'I'm not sure'."
+- A file that no part calls a statement takes its kind from its heading: agreed.
+- These two fixes, and the statement table that still says "Not known" after the method question is answered, go into Build 2. They are listed as known faults on the walkthrough sheet.
+
+**Order of work from here**
+1. `aa73215` goes on staging on Elena's go. The agent checks I1 and one statement case there, and Elena starts her walkthrough of Build 1. No full run of the sheet is repeated for this change.
+2. Build 2 starts at once, on its own branch.
+3. In parallel, `feat/fidrec-update` is prepared so it can follow #121 without delay: the Build 1 line and the 34 commits from `main` are merged into a branch off it, every conflict is resolved (12 files, 34 places at the count of 12.43), and the tests, type check and build are run. Nothing is pushed to `feat/fidrec-update` itself; Elena merges the pull request. Where both sides changed a sentence, the wording approved in this file stands, and the update's own features (the police investigation section, verified sources) are kept. Anything unclear is listed for Elena, not guessed.
+
+### 12.45 Agent report, 30 Nov: Build 2, first part (branch `fix/part-b-build2`, not deployed)
+
+Build 1 (`aa73215`) is merged into the Build 2 branch with no conflicts. Each change below had a failing test first. 828 of 830 tests pass, 2 skipped; type check, project checks, build and function bundles pass. Nothing has been seen in a browser, and the browser tests have not run.
+
+**Built:**
+- `store: false` on every OpenAI generation request. Embedding requests have no such setting. OpenAI's separate abuse-monitoring log is not turned off by it.
+- Rows are compared across documents on the whole description (13.6 C-13).
+- The statement table shows the method once the question is answered.
+- A corrected amount lost replaces the earlier figure.
+- With no payment listed or ticked, Continue is off until the person ticks one or chooses "I'm not sure"; the server refuses too.
+- A debit card is taken only from words that name one. The success box is not shown beside a refused file.
+- 12.17 O-3 (packs name each unlisted payment, as a difference) and O-8 (a statement already read is not asked for again). O-1, O-5, O-11 and O-12 were built earlier. A test now holds 12.5.
+
+**Limits, for Elena:**
+- Where the AI read a statement, rows are compared on the payee as the AI gave it. A reference it leaves out cannot be compared.
+- "Nothing ticked" applies where no payment is listed beforehand. Where the story or another source already lists one, ticking stays optional.
+- The code still takes payments from a police report or a bank letter into the comparison. 12.44 says payments are not taken from them. Not changed: it would alter which payments are shown by a document.
+
+**Not built:**
+- O-6: "The money was taken from [account]." does not say what words fill the gap.
+- Adding and editing payments: no wording yet.
+- 12.6: needs a browser run to build safely.
+
+**To deploy, when Elena says:** web, worker, `bright-function`, `run_bank_pack_v1`, `run_fidrec_pack_v1`, `run_case_extract_v4`, `run_case_decision_v1`, `run_report_selfserve_v1`. No database or settings change.
+
+### 12.46 Elena's decisions of 30 Nov on 12.45; `aa73215` on staging
+
+**Decided**
+- Payments are not taken from a police report, a bank letter or any document that is not a statement. Only the payments list: those documents still supply their other facts. A case with no statement then says no document shows the payments; that is correct.
+- "The money was taken from [account]." Bank pack: "my bank account", "my credit card", "my debit card", "my e-wallet or payment app". FIDReC pack: "the Complainant's …".
+- Adding and editing payments moves to after the update (14, L-4). Not built now.
+- Build 2 is then: the two items above, 12.6, and a browser check of all of Build 2 once staging is free.
+
+**Staging:** `aa73215` deployed on Elena's go (web, worker, `bright-function`, `run_bank_pack_v1`, `run_fidrec_pack_v1`). I1 passed (`a1410d01`: both payments listed for ticking). One statement case passed (`f0f07478`: 146 payments, S$36,255.58, nothing pre-ticked, free evaluation 146 rows). Elena starts her walkthrough of Build 1. To go back: `06ff102`.
+
+### 12.47 Elena's change of plan of 30 Nov: one build, one walkthrough; the build for it
+
+**Decided:** no walkthrough on `aa73215`. Build 2 is finished and merged into `release/part-b-fixes`, so staging will carry the head of #121. After Elena's staging go for that commit: finish and check 12.6 in the browser, run the whole sheet A to J, the version 2 set, the 11-file case and every Build 2 change, and update the walkthrough sheet. No redeploy without her go. She then does one walkthrough, which is also her formal re-test; no gate run starts while she is testing. After it, three gate runs in a row on that same commit, no retries, with the expected failures told beforehand. Production is a separate decision.
+
+**The commit: `ec84f58`** on `release/part-b-fixes`. Its files are identical to `fix/part-b-build2` at `800d3d9`. In it, since `aa73215`: `store: false`; rows compared on the whole description; the statement table shows the method; a corrected amount replaces; nothing ticked blocks Continue; debit card only when named; no success box beside a refused file; "Differs:", the acknowledgement and "Date not given" (O-1, O-5), O-12; O-3; O-8; payments from statements only (12.44); the account sentence in both packs (O-6); 12.6. Not in it: adding and editing payments (14, L-4).
+
+**12.6 as built, not yet seen in a browser:** a pack button with any case opens "My cases"; choosing a case with a story, no free evaluation and no pack returns to its step with no pack card; the finished results offer the packs; a case that has the bank pack keeps its FIDReC offer. A finished case or "Add a new case" is as in 10.1.
+
+**To deploy:** web, worker, `bright-function`, `run_bank_pack_v1`, `run_fidrec_pack_v1`, `run_case_extract_v4`, `run_case_decision_v1`, `run_report_selfserve_v1`. No database or settings change on staging. To go back: `aa73215`. For production later: two migrations are not on `main` (`pack_first_cases`, `fidrec_sold_upfront`).
+
+### 12.48 Run on `ec84f58` (30 Nov), Elena's decisions on it, and the next build
+
+**Deployed** on Elena's go: web, worker and six functions. **Passed** (case IDs): "My cases" (pack buttons, unfinished, finished, new, bank-pack case on to FIDReC); A1 to A4, A6, A7, B1's account sentence (`7e270fef`); C1 (`274393c2`); D1, D2 (`a3d0a064`); E1 to E3 (`d622fc99`, `1f57b82c`, `d1b1988c`); A5 with the statement table, and O-3 (`d622fc99`); G1, G2 (`d1b1988c`).
+
+**Failed: B1 and B2.** Both packs' text said there was no document for the total loss while their checklists said the statements showed it. Both also used "payment records".
+
+**Found:** a file with payment lines that is not treated as a statement was passed over with no message (`1f57b82c`).
+
+**Not yet run:** B3 (the agent chose "Phone call" as the contact on that case), F1 to F3, G3, G4, H1, H2, I1, J1, J2. The staging case limit is a rolling 24 hours and stopped new cases; Elena has saved higher limits, to take effect with the next deploy.
+
+**Elena's decisions:** an unfinished evaluation returns to its step and the finished one offers both packs: as built. Account words: "my investment account", "another account of mine", and in the FIDReC pack "another account of the Complainant's". Notice on the confirm screen: "[file name] has lines that look like payments. We did not read them as payments because it does not look like a bank or card statement. If it is one, please upload the statement as downloaded from your bank."
+
+**Built and merged:** `c20d89d` on `release/part-b-fixes` (from `fix/part-b-round4`, `5adc8d8`): the two faults, the account words and the notice. The notice names a file with two or more payment lines (one line, such as a letter naming a refund, does not). To deploy: web, worker, `bright-function`, `run_bank_pack_v1`, `run_fidrec_pack_v1`. No database or settings change. To go back: `ec84f58`.
+
+**After the deploy:** run the rest of the sheet and recheck B1, B2 and B3, B3 with a message or email as the contact.
+
+### 12.49 `c20d89d` on staging (30 Nov): B rechecked; a known limit of this release
+
+**Known limit of this release (Elena, 30 Nov): alert screenshots are passed over without a message.** The notice for payment lines not taken names a file only where the text read from it has two or more lines holding both a date and an amount. The made-up alerts file (image pages) gives no such line, so it is not named, and nothing on the screen says its alerts were not used. Closed in the FIDReC update by U-12 (15.3). No new wording in #121.
+
+**Decided:** "…in light of the reported phishing and the payment records" stays: ordinary wording, not the label.
+
+**On `c20d89d`:** B1, B2 and B3 passed (`274393c2`: SMS contact; account payments "The SRF applies to this type of scam", card payments "Card rules apply, not the SRF"; no "no document" for the total). The notice passed on the two made-up letters (`1f57b82c`). The web service is restarted on the same commit, on Elena's go, to apply the raised limits.
+
+### 12.50 Agent report, 30 Nov: the rest of the run on `c20d89d`; walkthrough may start
+
+Web restarted on the same commit on Elena's go (13:42) for the raised limits; nothing else deployed. No step was retried.
+
+**Passed:** F1 to F3 (`2e098a74`; no reading after 05:43:53 UTC); G3, G4 (`6098e4aa`); H1, H2 (`dabcb130`, 150 payments, S$7,372.50); I1 (`c1255db2`); J1, 31 s (`c26b8d30`); J2, 35 s (`d92baae0`). With 12.49: B1 to B3 and the notice. Passed on `ec84f58` and not repeated: A, C1, D, E, G1, G2, A5, O-3, "My cases" (12.48).
+
+**Observed, not changed:** a free evaluation can say "You told us that you say your total loss was…" where the total has no document (`dabcb130`). A police report's stated amounts can show as a differing "amount lost" although its payments are not taken (`d622fc99`).
+
+The walkthrough sheet is rewritten for `c20d89d`. Elena's walkthrough is also her formal re-test; no gate run while she tests. The expected gate failures are told before any gate run.
+
+### 12.51 The evaluation sentence before the walkthrough; gate forecast (30 Nov)
+
+**Decided by Elena:** fix the garbled sentence before her walkthrough. Approved wording: "You told us your total loss was [amount]. No document you uploaded shows this total."
+
+**Built and merged:** `d7346cf` on `release/part-b-fixes` (from `fix/part-b-round5`, `ec3d3c4`). Cause: the model's instructions offered "you say" and also required "You told us that". The server now writes the two sentences; one that also gives a date or another amount is left as written. Not yet deployed. To deploy: web, worker, `bright-function`, `run_bank_pack_v1`, `run_fidrec_pack_v1`. To go back: `c20d89d`.
+
+**Checks:** 865 of 867 tests pass, 2 skipped; type check, project checks, build, bundles; pull request checks. Run locally without staging on `d7346cf`: public browser lane 528 passed, 8 skipped, 0 failed; synthetic lane 24 passed.
+
+**Gate forecast (no gate run on staging until Elena says).** Expected to pass: public, synthetic, preview handshakes. At risk, all in the signed-in lane, which cannot run without staging: the `layer3Tier2` fixture screen (failed in four browsers in both runs of 27 Nov; the test changed since, never proven); the "one case" pack-button test (rewritten for 12.6, never run); the paid and evaluation journeys (statement payments are no longer listed automatically, no run has covered that); "the free evaluation, then the FIDReC pack" (timed out once on 27 Nov). The changed helper step is not expected to run, as the test story names its payment. The agent recommends one gate run after the deploy and before the walkthrough; Elena to decide.
+
+### 12.52 d7346cf on staging; gate run 46373630433 failed (30 Nov)
+
+**Deployed** on Elena's go: web, worker, `bright-function`, `run_bank_pack_v1`, `run_fidrec_pack_v1`; no migration. The new total-loss sentence read as approved on case `0d959d73`. To go back: `c20d89d`.
+
+**Gate** (one run, no retries): install, type/build/contracts, migrations, public (528 passed, 8 skipped), synthetic (24) and preview (3 passed, 6 skipped) lanes passed. Signed-in lane: 84 passed, 30 failed, 75 skipped, 75 not reached when the 60-minute job limit cancelled it (9 desktop, all 66 phone Safari). It does not count towards the three runs.
+
+**The 30 failures.** (a) 22: seeded and disposable test cases answer only the first journey question; since 28 Nov the police answer marks the questions as done, so they show "Where are you with your bank?" (18 state fixtures, 2 refresh tests, 2 fallback-notice tests). Read from code, not seen on screen. (b) 4: pack-first purchase tests expect the documents step straight after the story; the 28 Nov questions come first. (c) 1: "no case" pack buttons: the first press creates an empty case, so under 12.6 the next goes to My cases (probable). (d) 1, unexplained: FIDReC pack bought first, intake form did not appear after the journey questions. (e) 1, unexplained: FIDReC button not pressable after Back from Stripe. (f) 1, unexplained: removing the only document did not reopen the confirmed facts within 6 minutes.
+
+**Forecast (12.51) was wrong:** it missed (a) and (b); the 28 Nov changes had not been through any gate run.
+
+### 12.53 Abandoned direct checkout (Elena, 30 Nov); hand tests of the unexplained failures
+
+**Decision (Elena).** A case is valid if it has a story or a payment. A record with neither is a shell: (1) hidden: not shown in My cases and does not trigger the "go to My cases" rule; (2) reused: a new checkout by the same person uses the existing shell, never a second one; (3) not deleted in #121, because a Stripe page can still be paid for up to 24 hours. A clean-up job for shells older than 7 days is a later item needing her go.
+
+**Confirmed on staging (`d7346cf`).** Leaving bank checkout left case `93d3d3c3`, shown as "Waiting for your story"; the FIDReC button then opened My cases; a second checkout reused the same record.
+
+**Hand tests of 12.52 (d)-(f).** (d) a real fault: for about 1 s a paid FIDReC case shows the six-question screen before the four-question one; Continue pressed then is refused (cases `419e4f1d`, `93d3d3c3`). (e) not reproduced in 8 tries (case `103ddb93`, and `888be8c3` once). (f) not reproduced: facts reopened after 4 s (case `888be8c3`); cause of the gate failure not established.
+
+**On branch `fix/part-b-round6` (not deployed).** The (d) fix; the shell rule (only records opened by a pack button can be shells; a payment means paid, partly refunded, refunded or disputed); test data and tests brought up to the 28 and 29 Nov changes.
+
+### 12.54 a6e3da8 web on staging; hand checks; check c failed, so no gate run (1 Dec)
+
+**Decisions (Elena).** Release and deploy 9d3dfe2 (web only, no migration). Refresh the saved test cases if the script touches only the gate's own cases and its three test accounts. Raise the signed-in job limit to 90 minutes. Hand checks a, b, c before one gate run; if the paid case is missing in c, stop.
+
+**Done.** release/part-b-fixes = a6e3da8 (head of draft #121; adds only the 90-minute limit to 9d3dfe2). Staging web a6e3da8; staging worker still d7346cf. Automatic checks on a6e3da8 passed. Rollback for staging web: d7346cf.
+
+**a. Question screen: passed** (case 06e2e49d). After the story, 5 reloads and 1 slow load: "Loading your case", then the four questions. The long screen never drew.
+
+**b. Abandoned checkout, then FIDReC button: passed** (case 06e2e49d). Both My cases views showed "No saved cases yet"; the button opened the FIDReC offer.
+
+**c. Paid direct checkout: failed** (case ed68cc5f). While the purchase is still pending, My cases from the menu shows "No saved cases yet" with no message; the return address shows "Confirming your payment" above "No saved cases yet". In the live payment the case appeared about 2.5 s after Pay and Stripe returned the customer at 6.7 s with "Payment received" and the case, so this customer did not see it. A late or lost confirmation would show it. Cause: the shell rule (505aea0) cannot tell a pending payment that Stripe has taken from a checkout that was left.
+
+**Proposed, not built.** Where a record has no story and a pending purchase, ask Stripe whether that checkout was paid; if paid, or if Stripe cannot be asked, treat it as a case. Abandoned checkouts stay hidden. No new customer wording.
+
+**Saved test cases.** Condition checked and dry run rolled back: 38 saved cases, all owned by the three test accounts; other cases (559), documents (693), purchases (189) and account plans (445) unchanged. Not applied: held with the gate run.
+
+**Open.** The gate also needs the worker on the commit under test (needs a go; no worker code changed). The three saved sign-ins end 1 Dec 23:59 SGT.
+
+### 12.55 Pending paid checkout: the fix on a branch (1 Dec)
+
+**Decisions (Elena).** Build the fix, failing test first; show before any deploy. First answer whether a shown case works as paid; if not, the fix also records the payment when Stripe confirms it. The next deploy covers web and worker on one commit, no migration. Refresh the three saved sign-ins just before the gate run. Then: hand checks a, b, c; apply the saved test case refresh; one gate run, no retries; walkthrough after it.
+
+**Answer (from code).** No. Access is granted only when the payment is recorded. A shown but unrecorded case would stay locked; buying again would reopen the finished Stripe checkout, and after about 24 hours end in an error. A second charge on that record is not reachable (the new checkout is expired before it is offered).
+
+**Built.** fix/part-b-round7 cff6714, from a6e3da8; not deployed. For a case without a story, My cases, the pack step and the story page ask Stripe about a pending checkout: paid, recorded as the webhook records it; not paid, hidden; Stripe unreachable, shown. 5-second limit, no retry. Webhook database calls moved unchanged to lib/payments/stripe-fulfilment.ts. Web only: no migration, no function, no new customer wording. Type check, build, project checks and 884 tests (883 pass, 1 skipped). Not run against Stripe or a running app.
+
+**Not covered.** A case that already has a story, bought from its case page, whose confirmation is lost: it stays locked, as before this release. A lost confirmation cannot be produced on staging without switching off the sandbox webhook.
+
+### 12.56 cff6714 approved; go for web and worker on staging; later items (1 Dec)
+
+**Decisions (Elena).** The reviewer read cff6714: the moved payment code is unchanged and the fix records through the same checked path. Approved. Merge it into the release branch; deploy web and worker on that commit; no migration. The staging (sandbox) Stripe webhook may be switched off for a few minutes for check c, and must be confirmed on before the gate run. Then: checks a, b, c; new sign-ins; saved test case refresh; one gate run, no retries; stop if any check fails; walkthrough after the run.
+
+**Later items, after this release (each needs her go).**
+1. A case that already has a story, bought from its case page, stays locked if its payment confirmation is lost.
+2. Stop asking Stripe about a shell once its checkout has expired.
+
+### 12.57 cb07979 on staging (web and worker); checks a, b, c passed; gate run started (1 Dec)
+
+**Staging.** release/part-b-fixes = cb07979 (files identical to cff6714), on web and worker. No migration. Automatic checks on it passed. To undo: redeploy both at d7346cf (web ran a6e3da8 briefly).
+
+**a (case 33a9924c): passed.** After the story, 5 reloads and 1 slow load, every draw showed the four items.
+**b (case 33a9924c): passed.** Abandoned bank checkout left "No saved cases yet"; the FIDReC button opened the S$188 offer.
+**c: passed, with the sandbox webhook off from 01:28:27 to 01:29:28 SGT.** Case 5750a0fc (return page never loaded): My cases showed the case, bank pack owned, and the bank button went to My cases, not to payment. Case bb8ba8d9 (normal return): "Payment received" with the case, bank pack owned. Both payments recorded by the new check, none by a webhook. Webhook confirmed on before the gate run.
+
+**Sign-ins.** The three secrets replaced; sessions end 8 Dec about 01:30 SGT. Local copies removed.
+**Saved test cases.** Applied: 38 recreated, all owned by the three test accounts; other cases (564), documents (693), purchases (196) and account plans (450) unchanged. The two fixture secrets updated.
+
+**Gate.** One run, no retries: 46474529377 on cb07979, started 01:32 SGT. Result to follow.
+
+### 12.58 Gate run 46474529377 on cb07979 failed: causes (1 Dec)
+
+**Run.** One run, no retries, 01:32 to 02:23 SGT (17:32 to 18:23 UTC 30 Nov). 151 passed, 2 failed, 111 skipped by the tests' own rules. Signed-in tests 40 minutes, iPhone Safari included. Both failures on desktop (chromium-1440).
+
+**Decision (Elena).** Find both causes first: no rerun, fix or deploy. A new gate run only after the cause is found, fixed and recorded, and on her word. A cause in the code is shown as a fix on a branch first.
+
+**1. FIDReC pack bought first (case 838ad5fa).** Cause: test data. The test dates the written complaint 60 days before today and its story dates the payment 3 October 2026; on this run the complaint fell on 2 October, a day before the payment. The app asked the person to confirm the two dates (12.19, 12.24). The test helper does not tick date boxes, so the confirm button stayed off. Three documents ready by 18:10:53; last reading done 18:11:06; last question answered 18:11:26; test gave up 18:12:06. Applying the app's rules to the stored answers: no open question, one block, the date box, which can be ticked. Not retried in a browser: the test removes its account. The test would pass from 2 December only because of the calendar.
+
+**2. Document upload (case 9fff34ef).** Cause: test data. The test uploads a blank 1x1 image. Since 99bcf8f (27 Nov) an empty reading is a failed reading. Three attempts failed (document_part_abbreviated) at 18:16:18, :28 and :38; the document could not reach Ready; test gave up 18:18:22 and removed its records. First desktop run of this test since that rule.
+
+**Shared cause: none.** Both are older test data meeting newer rules.
+
+**Worker.** Built and started once at 17:22:37 on cb07979; no restart. During the run 16 jobs started, 13 completed, 3 failed (the three above).
+**Handshake step.** Skipped because the step before it failed (it has no run-always condition). The worker version and end-to-end handshake are therefore not checked.
+**AI limit.** No usage-limit refusal in the web log (17:15 to 18:30 UTC). The 12 refusals logged are the checkout tests' deliberate bad requests. 113 model calls in the hour to 18:23, all succeeded, none rate-limited, all during the signed-in tests; the hand checks made none. The limit itself counts requests per internet address, is not logged per request, and its staging value cannot be read with the deploy key.
+
+**Seen while looking (not a cause, not changed).** When a date box or the amount box is the only thing left, the confirm step still says "Everything is confirmed." and gives no reason under the disabled button (read from the code).
+
+**Proposed, not done.** Tests only: date the complaint 45 days ago, and upload a synthetic image with readable text.
+
+### 12.59 Fixes for 12.58 on a branch (1 Dec)
+
+**Decisions (Elena).** Fix the two tests on a branch: the complaint date set relative to the payment date, and a made-up image with readable text. Fix the confirm step, failing test first: it must not say "Everything is confirmed." while a date or amount tick is outstanding; beside the greyed-out button: "Tick the box above to continue." (approved). Show the branch before any deploy, then one gate run, no retries.
+
+**Built.** fix/part-b-round8, from cb07979; not deployed. Web and browser tests only: no migration, no function. Each outstanding box counts as a fact left to check, so the header reads "1 fact left to check." (or "2 facts ...") in place of "Everything is confirmed.". A date that must be corrected counts too and has no tick line. The complaint is dated five days after the payment; the final reply stays ten days before the run.
+
+**Checked.** Failing tests first (the date test showed the gate's date pair 6). Type check, build, project checks, 891 tests (1 skipped). Confirm step in a locally served app with made-up facts: date box, amount box, both, a date to be corrected, nothing outstanding. The new picture reached Ready on staging in 20 s (case db4c4990). Not checked: the confirm step on staging with a real case; the browser tests themselves.
+
+### 12.60 b8c632f on staging; confirm step checked; gate run started (1 Dec)
+
+**Decisions (Elena).** Approved: "1 fact left to check." / "2 facts left to check."; "Tick the boxes above to continue." for more than one unticked box; "Correct the date above to continue." for a date that must be corrected; "Tick the box above to continue.". Then: merge, deploy web and worker, check the confirm step on staging in all three states, refresh the saved test cases, one gate run, no retries. Settings file left as it is until #121 is in production.
+
+**Staging.** release/part-b-fixes = b8c632f on web and worker. No migration, no function. To undo: redeploy both at cb07979.
+
+**Confirm step on staging (case e58e9891, free evaluation, no documents).** Date to be corrected plus one unticked box: "2 facts left to check.", "Correct the date above to continue.". After correcting it, two boxes: "2 facts left to check.", "Tick the boxes above to continue.". One ticked: "1 fact left to check.", "Tick the box above to continue.". Both ticked: "Everything is confirmed.", button on, confirmation accepted (HTTP 200).
+
+**Saved test cases.** Refreshed: 38 recreated, all owned by the three test accounts; other cases (583), documents (705), purchases (206) and account plans (468) unchanged; the two fixture secrets updated. Saved sign-ins not replaced: valid to 8 Dec.
+
+**Note (second session, reported by Elena).** The backend-design plugin's 112 automatic checks achieved nothing: its warnings never reach the agent.
+
+**Gate.** One run, no retries: 46598761724 on b8c632f, started 15:29 SGT. Result to follow.
+
+### 12.61 Gate run 46598761724 on b8c632f passed (1 Dec)
+
+One run, no retries, 15:29 to 16:18 SGT. Every job passed. Signed-in tests: 153 passed, 0 failed, 111 skipped by their own rules, 36 minutes, iPhone Safari included; both failures of 12.58 passed. Staging handshake: 5 passed, 1 skipped (email: staging has no test inbox). Public tests 528 passed, 8 skipped; simulated-provider 24 passed. Sandbox webhook on; web and worker on b8c632f.
+
+Walkthrough sheet updated for b8c632f. No gate run while Elena tests. Open: how many of the three runs after the walkthrough this run counts as; the saved test cases need refreshing before each further run; saved sign-ins valid to 8 Dec. Production is a separate decision.
+
+### 12.62 `fix/out-of-scope-story`: a failing test, its cause, and the checks before a gate (2 Dec)
+
+The branch is `fix/out-of-scope-story`, built on `feat/fidrec-update`. It is not merged and not deployed. Nothing here touches `b8c632f`.
+
+**The first-run failure.** In the first full run of the public tests on 1 Dec (commit `56b5db2`), one iPhone Safari test failed: "No on a recorded story" did not reach the stop screen. The same run also had one browser that failed to start. It passed in three runs on its own and in a second full run, so it was not explained that day.
+
+**Elena's checks of 2 Dec, and what they found**
+
+1. **The test, 20 times on its own.** 20 of 20 passed on `56b5db2`. The machine was not idle: CPU was between 43% and 100% throughout, from other programs on the PC, and could not be cleared without closing Elena's other work. So this ran under load.
+2. **The full public set, five times in a row, on `56b5db2`.** Four runs passed with 548 tests each. One run (the third) failed one test: "Yes carries on to sign-up", iPhone Safari, the question card still showing 30 seconds after the tap.
+3. **Cause, found from the trace.** The page scrolls smoothly (`scroll-behavior: smooth` in `app/globals.css`), and the question card brought its heading into view with that animation. For about a second after the card appeared, the Yes and No buttons were still moving, so a tap could miss. A new test measured the button's top edge over 1.5 seconds: it moved from 82 to 148 pixels in iPhone Safari in 3 of 3 runs, and held still in Chromium. The failing test and the earlier "No on a recorded story" failure are the same fault.
+4. **Fix, commit `5aa9e42`.** The card is scrolled into place instantly, before it is painted, with room under the header. The test "the question holds still from the moment it shows" failed before the fix and passes after, in all four browser sizes.
+5. **After the fix.** The two question tests 20 times each in iPhone Safari: 40 of 40 passed. The full public set five times: 552 passed, 8 skipped, none failed, in every run. The machine was again under load (CPU 79% to 100% at the start of each run). Contract tests: 1,500 passed, 8 skipped, none failed.
+
+**The paid check, against a real database.** A copy of the branch was built wired to the staging database and sign-in (Clerk development), with only the settings it needs. It asked `/api/story-question` as real staging test accounts, with the database's own access rules:
+
+| Account's situation | Answer |
+|---|---|
+| Not signed in | asked |
+| A case waiting for its story, with a paid purchase (`user_3Mpq9UC…`) | not asked |
+| Nothing waiting (`user_3MsHGPM…`) | asked |
+| A case waiting, checkout left unpaid (the same account, after the waiting case `09f9804c` was made through the pack route) | asked |
+
+The waiting case `09f9804c` was left on staging, on that test account. Nothing was deleted. The copy of the staging service key and the sign-in tickets used for this were removed afterwards.
+
+**The signed-in tests: not run.** They drive the deployed staging app, so the branch would first have to be on staging, with its web and worker. That is not done, for three reasons: nothing is deployed without Elena's word; staging holds `b8c632f` for her walkthrough; and the branch is built on the FIDReC update, whose seven migrations are not on staging. The run waits for the update to be on staging, then the gate's signed-in job runs with the branch, including `pack-first.spec.ts`, which this branch changed.
+
+## 13. What one real case needs (counts only, 29 Nov)
+
+A former client's document set, used with her consent, was measured by the reviewer outside the repository. Nothing from the documents is recorded here except counts and layout types: no names, file names, amounts, dates or references. The set is the case this release and the update have to be able to process on production.
+
+### 13.1 The set
+
+| Measure | Count |
+|---|---|
+| Files | 11, all PDF, 6.3 MB together; the largest is 4.6 MB |
+| Pages | 63 |
+| Files with their own text | 4: an account statement (17 pages), a card statement (4 pages), a police report (3 pages), a device and login log (1 page) |
+| Files that are images only | 7, 38 pages together; one of them is 29 pages of payment alerts |
+| Files protected by the bank (the PDF opens with no password but is marked encrypted) | 2: both statements |
+| Lines with a date and an amount, by the product's rule (`paymentRows`) | 171: account statement 146, card statement 8, device and login log 17 |
+| Payment alerts in the 29-page image file (reviewer's OCR estimate) | about 143, five to a page |
+| Text in the four text files, as the product's library reads it | about 48,000 characters |
+
+All 146 account rows fall in one month. The account statement has titled columns for money out, money in and balance. The card statement's rows carry a day and month with no year.
+
+### 13.2 What stops this set today (fix branch at `063c597`)
+
+| No. | Fault or limit | Evidence | Needed |
+|---|---|---|---|
+| C-1 | **Both statements cannot be read.** `filesOfParts` in `evidence_processed_v2` opens every PDF with `PDFDocument.load(bytes)`. For a protected PDF that call throws, and nothing catches it there | Run with the same library version (`pdf-lib` 1.17.1): both statements throw "is encrypted"; the other nine open. With `ignoreEncryption: true` the file opens, but a part cut from it holds no readable text. `unpdf` reads the text of both. Main and `release/part-b-fixes` do not cut PDFs into parts, so this arrives with the fix branch | A protected PDF that opens with no password is read like any other. The protection has to be removed before the file is cut, not ignored. A made-up protected PDF is added to the tests. **This belongs to #121**, because bank e-statements are commonly protected |
+| C-2 | Two files are over 15 pages (17 and 29) | Upload limit `MAX_PDF_PAGES = 15` | Elena decides: a higher page limit, or a way to add a long file in pieces. A customer cannot easily split a protected statement |
+| C-3 | 11 files against a limit of 10 | `MAX_DOCUMENTS = 10` | Elena decides the limit for packs |
+| C-4 | The set is over the 150-line limit before any reading starts: 171 lines counted | 12.13 | The code reader in use, so rows it reads do not count (12.16) |
+| C-5 | 17 of the 171 lines are not payments. A login log line with a date and an IP address is counted, because part of an IP address matches the amount pattern (`\d\.\d{2}`) | `paymentRows` on the log file gives 17 | The count does not take an IP address for an amount |
+| C-6 | Even counted correctly, the two statements hold 154 rows, and the person may dispute about 143 to 146 of them | 13.1 | Elena decides whether 150 disputed payments is enough headroom |
+| C-7 | The same payments appear twice: as rows in the account statement and as about 143 alerts in the image file | 13.1 | A payment shown by a statement and by an alert appears once, with both documents named as showing it (9.3). This is what the tick list of 12.3 has to handle at this size |
+| C-8 | About 143 payments sit in images, where the code reader cannot work and the AI reading has the empty-part fault (12.2) | 13.1 | Reading of image files is proven at this size, or the alerts serve as supporting documents for statement rows and are not a second list |
+| C-9 | The tick list would hold about 150 rows | 13.1 | A way to tick all rows of a statement, or all rows in a date range, in one action |
+| C-10 | Two files are named as one kind of statement and hold the other | Headings of the two statements | The kind is taken from the content. Where the person's mark and the content differ, the confirm screen asks (PB-22 reads a marked document as marked) |
+| C-11 | Card rows have no year | 13.1 | The year comes from the statement date, with a test for a statement that runs across a year end |
+| C-12 | A FIDReC pack has never been timed at this size | Test 6 was not measured (12.17 D) | A made-up set of the same shape (13.1) is run through every step, a FIDReC pack included, before the real set is used |
+
+### 13.3 For the update (`feat/fidrec-update`)
+
+- Document kinds beyond statements, bank letters and police reports: a bank alert or notification, a device or login log, the scam message. In this set seven of the 11 files are of these kinds, and they are the records that bear on a bank's duties.
+- C-2, C-3, C-6 to C-12 where Elena does not move them into #121.
+
+### 13.4 Rules for using the real set
+
+- The files stay outside the repository and outside OneDrive. Reports give IDs, counts and timings only.
+- Consent is held in writing before any run. The case is deleted from staging afterwards.
+- Runs are by hand or from Elena's machine, never through the public gate.
+
+### 13.5 A made-up set of the same shape (reviewer, 29 Nov)
+
+Built for C-12 and for testing C-1, C-5 and the limits without real documents. Every name, number, date and amount is invented; the bank does not exist; none of its values comes from the real set. It was handed to Elena as `synthetic-real-shape-set.zip` to keep with the other test files outside the repository.
+
+| File | What it is | Expected |
+|---|---|---|
+| `01-payment-alerts-screenshots.pdf` | 29 pages, images only | 143 payment alerts: 140 match money-out rows of the account statement, 3 match none |
+| `02-device-and-login-log.pdf` | 1 page of text | 17 sign-in lines with a date and an IP address; no payments |
+| `03-device-id-screenshot.pdf` | 1 page, image only | |
+| `04-police-report.pdf` | 3 pages of text | Report number `TEST-0000-2026` |
+| `05-savings-account-statement.pdf` | Protected, 4 pages; holds the card statement | 8 rows with no year: 6 charges, 2 credits, 5 in a foreign currency |
+| `06-credit-card-statement.pdf` | Protected, 17 pages; holds the account statement | 146 rows in one month: 140 money out, 6 money in, 133 on one day |
+| `07` to `11` | Image-only emails and notices | 1 or 2 pages each |
+
+Totals and the other expected values are in `expected-values.json` inside the zip. The two statements are named as one kind and hold the other, on purpose. Checked with the product's library versions: `pdf-lib` 1.17.1 refuses both protected files and opens the other nine; `unpdf` reads the text of both. By the line rule the set has 172 lines with a date and an amount (146, 9 and 17).
+
+## 14. Later: after #121 and the update (Elena, 29 Nov)
+
+Requirements recorded now and built after both releases. Not to be built in #121 or `feat/fidrec-update` unless Elena moves them.
+
+| No. | Requirement | From |
+|---|---|---|
+| L-1 | **One source for each payment.** Where a bank statement and payment alerts (SMS or screenshots) show the same payments, the two are compared with each other. The bank statement is the primary source. An alert is used as the source only where the statement is missing. A payment is listed once, and the outputs name the documents that show it | 13.2 C-7 |
+| L-2 | **Payments read from images at scale.** A file of alerts holding over 100 payments is read reliably by the AI, with the same proof as a statement (12.2), or serves only as a supporting document for statement rows | 13.2 C-8 |
+| L-3 | **A file whose name or mark does not match its content.** The kind is taken from the content. Where the person's mark or the file name says another kind, the person is told and asked on the confirm screen | 13.2 C-10 |
+| L-4 | **Adding and editing payments.** A person can add a payment no statement shows, or correct one, on the confirm screen. A new screen: it needs wording, building and browser testing. Until then a difference from the amount lost is confirmed with the tick box, and statement payments are ticked | 12.46 (Elena, 30 Nov) |
+| L-5 | **Type-of-scam gap** (Elena, 1 Dec). A person who paid a seller by bank transfer has a bank involved, so passes the institution question on `fix/out-of-scope-story` and is not told that this kind of scam is outside what GuideBuoy supports. It needs a view on the type of scam. | Elena, 1 Dec |
+| L-6 | **Step 3 chooses the institution from the institutions list, with "Other".** Today any text except a blank or a placeholder is accepted as a name. | Elena, 1 Dec |
+| L-7 | **At the release of `fix/out-of-scope-story`:** run the signed-in tests, including the one changed on that branch, and deploy the two older report functions `run_case_extract_v4` and `run_report_selfserve_v1`. | Elena, 1 Dec |
+| L-8 | **Before `fix/out-of-scope-story` goes to a gate:** the signed-in tests run with the branch on staging, including `pack-first.spec.ts`, after the FIDReC update and its migrations are on staging (see 12.62). | Elena, 2 Dec |
+| L-9 | **The confirm screen shows the same "please confirm the dates" message up to three times** (not urgent, optimisation; Elena, 3 Dec, from her walkthrough of `b8c632f`). When the dates of finding out, telling the bank and reporting to the police each sit against the same payment dates, the screen shows one date check for each, and each repeats the payment range and the same request. Staging case `8010b3fe`. Look at showing one combined check. Any new wording needs her approval. Nothing is changed now. | Elena, 3 Dec |
+| L-10 | **Items to clean up after the release** (not before; each deletion needs Elena's go). **Staging:** case `09f9804c` and its test account `user_3MsHGPM…` (paid check, 2 Dec); demo cases `f08e0b49`, `8da8dc6b`, `d405b516` (free evaluation, 3 Dec, each with its own demo account, address `gb.demo.<time>+clerk_test@example.com`); demo case `8751f9a2` with its demo account (FIDReC pack bought on staging with the Stripe test card, S$188). **Production (Elena's own account, made-up story, 3 Dec):** demo cases `896453f7`, `7bddc3e0`, `860fbe3d` and their uploaded files (counts only: 2 documents each). | Elena, 3 Dec |
+| L-11 | **Production: a document the AI reads as malformed JSON leaves the person on "Checking your story against your answers and documents" with no end and no message.** Seen 3 Dec on production (`59f5420`): the fact check failed on every retry ("Model output is not valid JSON for facts_document"), the screen kept saying it takes under two minutes. Also, on staging, a document whose amounts the AI does not repeat as in its text is rejected with `document_readings_differ` and the checklist keeps saying "1 document is still being read". Both need an end state with words. Wording needs Elena's approval; nothing is changed now. | Agent, 3 Dec |
+| L-12 | **Production reads a statement of over about 14 payments as its first and last rows only** (a statement of 112 identical transfers gave two rows; PR #121 offers the rest under "Tick all"). Recorded so the Charline-size case is a test for the #121 release. | Agent, 3 Dec |
+
+### 12.33 Reviewer's check of the proposed fix for protected PDFs (29 Nov, 19:25)
+
+The agent proposes `@cantoo/pdf-lib` 2.11.1 for C-1 (12.32). Checked outside the repository, on the made-up set and on the real set:
+
+- Opened with no option, it refuses both protected statements, as `pdf-lib` 1.17.1 does. Opened with `{ password: "" }`, it opens both, in both sets.
+- A three-page part cut from the account statement that way is not encrypted and holds its text: 30 dated rows, ten to a page, in both sets. With `ignoreEncryption` on the old library the same part held no text (13.2).
+- Registry facts: MIT licence; source `cantoo-scribe/pdf-lib` on GitHub; first published March 2021; 122 versions; 2.11.1 published 15 Sep 2026. Four dependencies with open version ranges (`tslib`, `culori`, `fflate`, `node-html-better-parser`), so they are fixed only by a lock file.
+
+**Conditions the reviewer suggests, for Elena's decision:**
+1. The exact version is pinned wherever it is imported. The document reading runs in the Edge function `evidence_processed_v2`, which names its libraries itself (`npm:` lines); a development dependency of the web project does not reach it.
+2. It is used only where a customer's PDF is opened to be cut into parts. The code that writes pack PDFs keeps the present library.
+3. A test with a made-up protected PDF checks that each part holds the same text as the same pages of the original.
+4. A PDF that needs a real password is still refused, with the approved "We couldn't read this file" sentence.
+
+### 13.6 Rows that repeat: what the first made-up set did not test (reviewer, 29 Nov, 21:45)
+
+**Found by counting in the real account statement** (counts only). Of its 146 rows:
+
+| Measure | Count |
+|---|---|
+| Rows that share their date and amount with another row | 131 |
+| Largest group with one date and one amount | 116 |
+| Distinct pairs of date and amount | 20 |
+| Rows in that largest group with the same first description line | 116, all the same |
+| Rows in that largest group told apart by the lines under the row | 116: two reference lines differ in every row |
+
+Each of the 146 rows is a separate payment. The first made-up set (13.5) had 144 distinct pairs of date and amount, so it could not show a fault here.
+
+**C-13, requirement (wording corrected 30 Nov, after 12.40).** Rows with the same date and amount are separate payments. Within one document nothing is ever merged. Across two documents a row counts once only where everything that identifies it is the same: date, amount, currency, card digits and the description with its reference lines. That is one transaction seen in two documents, such as a monthly statement and a transaction history, and counting it twice would overstate the loss. Rows that agree on date and amount but differ in any of the rest stay separate. This is what `e6ca815` does; the earlier wording, "unless they are the same row of the same document", was too narrow.
+1. The code reader keeps the reference lines under a row as part of that row, so the rows stay distinct.
+2. No step merges or drops payments because their date, amount and first description line are equal: not the joining of a document's parts, not the adding together of two statements (12.39, fault 5), not the confirm screen. The comparison across documents uses the whole description with its references; if it is shortened for comparing, the shortened text must still hold the references.
+3. Matching a payment to the document that shows it is one to one: a document row supports one payment, and 116 equal rows support 116 payments (12.39, fault 1).
+4. The tick list shows enough of each row, the reference included, for a person to tell equal rows apart.
+5. Every output lists all 146 rows and the total is their sum.
+
+**Version 2 of the made-up set** has this shape and is on Elena's machine at `C:\guidebuoy-backups\page-limit-test\real-shape-v2\`, with a README and `expected-values.json`: 116 rows of one date and one amount, groups of 9 and 6, 131 rows sharing date and amount, each row with two reference lines of its own; 140 money out and 6 money in; the alerts file mirrors the 140 with a time of its own on each alert. Version 1 stays in `real-shape` for the results already recorded.
+
+**Asked of the agent:** run version 2 through every step and report, for each step, how many payments are listed and their total. State what makes two rows "the same row" in the fix for fault 5, and whether any step compares payments by date and amount alone.
+
+## 15. For the update: Elena's decisions of 30 Nov after comparing a manual FIDReC report with the pack
+
+The reviewer compared a FIDReC report Elena wrote by hand for a client with what `feat/fidrec-update` is built to produce. Nothing from that report is recorded here. These are requirements for the update branch, not for #121.
+
+| No. | Requirement | Elena's words or decision |
+|---|---|---|
+| U-1 | **A case already filed with FIDReC.** The questions ask first whether the complaint has already been filed with FIDReC, with the date and reference. Where it has, "Filing with FIDReC" states the filing date and reference beside the date of the final reply, and does not print that the six months have ended (`fidrecRouteText` uses only the final reply today). Most cases will not be filed yet; nothing changes for them | "can ask already filed or not yet as first question" |
+| U-2 | **"Remedy sought" in every paid report**, both packs. It states a full refund of all unauthorised payments: the total, and how much left the bank account and how much the card. Any finance charge or bank fee charged on top is stated and included. The Bank dispute pack's "Requested resolution" becomes this section | "Every paid report should have a section called remedy sought" |
+| U-3 | **Credit limit against charges.** From a card statement: the authorised credit limit, the total of the disputed charges, and whether the charges took the card over the limit. Stated neutrally | "a check in the credit or debit card statement" |
+| U-4 | **Records asked for and refused.** A question on whether the person asked the institution for records and what it answered, printed as a neutral statement of the answer | "can be just a question and neutral statement based on response" |
+| U-5 | A request under the PDPA is not a section of its own | "PDPA request can skip" |
+| U-6 | **How a card payment was approved.** The pack states what the records show for each card payment: 3DS approved by the cardholder, or a digital token, and on which device. It does not treat a payment approved with a token that was bound by someone else as 3DS approved by the cardholder | "she did not authenticate 3DS. she authenticated the token. these are two different things" |
+
+**Still open before the update's sections can print for a customer**
+1. The rule rows held back (6, 8, 11, 18 to 21) are recorded once their wording is on the branch; the SRF, EUPG, Response to Consultation, ABS card code and FIDReC Terms of Reference versions wait on them.
+2. Card scheme versions (8) and bank versions (41): Elena marked them Verified in the workbook, but they are not recorded, because the seed step does not load card scheme statements or bank term requests. A loading design comes first.
+3. The corpus is loaded into a hosted database only with Elena's OK. It is on no hosted database today.
+4. The switch `FIDREC_UPDATE_SECTIONS_ENABLED` is off everywhere until Elena decides.
+5. Wording marked "awaiting Elena's approval" in the update's code.
+6. Whether a file of alert screenshots can supply the times of payments at the size of section 13 is untested.
+
+### 15.1 More for the update, and where to look (30 Nov)
+
+| No. | Requirement |
+|---|---|
+| U-7 | **The loader loads card scheme statements and bank term requests,** so their versions can be recorded as verified. Today `scripts/standards/seed.ts` leaves out `supabase/standards/seeds/statements/schemes/` (each statement needs a check per edition) and no review of a bank term request can be recorded; see "Not covered yet" in `supabase/standards/confirmations/README.md`. Design first, for Elena's approval: how a statement is tied to an edition, and how a term request is reviewed. A verified version is locked, so nothing is recorded as verified before this works |
+| U-8 | Option A (12.30) applies to every line the update prints in a pack: "the Complainant", capital C; the Bank dispute pack's own lines stay in "I" |
+| U-9 | The wording in `docs/release/fidrec-update-approvals-2026-11-30.md` is built only as Elena approves it |
+
+**Where each requirement lands in the code (update branch)**
+
+| Requirement | Start here |
+|---|---|
+| U-1 already filed | `fidrecRouteText` and `finalReplyBasis` in `supabase/functions/_shared/facts/fidrec-pack.ts`; the fact `fidrec_filed` in `facts/keys.ts` and `facts/answers.ts` (`journey_fidrec_filed`, date and reference); the route question in `components/state-machine/layer3/fidrec-offer.tsx` |
+| U-2 remedy sought | The pack schema and prompt in `facts/fidrec-pack.ts` and `facts/bank-pack.ts` ("requested resolution"); the PDFs in `lib/server/facts/fidrec-pack-pdf.ts` and `bank-pack-pdf.ts`; the fee facts read by `facts/rules/dispute-charges-checks.ts` |
+| U-3 credit limit | The statement row reader of #121 (12.12) for the limit printed in a card statement's heading; a new line in `facts/update/registry.ts` beside `card_authentication_records` |
+| U-4 records refused | A new question beside the bank reply questions; printed with `RECORD_REQUESTS` in `facts/update/bank-pack-update.ts` |
+| U-6 token or 3DS | `CARD_AUTH_METHOD` in `facts/rules/account-access-sequence.ts`; `card-dispute-checks.ts`; the words in `AUTHENTICATION_RESULT_WORDS` and `WALLET_AUTHENTICATION_WORDS` (`facts/update/registry.ts`) |
+| U-7 loader | `scripts/standards/seed.ts`, `confirmations.ts`, `confirm.ts`; `tests/contracts/standards-confirmations.test.ts` |
+| Section order and headings | `SECTION_IDS` in `facts/update/contract.ts`; `SECTION_HEADINGS` in `facts/update/render.ts` |
+
+### 15.2 Order of the FIDReC pack with the update (approved by Elena, 30 Nov, 11:42)
+
+Requirement U-10. Today's order is in `lib/server/facts/fidrec-pack-pdf.ts`; the update's sections follow `SECTION_IDS` in `facts/update/contract.ts`. Elena asked for sections that repeat each other to be merged and for the ask and both sides' cases to come first.
+
+| # | Section | Made from |
+|---|---|---|
+| | Title, date generated, the automated-output notice | As today |
+| 1 | Executive summary | As today |
+| 2 | Remedy sought | New (U-2) |
+| 3 | The Complainant's position | "The complainant's position" and "Points for the complainant", merged |
+| 4 | The institution's position | "The institution's position" and "Points for the institution", merged |
+| 5 | Filing with FIDReC | As today, with U-1 |
+| 6 | Chronology | "Chronology" and "The sequence the records show", merged into one dated list |
+| 7 | Disputed transactions, then "Amount lost" | As today |
+| 8 | The institution's record of logins, devices and alerts | Update |
+| 9 | The institution's record of how the card payments were approved | Update |
+| 10 | Where the IP addresses in the records are registered | Update |
+| 11 | The institution's duties and what the records show | "Time-stamped points in the SRF Guidelines and the EUPG", "The institution's duties and what the records show" and "How the rules may apply", merged |
+| 12 | Charges and credit records while a transaction is disputed | Update |
+| 13 | MAS notices | Update |
+| 14 | Industry codes, announced measures and MAS's stated positions | Update |
+| 15 | Card scheme rules on disputing the card payments | Update |
+| 16 | What each framework says about customer fault | Update |
+| 17 | The conduct the records show, and what each document refers to | Update |
+| 18 | Police investigation | Update |
+| 19 | Evidence index: A. The Complainant's documents. B. Documents cited in the sections above | "Evidence index" and "Documents cited in the sections above", merged |
+
+**Leaves the pack:** the evidence checklist. It is for the Complainant only, so it stays on the screen and is not printed in the pack. "Other standards" prints nothing until it has content.
+
+**Two points the reviewer read one way, for Elena to confirm**
+1. The institution's position, merged with the points for the institution, sits at 4, beside the Complainant's. She also said the points for the institution could come at the end.
+2. Merging in section 11 keeps every comparison line and every clause reference; only the three headings become one.
+
+The Bank dispute pack takes "Remedy sought" in place of "Requested resolution" and is otherwise unchanged by this list.
+
+**Approved as listed, 30 Nov, 11:42.** The institution's position stays at 4, beside the Complainant's. "Charges and credit records while a transaction is disputed" and "Police investigation" keep their places among the comparison sections, and the technical records (8 to 10) stay ahead of the duties section, which refers to them.
+
+**Comparison labels (W-2), Elena's wording:** "Factual Record" in place of "Record"; "Regulator Expected" in place of "Expected"; "Side by side" unchanged. Open point from the reviewer: some lines compare with a document that is not a regulator's, namely the ABS code, the industry's announced measures and the card scheme rules. "Regulator Expected" would be wrong on those lines; Elena to say what they carry.
+
+**Comparison labels, final (Elena, 30 Nov, 11:46):** "Factual Record", "Applicable Standard", "Side by side". "Applicable Standard" replaces "Regulator Expected" and closes the open point above: it is used on every line, whether the source is MAS, an industry code or a card scheme. The source and paragraph are printed under the label, as the update already does. The four endings say "the document expects" today; versions that say "the standard sets out" are to be proposed for Elena's approval.
+
+**The four endings, approved (Elena, 30 Nov, 11:53):** as listed under W-3 in `fidrec-update-approvals-2026-11-30.md`. "Differs" reads "The record differs from what [paragraph] sets out." Requirement U-11: where the SRF Guidelines and the EUPG both cover a point, the same fact is set against both, one comparison for each standard.
+
+### 15.3 Alert screenshots as a record of times and events (U-12; Elena, 30 Nov, 12:02)
+
+**Decision.** A file of payment alerts (SMS or app screenshots) is read in the update for times and events only. Section 14's L-1 and L-2 stay postponed: alerts are not a source of payments and are not matched to statement rows.
+
+**Requirement U-12**
+1. A file of alert screenshots is treated as a record of events, not as a statement. Its entries go to "The institution's record of logins, devices and alerts" under the existing entry types (alert sent, digital token activated, transaction limit changed, login recorded as from a new device, and the rest of `ACCESS_EVENT_WORDS`).
+2. From it the pack takes the time of each such event, the time of the first and of the last payment alert, and the number of payment alerts. Nothing matches one alert to one payment.
+3. Payments, their amounts and their total still come only from statements (12.44).
+4. Lines read from such a file do not count toward the 180 payment lines.
+5. Where the times are available this way, the sentences that need them use them: the 12 hours after a token was activated, the chronology, and the fraud surveillance comparisons (U-11).
+6. If the file cannot be read in full, the pack says the times are not shown. It does not print part of a sequence as if it were whole.
+
+**Proof before it is used on a real case:** the made-up alerts file in `C:\guidebuoy-backups\page-limit-test\real-shape-v2\` (29 image pages, 143 alerts, each with its own time) is read ten times with the same first time, last time and count. Images are read by the AI, and an empty part still occurs (12.41), so this is the unproven step.
+
+**Fallbacks, in order:** the institution's own technical disclosure, where it gives times as text; then a question to the person for the time of the first and last disputed payment, printed as stated by the Complainant.
+
+**Start here:** access events in `facts/extraction.ts` and `facts/update/registry.ts` (`access_records`); `paymentTime` and `fraudSurveillance` in `facts/rules/duty-time-checks.ts`; the line count `paymentRows` in `lib/server/facts/document-parts.ts`.
+
+### 15.4 No gap in the corpus reaches a customer (U-13; Elena, 30 Nov, 12:08)
+
+**Approved wording** for the two lines that print when the corpus has a gap (`CLAUSE_NOT_HELD_LINE` and `STATEMENT_UNDER_REVIEW_LINE` in `facts/update/render.ts`): "The text of [paragraph] in force on [date] is not available in this pack." and "A summary of this point is not yet available." They stay as a safety net.
+
+**Requirement U-13.** A check lists every clause and every statement that any section of the update can cite, for every date it can be read for, and fails if one is missing from the verified corpus. It runs in the tests against the seeded corpus, and before the switch is turned on in any environment against that environment's database. While it fails, the switch stays off there. A pack is never reduced (4.5), so a gap is ours to close before release, not the customer's to read.
+
+### 15.5 Devices in the institution's record (U-14 to U-16; Elena, 30 Nov, 12:41)
+
+| No. | Requirement |
+|---|---|
+| U-14 | "The institution's record of logins, devices and alerts" counts the distinct device IDs and IP addresses in the record and states the count and the period. Where the record gives no device type, it says so |
+| U-15 | The same section sets the token activations the record shows beside the device IDs: how many activations, when, and for how many device IDs the record shows none |
+| U-16 | For the first login of each device ID, the section says whether the record shows an alert or approval request sent to the Complainant, or shows none |
+| U-17 | The Bank dispute pack's request for records also asks what each device ID identifies |
+
+The sentences are D-1 to D-5 in Part 7 of `fidrec-update-approvals-2026-11-30.md`, awaiting approval. The pack does not infer a device's type from the form of its ID; only the institution can say what an ID identifies.
+
+**U-18, read together and stated as fact (Elena, 30 Nov, 13:01).** The institution's technical record and the alert messages are considered alongside each other. The section states only what they show: the number of device IDs and IP addresses; the device type only where a record gives it, and otherwise that it is not given; the number of token activations the records show, taking the alerts into account, and the number of device IDs with none shown. Where the institution later gives device types, or the alerts show more activations, the section states that. Nothing is inferred.
+
+### 15.6 The 2024 releases on logins and token setup (U-19; Elena, 30 Nov, 13:42)
+
+**What was found.** The corpus already holds both releases, and Elena's confirmation of 25 Nov covers them: `mas.media_2024_07_otp_login.2024-07-09.json` and `mas.media_2024_09_singpass_face_verification.2024-09-18.json` (six clauses each). Nothing cites them: neither has a statement, and "Industry codes, announced measures and MAS's stated positions" reads only the release of 19 January 2022, paragraph 3(c) (`rules/industry-practice-checks.ts`). So no new document is needed; the section has to use what is held.
+
+**U-19.** Where the records show the event a release speaks of, the industry section sets that release beside the record, in the same form as the 12-hour delay.
+
+| Release | Paragraph | Printed where the records show | Factual Record |
+|---|---|---|---|
+| MAS and ABS, 9 July 2024 | 2 (digital token users log in with the token, without a one-time password) | a login by the Complainant's account | what the record gives for how each login was authenticated, or that it does not say |
+| MAS and ABS, 18 September 2024 | 2 (Singpass Face Verification before a digital token is activated, in higher-risk situations) | a digital token activated | what the record gives for how the activation was verified, or that it does not say |
+
+- **No new wording.** The quotation is introduced by W-6 ("[Title], dated [date]:"), the paragraph's own words print under "Applicable Standard", and the ending is one of the four approved in W-3. Where the record is silent the ending is "Not shown".
+- **Both are announcements, not instruments.** Each says the banks will do this over the three months after its date. The pack prints those words and adds no date of its own.
+- **Approved by Elena, 30 Nov, 13:47:** the line prints only for events after those three months (after 9 October 2024 and after 18 December 2024). Before that the measure may not have been in place at the institution, and the line is left out.
+- The September release speaks of "higher-risk" situations and does not define them. The pack does not say whether the Complainant's case was one.
+- The release of 2 June 2022 is also held and uncited. Which of its measures bear on logins, devices and alerts is for the agent to list; none is built until Elena chooses.
+- Follows U-18: nothing is inferred about a device or about who activated a token.
+- **Bank letter (wording awaiting approval, Part 7 of the approvals document, D-6 and D-7):** the letter also asks how each login was authenticated and how each token activation was verified, so the record can answer what these two releases speak of.
+
+**U-20, a device the record does not describe (Elena, 30 Nov, 14:11).** Where the institution's record gives a device reference and no device type, the pack numbers each distinct reference in the order it first appears and prints under "Device": "Device 1, type not stated in the record", and so on. The number stays with that reference throughout the pack, so the reader can follow one device across logins, token activations and alerts. Approved with it: the record label "Authentication result" in place of "Result", and the "Source" label on every record line ("Institution's record" or "Complainant's screenshot"). Wording is in W-7, W-7a and E-7 of the approvals document.
+Changed at 14:14: the neutral form is "type not stated in the record". "Type not disclosed by the institution" prints only where an uploaded document from the institution shows it declined to give the type, and the line cites that document.
+
+**U-21, "attempted" printed with its meaning (Elena, 30 Nov, 14:43).** Where the institution's own record marks a payment's authentication as attempted, the pack prints "attempted (the authentication was requested and not completed)". This applies to card payments and to payments or transfers from a bank account alike. The result comes only from the record's own line; the pack never assigns it. Wording: W-10a of the approvals document.
+
+**U-22, the letter asks for every record the FIDReC pack reads (Elena, 30 Nov, 14:51).** The Bank dispute pack's list of records asked for must cover every point on which the FIDReC pack can print "the record does not show": logins and how each was authenticated, devices and their type, token activations and how each was verified, changes to the account, alerts and codes and where they went, each account payment's time and approval, each card payment's approval and any mobile wallet, holds and blocks, the time of the report, the balance before the first disputed payment, and the meaning of the record's codes. A test lists those points from the code and fails when the letter covers fewer. Wording: W-13b of the approvals document, awaiting approval. With it: the packs say "the institution" throughout; the letter speaks to it as "you".
+U-22's wording (W-13b: heading, opening line and eleven requests) was approved by Elena on 30 Nov at 15:25, with the period set at 24 hours before the first disputed payment. W-14's first two lines were approved at the same time. Its refunds line is removed (Elena, 15:28): no screen offers a refund, with no exceptions, and the pricing page line that offers one must be taken out.
+
+### 15.7 The two MAS documents the update cites and the corpus does not hold (U-23; reviewer, 30 Nov, 23:31)
+
+Found on the MAS website and read there by the reviewer. Nothing below is verified until Elena has checked it against the PDF, as for every other document.
+
+**Where the update cites them.** Only `rules/mas-notice-checks.ts` (section "MAS notices"). It routes by the kind of institution: a bank to FSM-N05 and FSM-N06; a card licensee to FSM-N07 and FSM-N08; a payment service provider with an e-wallet payment to `mas.circular.mpi_anti_scam`; any other payment service provider to `mas.fsm-n13` and `mas.fsm-n14`. Only the first notice of each route is compared (its paragraph on protecting customer information). No statement cites either document yet.
+
+**1. MAS Notice FSM-N13, Notice on Technology Risk Management**
+
+| Point | What the MAS pages show |
+|---|---|
+| Issued, in force | Issued 9 May 2024. Paragraph 10: in force 10 May 2024 for operators and settlement institutions of designated payment systems, and 6 November 2024 for digital payment token service providers |
+| Applies to (paragraph 1) | (a) operators and settlement institutions of designated payment systems; (b) holders of a payment services licence that carry on a digital payment token service |
+| Structure | Paragraphs 1 to 10. Paragraph 9: IT controls to protect customer information from unauthorised access or disclosure. This is the counterpart of FSM-N05 paragraph 9 and FSM-N07 paragraph 9 |
+| Amendments | None shown on the notice page (last updated 9 May 2024). MAS has a 2026 consultation paper on amending the Technology Risk Management notices; not read, to be watched |
+| Page | https://www.mas.gov.sg/regulation/notices/notice-fsm-n13 |
+
+**Finding: the route is wider than the notice.** FSM-N13 does not apply to payment service providers in general. An e-wallet provider, a remittance firm or any other licensee that is not a digital payment token provider is outside it. The code sends every payment service provider without an e-wallet payment to FSM-N13, so a pack could set a notice beside an institution it does not bind. The brief of 20 Nov left this open ("whether FSM-N13/N14 reach e-wallet providers in SRF scope"). The answer from the notices' own paragraph 1: FSM-N13 no; FSM-N14 (Cyber Hygiene) yes, since it applies to every holder of a payment services licence.
+
+**2. MAS circular on anti-scam measures for e-wallets**
+
+| Point | What the MAS page shows |
+|---|---|
+| Title | Circular on Anti-scam measures by Major Payment Institutions Providing Personal Payment Accounts that contain E-money |
+| Date | 25 October 2024. No reference number is shown |
+| Standing | A circular setting out MAS's supervisory expectations, to be read with the E-Payments User Protection Guidelines. It is not a notice |
+| Measures | In Annex A (as summarised by a law firm; the PDF itself could not be opened from the reviewer's session): a 12-hour cooling-off after a login on a new device, extra confirmation for high-risk activities, default limits, alerts for outgoing payments and for new-device logins and high-risk activities, detection and blocking of suspicious transactions, a reporting channel and a kill switch |
+| To whom, and when | Not every e-wallet provider at once. A provider that takes up the higher e-wallet caps must have the Annex A measures in place before it does; others are to consider them and bring them in over time. No fixed date |
+| Page | https://www.mas.gov.sg/regulation/circulars/circular-on-anti-scam-measures-by-major-payment-institutions |
+
+**Finding: two keys for one document.** The legacy corpus holds this circular as `mas.mpi_ewallet_antiscam` (21 legacy passages, migration `20261201120000_standards_corpus.sql`). The route asks for `mas.circular.mpi_anti_scam`. One key must be chosen and the other removed, or the corpus check (U-13) will never find it.
+
+**U-23, what is to be built**
+1. FSM-N13 prints only for an institution that is an operator or settlement institution of a designated payment system or a digital payment token provider. Any other payment service provider gets no technology risk notice comparison. If no such institution is in scope of this release, the route is switched off and the corpus check stops asking for FSM-N13.
+2. The circular is loaded under one key. Every line that cites it carries the circular's own words on its standing and on whom it reaches; the pack never says an e-wallet provider was required to have a measure, and never says whether the provider took up the higher caps unless a document shows it.
+3. For each document: the agent downloads the PDF from the MAS page into the private source store, builds the manifest (`scripts/standards/manifest.ts`, `extract.ts`), and produces the review sheet (`sheet.ts`). Elena checks the sheet against the PDF and her confirmation is recorded. Nothing is cited before that.
+
+**Decided by Elena, 30 Nov, 23:41**
+- **The e-wallet circular: a later release.** The `ewallet_mpi` route is switched off for this release.
+- **FSM-N13 is not switched off.** Payment institutions' cases will come, so the corpus must hold the notices that bind them. What follows from that, with the reviewer's finding kept:
+  1. FSM-N13 and FSM-N14 are both loaded into the corpus and put to Elena for verification (FSM-N14 has 18 legacy passages and no manifest).
+  2. The route is narrowed, not removed. FSM-N13 prints only where the institution is an operator or settlement institution of a designated payment system, or a digital payment token provider. The case must say which kind of payment institution it is; where it does not, no technology risk notice is set beside it.
+  3. For every other payment institution, the documents that bind it are the E-Payments User Protection Guidelines, the SRF Guidelines where it is a responsible institution, and FSM-N14 (Cyber Hygiene), which reaches every holder of a payment services licence. The agent reports what "MAS notices" prints for such a case today and what from FSM-N14 a single case can be set against; the brief of 20 Nov found nothing for customer logins in the banks' counterpart (FSM-N06 4.6).
+- **D-1, the corpus load to staging: held until #121 is released** (the agent's report of 23:41: it needs seven migrations, the first of which edits rows #121's pack reads).
+
+**U-24, DBS PayLah! is DBS (Elena, 1 Dec, 01:14).** The platform's institutions list called PayLah! a payment service provider. The agent's check of the MAS register and DBS's own account terms shows it is a product of DBS Bank Ltd, a local bank, with no separate payment services licence. A PayLah! case is treated as a case against DBS: the bank notices and the bank's rules apply. The list is corrected, with a failing test first.
