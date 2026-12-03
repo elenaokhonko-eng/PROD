@@ -1643,6 +1643,8 @@ Requirements recorded now and built after both releases. Not to be built in #121
 | L-6 | **Step 3 chooses the institution from the institutions list, with "Other".** Today any text except a blank or a placeholder is accepted as a name. | Elena, 1 Dec |
 | L-7 | **At the release of `fix/out-of-scope-story`:** run the signed-in tests, including the one changed on that branch, and deploy the two older report functions `run_case_extract_v4` and `run_report_selfserve_v1`. | Elena, 1 Dec |
 | L-8 | **Before `fix/out-of-scope-story` goes to a gate:** the signed-in tests run with the branch on staging, including `pack-first.spec.ts`, after the FIDReC update and its migrations are on staging (see 12.62). | Elena, 2 Dec |
+| L-9 | **The confirm screen shows the same "please confirm the dates" message up to three times** (not urgent, optimisation; Elena, 3 Dec, from her walkthrough of `b8c632f`). When the dates of finding out, telling the bank and reporting to the police each sit against the same payment dates, the screen shows one date check for each, and each repeats the payment range and the same request. Staging case `8010b3fe`. Look at showing one combined check. Any new wording needs her approval. Nothing is changed now. | Elena, 3 Dec |
+| L-10 | **Staging items to clean up after the release** (not before; each deletion needs her go): case `09f9804c` and its test account `user_3MsHGPM…`, made on 2 Dec for the paid check (12.62). | Elena, 3 Dec |
 
 ### 12.33 Reviewer's check of the proposed fix for protected PDFs (29 Nov, 19:25)
 
