@@ -12,9 +12,11 @@ import { publishedModule } from '../../scripts/build-guide-index.mjs'
 
 const FIXTURES = 'tests/fixtures/guides'
 
-test('§O: the site ships with zero guides, and the committed index matches content/guides', () => {
-  assert.deepEqual(publishedGuideFiles(), [])
-  assert.deepEqual(PUBLISHED_GUIDES, [])
+test('§O: the committed index matches content/guides, and every guide file parses', () => {
+  assert.deepEqual(PUBLISHED_GUIDES, publishedGuideFiles().map(({ slug, title }) => ({ slug, title })))
+  // A file the reader cannot handle stops the build, drafts included, so every file must load (brief W2 v2, step 2).
+  assert.doesNotThrow(() => loadGuides())
+  assert.doesNotThrow(() => loadPublishedGuides())
   assert.equal(readFileSync('lib/guides/published.mjs', 'utf8').replace(/\r\n/g, '\n'), publishedModule(publishedGuideFiles()))
   assert.match(readFileSync('package.json', 'utf8'), /"build": "node scripts\/build-guide-index\.mjs && next build/)
 })
@@ -54,8 +56,27 @@ test('§O: a published guide without a reviewer, a date or an official source st
   assert.throws(() => loadPublishedGuides('tests/fixtures/guides-broken'), /Published guides are incomplete/)
   assert.ok(isOfficialSource('https://www.police.gov.sg/'))
   assert.ok(isOfficialSource('https://www.dbs.com.sg/personal/contact-us'))
+  // Elena, 4 Dec: the ABS card code and releases, and the Courts' published judgments.
+  assert.ok(isOfficialSource('https://abs.org.sg/docs/library/code-of-practice-for-banks---credit-cards.pdf'))
+  assert.ok(isOfficialSource('https://www.abs.org.sg/docs/library/release.pdf'))
+  assert.ok(isOfficialSource('https://www.elitigation.sg/gd/s/2026_SGSCT_11'))
+  assert.ok(!isOfficialSource('https://abs.org.sg.example.com/'))
   assert.ok(!isOfficialSource('http://www.scamshield.gov.sg/'), 'https only')
   assert.ok(!isOfficialSource('https://gov.sg.example.com/'))
+})
+
+test('W2: the ten guides are published, reviewed, officially sourced, and link only to published guides', () => {
+  const guides = loadPublishedGuides()
+  assert.equal(guides.length, 10)
+  const slugs = new Set(guides.map((g) => g.slug))
+  for (const guide of guides) {
+    assert.deepEqual(publishProblems(guide), [], guide.slug)
+    const inlines = guide.blocks.flatMap((b) => (b.kind === 'paragraph' ? b.inlines : b.kind === 'list' ? b.items.flat() : []))
+    for (const href of inlines.map((i) => i.href).filter((h): h is string => !!h)) {
+      if (href.startsWith('/guides/')) assert.ok(slugs.has(href.slice('/guides/'.length)), `${guide.slug} links to ${href}`)
+      else assert.match(href, /^https:\/\//, `${guide.slug}: ${href} is not a guide link`)
+    }
+  }
 })
 
 test('§O, §E3: the call to action follows the stage and the pack state', () => {
@@ -74,9 +95,15 @@ test('§O: Article and BreadcrumbList structured data; Guides is added to the me
   const crumbs = breadcrumbJsonLd([{ name: 'Home', path: '/' }, { name: 'Guides', path: '/guides' }])
   assert.equal(crumbs['@type'], 'BreadcrumbList')
   assert.equal((crumbs.itemListElement as { position: number }[])[1].position, 2)
-  // Elena, 19 Nov: Resources always stays; Guides is added after it once a guide is published.
+  // Elena, 4 Dec: Resources always stays; once a guide is published it becomes a dropdown holding the Resources page
+  // and Guides.
   assert.deepEqual(menuLinks(0).map((l) => l.label), ['How it works', 'Pricing', 'Resources', 'About', 'FAQ'])
-  assert.deepEqual(menuLinks(1).map((l) => [l.label, l.href]).slice(2, 4), [['Resources', '/resources'], ['Guides', '/guides']])
+  assert.equal(menuLinks(0)[2].children, undefined)
+  assert.deepEqual(menuLinks(1).map((l) => l.label), ['How it works', 'Pricing', 'Resources', 'About', 'FAQ'])
+  assert.deepEqual(menuLinks(1)[2].children!.map((l) => [l.label, l.href]), [['Who to call first', '/resources'], ['Guides', '/guides']])
+  const header = readFileSync('components/harbor/public-header.tsx', 'utf8')
+  assert.match(header, /<NavDropdown /)
+  assert.match(readFileSync('components/harbor/nav-dropdown.tsx', 'utf8'), /aria-expanded=\{open\}/)
   const page = readFileSync('app/(marketing)/guides/[slug]/page.tsx', 'utf8')
   for (const part of ['>Sources<', 'Last reviewed', '<WhatGuideBuoyIs', 'articleJsonLd(guide)', 'breadcrumbJsonLd(']) assert.ok(page.includes(part), part)
 })

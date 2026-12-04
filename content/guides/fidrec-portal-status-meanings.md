@@ -4,12 +4,12 @@ description: "What each status on your FIDReC portal means, from Pending Early R
 question: "What does my FIDReC case status mean?"
 answer: "Each status shows which stage your complaint has reached and who needs to act. Three mean FIDReC is waiting for documents or answers from you: Returned, Information Requested and First Submission Returned."
 stage: fidrec
-reviewed_by:
-reviewed_on:
+reviewed_by: Elena Okhonko
+reviewed_on: 2026-12-04
 sources:
   - FIDReC — Understanding Sub Status and Closed Status (30 January 2026) | https://www.fidrec.com.sg/_entity/annotation/4c3f0028-5811-f111-8341-000d3aa33b50
   - FIDReC — Process | https://www.fidrec.com.sg/process/
-status: draft
+status: published
 ---
 
 FIDReC's list of statuses is dated 30 January 2026. The meanings below follow it.
@@ -66,6 +66,10 @@ FIDReC's list of statuses is dated 30 January 2026. The meanings below follow it
 - **Closed – award accepted:** An award was made and you accepted it.
 - **Closed – award rejected:** An award was made and you did not accept it.
 - **Closed – no award:** The Grounds of Decision were released and no award was made.
+
+## How GuideBuoy AI can help
+
+GuideBuoy's FIDReC pack is prepared before you file, so when FIDReC asks for information or documents, you have them in one place, indexed.
 
 ## Questions people ask
 

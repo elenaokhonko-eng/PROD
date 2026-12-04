@@ -4,14 +4,14 @@ description: "How FIDReC adjudication works after mediation: the declaration for
 question: "What happens at FIDReC adjudication?"
 answer: "An independent adjudicator reads both sides' written submissions, holds a hearing if one is needed, and issues written Grounds of Decision. The decision binds the bank only if you accept it. You cannot appeal it, but you can reject it and take your claim elsewhere."
 stage: fidrec
-reviewed_by:
-reviewed_on:
+reviewed_by: Elena Okhonko
+reviewed_on: 2026-12-04
 sources:
   - FIDReC — How do I prepare for Adjudication at FIDReC? | https://www.fidrec.com.sg/knowledgebase/article/KA-01264/en-us
   - FIDReC — Terms of Reference (revised 1 July 2025), Rules 21 to 31 and Annex 4 | https://www.fidrec.com.sg/_entity/annotation/0587d98d-6e55-f011-bec2-0022485a9df8
   - FIDReC — Understanding Sub Status and Closed Status (30 January 2026) | https://www.fidrec.com.sg/_entity/annotation/4c3f0028-5811-f111-8341-000d3aa33b50
   - FIDReC — Process | https://www.fidrec.com.sg/process/
-status: draft
+status: published
 ---
 
 ## When adjudication is available
@@ -26,7 +26,14 @@ Adjudication is the second stage, and it is your choice. It opens only after med
 4. **The bank files its submission.** Submissions are exchanged, so you see the bank's and the bank sees yours.
 5. **Second submission.** Each side gets one chance to add information after reading the other's.
 6. **You and the bank sign an Adjudication Agreement**, and FIDReC appoints an adjudicator or a panel of up to three.
-7. **Decision.** The adjudicator decides on the documents, or after a hearing, and writes Grounds of Decision that go to both sides.
+7. **Decision.** The adjudicator decides, on the documents, at a hearing or both, and writes Grounds of Decision that go to both sides.
+
+## Documents, a hearing, or both
+
+An adjudication can be decided on the documents alone, at a hearing, or on both. You state your preference, and the adjudicator decides the procedure.
+
+- **Documents only** suits a case where the bank's technical records are in the file and show, step by step, what happened: logins, devices, the digital token and the alerts. Most of GuideBuoy's clients have chosen this.
+- **Documents and a hearing** suits a case where the technical records are missing, or the bank has held back what happened. A hearing gives you the chance to explain in person and to raise what the documents leave out.
 
 ## What to put in your submission
 
@@ -36,7 +43,7 @@ In practice that means:
 
 - a dated sequence of events
 - each disputed payment, with its amount and time
-- what the records show about alerts, logins and devices
+- what the bank's technical records show about logins, devices, the digital token and alerts ([the records to ask for](/guides/bank-rejected-scam-claim-singapore))
 - what the bank's reply says, in its own words
 - the rule or term each point relates to, by name and paragraph
 
@@ -54,6 +61,10 @@ Under FIDReC's adjudication rules, each side presents its own case without a law
 - **There is no appeal** within FIDReC, and a decision does not set a precedent for other cases.
 
 [What to weigh after a decision](/guides/after-fidrec-accept-reject-next-steps)
+
+## How GuideBuoy AI can help
+
+GuideBuoy's FIDReC pack is written for adjudication: the facts in order, each disputed payment, the bank's technical records set against the SRF, the EUPG and the bank's own terms, and the arguments on both sides, each tied to a document.
 
 ## Questions people ask
 

@@ -4,8 +4,8 @@ description: "What accepting or rejecting a FIDReC outcome means, and how the Sm
 question: "What can I do if I disagree with the FIDReC outcome?"
 answer: "You can reject it. A FIDReC outcome binds the bank only if you accept it, and there is no appeal inside FIDReC. If you reject it, or no award is made, you can bring your claim to the Small Claims Tribunals or the courts, within their limits and time limits."
 stage: fidrec
-reviewed_by:
-reviewed_on:
+reviewed_by: Elena Okhonko
+reviewed_on: 2026-12-04
 sources:
   - FIDReC — Process | https://www.fidrec.com.sg/process/
   - FIDReC — Consumer's Guide to Banking Disputes | https://www.fidrec.com.sg/knowledgebase/article/KA-01257/en-us
@@ -13,7 +13,7 @@ sources:
   - Singapore Courts — File a small claim | https://www.judiciary.gov.sg/civil/file-small-claim
   - Singapore Courts — What is a civil case (claim limits) | https://www.judiciary.gov.sg/who-we-are/what-is-civil-case
   - eLitigation — JGX v JGZ [2026] SGSCT 11 | https://www.elitigation.sg/gd/s/2026_SGSCT_11
-status: draft
+status: published
 ---
 
 ## If you accept
@@ -54,6 +54,10 @@ One case does not predict another. It does show which facts a tribunal examined:
 - Mediation at FIDReC is confidential under its rules, and what was said there generally cannot be used later.
 - FIDReC adjudication does not set a precedent and does not stop a court claim.
 
+## How GuideBuoy AI can help
+
+GuideBuoy's FIDReC pack sets out the facts, your evidence and the arguments on both sides in one document. If you go on to the Small Claims Tribunals or a lawyer, it is a ready starting point.
+
 ## Questions people ask
 
 ### Can I appeal a FIDReC decision?
@@ -62,7 +66,7 @@ No. FIDReC's guide says the adjudicator's decision cannot be appealed. Your choi
 
 ### How long do I have to decide?
 
-FIDReC's rules do not state a number of days. Your case manager will tell you the date that applies to your case.
+It is flexible. FIDReC's rules do not set a number of days, and in the cases GuideBuoy has worked on, people who gave a reasonable reason had more time. Tell your case manager that you are taking independent or professional advice, or that you need time to read the offer and its wording, with a lawyer if you wish. It is not open-ended, so agree a date and keep to it.
 
 ### If I reject an award, can I change my mind?
 

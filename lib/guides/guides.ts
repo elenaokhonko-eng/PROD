@@ -41,8 +41,9 @@ export type Guide = {
   blocks: GuideBlock[]
 }
 
-// Official sources: Singapore government sites, FIDReC, and the banks' own sites listed on Resources.
-const OFFICIAL_HOSTS = ['fidrec.com.sg', ...BANK_HOTLINES.map((line) => new URL(line.sourceUrl).hostname.replace(/^www\./, ''))]
+// Official sources: Singapore government sites, FIDReC, the banks' own sites listed on Resources, The Association of
+// Banks in Singapore (the card code and its releases) and the Courts' published judgments (Elena, 4 Dec 2026).
+const OFFICIAL_HOSTS = ['fidrec.com.sg', 'abs.org.sg', 'elitigation.sg', ...BANK_HOTLINES.map((line) => new URL(line.sourceUrl).hostname.replace(/^www\./, ''))]
 
 export function isOfficialSource(url: string): boolean {
   let host: string

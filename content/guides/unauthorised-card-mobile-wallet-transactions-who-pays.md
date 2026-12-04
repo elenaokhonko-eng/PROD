@@ -4,8 +4,8 @@ description: "Card payments sit outside the SRF. See the ABS card code's S$100 l
 question: "Who pays for unauthorised payments on my credit or debit card?"
 answer: "For cards, the ABS Code of Practice for Banks – Credit Cards and your card terms apply, not the SRF's loss-sharing. Under the code your liability before you report is limited to S$100 if you were not fraudulent or grossly negligent and reported promptly. A cardholder the bank finds grossly negligent bears the full amount."
 stage: reported
-reviewed_by:
-reviewed_on:
+reviewed_by: Elena Okhonko
+reviewed_on: 2026-12-04
 sources:
   - ABS — Code of Practice for Banks – Credit Cards | https://abs.org.sg/docs/library/code-of-practice-for-banks---credit-cards_68422ccf-ca83-4635-a658-bda71bc50f2a.pdf
   - MAS — Written reply on credit card fraud (7 January 2025) | https://www.mas.gov.sg/news/parliamentary-replies/2025/written-reply-to-pq-on-credit-card-fraud
@@ -13,7 +13,7 @@ sources:
   - MAS — Written reply on requirements imposed on banks to protect against scams (13 January 2026) | https://www.mas.gov.sg/news/parliamentary-replies/2026/written-reply-on-effectiveness-of-requirements-imposed-by-mas-on-banks-to-protect-against-scams
   - MAS — E-Payments User Protection Guidelines (from 16 December 2024) | https://www.mas.gov.sg/-/media/mas-media-library/regulation/guidelines/pso/e-payments-user-protection-guidelines-with-effect-from-16-dec-2024/e-payments-user-protection-guidelines-with-effect-from-16-december-2024.pdf
   - eLitigation — JGX v JGZ [2026] SGSCT 11 | https://www.elitigation.sg/gd/s/2026_SGSCT_11
-status: draft
+status: published
 ---
 
 ## Why cards are different
@@ -65,11 +65,17 @@ From 16 June 2025, section 8 of the EUPG says:
 
 The guidelines add that a bank is not obliged to do this where the transaction falls outside their definition of an unauthorised transaction.
 
+In practice, banks usually treat disputed card payments as authorised. In the cases GuideBuoy has worked on, that meant the bank did not hold off collecting the amount or protecting the cardholder's credit record.
+
 ## Card network disputes
 
 Visa's and Mastercard's rules let a card-issuing bank dispute some payments with the merchant's bank. Those rules are an agreement between the network and the bank. They list payments authenticated through 3-D Secure among those not eligible for a fraud dispute.
 
 You can ask your bank in writing whether it raised a dispute with the card network, and ask for its answer in writing.
+
+## How GuideBuoy AI can help
+
+GuideBuoy checks your card payments against the ABS card code, the MAS replies and the EUPG automatically, payment by payment, and shows where each one applies. That includes the alerts, the 3-D Secure approvals and any card added to a mobile wallet.
 
 ## Questions people ask
 

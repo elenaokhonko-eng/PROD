@@ -1,6 +1,6 @@
 # Guides — the final list, how a guide is written, and how it is shown
 
-1 December 2026. Branch `feat/guides`.
+4 December 2026. Branch `feat/guides`. Merge after `feat/fidrec-update`.
 
 ## Where things live
 
@@ -8,13 +8,13 @@
 |---|---|
 | `content/guides/` | One Markdown file per guide. **Guides only**: the site reads every `.md` file in this folder as a guide, so notes and checklists go elsewhere |
 | `docs/guides/README.md` | This file |
-| `docs/guides/review-checklist.md` | The 16 passages Elena confirms before publishing |
+| `docs/guides/review-checklist.md` | The 16 passages Elena checked, and what she decided (4 Dec) |
 | `docs/agent-briefs/2026-12-01-agent-brief-W2-guides-function.md` | What the agent builds on this branch |
 | `lib/guides/`, `app/(marketing)/guides/`, `scripts/build-guide-index.mjs`, `tests/contracts/guides.test.ts` | The Guides function, built under brief W1 §O and already on `main` |
 
 ## The ten guides
 
-All ten are `status: draft`. A draft is never shown, listed or linked on the site.
+All ten are `status: published`, reviewed by Elena on 4 December 2026, and go live together in one batch.
 
 | # | File in `content/guides/` | Title | Stage (index group) | Button when packs are on |
 |---|---|---|---|---|
@@ -85,7 +85,9 @@ A published guide's page is built in this order:
 
 The page also carries its own search title (`{title} · GuideBuoy`), description, link preview, and `Article` and
 `BreadcrumbList` data for search engines. Published guides appear on `/guides` grouped by stage, in `sitemap.xml`,
-in `llms.txt` and as markdown copies. "Guides" is added to the menu, after "Resources", once one guide is published.
+in `llms.txt` and as markdown copies. Once one guide is published, "Resources" in the menu becomes a dropdown
+with two links: "Who to call first" (the Resources page) and "Guides". On phones the menu shows them open, indented
+under "Resources". Every guide ends its body with "How GuideBuoy AI can help", before "Questions people ask".
 
 ## Publishing a guide (Elena)
 
@@ -94,18 +96,21 @@ in `llms.txt` and as markdown copies. "Guides" is added to the menu, after "Reso
 3. Run `node scripts/build-guide-index.mjs` and commit the guide together with `lib/guides/published.mjs`.
 
 The build refuses a published guide that has no reviewer, no review date, or a source that is not on an official
-site. Publish the ten together, or in a batch whose `/guides/…` links all point inside the batch: a link to a draft
+site (`.gov.sg`, `fidrec.com.sg`, `abs.org.sg`, `elitigation.sg` and the banks listed on Resources). A press
+article can be linked in the text, but not listed under `sources`. Publish the ten together, or in a batch whose `/guides/…` links all point inside the batch: a link to a draft
 leads to a not-found page.
 
 ## From this branch to the live site
 
-1. Work on `feat/guides`: the agent completes brief W2; Elena reviews and publishes the guides.
-2. Pull request `feat/guides` → `main`. The release gates run on the pull request.
+1. `feat/guides` holds the ten published guides, the Resources dropdown and the two added source sites.
+2. Pull request `feat/guides` → `main`, merged **after** `feat/fidrec-update`. The release gates run on the pull request.
 3. Elena merges.
 4. Deploy the merge commit to staging web, check, then production web, following
    `docs/runbooks/web-release-and-cloudflare.md`.
 5. After production: check `/guides`, one guide page, `/sitemap.xml` and `/llms.txt`; in Search Console, inspect each
    guide's address and ask for indexing.
 
-This branch touches only `content/guides/` and `docs/` so far, so it does not collide with `feat/fidrec-update` or
-the Part B release.
+Files this branch changes outside `content/guides/` and `docs/`: `lib/guides/guides.ts` (two source sites),
+`lib/guides/published.mjs`, `lib/navigation.ts`, `components/harbor/public-header.tsx`,
+`components/harbor/nav-dropdown.tsx` (new), `scripts/render-og-images.tsx`, two preview images under
+`app/(marketing)/guides/`, and two contract tests.

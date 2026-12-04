@@ -4,15 +4,15 @@ description: "Your bank's rejection is not the last word. See which rules apply 
 question: "My bank rejected my scam claim. What can I do?"
 answer: "A bank's rejection is its own decision, and you can ask an independent body to look at it. If you disagree, you can file a dispute with FIDReC for free within six months of the bank's final reply. If that does not settle it, the Small Claims Tribunals and the courts remain open to you."
 stage: final-reply
-reviewed_by:
-reviewed_on:
+reviewed_by: Elena Okhonko
+reviewed_on: 2026-12-04
 sources:
   - FIDReC — Consumer's Guide to Banking Disputes | https://www.fidrec.com.sg/knowledgebase/article/KA-01257/en-us
   - FIDReC — Terms of Reference (revised 1 July 2025) | https://www.fidrec.com.sg/knowledgebase/article/KA-01002
   - MAS and IMDA — Guidelines on Shared Responsibility Framework | https://www.mas.gov.sg/regulation/guidelines/guidelines-on-shared-responsibility-framework
   - MAS — E-Payments User Protection Guidelines (from 16 December 2024) | https://www.mas.gov.sg/-/media/mas-media-library/regulation/guidelines/pso/e-payments-user-protection-guidelines-with-effect-from-16-dec-2024/e-payments-user-protection-guidelines-with-effect-from-16-december-2024.pdf
   - MoneySense — Resolving a dispute with a financial institution | https://www.moneysense.gov.sg/resolving-a-dispute-with-a-financial-institution/
-status: draft
+status: published
 ---
 
 ## First, read the reply closely
@@ -40,7 +40,38 @@ For account payments, the guidelines set out what an investigation looks like:
 - It gives you a written reply with the outcome and its assessment of your responsibility.
 - When you ask, it gives you the information it has on the transactions, including dates, timestamps and the parties.
 
-You can also ask in writing for the bank's own records of logins, devices, digital token activation and the alerts it sent. The guidelines do not list those records, so the bank may or may not release them. A written request and the bank's written answer are both useful later.
+## Ask the bank for its technical records
+
+What happened inside your account is in the bank's own systems, not on your phone. The bank's records show which devices were used, how each step was approved and which alerts were sent. GuideBuoy's bank complaint pack asks the bank for these records, from 24 hours before the first disputed payment to the day your access was blocked:
+
+- **Logins:** for each login, the date and time, the device ID, the IP address, whether it was through the bank's app or a browser, and how it was approved (digital token, one-time password or another way).
+- **Devices:** for each device ID, the type of device and when it was first registered on your account.
+- **Digital token:** each activation, with the date and time, the ID of the device it was bound to, how it was verified, and where any activation code was sent.
+- **Transfers out of your account:** for each disputed payment, the date and time, the device ID, the IP address, and how it was approved, including which device's digital token approved it.
+- **Card payments:** for each disputed credit or debit card payment, how it was approved (for example 3-D Secure with a one-time password or with the digital token) and the device or token that approved it.
+- **Cards added to a mobile wallet:** when each card was added, the ID of the phone it was added on, whether the approval came from a phone bound to your digital token, how adding the card was verified, and when it was removed.
+- **Changes to your account:** each payee added, limit raised, alert setting changed and contact detail changed, with the device ID and how it was approved.
+- **Alerts and codes:** each alert, one-time password and approval request the bank sent, including alerts for a new digital token, a new device, a card added to a wallet and each payment, with the time and the number, email or device it went to.
+- **Holds and blocks:** whether any disputed payment was held or flagged, and when your access was blocked.
+- **Your report:** when the bank recorded your report.
+- **Your balance:** the balance immediately before the first disputed payment.
+- **What the records mean:** the meaning of each column and code, and whether the records are complete.
+
+Ask the bank to say so for any point it holds no record of, or will not provide. Keep your request and the bank's answer in writing.
+
+**What to expect.** In the cases GuideBuoy has worked on, banks have usually declined to release these records at this stage. Do not let that worry you. When your case reaches FIDReC, the case manager asks the bank for its investigation report, and you can ask for that report to cover every point above. [What happens after you file](/guides/fidrec-early-resolution-mediation)
+
+## What a FIDReC case relies on
+
+At FIDReC, the bank's technical records are the evidence that carries most weight. Read in order, they show how the money left:
+
+- which device the digital token was activated on, and when
+- which logins followed, from which devices and IP addresses
+- which device and digital token approved each transfer and each card payment
+- which phone a card was added to in a mobile wallet, and where the approval came from
+- which alerts the bank sent for each high-risk step, and when
+
+Set against the SRF, the EUPG and the bank's own terms, these records show which duties applied and what the bank's systems did at each step. Without them, a case rests on your account of events and the bank's letter. [What goes into an adjudication submission](/guides/fidrec-adjudication-what-to-expect)
 
 ## Your routes from here
 
@@ -57,6 +88,10 @@ MAS takes reports about a bank's conduct, but FIDReC's guide says MAS generally 
 - Keep everything in writing. A rejection given by phone is hard to rely on later.
 - Write one timeline: each payment, each alert, each call, each letter, with dates and times.
 - Be wary of anyone who asks for money up front to "recover" your funds.
+
+## How GuideBuoy AI can help
+
+GuideBuoy's free evaluation puts your facts in order and shows how the SRF, the EUPG and the card rules may apply to each payment. The bank complaint pack is a formal complaint to your bank that includes the record requests above, for the right dates. The FIDReC pack sets the bank's records and your evidence against each framework, fact by fact, with the arguments on both sides.
 
 ## Questions people ask
 

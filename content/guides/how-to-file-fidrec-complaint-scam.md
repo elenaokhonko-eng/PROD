@@ -4,15 +4,17 @@ description: "Who can file, what to gather, how the online form works and what h
 question: "How do I file a FIDReC complaint about a scam or unauthorised transaction?"
 answer: "Register as a complainant on FIDReC's website and submit the online Dispute Resolution Form with your bank correspondence and evidence. Filing is free. You need to have complained to your bank first, and you must file within six months of its final reply."
 stage: final-reply
-reviewed_by:
-reviewed_on:
+reviewed_by: Elena Okhonko
+reviewed_on: 2026-12-04
 sources:
   - FIDReC — Process | https://www.fidrec.com.sg/process/
   - FIDReC — Consumer's Guide to Banking Disputes | https://www.fidrec.com.sg/knowledgebase/article/KA-01257/en-us
   - FIDReC — Terms of Reference (revised 1 July 2025) | https://www.fidrec.com.sg/knowledgebase/article/KA-01002
   - FIDReC — Understanding Sub Status and Closed Status (30 January 2026) | https://www.fidrec.com.sg/_entity/annotation/4c3f0028-5811-f111-8341-000d3aa33b50
   - MAS — Consultation on Expanding FIDReC Membership to Payment Service Providers (16 October 2026) | https://www.mas.gov.sg/publications/consultations/2026/consultation-on-expanding-fidrec-membership-to-psps
-status: draft
+  - FIDReC — FIDReC received a record 5,344 claims this fiscal year (26 November 2026) | https://www.fidrec.com.sg/knowledgebase/article/KA-01411/en-us
+  - Singapore Police Force — Annual Scam and Cybercrime Brief 2025 | https://www.police.gov.sg/-/media/SPF/Advisories/Scams/Annual-Scam-and-Cybercrime-Brief-2025.pdf
+status: published
 ---
 
 ## Step 1: Check that FIDReC can take your case
@@ -25,7 +27,11 @@ FIDReC can take it when all of these are true:
 - No more than six months have passed since the final reply. [Time limits in detail](/guides/fidrec-time-limits-final-reply)
 - The dispute has not already been settled privately or decided by a court.
 
-FIDReC's rules also exclude cases under investigation by a law enforcement agency where fraud allegations have been referred to the police. A dispute with your bank over who bears the loss is a separate matter from the criminal case against the scammer, and FIDReC handled 1,285 fraud and scam disputes in its 2024/2025 year. If you are unsure how this applies to you, ask FIDReC before you file.
+**If you made a police report.** FIDReC's rules exclude cases under investigation by a law enforcement agency where fraud allegations have been referred to the police (Rule 5(iv)). In the scam cases GuideBuoy has seen, this has not been the obstacle it sounds like. When the money has gone to accounts run from overseas, there is little the police can trace. They record the report and the amount lost, and the case is usually closed within weeks, often before the bank gives its own outcome. Your report is counted in the national figures: 37,308 scam cases and about S$913.1 million lost in Singapore in 2025.
+
+Keep the police's closing email or letter and attach it when you file. If your police case is still open, ask FIDReC how it will treat your complaint.
+
+FIDReC received 1,515 fraud and scam claims in its 2025/2026 year, its largest category.
 
 ## Step 2: Gather your documents
 
@@ -53,6 +59,10 @@ Write the facts in date order. Say what you are asking for and how you worked ou
 
 Each step shows as a status on your portal. [What each status means](/guides/fidrec-portal-status-meanings)
 
+## How GuideBuoy AI can help
+
+GuideBuoy's FIDReC pack is built for this filing: your timeline, each disputed payment in a table, your evidence index and the arguments on both sides, ready to attach to FIDReC's form. If you have not complained to your bank yet, start with the bank complaint pack.
+
 ## Questions people ask
 
 ### Do I need a lawyer?
@@ -65,7 +75,7 @@ Filing and mediation are free. Adjudication costs an individual S$50 plus GST. [
 
 ### Can I file against an e-wallet or payment app?
 
-Yes, if it is an e-wallet provider that holds e-money. On 16 October 2026 MAS proposed requiring all licensed major and standard payment institutions to join FIDReC. That consultation closed on 30 November 2026. The rules have not changed yet.
+Yes, if it is an e-wallet provider that holds e-money. These providers joined FIDReC in December 2024, and FIDReC received 125 claims against payment service providers in its 2025/2026 year. On 16 October 2026 MAS proposed that every licensed major and standard payment institution must join FIDReC, and the consultation closed on 30 November 2026. Once the change takes effect, you will be able to take a dispute with any licensed payment firm to FIDReC. Until then, check FIDReC's list of members before you file.
 
 ### Can I file in a language other than English?
 

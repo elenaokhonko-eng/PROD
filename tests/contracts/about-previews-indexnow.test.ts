@@ -71,10 +71,21 @@ test('§G: "Check this company" names the company, UEN and address, with the Biz
 const PAGE_FILES: Record<string, string> = {
   '/': '', '/how-it-works': 'how-it-works/', '/pricing': 'pricing/', '/resources': 'resources/', '/about': 'about/',
   '/faq': 'faq/', '/marketplace': 'marketplace/', '/terms': 'terms/', '/privacy': 'privacy/', '/sample/evaluation': 'sample/evaluation/',
+  '/guides': 'guides/',
 }
+// Every published guide shares one image, in the dynamic segment's folder; its preview text is its own.
+const GUIDE_PAGE_DIR = 'guides/[slug]/'
 
 test('§L6: every indexable page has its own preview and preview image', () => {
-  assert.deepEqual(Object.keys(PAGE_FILES).sort(), MARKDOWN_COPIES.map((c) => c.route).sort())
+  const guidePages = MARKDOWN_COPIES.map((c) => c.route as string).filter((route) => route.startsWith('/guides/'))
+  assert.deepEqual(Object.keys(PAGE_FILES).sort(), MARKDOWN_COPIES.map((c) => c.route as string).filter((route) => !guidePages.includes(route)).sort())
+  if (guidePages.length) {
+    const page = readFileSync(`app/(marketing)/${GUIDE_PAGE_DIR}page.tsx`, 'utf8')
+    assert.match(page, /\.\.\.pagePreview\(`\/guides\/\$\{guide\.slug\}`, /)
+    const png = readFileSync(`app/(marketing)/${GUIDE_PAGE_DIR}opengraph-image.png`)
+    assert.deepEqual([png.readUInt32BE(16), png.readUInt32BE(20)], [1200, 630])
+    assert.equal(readFileSync(`app/(marketing)/${GUIDE_PAGE_DIR}opengraph-image.alt.txt`, 'utf8'), OG_PAGES[GUIDE_PAGE_DIR])
+  }
   for (const [route, dir] of Object.entries(PAGE_FILES)) {
     const page = readFileSync(`app/(marketing)/${dir}page.tsx`, 'utf8')
     assert.match(page, new RegExp(`\\.\\.\\.pagePreview\\('${route.replace('/', '\\/')}', `), route)
@@ -87,7 +98,7 @@ test('§L6: every indexable page has its own preview and preview image', () => {
     assert.equal(headline, OG_PAGES[dir], `${image}: rendered from the script's headline`)
     assert.ok(page.includes(headline) || /^(Terms of Service|Privacy Policy)$/.test(headline), `${image}: the page's own headline`)
   }
-  assert.deepEqual(Object.keys(OG_PAGES).sort(), Object.values(PAGE_FILES).sort())
+  assert.deepEqual(Object.keys(OG_PAGES).sort(), [...Object.values(PAGE_FILES), GUIDE_PAGE_DIR].sort())
   assert.doesNotMatch(readFileSync('app/layout.tsx', 'utf8'), /lumi-buoy\.jpg/, 'no square avatar as the site-wide preview')
   assert.match(readFileSync('lib/seo/og-image.tsx', 'utf8'), /fontSize: 40/)
   assert.doesNotMatch(readFileSync('lib/seo/og-image.tsx', 'utf8'), /fontSize: ([0-3]\d|\d)\b/, 'no text below 40 px')
