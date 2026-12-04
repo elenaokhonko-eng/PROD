@@ -15,7 +15,7 @@ export const menuLinks = (publishedGuides: number): NavLink[] => [
   { href: "/how-it-works", label: "How it works" },
   { href: "/pricing", label: "Pricing" },
   publishedGuides > 0
-    ? { ...RESOURCES_LINK, children: [{ href: "/resources", label: "Who to call first" }, { href: "/guides", label: "Guides" }] }
+    ? { ...RESOURCES_LINK, children: [{ href: "/resources", label: "Help and hotlines" }, { href: "/guides", label: "Guides" }] }
     : RESOURCES_LINK,
   { href: "/about", label: "About" },
   { href: "/faq", label: "FAQ" },

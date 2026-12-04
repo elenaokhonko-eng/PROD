@@ -12,9 +12,10 @@
 | `docs/agent-briefs/2026-12-01-agent-brief-W2-guides-function.md` | What the agent builds on this branch |
 | `lib/guides/`, `app/(marketing)/guides/`, `scripts/build-guide-index.mjs`, `tests/contracts/guides.test.ts` | The Guides function, built under brief W1 §O and already on `main` |
 
-## The ten guides
+## The eleven guides
 
-All ten are `status: published`, reviewed by Elena on 4 December 2026, and go live together in one batch.
+All eleven are `status: published`, reviewed by Elena Okhonko on 4 December 2026, and go live together in one batch.
+Guide 11 is Elena's scam.sg article of 4 December, adapted to the guide format, in her own voice.
 
 | # | File in `content/guides/` | Title | Stage (index group) | Button when packs are on |
 |---|---|---|---|---|
@@ -28,6 +29,7 @@ All ten are `status: published`, reviewed by Elena on 4 December 2026, and go li
 | 8 | `after-fidrec-accept-reject-next-steps.md` | After FIDReC: accept, reject, small claims or court | fidrec | Prepare my FIDReC case |
 | 9 | `shared-responsibility-framework-is-my-scam-covered.md` | Shared Responsibility Framework: is your scam covered? | reported | Prepare my bank complaint |
 | 10 | `unauthorised-card-mobile-wallet-transactions-who-pays.md` | Unauthorised card or mobile wallet payment: who pays? | reported | Prepare my bank complaint |
+| 11 | `learnings-from-real-cases-stolen-digital-token.md` | Learnings from real cases: stolen digital token, step by step | general | Start my free evaluation |
 
 The file name is the address: `content/guides/<name>.md` is served at `/guides/<name>`.
 
@@ -86,7 +88,7 @@ A published guide's page is built in this order:
 The page also carries its own search title (`{title} · GuideBuoy`), description, link preview, and `Article` and
 `BreadcrumbList` data for search engines. Published guides appear on `/guides` grouped by stage, in `sitemap.xml`,
 in `llms.txt` and as markdown copies. Once one guide is published, "Resources" in the menu becomes a dropdown
-with two links: "Who to call first" (the Resources page) and "Guides". On phones the menu shows them open, indented
+with two links: "Help and hotlines" (the Resources page) and "Guides". On phones the menu shows them open, indented
 under "Resources". Every guide ends its body with "How GuideBuoy AI can help", before "Questions people ask".
 
 ## Publishing a guide (Elena)
@@ -102,7 +104,7 @@ leads to a not-found page.
 
 ## From this branch to the live site
 
-1. `feat/guides` holds the ten published guides, the Resources dropdown and the two added source sites.
+1. `feat/guides` holds the eleven published guides, the Resources dropdown and the two added source sites.
 2. Pull request `feat/guides` → `main`, merged **after** `feat/fidrec-update`. The release gates run on the pull request.
 3. Elena merges.
 4. Deploy the merge commit to staging web, check, then production web, following

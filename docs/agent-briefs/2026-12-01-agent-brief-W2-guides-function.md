@@ -9,7 +9,7 @@
 
 Done in the chat session; nothing here is left for an agent to build:
 
-- Ten guides in `content/guides/`, all `status: published`, reviewed by Elena on 4 December 2026.
+- Eleven guides in `content/guides/`, all `status: published`, reviewed by Elena on 4 December 2026.
 - `abs.org.sg` and `elitigation.sg` added to the official sources in `lib/guides/guides.ts` (Elena, 4 Dec).
 - "Resources" becomes a dropdown (the Resources page and Guides) once a guide is published: `lib/navigation.ts`,
   `components/harbor/public-header.tsx`, new `components/harbor/nav-dropdown.tsx`.
@@ -24,7 +24,7 @@ Done in the chat session; nothing here is left for an agent to build:
 1. **Merge order.** Merge `feat/fidrec-update` into `main` first. Then rebase `feat/guides` on `main`, or merge
    `main` into it, and run the gates.
    *Done when:* the pull request `feat/guides` → `main` shows no conflict and the release gates are green.
-2. **Check the menu in a browser.** At 1366 × 768: "Resources" opens a dropdown with "Who to call first" and
+2. **Check the menu in a browser.** At 1366 × 768: "Resources" opens a dropdown with "Help and hotlines" and
    "Guides"; Escape and a click outside close it; Tab reaches both links. At 375 × 812: the drawer shows "Resources"
    with the two links indented under it.
    *Done when:* screenshots of both are attached to the pull request.

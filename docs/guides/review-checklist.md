@@ -29,3 +29,11 @@ Also decided on 4 December:
 - Every guide has a "How GuideBuoy AI can help" section.
 - "Resources" in the menu becomes a dropdown, with Guides as one of its entries.
 - The branch is merged after `feat/fidrec-update`.
+
+Added on 4 December:
+
+- Guide 11, `learnings-from-real-cases-stolen-digital-token`: Elena's scam.sg article. Changed from the scam.sg text to
+  match the other guides: the claim that both cases ended with money returned is out (only one outcome is confirmed);
+  the transfer count from a real case is out (`CLAUDE.md`: no real case data); fraud surveillance, mediation and
+  adjudication are worded as in guides 9, 5 and 6; the record list links to guide 1.
+- The Resources dropdown entry for the Resources page is "Help and hotlines" (was "Who to call first").

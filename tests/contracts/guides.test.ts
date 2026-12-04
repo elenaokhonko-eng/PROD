@@ -65,9 +65,9 @@ test('§O: a published guide without a reviewer, a date or an official source st
   assert.ok(!isOfficialSource('https://gov.sg.example.com/'))
 })
 
-test('W2: the ten guides are published, reviewed, officially sourced, and link only to published guides', () => {
+test('W2: the eleven guides are published, reviewed, officially sourced, and link only to published guides', () => {
   const guides = loadPublishedGuides()
-  assert.equal(guides.length, 10)
+  assert.equal(guides.length, 11)
   const slugs = new Set(guides.map((g) => g.slug))
   for (const guide of guides) {
     assert.deepEqual(publishProblems(guide), [], guide.slug)
@@ -100,7 +100,7 @@ test('§O: Article and BreadcrumbList structured data; Guides is added to the me
   assert.deepEqual(menuLinks(0).map((l) => l.label), ['How it works', 'Pricing', 'Resources', 'About', 'FAQ'])
   assert.equal(menuLinks(0)[2].children, undefined)
   assert.deepEqual(menuLinks(1).map((l) => l.label), ['How it works', 'Pricing', 'Resources', 'About', 'FAQ'])
-  assert.deepEqual(menuLinks(1)[2].children!.map((l) => [l.label, l.href]), [['Who to call first', '/resources'], ['Guides', '/guides']])
+  assert.deepEqual(menuLinks(1)[2].children!.map((l) => [l.label, l.href]), [['Help and hotlines', '/resources'], ['Guides', '/guides']])
   const header = readFileSync('components/harbor/public-header.tsx', 'utf8')
   assert.match(header, /<NavDropdown /)
   assert.match(readFileSync('components/harbor/nav-dropdown.tsx', 'utf8'), /aria-expanded=\{open\}/)
