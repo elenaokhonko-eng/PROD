@@ -62,10 +62,10 @@ status: draft         draft | published
 - `**bold**` and links: `[text](https://…)` or `[text](/guides/<name>)`
 
 Tables, italics, images, quotes and comments are not read. A line the reader cannot handle stops the build, **for a
-draft as well as a published guide**, so every file in `content/guides/` has to stay inside this list. The ten drafts
-were run through the site's own reader on this branch and all ten load.
+draft as well as a published guide**, so every file in `content/guides/` has to stay inside this list. All eleven
+guides are run through the site's own reader by the contract tests.
 
-**Writing rules the ten follow**
+**Writing rules the guides follow**
 
 - The `answer` answers the question directly; the body does not repeat it.
 - Sub-headings are the reader's steps. The last section is "Questions people ask", with each question as a `###`.
@@ -99,7 +99,7 @@ under "Resources". Every guide ends its body with "How GuideBuoy AI can help", b
 
 The build refuses a published guide that has no reviewer, no review date, or a source that is not on an official
 site (`.gov.sg`, `fidrec.com.sg`, `abs.org.sg`, `elitigation.sg` and the banks listed on Resources). A press
-article can be linked in the text, but not listed under `sources`. Publish the ten together, or in a batch whose `/guides/…` links all point inside the batch: a link to a draft
+article can be linked in the text, but not listed under `sources`. Publish guides together, or in a batch whose `/guides/…` links all point inside the batch: a link to a draft
 leads to a not-found page.
 
 ## From this branch to the live site
