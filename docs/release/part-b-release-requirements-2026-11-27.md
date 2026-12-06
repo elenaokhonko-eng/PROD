@@ -1618,6 +1618,14 @@ Staging, Stripe test mode, made-up cases. Elena found no blocker. Every step don
 
 **Run 47682042212 is void** under this rule (12.64: one failure, `ERR_NO_BUFFER_SPACE` in `page.goto` before the page loaded; 527 passed; no product check failed; log in `C:\guidebuoy-backups\gate-artifacts\47682042212\`). Two full clean runs on `b8c632f` are still needed. Moving the public UI job to Linux comes with the FIDReC update (#135 does it there), not with #121.
 
+### 12.66 Gate run 47685389763 on `b8c632f`: a real failure; stopped (7 Dec)
+
+Before the run: both OpenAI keys answered; saved test cases refreshed (dry run clean, then applied; 38 recreated, all owned by the three test accounts; other cases 621, documents 761, purchases 227, account plans 492 unchanged); the two fixture secrets updated 02:27 SGT. Run 02:27–03:21 SGT. Public UI, handshakes, provider, build and migrations passed. **Signed-in job: 152 passed, 1 failed, 111 skipped.** Under 12.65 the product was tested, so this is a real failure: no rerun, no further run. Log: `C:\guidebuoy-backups\gate-artifacts\47685389763\failed.log`.
+
+**The failure.** `tests/e2e/authenticated/free-evaluation-edge-cases.spec.ts`, step (f) "removing a document after confirmation reopens the facts and marks the evaluation out of date", chromium-1440 (the only project that runs it): after the statement was removed, `/api/cases/<case>/facts?stage=free` still reported the confirmed facts as `unchanged` when the 6-minute limit ran out. It passed in run 46598761724 (1 Dec); the test notes a failure on 30 Nov that was not reproduced by hand.
+
+**What staging recorded (test case `f940f09e`).** The confirmed snapshots (02:49:22, 02:50:21) came from fact check `f4696783`, which held 11 candidates read from the document. After the removal, fact check `1a46fe92` (02:50:41) completed with story and answer candidates only. No AI error in the window. "Unchanged" is the hash of the snapshot's fact values (`facts-service.ts` line 162), so the document's removal was not seen as a change: the facts without it hashed the same as the confirmed ones. The same comparison decides whether the old snapshot may still be used to generate (line 371). Whether this is a product fault (a confirmed fact can rest on a document that is gone) or a test that assumes every statement changes a fact is not yet decided; it depends on what the AI read from the statement in that run, which explains why it passes on some runs and not others.
+
 ## 13. What one real case needs (counts only, 29 Nov)
 
 A former client's document set, used with her consent, was measured by the reviewer outside the repository. Nothing from the documents is recorded here except counts and layout types: no names, file names, amounts, dates or references. The set is the case this release and the update have to be able to process on production.
