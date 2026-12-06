@@ -1616,7 +1616,7 @@ Staging, Stripe test mode, made-up cases. Elena found no blocker. Every step don
 
 **The rule (added to the gate).** A gate run is **void**, not failed, only when all three hold: (1) the only failure is `ERR_NO_BUFFER_SPACE` or a browser failing to start; (2) the page under test never loaded; (3) no product check failed anywhere in the run. A void run is recorded with its log, counts as neither a pass nor a retry, and a fresh run is started. Two void runs in a row: stop and go back to Elena. Any failure where the product was tested is a real failure: no rerun.
 
-**Run 47682042212 is void** under this rule (12.64: one failure, `ERR_NO_BUFFER_SPACE` in `page.goto` before the page loaded; 527 passed; no product check failed; log in `C:\guidebuoy-backups\gate-artifactsľ82042212\`). Two full clean runs on `b8c632f` are still needed. Moving the public UI job to Linux comes with the FIDReC update (#135 does it there), not with #121.
+**Run 47682042212 is void** under this rule (12.64: one failure, `ERR_NO_BUFFER_SPACE` in `page.goto` before the page loaded; 527 passed; no product check failed; log in `C:\guidebuoy-backups\gate-artifacts\47682042212\`). Two full clean runs on `b8c632f` are still needed. Moving the public UI job to Linux comes with the FIDReC update (#135 does it there), not with #121.
 
 ## 13. What one real case needs (counts only, 29 Nov)
 
