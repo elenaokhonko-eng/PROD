@@ -1638,6 +1638,16 @@ Read from staging test case `f940f09e` (made-up) and the code at `b8c632f`. No c
 
 **Sign-ins.** The three saved sign-ins replaced on 7 Dec 11:23 SGT (Clerk Development sessions last about seven days); local copies deleted.
 
+### 12.68 Fixes on the new commit `72d6811`; on staging (7 Dec)
+
+**The list (Elena, 7 Dec; fixed, nothing added).** 1. The document fault of 12.67. 2. L-19: the bank buy button reads "Prepare my Bank Complaint"; the card title "Get your Bank dispute pack" stays. 3. L-23: "Payment cancelled" offers "Back to My cases" after either pack, with "Try again"; its body text stays as it is (Elena). 4. L-27: when the AI service refuses calls for a spending limit or quota (HTTP 429), the facts screen and the generate step say the service is unavailable, in the approved wording below, never naming a spending limit. Web service only: a refusal inside a pack's edge function keeps the general message. L-17 and L-18 stay later items (risk to the core fact check).
+
+**Approved wording (7 Dec).** Checking facts: "We can't check your facts right now. The service we use to read them is temporarily unavailable. Everything you've entered and uploaded is saved. Please try again later." Making a paid pack: "We can't prepare your pack right now. The service we use is temporarily unavailable. Your payment is recorded and nothing you've entered is lost. Please try again later, or email info@guidebuoyai.sg and we'll put it right."
+
+**Built** on `fix/part-b-round9`, one commit per fix, each with a failing test first: `7f2497d` (1), `5e39c26` (2), `e6eacbb` (3), `ce53061` (4). No file is in two commits. Contract and release tests 903 pass, 1 skipped; type check and lint clean. The reviewer read the branch to `ce53061`: approved. Merged into `release/part-b-fixes` as `72d6811` (same tree as `ce53061`); staging web and worker deployed on it on Elena's go. No migration, no edge function deploy.
+
+**The reviewer's two questions, answered.** (a) A document's key is the ID of its stored reading, which a re-read of the same file updates in place (same model, prompt and pipeline version), so a re-read keeps the key and does not reopen the confirm step; the key changes only with a new reading model or pipeline version, or when the person marks the document (intended). The key falls back to the reading-based one for 13 of 773 ready documents on staging and 0 of 9 on production. (b) A document that gave no facts is not seen by the check, and nothing names it as support: "Shown by" names only documents that supplied that fact. The FIDReC pack's exhibit list names every file present when the pack is made, so a file removed before then is not listed; a pack made before a removal still lists it, as for any removed file.
+
 ## 13. What one real case needs (counts only, 29 Nov)
 
 A former client's document set, used with her consent, was measured by the reviewer outside the repository. Nothing from the documents is recorded here except counts and layout types: no names, file names, amounts, dates or references. The set is the case this release and the update have to be able to process on production.
@@ -1734,6 +1744,7 @@ Requirements recorded now and built after both releases. Not to be built in #121
 | L-25 | **A switch for the FIDReC pack alone,** as `BANK_PACK_ENABLED` is for the bank pack, so either pack can be sold or held on its own. Today `PAID_STAGES_ENABLED` turns both on. 12.64. | Elena, 7 Dec |
 | L-26 | **A way to make a pack again** (for example a FIDReC pack whose duties section is empty), recorded and approved, without removing the stored pack by hand on production. The customer keeps the first pack until the new one exists ("a pack is never reduced"). 12.64. | Agent, 7 Dec |
 | L-27 | **Say when the AI spend limit is reached.** OpenAI's `organization_spend_limit_exceeded` (6 Dec) showed as "Please try again in a moment", which cannot help; it should read as the daily pause does, and alert Elena. 12.63, 12.64. | Agent, 7 Dec |
+| L-28 | **After three failed automatic readings during an AI outage, the page shows the general message,** not the "service unavailable" one (L-27): once the automatic restarts are used up, the next answer is "Facts are not available right now". 12.68. | Elena, 7 Dec |
 
 ### 14.1 L-15: Elena's decisions and approved wording (6 Dec)
 
