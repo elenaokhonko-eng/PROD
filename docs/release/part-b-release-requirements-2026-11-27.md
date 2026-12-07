@@ -1665,6 +1665,23 @@ Before the run: both OpenAI keys answered (HTTP 200); saved test cases refreshed
 
 **The failure.** `tests/e2e/authenticated/paid-pack-journeys.spec.ts`, "the free evaluation, then the FIDReC pack", chromium-1440: after Stripe Checkout and the browser's Back, the second click on "Prepare my FIDReC case" timed out (30 s): "element is outside of the viewport", at times "not stable". The test's own record at the failure: node `S1-Tier0Draft`, scroll position 7258, page height 7258, **window height 0**, button 662 px above the top. The same "outside of the viewport" was seen on 30 Nov and not reproduced by hand. Log and artifacts in `C:\guidebuoy-backups\gate-artifacts\47781300635\`.
 
+### 12.71 Run 47781300635: the window 0 px high, measured (agent, 8 Dec)
+
+No change to the test or the product, no gate run. Measured on staging (`72d6811`) on Elena's go, with a probe that is not part of the gate and was deleted afterwards: one fresh test account (free evaluation made once, then signed in to both browsers), deleted afterwards; no payment, 20 unpaid Stripe checkouts opened and left. Each run: open the case, press "Prepare my FIDReC case", wait for Stripe, Back, then read the window height, scroll position and button position every 50 ms until Playwright could click the button (a trial click, nothing pressed), at most 30 s. Run 1 in Chromium followed straight on from the free evaluation, as the gate test does.
+
+| Browser | Runs | Window 0 px high after Back | Button clickable after Back |
+|---|---|---|---|
+| Chromium 1440 | 10 | 1 (run 9); run 10 then failed in the same tab | runs 1 to 8: 2.4 to 3.0 s |
+| iPhone Safari (WebKit, 390) | 10 | 0 | 2.8 to 3.5 s |
+
+**Run 9 is the gate failure.** The window was 0 px high in the first reading after Back (1.3 s, the page still loading) and in all 400 readings for 30 s; it ended with scroll position 7258, page height 7258, button 662 px above the top, and "outside of the viewport", exactly as in run 47781300635. **Run 10**, in the same tab, opened the case again and could not press the button even before Stripe: the 0 px window outlived a fresh page load. On Stripe the window was the full size in every run (900 / 844 px).
+
+**Not a moving button.** In the 18 good runs the button stood at one place, or moved once in a single step (the trial click bringing it into view, or the browser putting back the scroll position; the readings do not tell which), and could be clicked 2.4 to 3.5 s after Back. Nothing slid for a second as on 30 Nov (12.62); no code on the case page scrolls or focuses on return.
+
+**Cause of the 0 px window: not yet found.** A page cannot set its own window height, and run 10 shows the state belongs to the browser tab, not to one page. But a bare page (no GuideBuoy code, a jump to another site and Back, same Playwright 1.61.1) kept 900 px in 100 of 100 runs in Chromium, and in a Linux container and iPhone Safari too; so the real flow, our page or Stripe's page, is part of what sets it off. The gate's own trace (`authenticated-evidence.tar.gz.enc`) shows the window and a screenshot at each step; it is being unlocked by Elena.
+
+**A real customer.** Not shown to be affected: the fault is in the test browser's tab and appeared only in Chromium under Playwright, where the window size is set by Playwright. Not proven either way until the cause is known. No fix proposed.
+
 ## 13. What one real case needs (counts only, 29 Nov)
 
 A former client's document set, used with her consent, was measured by the reviewer outside the repository. Nothing from the documents is recorded here except counts and layout types: no names, file names, amounts, dates or references. The set is the case this release and the update have to be able to process on production.
