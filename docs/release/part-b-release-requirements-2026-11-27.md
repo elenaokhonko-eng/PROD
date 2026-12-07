@@ -1747,6 +1747,7 @@ Requirements recorded now and built after both releases. Not to be built in #121
 | L-26 | **A way to make a pack again** (for example a FIDReC pack whose duties section is empty), recorded and approved, without removing the stored pack by hand on production. The customer keeps the first pack until the new one exists ("a pack is never reduced"). 12.64. | Agent, 7 Dec |
 | L-27 | **Say when the AI spend limit is reached.** OpenAI's `organization_spend_limit_exceeded` (6 Dec) showed as "Please try again in a moment", which cannot help; it should read as the daily pause does, and alert Elena. 12.63, 12.64. | Agent, 7 Dec |
 | L-28 | **After three failed automatic readings during an AI outage, the page shows the general message,** not the "service unavailable" one (L-27): once the automatic restarts are used up, the next answer is "Facts are not available right now". 12.68. | Elena, 7 Dec |
+| L-29 | **The FIDReC button reads "Prepare my FIDReC Complaint",** in line with "Prepare my Bank Complaint" (L-19). Today it reads "Prepare my FIDReC case". Button only, as L-19. Recheck of 72d6811. | Elena, 7 Dec |
 
 ### 14.1 L-15: Elena's decisions and approved wording (6 Dec)
 
