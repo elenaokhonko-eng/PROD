@@ -19,6 +19,7 @@ import { StateMachineLoading } from '@/components/state-machine/loading-state'
 import { FactsRequestError } from '@/hooks/state-machine/facts/use-case-facts'
 import { type GeneratedStage, useGenerateStage } from '@/hooks/state-machine/facts/use-generate-free-evaluation'
 import { openProblemReport } from '@/lib/report-problem'
+import { APPROVED } from '@/lib/facts'
 
 // The paid packs' wording: approved by Elena on 20 Nov 2026 (stage 2 copy list).
 const COPY: Record<GeneratedStage, { preparing: string; failed: string; failedReason: string; problem: string }> = {
@@ -134,12 +135,16 @@ export function ConfirmAndEvaluate({
     const reason = failedReason
     const closed = reason ? routeClosed(reason, generate.error) : null
     const checks = generate.error instanceof FactsRequestError ? generate.error.checks : []
+    // L-27: the AI service will not answer for now. A paid stage says the payment is recorded.
+    const unavailable = reason === 'service_unavailable' ? (stage === 'free' ? APPROVED.serviceUnavailableFacts : APPROVED.serviceUnavailablePack) : null
     return (
       <Card role="alert">
         <CardHeader>
-          <CardTitle>{copy.failed}</CardTitle>
+          <CardTitle>{unavailable ? unavailable.title : copy.failed}</CardTitle>
           <CardDescription>
-            {reason === 'facts_unconfirmed'
+            {unavailable
+              ? unavailable.text
+              : reason === 'facts_unconfirmed'
               ? 'Your facts changed since you confirmed them. Please check them again.'
               : closed
                 ? closed

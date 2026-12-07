@@ -35,6 +35,15 @@ export const APPROVED = {
   notShownMark: "Not shown in a document",
   // Uploads (item 19).
   unreadableFile: "We couldn’t read this file, so it is not part of your case. Please upload it again, or upload a different document.",
+  // L-27, approved 7 Dec 2026: the AI service will not answer for now (its spending limit or quota is reached).
+  serviceUnavailableFacts: {
+    title: "We can’t check your facts right now.",
+    text: "The service we use to read them is temporarily unavailable. Everything you’ve entered and uploaded is saved. Please try again later.",
+  },
+  serviceUnavailablePack: {
+    title: "We can’t prepare your pack right now.",
+    text: "The service we use is temporarily unavailable. Your payment is recorded and nothing you’ve entered is lost. Please try again later, or email info@guidebuoyai.sg and we’ll put it right.",
+  },
 } as const;
 
 // Item 6: a fact the person confirmed that a document shows differently.
