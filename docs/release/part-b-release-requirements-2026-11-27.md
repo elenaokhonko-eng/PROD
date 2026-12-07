@@ -2072,3 +2072,41 @@ Found on the MAS website and read there by the reviewer. Nothing below is verifi
 - **D-1, the corpus load to staging: held until #121 is released** (the agent's report of 23:41: it needs seven migrations, the first of which edits rows #121's pack reads).
 
 **U-24, DBS PayLah! is DBS (Elena, 1 Dec, 01:14).** The platform's institutions list called PayLah! a payment service provider. The agent's check of the MAS register and DBS's own account terms shows it is a product of DBS Bank Ltd, a local bank, with no separate payment services licence. A PayLah! case is treated as a case against DBS: the bank notices and the bank's rules apply. The list is corrected, with a failing test first.
+
+### 15.8 A tribunal decision on gross negligence in a phishing case (U-25; Elena, 8 Dec, 01:23)
+
+Elena: the pack must quote, beside the definitions of gross negligence, the Small Claims Tribunals decision that falling victim to phishing is not by itself gross negligence, and cite it.
+
+**The decision the reviewer found** (read on eLitigation through a page reader; not verified until Elena has checked it against the published grounds):
+
+| Point | What the grounds show |
+|---|---|
+| Citation | *JGX v JGZ* [2026] SGSCT 11, Claim No 20703 of 2025, Small Claims Tribunals, Tribunal Magistrate Joel Tan, grounds dated 12 June 2026. Parties anonymised |
+| What it concerned | Unauthorised credit card transactions after a phishing scam; a card added to a mobile wallet. Decided under the card agreement and the ABS Code of Practice for Banks – Credit Cards |
+| On phishing | Disclosing card details and a one-time password through a phishing scam does not necessarily amount to gross negligence (paragraph 30); the tribunal declined to hold that falling for phishing is always negligent (paragraph 35) |
+| The test | Gross negligence is a significantly higher degree of fault than ordinary negligence; the factors and the fact-specific approach are in paragraphs 32 to 34 |
+| What it found to be gross negligence | The cardholder's failure to act on the bank's alerts over several days (paragraphs 37 to 42) |
+| Outcome | Claim dismissed; the cardholder bore the full loss (paragraphs 43 to 44) |
+| Source | https://www.elitigation.sg/gd/s/2026_SGSCT_11 |
+
+**U-25, what is to be built**
+1. The decision is added to the corpus as a new kind of document, a tribunal decision, by the same steps as every other document: the published grounds saved to the private store, cut into paragraphs, and Elena's check of the sheet against the source recorded. Nothing is cited before that.
+2. It prints in "What each framework says about customer fault", beside the definitions of gross negligence, for card cases. Whether it also prints for payments from a bank account, with a line saying it was a card case, is Elena's decision.
+3. Both halves print together, in the tribunal's own words: what it said about phishing, and what it found to be gross negligence and the outcome. A pack that quoted only the first half would mislead; the pack is neutral (rule of 29 Nov).
+4. The pack says what the decision does not: it does not speak of clicking a link, and it does not bind FIDReC. The wording is Elena's to approve.
+5. Beside it, the facts the tribunal's reasoning turns on, from the case's own records and stated as fact only: which alerts were sent and when (U-12, U-18), and when the Complainant reported to the institution.
+
+### 15.9 Technical records asked for, and what was given, item by item (U-26; Elena, 8 Dec, 01:23)
+
+Elena: in every FIDReC case the deciding evidence is the institution's technical data, for a bank account (SRF) and for a card or e-wallet (EUPG and the ABS code). The final FIDReC pack must list, by the kind of account affected, what technical records were asked for at the bank stage and again at the FIDReC stage, the institution's answer, and the data it gave, each mapped to the request it answers, so that the adjudicator can see what is still missing after repeated requests.
+
+**What exists already:** the eleven records requests of the bank letter (W-13b, U-22), and one question on whether the institution gave the records, with one answer for all of them (B-9 to B-12). There is no record per request and no second round.
+
+**U-26, what is to be built**
+1. **A register of requests per case.** Each of the eleven requests is a row. A row applies or not by the kind of account: a bank account, a card, a card in a mobile wallet, an e-wallet. The mapping is fixed in code and approved by Elena.
+2. **Two rounds.** For each row: the date asked in the Bank dispute pack's letter; the date asked again at the FIDReC stage; and, for each round, the institution's answer: provided, provided in part, declined, no record held, or no answer.
+3. **What was given, read from the records.** Where the Complainant uploads the institution's records, the platform marks which parts of each request those records contain, from what it reads (U-18): for example, for "Logins", date and time, device ID and IP address present; app or browser, and how the login was authenticated, not present. It states only what the records contain. Nothing is inferred.
+4. **A table in the FIDReC pack:** request; asked on (both dates); the institution's answer, with the document that shows it; what the records provided contain; what has not been provided. Its place in the approved order (15.2) is Elena's decision.
+5. **Neutral words.** "Not provided" is the default. "Declined" prints only where a document from the institution shows it declined (the rule of W-7a). The pack does not say why a record matters to the outcome; the sections that set records beside the standards do that.
+6. **The FIDReC-stage request.** The FIDReC pack carries the list of what is still not provided, worded as a request for the records, for the Complainant to put to the institution through FIDReC.
+7. This needs new stored data (a migration), new screens for the answers, and new wording. It is designed and estimated before anything is built.
