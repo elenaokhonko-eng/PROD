@@ -3,6 +3,7 @@ import OpenAI from "openai"
 import { logger } from "@/lib/logger"
 import { currentBreaker, ModelBudgetExceeded, openAiUsage, recordUsage } from "@/lib/server/model-usage"
 import { safeErrorText } from "@/lib/server/safe-error"
+import { ModelServiceUnavailable, refusedForQuota } from "./quota-refusal"
 import { emptyAnswerShape } from "./answer-shape"
 import { DEFAULT_OPENAI_MODEL, responsesParams, type ReasoningEffort } from "../../../supabase/functions/_shared/openai-params"
 
@@ -131,6 +132,8 @@ export async function generateJson<T = unknown>(input: GenerateJsonInput): Promi
     const status = (error as { status?: number })?.status ?? null
     await recordUsage({ ...meter, outcome: "error", httpStatus: status, latencyMs: Date.now() - started })
     const message = error instanceof Error ? error.message : String(error)
+    // L-27: a spending limit or quota is not a moment's wait; the person is asked to try later.
+    if (refusedForQuota(error)) throw new ModelServiceUnavailable(`OpenAI request failed for ${schemaName}: ${message}`)
     throw new Error(`OpenAI request failed for ${schemaName}: ${message}`)
   }
   await recordUsage({ ...meter, outcome: "ok", usage: openAiUsage(response), latencyMs: Date.now() - started, httpStatus: 200 })

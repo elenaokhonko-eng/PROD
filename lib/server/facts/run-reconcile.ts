@@ -19,6 +19,7 @@ import {
   sha256Hex,
 } from "@/lib/facts"
 import { generateJson, getOpenAiModel } from "@/lib/server/ai/generate-json"
+import { ModelServiceUnavailable } from "@/lib/server/ai/quota-refusal"
 import { isEvidenceItem } from "@/lib/billing/evidence-minimums"
 import { ModelBudgetExceeded, OUTPUT_CAPS } from "@/lib/server/model-usage"
 import { logger } from "@/lib/logger"
@@ -60,6 +61,8 @@ export class FactsTooManyPaymentsError extends FactsUnavailableError {}
 export class FactsRestartLimitError extends FactsUnavailableError {}
 /** The case has had as many reading calls as it may (Elena, 29 Nov 2026). */
 export class FactsCallCeilingError extends FactsUnavailableError {}
+/** The AI service will not answer for now (its spending limit or quota is reached): try later (L-27). */
+export class FactsServiceUnavailableError extends FactsUnavailableError {}
 export class FactsInProgressError extends Error {}
 
 /** The first reading, and two restarts the person did not ask for (Elena, 29 Nov 2026). */
@@ -531,6 +534,7 @@ export async function ensureReconciled(
       .update({ status: "failed", error_code: "reconcile_failed", completed_at: new Date().toISOString() })
       .eq("id", runId)
     if (error instanceof ModelBudgetExceeded) throw new FactsPausedError("Daily model budget reached")
+    if (error instanceof ModelServiceUnavailable) throw new FactsServiceUnavailableError("AI service unavailable")
     if (error instanceof Error && /timed out|timeout/i.test(error.message)) throw new FactsTimedOutError("Fact reading timed out")
     if (error instanceof PaymentsMissingError) throw new FactsUnavailableError(error.message)
     throw error instanceof FactsUnavailableError ? error : new FactsUnavailableError("Fact reconciliation failed")

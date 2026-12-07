@@ -569,11 +569,7 @@ export default function DashboardClient({ caseId, initialCaseSnapshot, priceLabe
                 ? () => void handleCheckout(cancelledProduct)
                 : undefined
             }
-            onBackToDraft={
-              cancelledProduct === 'self_serve_report'
-                ? () => router.replace(`/app/case/${caseId}/dashboard`)
-                : undefined
-            }
+            onBackToMyCases={() => router.replace('/app')}
           />
         ) : hasInvalidPaymentReturn ? (
           <StateMachineErrorCard
