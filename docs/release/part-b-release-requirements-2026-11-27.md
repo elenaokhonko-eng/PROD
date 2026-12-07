@@ -1694,6 +1694,7 @@ No change to the test or the product, no gate run. Measured on staging (`72d6811
 
 | Attempt | Run | Before the run | Result |
 |---|---|---|---|
+| 1 | 47874868074, started 17:07 UTC 7 Dec | Both OpenAI keys HTTP 200; 38 test cases recreated, other records unchanged; the two fixture secrets updated 17:07 UTC; branch at `72d6811` | **Real failure: runs stopped.** 152 passed, 1 failed, 111 skipped. Failed: `pack-first.spec.ts:106` "signed in with no case, every pack button ends inside the dashboard", chromium-1440. The FIDReC button on `/pricing` reached `/app/pack/fidrec`, but `[data-pack-first="fidrec"] [data-fidrec-offer]` was not found in 120 s ("element(s) not found"). Not a click outside the viewport, so not void under 12.65. `paid-pack-journeys.spec.ts` passed in this run, including "the free evaluation, then the FIDReC pack" (3.3 min). Log and encrypted evidence kept outside the repository. No rerun. |
 
 ## 13. What one real case needs (counts only, 29 Nov)
 
