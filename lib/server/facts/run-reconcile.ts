@@ -6,6 +6,7 @@ import {
   buildFactExtractionPrompt as buildFactExtractionPromptV4,
   carryOverStatus,
   type CurrentFinding,
+  documentTypeOf as documentTypeOfV4,
   FACT_EXTRACTION_PROMPT_VERSION as FACT_EXTRACTION_PROMPT_VERSION_V4,
   fidrecUpdateSectionsEnabled,
   MAX_PAYMENTS,
@@ -19,6 +20,7 @@ import {
   sha256Hex,
 } from "@/lib/facts"
 import { generateJson, getOpenAiModel } from "@/lib/server/ai/generate-json"
+import { ModelServiceUnavailable } from "@/lib/server/ai/quota-refusal"
 import { isEvidenceItem } from "@/lib/billing/evidence-minimums"
 import { ModelBudgetExceeded, OUTPUT_CAPS } from "@/lib/server/model-usage"
 import { logger } from "@/lib/logger"
@@ -36,8 +38,8 @@ import { completeAlertsOnly, documentTypeFromParts, inBatches, limitLines, merge
 // technical record. On: fact-extract-v4, and every case is extracted once more on its next read (model cost).
 export function factExtraction(env: Record<string, string | undefined> = process.env) {
   return fidrecUpdateSectionsEnabled((name) => env[name])
-    ? { version: FACT_EXTRACTION_PROMPT_VERSION_V4, buildPrompt: buildFactExtractionPromptV4, parse: parseFactExtractionV4 }
-    : { version: extractionV3.FACT_EXTRACTION_PROMPT_VERSION, buildPrompt: extractionV3.buildFactExtractionPrompt, parse: extractionV3.parseFactExtraction }
+    ? { version: FACT_EXTRACTION_PROMPT_VERSION_V4, buildPrompt: buildFactExtractionPromptV4, parse: parseFactExtractionV4, documentTypeOf: documentTypeOfV4 }
+    : { version: extractionV3.FACT_EXTRACTION_PROMPT_VERSION, buildPrompt: extractionV3.buildFactExtractionPrompt, parse: extractionV3.parseFactExtraction, documentTypeOf: extractionV3.documentTypeOf }
 }
 
 const STORY_LIMIT = 20_000
@@ -71,6 +73,8 @@ export class FactsTooManyPaymentsError extends FactsUnavailableError {}
 export class FactsRestartLimitError extends FactsUnavailableError {}
 /** The case has had as many reading calls as it may (Elena, 29 Nov 2026). */
 export class FactsCallCeilingError extends FactsUnavailableError {}
+/** The AI service will not answer for now (its spending limit or quota is reached): try later (L-27). */
+export class FactsServiceUnavailableError extends FactsUnavailableError {}
 export class FactsInProgressError extends Error {}
 
 /** The first reading, and two restarts the person did not ask for (Elena, 29 Nov 2026). */
@@ -460,7 +464,9 @@ export async function ensureReconciled(
         extraction.parse({ ...raw, document_type: kind }, parts[i], { sourceType: source.sourceType, sourceRef: source.sourceRef })))
       const parsed = completeAlertsOnly(merged, kind, source.text)
       // A source with no facts records a marker so it is not sent to the model again.
-      return parsed.length ? parsed : [{ factKey: SCANNED_MARKER, value: {}, sourceType: source.sourceType, sourceRef: source.sourceRef } as unknown as FactCandidate]
+      // With the kind the document was read as, so that a file with payment lines can still be named to the person.
+      const read_as = source.sourceType === "document" ? { documentType: extraction.documentTypeOf(kind, source.text) } : {}
+      return parsed.length ? parsed : [{ factKey: SCANNED_MARKER, value: {}, sourceType: source.sourceType, sourceRef: { ...source.sourceRef, ...read_as } } as unknown as FactCandidate]
     })
     const stored = [...answerFacts, ...extracted.flat()]
     const candidates = stored.filter((c) => (c.factKey as string) !== SCANNED_MARKER)
@@ -557,6 +563,7 @@ export async function ensureReconciled(
       .update({ status: "failed", error_code: "reconcile_failed", completed_at: new Date().toISOString() })
       .eq("id", runId)
     if (error instanceof ModelBudgetExceeded) throw new FactsPausedError("Daily model budget reached")
+    if (error instanceof ModelServiceUnavailable) throw new FactsServiceUnavailableError("AI service unavailable")
     if (error instanceof Error && /timed out|timeout/i.test(error.message)) throw new FactsTimedOutError("Fact reading timed out")
     if (error instanceof PaymentsMissingError) throw new FactsUnavailableError(error.message)
     throw error instanceof FactsUnavailableError ? error : new FactsUnavailableError("Fact reconciliation failed")

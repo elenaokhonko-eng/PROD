@@ -4,7 +4,7 @@
  * Transition node `T-PaymentCancelled` (SM Diagram 2).
  *
  * Stripe's cancel URL. No payment went through — no webhook, no entitlement
- * change, no job. User can retry or drop back to the free Tier-0 draft.
+ * change, no job. User can retry or go back to My cases, after either pack (L-23).
  */
 
 import { XCircle } from 'lucide-react'
@@ -13,10 +13,10 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/com
 
 export interface PaymentCancelledProps {
   onTryAgain?: () => void
-  onBackToDraft?: () => void
+  onBackToMyCases?: () => void
 }
 
-export function PaymentCancelled({ onTryAgain, onBackToDraft }: PaymentCancelledProps) {
+export function PaymentCancelled({ onTryAgain, onBackToMyCases }: PaymentCancelledProps) {
   return (
     <Card className="mx-auto max-w-md">
       <CardHeader className="flex flex-row items-start gap-3">
@@ -36,9 +36,9 @@ export function PaymentCancelled({ onTryAgain, onBackToDraft }: PaymentCancelled
             Try again
           </Button>
         ) : null}
-        {onBackToDraft ? (
-          <Button variant="outline" onClick={onBackToDraft} className="flex-1">
-            Back to free draft
+        {onBackToMyCases ? (
+          <Button variant="outline" onClick={onBackToMyCases} className="flex-1">
+            Back to My cases
           </Button>
         ) : null}
       </CardContent>

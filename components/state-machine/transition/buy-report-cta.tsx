@@ -80,7 +80,7 @@ export function BuyReportCTA({
               'Checkout unavailable'
             ) : (
               <>
-                Get Bank dispute pack
+                Prepare my Bank Complaint
                 <ArrowRight className="ml-2 h-4 w-4" aria-hidden />
               </>
             )}

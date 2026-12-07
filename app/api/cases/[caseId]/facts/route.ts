@@ -2,7 +2,7 @@ import { NextResponse } from "next/server"
 
 import { factsCaseAccess } from "@/lib/server/facts/case-access"
 import { loadFactsView, parseStage } from "@/lib/server/facts/facts-service"
-import { FactsCallCeilingError, FactsInProgressError, FactsPausedError, FactsRestartLimitError, FactsTimedOutError, FactsTooManyPaymentsError, FactsUnavailableError } from "@/lib/server/facts/run-reconcile"
+import { FactsCallCeilingError, FactsInProgressError, FactsPausedError, FactsRestartLimitError, FactsServiceUnavailableError, FactsTimedOutError, FactsTooManyPaymentsError, FactsUnavailableError } from "@/lib/server/facts/run-reconcile"
 import { recordFault } from "@/lib/server/fault-log"
 import { createServiceClient } from "@/lib/supabase/service"
 
@@ -47,6 +47,10 @@ export async function GET(request: Request, { params }: { params: Promise<{ case
     if (error instanceof FactsTimedOutError) {
       await recordFault(createServiceClient(), "timed_out", caseId)
       return NextResponse.json({ error: "Reading did not finish in time", reason: "reading_timed_out" }, { status: 503 })
+    }
+    if (error instanceof FactsServiceUnavailableError) {
+      await recordFault(createServiceClient(), "service_failed", caseId)
+      return NextResponse.json({ error: "The AI service is unavailable", reason: "service_unavailable" }, { status: 503 })
     }
     if (error instanceof FactsUnavailableError) {
       await recordFault(createServiceClient(), "service_failed", caseId)

@@ -7,6 +7,8 @@ import type { BankReply, FactKey, Institution, Money, ReportedEvent, TotalLoss, 
 import { INSTITUTION_NAME_SOURCE, institutionsMentioned } from "./institutions.ts";
 import { daysBetween, normaliseDate } from "./normalise.ts";
 import type { SnapshotFact } from "./snapshot.ts";
+import { APPROVED } from "./approved-wording.ts";
+import { formatMoney } from "./display.ts";
 
 export type SnapshotFacts = Partial<Record<FactKey, SnapshotFact>>;
 
@@ -250,6 +252,7 @@ function qualified(sentence: string, key: FactKey): boolean {
 // A police report number confirmed from a document shows the report was made, even when the "reported to police"
 // answer itself came without one (staging, 8 Nov): saying so needs no "You told us that".
 function documentedElsewhere(facts: SnapshotFacts, key: FactKey, documented: readonly FactKey[] = []): boolean {
+  if (key === "total_loss") return documented.includes("total_loss");
   return key === "reported_to_police" && facts.police_report_number?.label === "confirmed" && documented.includes("police_report_number");
 }
 
@@ -394,6 +397,28 @@ export function referenceKinds(
     if (holds(sources.story, ref)) return "story";
     return holds(sources.ruleClauses, ref) ? "rule_clause" : "not_found";
   });
+}
+
+// A total no document shows is stated in Elena's two sentences, once (30 Nov 2026). Only a sentence about the total and
+// nothing else is replaced: one that also gives a date or another amount is left, so nothing is lost. A doubled
+// attribution ("You told us that you say") is made single wherever it is.
+const ABOUT_THE_TOTAL = /\btotal(?:\s+amount)?(?:\s+you)?\s+(?:loss|lost)\b|\b(?:loss|lost)\b[^.]*\bin total\b/i;
+const A_DATE = /\b\d{1,2}\s+(?:Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)[a-z]*\b/;
+
+export function withLossSentence(summary: string, facts: SnapshotFacts, documented: readonly FactKey[] = []): string {
+  let out = summary.replace(/\b(You told us that|According to you,) you (?:say|said)(?: that)? /g, "$1 ");
+  const lost = factValue<Money>(facts, "total_loss");
+  if (!lost || documented.includes("total_loss")) return out;
+  const onlyTheTotal = (sentence: string) => {
+    const amounts = [...sentence.matchAll(MONEY_PATTERN)].map((m) => Number(m[1].replace(/,/g, "")));
+    return ABOUT_THE_TOTAL.test(sentence) && !A_DATE.test(sentence) && amounts.length > 0 && amounts.every((a) => sameAmount(lost.amount, a));
+  };
+  let said = false;
+  for (const sentence of sentences(out).filter(onlyTheTotal)) {
+    out = said ? out.replace(` ${sentence}`, "") : out.replace(sentence, APPROVED.lossWithoutDocument(formatMoney(lost)));
+    said = true;
+  }
+  return out;
 }
 
 // Fallback when the model keeps stating a fact the user marked "not sure", or kept without a document, as certain:

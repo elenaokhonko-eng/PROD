@@ -3,8 +3,10 @@ import { expect, test } from '../fixtures/harbor-test'
 import { PACK_ACTION } from '../../../lib/harbor/packs'
 import { createServiceClientFromEnvironment } from '../helpers/disposable-records'
 import {
+  answerJourney,
   createLinkedAccount,
   deleteClerkUser,
+  fillIntake,
   payWithTestCard,
   startFreshCase,
   syntheticNarrative,
@@ -83,6 +85,9 @@ test.describe('pack first', () => {
           await page.locator('#story').fill(syntheticNarrative)
           await page.getByRole('button', { name: 'Submit the story' }).click()
           await page.waitForURL(new RegExp(`/app/case/${caseId}/dashboard$`), { timeout: 120_000 })
+          // The same questions as the free evaluation come before the documents (Elena, 28 Nov).
+          await answerJourney(page, { afterTimeline: pack === 'fidrec' })
+          await fillIntake(page, syntheticNarrative)
           await expect(page.locator(`[data-pack-evidence="${pack}"]`)).toBeVisible({ timeout: 120_000 })
 
           const { count } = await supabase.from('cases').select('id', { count: 'exact', head: true }).eq('user_id', profileId)
@@ -129,6 +134,12 @@ test.describe('pack first', () => {
           console.log(`pack button: ${cases}: "${name}" on ${from} -> ${address.hostname}${address.hostname === 'checkout.stripe.com' ? '' : address.pathname + address.search}`)
           if (caseId) await expect(page.locator('[data-my-cases-notice]')).toContainText('Choose the case your', { timeout: 120_000 })
           else if (pack === 'fidrec') await expect(page.locator('[data-pack-first="fidrec"] [data-fidrec-offer]')).toBeVisible({ timeout: 120_000 })
+          // A checkout that was left is not a case (Elena, 30 Nov): My cases stays empty, so the next pack button
+          // above reaches its payment step again.
+          if (!caseId && pack === 'bank' && from === '/pricing') {
+            await page.goto('/app', { waitUntil: 'networkidle' })
+            await expect(page.getByText('No saved cases yet')).toBeVisible()
+          }
         }
         // Back from Stripe: no stuck "Redirecting to secure payment" screen, and Back is My cases. With a case, "Add a new
         // case" on My cases leads to the payment step.

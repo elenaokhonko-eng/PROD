@@ -3,7 +3,7 @@
 
 import { CONFIRMED_DIFFERENCE, UNSURE_DIFFERENCE } from "./difference.ts";
 import { formatFactValue, summariseTransactions } from "./display.ts";
-import { documentedFacts } from "./snapshot.ts";
+import { documentedWithStatements } from "./free-sections.ts";
 import { CONFIRMED_DATES } from "./dates.ts";
 import type { FactKey, Institution, Money, Transaction } from "./keys.ts";
 import type { SnapshotFacts, ValidateOptions } from "./validate-output.ts";
@@ -76,7 +76,7 @@ export function buildTier0Input(args: {
   // What is saved about a difference between the two figures is not a fact to write about.
   // Where a document is expected, "no document" is decided from the sources, whatever the label: a figure typed or
   // chosen by the person is confirmed by them but shown by nothing (12.17 O-9).
-  const documented = new Set<string>(documentedFacts((args.findings ?? []) as Parameters<typeof documentedFacts>[0]));
+  const documented = new Set<string>(documentedWithStatements(facts, (args.findings ?? []) as Parameters<typeof documentedWithStatements>[1]));
   if (documented.has("police_report_number")) documented.add("reported_to_police");
   const claims = (key: string, value: unknown) => {
     if (key === "reported_to_police") return (value as { value?: string } | null)?.value === "yes";
@@ -85,6 +85,8 @@ export function buildTier0Input(args: {
   };
   const factEntries = Object.entries(facts)
     .filter(([key]) => key !== CONFIRMED_DIFFERENCE && key !== UNSURE_DIFFERENCE && key !== CONFIRMED_DATES)
+    // A total kept as the person's own account is shown after all where the statements add up to it.
+    .map(([key, fact]) => [key, key === "total_loss" && fact!.label === "claimant_only" && documented.has(key) ? { ...fact!, label: "confirmed" as const } : fact] as const)
     .map(([key, fact]) =>
       fact!.label === "confirmed" && DOCUMENT_EXPECTED_FACTS.includes(key) && claims(key, fact!.value) && !documented.has(key)
         ? [key, { ...fact!, label: "claimant_only" as const }] as const
@@ -152,7 +154,7 @@ Produce a clear, chronological summary covering: how the scam or contact started
 CONFIRMED FACTS (these override everything else in the input)
 confirmed_facts holds the facts the user confirmed, each with a status. Use them as the facts of the case.
 - status "confirmed": state as fact.
-- status "claimant_only": the user has no document for it; attribute it ("according to you", "you say").
+- status "claimant_only": the user has no document for it; attribute it, once: never "You told us that you say".
 - status "not_sure" or "not_known": say it is not confirmed; never state a value for it.
 facts_without_document lists the facts the user has no document for. Every sentence that mentions one of them must
 start with "You told us that". facts_not_confirmed lists facts that are not confirmed: say so and give no value.
