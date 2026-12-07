@@ -1659,6 +1659,12 @@ Read from staging test case `f940f09e` (made-up) and the code at `b8c632f`. No c
 - Later list: L-29 (FIDReC button), L-30 (reopen line; wording approved, both lines), L-31, L-32. Elena: "all new wordings are approved."
 - Go: three clean gate runs on `72d6811`, one after the other, fresh test cases and a key check before each, void-run rule (12.65), no retries.
 
+### 12.70 Gate run 47781300635 on `72d6811` (run 1 of 3): a real failure; stopped (7 Dec)
+
+Before the run: both OpenAI keys answered (HTTP 200); saved test cases refreshed (everything outside them unchanged); the two fixture secrets updated 16:32 SGT. Run 16:32-17:20 SGT. Build and contracts, migrations, public UI, handshakes and the synthetic provider passed. **Signed-in job: 152 passed, 1 failed, 111 skipped.** Under 12.65 the page had loaded and the product was being tested, so this is a real failure: no rerun; runs 2 and 3 not started.
+
+**The failure.** `tests/e2e/authenticated/paid-pack-journeys.spec.ts`, "the free evaluation, then the FIDReC pack", chromium-1440: after Stripe Checkout and the browser's Back, the second click on "Prepare my FIDReC case" timed out (30 s): "element is outside of the viewport", at times "not stable". The test's own record at the failure: node `S1-Tier0Draft`, scroll position 7258, page height 7258, **window height 0**, button 662 px above the top. The same "outside of the viewport" was seen on 30 Nov and not reproduced by hand. Log and artifacts in `C:\guidebuoy-backups\gate-artifactsĿ81300635\`.
+
 ## 13. What one real case needs (counts only, 29 Nov)
 
 A former client's document set, used with her consent, was measured by the reviewer outside the repository. Nothing from the documents is recorded here except counts and layout types: no names, file names, amounts, dates or references. The set is the case this release and the update have to be able to process on production.
