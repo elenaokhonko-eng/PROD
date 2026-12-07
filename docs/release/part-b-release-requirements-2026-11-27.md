@@ -1616,6 +1616,8 @@ Staging, Stripe test mode, made-up cases. Elena found no blocker. Every step don
 
 **The rule (added to the gate).** A gate run is **void**, not failed, only when all three hold: (1) the only failure is `ERR_NO_BUFFER_SPACE` or a browser failing to start; (2) the page under test never loaded; (3) no product check failed anywhere in the run. A void run is recorded with its log, counts as neither a pass nor a retry, and a fresh run is started. Two void runs in a row: stop and go back to Elena. Any failure where the product was tested is a real failure: no rerun.
 
+**Added (Elena, 8 Dec, after 12.71).** A gate run is also **void** when the failure is a click reported as "outside of the viewport" and the test's own record shows the browser window 0 px high. It counts as neither a pass nor a retry and is recorded with its log. Two void runs in a row: stop.
+
 **Run 47682042212 is void** under this rule (12.64: one failure, `ERR_NO_BUFFER_SPACE` in `page.goto` before the page loaded; 527 passed; no product check failed; log in `C:\guidebuoy-backups\gate-artifacts\47682042212\`). Two full clean runs on `b8c632f` are still needed. Moving the public UI job to Linux comes with the FIDReC update (#135 does it there), not with #121.
 
 ### 12.66 Gate run 47685389763 on `b8c632f`: a real failure; stopped (7 Dec)
@@ -1681,6 +1683,17 @@ No change to the test or the product, no gate run. Measured on staging (`72d6811
 **Cause of the 0 px window: not yet found.** A page cannot set its own window height, and run 10 shows the state belongs to the browser tab, not to one page. But a bare page (no GuideBuoy code, a jump to another site and Back, same Playwright 1.61.1) kept 900 px in 100 of 100 runs in Chromium, and in a Linux container and iPhone Safari too; so the real flow, our page or Stripe's page, is part of what sets it off. The gate's own trace (`authenticated-evidence.tar.gz.enc`) shows the window and a screenshot at each step; it is being unlocked by Elena.
 
 **A real customer.** Not shown to be affected: the fault is in the test browser's tab and appeared only in Chromium under Playwright, where the window size is set by Playwright. Not proven either way until the cause is known. No fix proposed.
+
+**The run's own recording (unlocked by Elena, read 8 Dec).** The trace of the failed test, times from the Back: 3 s before, the case page with the FIDReC button greyed out (pressed); at 0.3 to 0.9 s, the Stripe checkout page still loading (price shown, card form not yet in); at 1.3 s, a blank page in GuideBuoy's background colour, the case page starting to load; **no picture is recorded after that**, for the remaining 35 s. The screenshot at the failure is the same blank page. The window in the page records: 1440 × 900 on Stripe; **0 × 0 (width as well as height) in every record from the end of the Back (2.8 s) to the end**, through the 30 s click. So the window was 0 px from the Back onwards, and the browser stopped drawing the page. The page itself had loaded (node `S1-Tier0Draft`, page height 7258). The Back was taken while Stripe's page was still loading.
+
+**Decision (Elena, 8 Dec).** Run 47781300635 is void under the rule added to 12.65. Later, for the FIDReC update: the test checks the window size after Back and fails with a clear message (L-33); and what in the real flow sets it off is found (L-34).
+
+### 12.72 Gate runs on `72d6811` after 12.71 (8 Dec)
+
+**Go (Elena, 8 Dec).** Three clean gate runs on `72d6811`, one after the other, overnight. Fresh test cases and a key check before each. At most six attempts in total. Any failure not void under 12.65 is a real failure: stop, no rerun. Every run recorded here.
+
+| Attempt | Run | Before the run | Result |
+|---|---|---|---|
 
 ## 13. What one real case needs (counts only, 29 Nov)
 
@@ -1783,6 +1796,8 @@ Requirements recorded now and built after both releases. Not to be built in #121
 | L-30 | **A line on screen when the confirm step reopens because a document was removed or added.** Today the only sign is a fact card marked To check, and when no value changes nothing is shown at all. Wording approved by Elena on 7 Dec, both lines: removed, "You removed a document after confirming your facts. Please check them again before we continue."; added, "We've read the document you added. Please check your facts again before we continue." Recheck of 72d6811, case 0293dd15. | Elena, 7 Dec |
 | L-31 | **A payment tick is lost when the same file is uploaded again.** The tick names the payment by the document's content key; a new upload of the same statement gets a new key, so the earlier tick no longer counts and the person must tick again, with no message saying why. Recheck of 72d6811, case 0293dd15 (ticked 15:43, A1 removed and uploaded again, ticked again before 15:47:27). | Elena, 7 Dec |
 | L-32 | **The confirm screen can show an older state than the server.** The screen said "Everything is confirmed" while the server refused with "Some facts still need an answer"; the Confirm button is greyed out only when the screen itself knows a payment is unticked, so the screen was showing an earlier fact check. Not reproduced yet; Render keeps no request logs and the server does not record refusals. Recheck of 72d6811, case 0293dd15. Also seen by the agent on 7 Dec (case 5c4e699a, bank step): for about 5 to 10 seconds after "Remove", the screen showed "Your facts haven't changed" with Continue greyed out and "Checking your facts…", before the facts reopened; the server refused the old facts throughout (HTTP 409). Elena, 7 Dec: recorded here, not a fail of item 1. | Elena, 7 Dec |
+| L-33 | **The paid-pack test checks the browser window after Back.** `paid-pack-journeys.spec.ts` ("the free evaluation, then the FIDReC pack"): after Stripe and Back, check that the window is not 0 px and fail with a clear message naming it, instead of a 30 s "outside of the viewport". For the FIDReC update. 12.71. | Elena, 8 Dec |
+| L-34 | **Find what in the real flow sets off the 0 px window.** 1 in 10 Backs from Stripe in Chromium on staging, 0 in 100 on a bare page, 0 in 10 in iPhone Safari; the window stays 0 for the tab and the browser stops drawing (12.71). For the FIDReC update. | Elena, 8 Dec |
 
 ### 14.1 L-15: Elena's decisions and approved wording (6 Dec)
 
