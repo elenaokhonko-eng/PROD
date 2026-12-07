@@ -345,3 +345,26 @@ Approved on 1 Dec and built in #149: "DBS's page 'Add Card to Mobile Wallet', as
 | G-4b | Only the Complainant states it | "The Complainant states that the scam was reported to the institution. [block] (E#)" | |
 
 The "(E#)" at the end is the record that shows the block, and is left out where none does. "The sequence the records show" appears only inside the chronology, so no other part of the pack changes.
+
+## Part 10. Tribunal decision and the records table (U-25, U-26): wording awaiting Elena's approval
+
+Proposed by the reviewer, 8 Dec. Nothing here is built before approval. Quotations from the decision are taken only from the text Elena has verified, and are never altered.
+
+**T-1, line before the quotations:** "The Small Claims Tribunals considered gross negligence in a case of unauthorised card transactions after a phishing scam, *JGX v JGZ* [2026] SGSCT 11:"
+Then, in the tribunal's own words: its statement on disclosure through phishing (paragraphs 30 and 35); the test (paragraphs 32 to 34); what it found to be gross negligence (paragraphs 37 to 42).
+
+**T-2, the outcome:** "In that case the tribunal dismissed the cardholder's claim (paragraphs 43 and 44)."
+
+**T-3, what the decision is:** "The decision concerned a credit card and was decided under the card agreement and the ABS Code of Practice for Banks – Credit Cards. It is a decision of the Small Claims Tribunals on its own facts. It does not bind FIDReC."
+
+**T-4, heading of the records table:** "Technical records requested and what the institution provided"
+
+**T-5, columns:** "Record requested", "Requested in the complaint to the institution", "Requested again", "The institution's answer", "What the records provided contain", "Not provided"
+
+**T-6, answer words:** "Provided", "Provided in part", "Not provided", "The institution states it holds no record", "No answer". "Declined (E#)" only where a document from the institution shows it declined.
+
+**T-7, line under the table:** "Of [n] records requested, [n] were provided in full, [n] in part and [n] were not provided."
+
+**T-8, the request:** "The Complainant asks that the institution provide the records marked 'Not provided' or 'Provided in part' above."
+
+**Open for Elena:** whether the decision prints for bank account payments too (with T-3); where the table sits in the approved order (the reviewer suggests after section 10, before the duties); the mapping of the eleven requests to account kinds.
