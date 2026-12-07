@@ -1650,6 +1650,15 @@ Read from staging test case `f940f09e` (made-up) and the code at `b8c632f`. No c
 
 **Agent's check on staging `72d6811` (7 Dec).** 1: the gate's own test of a removed document (`free-evaluation-edge-cases.spec.ts`, steps a to g, Chromium 1440, a new test account deleted afterwards) passed in 4.1 minutes, run from this machine against staging; step (f) is the step that failed in run 47685389763. 2: on seeded case `transitionBuyReport` the button reads "Prepare my Bank Complaint", the old label is gone, the card title stays. 3: back from a cancelled checkout for each pack, "Payment cancelled" shows the unchanged body, "Back to My cases" (which opens My cases) and, once the purchase status has loaded, "Try again"; "Back to free draft" is gone. 4: cannot be produced on staging without stopping its AI key; covered by the contract tests only. The normal fact check is unaffected (the run above made real AI calls).
 
+### 12.69 Elena's recheck of `72d6811` and the go for gate runs (7 Dec)
+
+- Items 2 to 5 passed on Elena's recheck. Item 1 was first done out of order (cases 0293dd15 and 9af1c675 never removed a document after confirming the bank facts); the agent ran it on two fresh made-up cases (free flow 162bd9eb, bank flow 5c4e699a; in both the old confirmed facts were refused with HTTP 409), the recheck page was changed so "press Confirm" is its own step before "remove the document", and Elena redid item 1 in that order: **passed.**
+- The free flow cannot be done on screen: once the free evaluation is made, the case page has no remove button. The agent used the request the bin icon sends; after a reload the case page said "Your facts changed since this evaluation."
+- The few seconds of "Your facts haven't changed" in the bank flow: recorded under L-32, not a fail (Elena).
+- Payment date rule: not in this release; F-1 on the FIDReC update list (14.2).
+- Later list: L-29 (FIDReC button), L-30 (reopen line; wording approved, both lines), L-31, L-32. Elena: "all new wordings are approved."
+- Go: three clean gate runs on `72d6811`, one after the other, fresh test cases and a key check before each, void-run rule (12.65), no retries.
+
 ## 13. What one real case needs (counts only, 29 Nov)
 
 A former client's document set, used with her consent, was measured by the reviewer outside the repository. Nothing from the documents is recorded here except counts and layout types: no names, file names, amounts, dates or references. The set is the case this release and the update have to be able to process on production.
@@ -1748,9 +1757,9 @@ Requirements recorded now and built after both releases. Not to be built in #121
 | L-27 | **Say when the AI spend limit is reached.** OpenAI's `organization_spend_limit_exceeded` (6 Dec) showed as "Please try again in a moment", which cannot help; it should read as the daily pause does, and alert Elena. 12.63, 12.64. | Agent, 7 Dec |
 | L-28 | **After three failed automatic readings during an AI outage, the page shows the general message,** not the "service unavailable" one (L-27): once the automatic restarts are used up, the next answer is "Facts are not available right now". 12.68. | Elena, 7 Dec |
 | L-29 | **The FIDReC button reads "Prepare my FIDReC Complaint",** in line with "Prepare my Bank Complaint" (L-19). Today it reads "Prepare my FIDReC case". Button only, as L-19. Recheck of 72d6811. | Elena, 7 Dec |
-| L-30 | **A line on screen when the confirm step reopens because a document was removed or added.** Today the only sign is a fact card marked To check, and when no value changes nothing is shown at all. Proposed wording, for Elena's approval: removed, "You removed a document after confirming your facts. Please check them again before we continue."; added, "We've read the document you added. Please check your facts again before we continue." Recheck of 72d6811, case 0293dd15. | Elena, 7 Dec |
+| L-30 | **A line on screen when the confirm step reopens because a document was removed or added.** Today the only sign is a fact card marked To check, and when no value changes nothing is shown at all. Wording approved by Elena on 7 Dec, both lines: removed, "You removed a document after confirming your facts. Please check them again before we continue."; added, "We've read the document you added. Please check your facts again before we continue." Recheck of 72d6811, case 0293dd15. | Elena, 7 Dec |
 | L-31 | **A payment tick is lost when the same file is uploaded again.** The tick names the payment by the document's content key; a new upload of the same statement gets a new key, so the earlier tick no longer counts and the person must tick again, with no message saying why. Recheck of 72d6811, case 0293dd15 (ticked 15:43, A1 removed and uploaded again, ticked again before 15:47:27). | Elena, 7 Dec |
-| L-32 | **The confirm screen can show an older state than the server.** The screen said "Everything is confirmed" while the server refused with "Some facts still need an answer"; the Confirm button is greyed out only when the screen itself knows a payment is unticked, so the screen was showing an earlier fact check. Not reproduced yet; Render keeps no request logs and the server does not record refusals. Recheck of 72d6811, case 0293dd15. | Elena, 7 Dec |
+| L-32 | **The confirm screen can show an older state than the server.** The screen said "Everything is confirmed" while the server refused with "Some facts still need an answer"; the Confirm button is greyed out only when the screen itself knows a payment is unticked, so the screen was showing an earlier fact check. Not reproduced yet; Render keeps no request logs and the server does not record refusals. Recheck of 72d6811, case 0293dd15. Also seen by the agent on 7 Dec (case 5c4e699a, bank step): for about 5 to 10 seconds after "Remove", the screen showed "Your facts haven't changed" with Continue greyed out and "Checking your facts…", before the facts reopened; the server refused the old facts throughout (HTTP 409). Elena, 7 Dec: recorded here, not a fail of item 1. | Elena, 7 Dec |
 
 ### 14.1 L-15: Elena's decisions and approved wording (6 Dec)
 
@@ -1823,6 +1832,14 @@ Each of the 146 rows is a separate payment. The first made-up set (13.5) had 144
 **Version 2 of the made-up set** has this shape and is on Elena's machine at `C:\guidebuoy-backups\page-limit-test\real-shape-v2\`, with a README and `expected-values.json`: 116 rows of one date and one amount, groups of 9 and 6, 131 rows sharing date and amount, each row with two reference lines of its own; 140 money out and 6 money in; the alerts file mirrors the 140 with a time of its own on each alert. Version 1 stays in `real-shape` for the results already recorded.
 
 **Asked of the agent:** run version 2 through every step and report, for each step, how many payments are listed and their total. State what makes two rows "the same row" in the fix for fault 5, and whether any step compares payments by date and amount alone.
+
+### 14.2 The FIDReC update list (Elena, 7 Dec)
+
+Items Elena has put on the FIDReC update, in order. Nothing here is built before her go; failing tests first.
+
+| # | Item | Raised |
+|---|---|---|
+| F-1 | **Payment date rule.** When sources agree on a payment and one has no date, the version with the date is kept, and a statement's version is preferred over the story's. Today a missing date matches any date and the merged payment keeps the first source's version, so a story read without the date wins (recheck of 72d6811, case 9af1c675: "Not known" / "Date not given" while the statement shows 3 Oct 2026). On staging, 22 Nov to 7 Dec: of the outputs made from such facts, 5 of 23 free evaluations, 8 of 9 bank packs and 7 of 11 FIDReC packs print the date as not known (the other 18 evaluations store no payments table). About half a day; `supabase/functions/_shared/facts/reconcile.ts` and `tests/contracts/facts-reconcile.test.ts`; web service only, no migration. **Risks:** (1) a payment that gains a date changes the confirmed facts, so any existing case read again after the deploy shows its evaluation as out of date and asks for the facts to be confirmed again before a pack (on production, customers with such cases); (2) a payment that now has a date can raise a date check ("Tick the box above to continue") that the gate helpers do not tick, so the free-evaluation and paid-pack tests are run against staging before any gate. | Elena, 7 Dec |
 
 ## 15. For the update: Elena's decisions of 30 Nov after comparing a manual FIDReC report with the pack
 
