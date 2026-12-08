@@ -421,7 +421,7 @@ export function policeReplyChecklistItem(
   const factLabel = FACT_LABELS.police_investigation_reply;
   if (!provided) return { label: suggestion, present: false, optional: true };
   if (shown.some((s) => s.startsWith(`${factLabel}:`))) return null;
-  // Wording awaiting Elena's approval.
+  // W-11, approved by Elena, 30 Nov 2026.
   return { label: `${factLabel}: shown by ${DOCUMENT_LABELS[POLICE_REPLY_DOCUMENT_TYPE]}.`, present: true };
 }
 
