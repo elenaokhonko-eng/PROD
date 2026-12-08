@@ -1779,6 +1779,31 @@ Hand check on staging, `a6697a4`, once (8 Dec, between 05:40 and 05:43 UTC). A n
 
 **Attempt 2: what the run's recording shows (unlocked by Elena, read 8 Dec).** The window was 1440 x 900 in all 144 page snapshots, so this is not the 0 px fault. The screen at the failure: the fact check, "2 facts left to check", the payments question with its button on "Saving…". From 07:01:27 UTC no request the page sent to staging received an answer: `POST /api/edge/extract` (07:01:27.3), the save `POST /api/cases/[id]/facts/findings/[id]` (07:01:31.6) and a status request (07:01:31.8). None has any send or wait timing. The page's status polling, every 2.6 s until then, stopped there. The save before it, at 07:00:05.9, answered 200 in 1.7 s. The staging web log has no line at all from 07:01:20 to 07:04:00. **Not known:** whether the requests reached the server, and why they got no answer. Nothing recorded it.
 
+**Attempt 2: the failing step in detail (agent, 8 Dec).** Case `f57b54be-96c6-4349-ae30-b60660cebf34`, finding `5bafa1f7-efce-4283-ab44-86c34941fb8d`. "Save answer" was clicked at 07:01:31.538 UTC (15:01:31 SGT). The test timed out at about 07:03:31. Just before, the test's session-expiry step sent the page through sign-in (07:01:21 to 07:01:24); the case page then reloaded at 07:01:24.6.
+
+| UTC | Request (staging web app) | Status | Duration |
+|---|---|---|---|
+| 07:01:26.540 | GET /api/cases/`f57b54be`/capabilities | 200 | 1,428 ms |
+| 07:01:26.540 | GET /api/cases/`f57b54be`/job-status | 200 | 658 ms |
+| 07:01:27.312 | GET /api/cases/`f57b54be`/facts/payment-limit | 200 | 1,453 ms |
+| 07:01:27.312 | GET /api/cases/`f57b54be`/facts?stage=free | 200 | 4,044 ms |
+| 07:01:27.314 | POST /api/edge/extract | no answer | none recorded |
+| 07:01:29.202 | GET /api/cases/`f57b54be`/job-status | 200 | 629 ms |
+| 07:01:31.582 | POST /api/cases/`f57b54be`/facts/findings/`5bafa1f7` (the save) | no answer | none recorded |
+| 07:01:31.835 | GET /api/cases/`f57b54be`/job-status | no answer | none recorded |
+
+GET /api/cases/`f57b54be`/facts was not sent after the click: the page reloads the facts only once the save settles (`onSettled` in `hooks/state-machine/facts/use-case-facts.ts`). Requests to Clerk kept being answered (07:02:08 and 07:02:51, 200), so the page was running. The test's request routing passed both requests on within 1 ms. The screen did not change after 07:01:31.7 ("Saving…", 2 facts left to check).
+
+**Staging web log, 06:58 to 07:05 UTC.** One instance (`-vc4ng`). For this case: `[facts]` at 07:00:01.231, then an AI call (`facts_answer`) started at 07:00:01.937; the reloads at 07:00:07 (3.2 s) and 07:01:27 (4.0 s) answered 200. No line at all from 07:00:02 to 07:04:44, when the next test's case (`05f9ba16`) starts its fact check. No error. No fact check or AI call during the 120 s. The save route writes no line when it succeeds.
+
+**Render, staging web, 06:55 to 07:10 UTC.** No event between the deploy ending at 05:39:40 and 09:00: no restart, deploy, health-check failure or replaced instance. Instance `-vc4ng` throughout; plan `0.5c-512mb` (0.5 CPU, 512 MB), one instance, as production web. Per minute, 07:01 / 07:02 / 07:03 / 07:04: CPU 0.018 / 0.014 / 0.001 / 0.013 of 0.5; memory 435 MB of 512 MB in each; 200 answers 115 / 64 / 27 / 22; no 500. The signed-in job runs one worker, and no other job or workflow run was active, so these answers were to other clients, not other tests.
+
+**Staging worker, same minutes.** Instance `-kvb5m`, no event, CPU about 0.002, memory about 251 MB. This case's document job `5a403018` (document `106caf18`) ran 06:59:48 to 06:59:55, completed. No job from 07:00 to 07:04:30; the next test's job `7dff9ca1` ran 07:04:30 to 07:04:38.
+
+**Silent log gaps, last seven days.** Gaps of 3 min or more in the staging web log during the signed-in job of each gate run: 48003985502, 2 (283 s, 221 s); 47996559549, 2 (270 s at 06:04:22, the same stage, where this test passed; 216 s); 47874868074, 4 (1,209 s, 275 s, 273 s, 252 s); 47781300635, 2 (272 s, 221 s); 47685389763, 2 (618 s, 208 s). A 4 to 5 min silence at this stage is ordinary for this suite; the log's silence alone does not show a stall.
+
+**Scout run 46021403378 (27 Nov) is not the same symptom.** It used the same helper, `resolveOpenFindings`, in another test ("the free evaluation, then the FIDReC pack"). There the "Save answer" button stayed disabled for 30 s, so the click never happened.
+
 **Rule change (Elena, 8 Dec, during the series on `a6697a4`), in her words.** A run whose only failure is the 0 px window (12.65, second kind) counts as a clean run, provided (a) the interrupted test passes in another run of this series on the same commit, and (b) every test that did not run because of that failure also passes in another run of the series. A run void for the network buffer fault still does not count. Any other failure is real: stop, no rerun. Three counted runs, at most six attempts. "Two void runs in a row, stop" no longer applies to the 0 px kind.
 
 **Attempt 1 under the changed rule.** Its only failure is the 0 px window (`paid-pack-journeys.spec.ts:127`, "the free evaluation, then the FIDReC pack", chromium-1440). No test went unrun because of it: the run lists the same 264 tests as the full run 47874868074, with the same 111 skipped by design. The skipped tests are other projects' copies of chromium-1440-only tests, stage 1 tests while paid stages are on, and handshakes not run in this lane. The next test in the same file ran and passed. A fully clean run reads 153 passed, 0 failed, 111 skipped; attempt 1 reads 152 passed, 1 failed, 111 skipped. Condition (b) is met. Condition (a) is met when "the free evaluation, then the FIDReC pack" passes on chromium-1440 in another run of this series on `a6697a4`; attempt 1 then counts.
