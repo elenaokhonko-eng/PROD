@@ -1,9 +1,10 @@
 import type { SupabaseClient } from "@supabase/supabase-js"
 import { bankPackEnabled, paidStagesEnabled } from "@/lib/billing/paid-stages"
+import { safeErrorText } from "@/lib/server/safe-error"
 
 // Whether a case may buy a pack (Elena, 13 Nov 2026; docs/release/stage2-plan.md §3a). The packs are sold on their
-// own: the bank pack needs only a story; the FIDReC pack also needs the route answer (a final reply no more than 6
-// months old, or a written complaint with no reply after 4 weeks). The database decides
+// own, and both need only a story (or a case opened for the pack): since CR-2 (27 Nov 2026) the FIDReC pack is sold
+// upfront, and its timeline is checked after payment (lib/journey/fidrec-timeline.ts). The database decides
 // (get_case_product_readiness_v1, also enforced inside reserve_checkout_purchase_v1). The capabilities API (buy
 // buttons) and checkout share this check. The on/off switches (PAID_STAGES_ENABLED, BANK_PACK_ENABLED) are applied
 // separately, so with paid stages off a case still reads as ready and shows "coming shortly", not a blocked screen.
@@ -57,10 +58,45 @@ export async function loadProductReadiness(
   caseId: string,
   product: ReadinessProductKey,
 ): Promise<ProductReadiness> {
-  const { data, error } = await service.rpc("get_case_product_readiness_v1", {
-    p_case_id: caseId,
-    p_checkout_product_key: product,
-  })
-  if (error) throw new Error("Failed to load product readiness")
-  return parseProductReadiness(data)
+  // One second attempt when the read fails, a failed connection included (12.72). The read only reads: a second one
+  // is safe in every caller (pack step, pack page, capabilities, checkout).
+  for (let attempt = 1; ; attempt++) {
+    const { data, error, status } = await service.rpc("get_case_product_readiness_v1", {
+      p_case_id: caseId,
+      p_checkout_product_key: product,
+    })
+    if (!error) return parseProductReadiness(data)
+    console.error(
+      `[product-readiness] read failed (${readFailureKind(error, status)}, attempt ${attempt} of ${READ_ATTEMPTS}) case=${caseId} product=${product}: ${safeErrorText(error)}`,
+    )
+    if (attempt >= READ_ATTEMPTS) throw new Error("Failed to load product readiness")
+  }
+}
+
+const READ_ATTEMPTS = 2
+
+/**
+ * Whether the case already owns the pack, for the pack step (POST /api/cases/pack-first). null when the read failed:
+ * the failure is already logged, and the route answers with its own JSON error instead of an empty 500 (12.72).
+ */
+export async function packAlreadyOwned(
+  service: SupabaseClient,
+  caseId: string,
+  product: ReadinessProductKey,
+): Promise<boolean | null> {
+  try {
+    return (await loadProductReadiness(service, caseId, product)).reason === "already_purchased"
+  } catch {
+    return null
+  }
+}
+
+/**
+ * Gate run 47874868074 (12.72): a read that never reached the database looked the same as one the database refused.
+ * supabase-js reports a failed fetch with status 0 and the fetch error's own code (usually none, sometimes a system
+ * code such as ECONNRESET); a database or PostgREST refusal carries a SQLSTATE or PGRST code.
+ */
+export function readFailureKind(error: { code?: unknown }, status: number): "connection" | "database" {
+  const code = typeof error.code === "string" ? error.code : ""
+  return status !== 0 && /^(PGRST\d+|[0-9A-Z]{5})$/.test(code) ? "database" : "connection"
 }

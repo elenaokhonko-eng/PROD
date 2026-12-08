@@ -15,7 +15,7 @@ export interface ReportJson {
   timeline?: Array<{ date?: string; event: string }>
   disputed_transactions?: Array<Record<string, unknown>>
   requested_resolution?: string
-  evidence_checklist?: Array<{ label: string; present: boolean }>
+  evidence_checklist?: Array<{ label: string; present: boolean; differs?: boolean }>
   disclaimers?: string[]
   /** Bank pack (bank_pack_v1): built from the confirmed facts, never by the model. */
   total_loss?: string | null
@@ -33,12 +33,13 @@ export interface FidrecPackJson {
   arguments_for_claimant?: Array<{ text: string; evidence_ids: string[] }>
   arguments_for_institution?: Array<{ text: string; evidence_ids: string[] }>
   institution_duties?: Array<{ text: string; clause_ids: string[]; evidence_ids: string[] }>
+  duties_note?: string | null
   regulatory_sources?: Array<{ id: string; source: string; clause_ref: string | null; title: string | null }>
   timeline?: Array<{ date?: string; event: string }>
   disputed_transactions?: Array<Record<string, string>>
   total_loss?: string | null
   evidence_index?: Array<{ id: string; document: string }>
-  evidence_checklist?: Array<{ label: string; present: boolean }>
+  evidence_checklist?: Array<{ label: string; present: boolean; differs?: boolean }>
   route?: string
   rules_assessment?: string
   final_reply_used?: boolean

@@ -80,7 +80,7 @@ Spec keys, plus three additions (marked +) that the SRF assessment needs.
 | `total_loss` | money | Within S$1 between sources. Also a `conflict` if the confirmed total differs from the sum of confirmed transactions by more than S$1. | |
 | `date_first_unauthorised`, `date_discovered` | date | Equal | |
 | `credentials_or_otp_shared`, `clicked_link_or_installed_app` | yes / no / unsure + detail | Equal on the yes/no part; detail is not compared | |
-| `reported_to_bank`, `reported_to_police`, `written_complaint_sent` | yes / no (+ date, reference) | The yes/no parts must agree; dates within ±1 day; references must be equal when both are present | "Yes" with no document is `unsupported`. |
+| `reported_to_bank`, `reported_to_police`, `written_complaint_sent` | yes / no (+ date, reference) | The yes/no parts must agree; dates must be the same day (Elena, 29 Nov 2026; before that, within ±1 day); references must be equal when both are present | "Yes" with no document is `unsupported`. |
 | `bank_response_status` | enum | Equal | "Final reply" without a final-reply letter is `unsupported` (§4.1). |
 | `bank_final_reply` | `{date, outcome, reference}` | Dates and outcomes equal | Needed for FIDReC; drives the deadline. |
 | `amount_recovered_or_offered` | money | Within S$1 | |

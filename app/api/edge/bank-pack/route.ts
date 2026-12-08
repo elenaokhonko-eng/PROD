@@ -4,7 +4,7 @@ import { proxyEdgeFunction } from '@/lib/server/edge-proxy'
 import { evidenceMissingResponse, loadPackEvidence, PackEvidenceUnavailableError } from '@/lib/server/billing/pack-evidence'
 import { factsCaseAccess } from '@/lib/server/facts/case-access'
 import { loadCurrentSnapshot } from '@/lib/server/facts/facts-service'
-import { FactsInProgressError, FactsUnavailableError } from '@/lib/server/facts/run-reconcile'
+import { FactsInProgressError, FactsServiceUnavailableError, FactsUnavailableError } from '@/lib/server/facts/run-reconcile'
 import { createServiceClient } from '@/lib/supabase/service'
 import { HOURLY_LIMIT_MESSAGE, limitResponse, overIpModelLimit } from '@/lib/server/usage-limits'
 
@@ -43,6 +43,9 @@ export async function POST(request: Request) {
   } catch (error) {
     if (error instanceof FactsInProgressError) {
       return NextResponse.json({ error: 'Your facts are still being checked', reason: 'facts_in_progress' }, { status: 409 })
+    }
+    if (error instanceof FactsServiceUnavailableError) {
+      return NextResponse.json({ error: 'The AI service is unavailable', reason: 'service_unavailable' }, { status: 503 })
     }
     if (error instanceof FactsUnavailableError) {
       return NextResponse.json({ error: 'Facts are not available right now', reason: 'facts_unavailable' }, { status: 503 })

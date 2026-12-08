@@ -9,6 +9,7 @@ import {
 import { applyGapAnswers } from "../_shared/gap-answers.ts";
 import { DEFAULT_OPENAI_MODEL, responsesParams } from "../_shared/openai-params.ts";
 import { safeError } from "../_shared/safe-error.ts";
+import { cutOffAtCap, templateForModel } from "../_shared/extraction-reply.ts";
 import { dailyBreaker, openAiUsage, OUTPUT_CAPS, recordModelUsage, type TokenUsage, usageEnvironment } from "../_shared/model-usage.ts";
 
 // Metering for this request (cost-controls spec §5 B6): set by the handler, used by every OpenAI call below.
@@ -308,6 +309,7 @@ async function callOpenAIResponses(openaiKey, body) {
   // The provider body can echo the input; keep the status and error type only (hardening item 6).
   if (!res.ok) throw new Error(`OpenAI failed (${res.status}): ${payload?.error?.type ?? payload?.error?.code ?? "no error type"}`);
   if (!payload) throw new Error(`OpenAI failed: empty/invalid JSON response (${res.status})`);
+  if (cutOffAtCap(payload)) throw new Error("OpenAI reply cut off at its output cap");
   return payload;
 }
 async function openaiExtract(args) {
@@ -1113,7 +1115,8 @@ function applyValidationCompatibilityAndEnforce(ejRaw, serverFacts, caseRecord) 
    MAIN
    ========================================================= */ serve(async (req)=>{
   let request_id = "unverified";
-  const { stage, marks, mark } = createStageMarker();
+  const marker = createStageMarker();
+  const { marks, mark } = marker;
   try {
     mark("01_edge_auth");
     const verified = await verifyHarborEdgeRequest(req, "run_case_extract_v4");
@@ -1142,7 +1145,7 @@ function applyValidationCompatibilityAndEnforce(ejRaw, serverFacts, caseRecord) 
       ok: false,
       version: VERSION,
       request_id,
-      stage,
+      stage: marker.stage,
       error: "Missing case_id"
     }, 400);
     // Fetch case
@@ -1191,7 +1194,7 @@ function applyValidationCompatibilityAndEnforce(ejRaw, serverFacts, caseRecord) 
         ok: false,
         version: VERSION,
         request_id,
-        stage,
+        stage: marker.stage,
         error: "documents_not_ready",
         partial_evidence: false,
         documents_not_ready: {
@@ -1303,11 +1306,12 @@ function applyValidationCompatibilityAndEnforce(ejRaw, serverFacts, caseRecord) 
     const ejRaw = await openaiExtract({
       openaiKey: OPENAI_API_KEY,
       model: EXTRACT_MODEL,
-      template: schemaTemplate,
+      template: templateForModel(schemaTemplate),
       inputText,
       serverComputed: serverFacts
     });
     mark("08_openai_ok");
+    ejRaw.evidence_status = { ...ejRaw.evidence_status, documents_present: schemaTemplate.evidence_status.documents_present };
     // Post-process + enforce server facts + insert extract_run
     mark("09_postprocess");
     const ej = applyGapAnswers(applyValidationCompatibilityAndEnforce(ejRaw, serverFacts, caseData), answers);
@@ -1378,7 +1382,7 @@ function applyValidationCompatibilityAndEnforce(ejRaw, serverFacts, caseRecord) 
       document_readiness: readinessPersist.evidence_snapshot.counts,
       version: VERSION,
       request_id,
-      stage,
+      stage: marker.stage,
       extract_run,
       extract_run_id: extract_run.id,
       validation_run_id,
@@ -1402,14 +1406,14 @@ function applyValidationCompatibilityAndEnforce(ejRaw, serverFacts, caseRecord) 
     console.log("[ERROR]", JSON.stringify({
       request_id,
       version: VERSION,
-      stage,
+      stage: marker.stage,
       details
     }));
     return jsonResp({
       ok: false,
       version: VERSION,
       request_id,
-      stage,
+      stage: marker.stage,
       error: details
     }, e instanceof HarborEdgeAuthError ? e.status : 500);
   }

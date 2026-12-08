@@ -11,8 +11,8 @@ export const stepTimeoutMs = 8 * 60_000
 
 export type ServiceClient = ReturnType<typeof createServiceClientFromEnvironment>
 
-// Creates the Clerk test user, waits for its free profile, signs in and turns the story into a case.
-export async function startFreshCase(page: Page, supabase: ServiceClient, narrative: string) {
+// Creates the Clerk test user, waits for its free profile and signs in. No case yet.
+export async function createLinkedAccount(page: Page, supabase: ServiceClient) {
   expect(clerkSecretKey.startsWith('sk_test_'), 'HARBOR_CLERK_DEV_SECRET_KEY must be the Clerk Development key').toBe(true)
   // A random part too: concurrent journeys (load test) start in the same millisecond.
   const email = `harbor.release.fresh.${Date.now()}.${Math.random().toString(36).slice(2, 8)}+clerk_test@example.com`
@@ -35,6 +35,12 @@ export async function startFreshCase(page: Page, supabase: ServiceClient, narrat
   expect(accountEntitlement).toEqual({ plan: 'free', features: {} })
 
   await signIn(page, clerkUserId)
+  return { clerkUserId, email, profileId: profileId! }
+}
+
+// The same, then turns the story into a case.
+export async function startFreshCase(page: Page, supabase: ServiceClient, narrative: string) {
+  const { clerkUserId, email } = await createLinkedAccount(page, supabase)
 
   // The marketing page leaves the story in session storage; /onboarding turns it into the case.
   await page.evaluate((story) => sessionStorage.setItem('gb_pending_narrative', JSON.stringify({ narrative: story })), narrative)
@@ -96,11 +102,14 @@ export async function confirmFactsInDashboard(page: Page, caseId: string, stage:
 }
 
 // Synthetic journey: told the bank by phone, no written complaint yet, no reply, police report made, no FIDReC.
-export async function answerJourney(page: Page) {
+// After a FIDReC pack's timeline questionnaire, the complaint and reply questions are not asked again.
+export async function answerJourney(page: Page, { afterTimeline = false } = {}) {
   await expect(page.getByText('Where are you with your bank?')).toBeVisible({ timeout: 120_000 })
   await page.locator('#journey-bank-yes').check()
-  await page.locator('#journey-complaint-no').check()
-  await page.locator('#journey-reply-none').check()
+  if (!afterTimeline) {
+    await page.locator('#journey-complaint-no').check()
+    await page.locator('#journey-reply-none').check()
+  }
   await page.locator('#journey-police-yes').check()
   await page.locator('#journey-fidrec-no').check()
   await page.getByRole('button', { name: 'Continue' }).click()
@@ -207,6 +216,14 @@ export async function resolveOpenFindings(
   }
   await settled()
   if (rounds < 20) return
+  // With no payment listed beforehand, the person ticks the statement's payments or says they are not sure before
+  // going on (Elena, 30 Nov 2026).
+  if (await page.getByText('You have not ticked any payment.').count()) {
+    const saved = page.waitForResponse((r) => r.url().includes(`/api/cases/${caseId}/facts?stage=${stage}`) && r.request().method() === 'GET', { timeout: 120_000 })
+    await page.locator('[data-other-payments]').getByText('I’m not sure', { exact: true }).click()
+    await saved
+    await settled()
+  }
   await expect(page.getByText('Everything is confirmed.')).toBeVisible()
 }
 
