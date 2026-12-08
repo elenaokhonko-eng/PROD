@@ -56,6 +56,15 @@ export function normaliseInstitution(input: unknown): Institution | null {
   return alias ? { name: alias.name, type: alias.type } : { name: text, type: "other" };
 }
 
+// A part of free text counts as a name only if it is a known one, or reads like one: a few capitalised words naming a
+// kind of financial firm. Anything else is a scrap of a sentence (Elena's test, 28 Nov 2026) and is not stored. A name
+// typed on the confirm screen is the person's own and is kept as typed (normaliseInstitution).
+const FIRM_WORD = /\b(?:bank|banking|pay|wallet|finance|financial|capital|credit|insurance|securities|trust|remit|money)\b/i;
+const looksLikeName = (name: string) => {
+  const words = name.split(/\s+/);
+  return words.length <= 5 && FIRM_WORD.test(name) && words.every((w) => /^(?:[A-Z0-9(]|of$|and$|the$|&$)/.test(w));
+};
+
 // Every distinct institution named in a free-text answer such as "DBS and GrabPay" or "OCBC / Singtel".
 export function institutionsIn(text: unknown): Institution[] {
   if (typeof text !== "string" || !text.trim()) return [];
@@ -64,7 +73,8 @@ export function institutionsIn(text: unknown): Institution[] {
   const shortened = text.replace(/industrial and commercial bank of china/gi, "ICBC");
   for (const part of shortened.split(/\s*(?:,|\/|&|\band\b|;|\+)\s*/i)) {
     const institution = normaliseInstitution(part);
-    if (institution) found.set(institution.name.toLowerCase(), institution);
+    const known = institution && (institution.type !== "other" || looksLikeName(institution.name));
+    if (institution && known) found.set(institution.name.toLowerCase(), institution);
   }
   return [...found.values()];
 }
@@ -85,6 +95,25 @@ export function institutionsMentioned(text: string): Institution[] {
     }
   }
   return [...found.values()];
+}
+
+// A document's heading: its first line, cut where the first date or amount begins, so transaction lines (a transfer to
+// another bank, an e-wallet top-up) are never read as the issuer (Part B walk-through review, 25 Nov).
+const HEADING_ENDS = /\d{1,2}\s+[a-z]{3,9}\s+\d{4}|\d{4}-\d{2}-\d{2}|\d{1,2}\/\d{1,2}\/\d{2,4}|S\$|SGD|US\$|\$\s?\d/i;
+const HEADING_MAX = 120;
+
+/** The known bank or provider named in a document's heading, with its words as printed; null when it names none. */
+export function issuerInHeading(text: string): { institution: Institution; quote: string } | null {
+  const firstLine = text.trim().split(/\r?\n/, 1)[0] ?? "";
+  const end = firstLine.search(HEADING_ENDS);
+  const heading = (end >= 0 ? firstLine.slice(0, end) : firstLine).slice(0, HEADING_MAX);
+  let first: { index: number; alias: Alias; quote: string } | null = null;
+  for (const alias of ALIASES) {
+    const match = alias.pattern.exec(heading);
+    // The earliest name wins; on a tie the alias listed first (DBS PayLah! before DBS).
+    if (match && (!first || match.index < first.index)) first = { index: match.index, alias, quote: match[0] };
+  }
+  return first ? { institution: { name: first.alias.name, type: first.alias.type }, quote: first.quote } : null;
 }
 
 export function sameInstitutionSet(a: readonly Institution[], b: readonly Institution[]): boolean {

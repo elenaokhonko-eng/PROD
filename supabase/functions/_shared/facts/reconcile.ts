@@ -54,10 +54,13 @@ function sameDate(a: string | null, b: string | null): boolean {
   return Math.abs(daysBetween(a, b)) <= DATE_TOLERANCE_DAYS;
 }
 
+// When something was reported or answered: a date one day away is another answer (Elena, 29 Nov 2026).
+const sameDay = (a: string | null, b: string | null) => !a || !b || a === b;
+
 // References are compared as their own facts (bank_case_reference, police_report_number), so a missing or different
 // reference never turns "Yes" into a conflict (finding A2).
 function sameEvent(a: ReportedEvent, b: ReportedEvent): boolean {
-  return a.value === b.value && sameDate(a.date, b.date);
+  return a.value === b.value && sameDay(a.date, b.date);
 }
 
 function sameReference(a: string, b: string): boolean {
@@ -70,7 +73,10 @@ function sameLoss(a: TotalLoss, b: TotalLoss): boolean {
 }
 
 function sameBankReply(a: BankReply, b: BankReply): boolean {
-  return a.status === b.status && sameDate(a.date, b.date) && (!a.outcome || !b.outcome || a.outcome === b.outcome);
+  // "No final reply yet" (the FIDReC route answer) agrees with any reply that is not final and conflicts only with a
+  // final reply, so a final-reply letter is put to the person on the confirm screen (PB-24).
+  if (a.status === "not_final" || b.status === "not_final") return a.status !== "final_reply" && b.status !== "final_reply";
+  return a.status === b.status && sameDay(a.date, b.date) && (!a.outcome || !b.outcome || a.outcome === b.outcome);
 }
 
 function setKey(values: readonly string[]): string[] {
@@ -96,28 +102,36 @@ function isUnsure(key: FactKey, value: unknown): boolean {
   return false;
 }
 
-// Matching for transactions: date within a day and amount within 1%, one-to-one, largest amounts first.
+// Matching for transactions: date within a day and amount within 1%, one-to-one, largest amounts first. The same
+// amount pairs before a close one and the same day before the next, so that a payment is never left unmatched because
+// its own row was given to a neighbour (staging, 29 Nov: 14 of 146 payments marked as in no document).
 export function matchTransactions(a: readonly Transaction[], b: readonly Transaction[]) {
   const pairs: Array<[number, number]> = [];
+  const usedA = new Set<number>();
   const usedB = new Set<number>();
   const order = a.map((_, i) => i).sort((x, y) => a[y].amount.amount - a[x].amount.amount);
-  for (const i of order) {
-    const ta = a[i];
-    const j = b.findIndex((tb, idx) =>
-      !usedB.has(idx) &&
-      ta.amount.currency === tb.amount.currency &&
-      Math.abs(ta.amount.amount - tb.amount.amount) <= Math.max(TRANSACTION_AMOUNT_TOLERANCE * ta.amount.amount, 0.01) &&
-      sameDate(ta.date, tb.date) &&
-      (!ta.last4 || !tb.last4 || ta.last4 === tb.last4)
-    );
-    if (j >= 0) {
-      usedB.add(j);
-      pairs.push([i, j]);
+  for (const [exactAmount, exactDay] of [[true, true], [true, false], [false, true], [false, false]]) {
+    for (const i of order) {
+      if (usedA.has(i)) continue;
+      const ta = a[i];
+      const room = exactAmount ? 0.005 : Math.max(TRANSACTION_AMOUNT_TOLERANCE * ta.amount.amount, 0.01);
+      const j = b.findIndex((tb, idx) =>
+        !usedB.has(idx) &&
+        ta.amount.currency === tb.amount.currency &&
+        Math.abs(ta.amount.amount - tb.amount.amount) <= room &&
+        (exactDay ? ta.date === tb.date : sameDate(ta.date, tb.date)) &&
+        (!ta.last4 || !tb.last4 || ta.last4 === tb.last4)
+      );
+      if (j >= 0) {
+        usedA.add(i);
+        usedB.add(j);
+        pairs.push([i, j]);
+      }
     }
   }
   return {
     pairs,
-    unmatchedA: a.map((_, i) => i).filter((i) => !pairs.some(([x]) => x === i)),
+    unmatchedA: a.map((_, i) => i).filter((i) => !usedA.has(i)),
     unmatchedB: b.map((_, j) => j).filter((j) => !usedB.has(j)),
   };
 }
@@ -176,6 +190,9 @@ function merge(key: FactKey, a: unknown, b: unknown): unknown {
   if (key === "bank_reply") {
     const x = a as BankReply;
     const y = b as BankReply;
+    // The more specific reply wins over "no final reply yet".
+    if (x.status === "not_final") return y;
+    if (y.status === "not_final") return x;
     return {
       status: x.status,
       date: x.date ?? y.date,
@@ -243,13 +260,13 @@ function reconcileKey(key: FactKey, input: readonly FactCandidate[]): { findingT
 
   const groups: FindingValue[] = [];
   for (const candidate of usable) {
-    const source = { sourceType: candidate.sourceType, sourceRef: candidate.sourceRef };
+    const sources = (candidate as TogetherCandidate).sources ?? [{ sourceType: candidate.sourceType, sourceRef: candidate.sourceRef }];
     const group = groups.find((g) => equivalent(key, g.value, candidate.value));
     if (group) {
       group.value = merge(key, group.value, candidate.value);
-      group.sources.push(source);
+      group.sources.push(...sources);
     } else {
-      groups.push({ value: candidate.value, sources: [source] });
+      groups.push({ value: candidate.value, sources: [...sources] });
     }
   }
 
@@ -270,13 +287,47 @@ function reconcileKey(key: FactKey, input: readonly FactCandidate[]): { findingT
 // the user did not mention, or the reverse, becomes a conflict for the user to settle. The same payment named by
 // two of the user's own sources (story and an answer) is one value, not two.
 function reconcileTransactions(candidates: readonly FactCandidate[]): { findingType: FindingType; values: FindingValue[] } {
-  return reconcileKey("transactions", candidates);
+  return reconcileKey("transactions", statementsTogether(candidates));
+}
+
+type TogetherCandidate = FactCandidate & { sources?: FindingValue["sources"] };
+
+const STATEMENT_TYPES: ReadonlySet<string> = new Set(["bank_statement", "card_statement"]);
+
+// Two statements are two parts of one list, not two answers (Elena, 29 Nov 2026). A row that two of them carry is one
+// payment (13.2 L-1): the same only where date, amount, card digits and the whole description with its references are
+// (13.6 C-13). Each statement keeps its own rows, so what each document shows is still known.
+function statementsTogether(candidates: readonly FactCandidate[]): FactCandidate[] {
+  const isStatement = (c: FactCandidate) => c.sourceType === "document" && STATEMENT_TYPES.has(String(c.sourceRef.documentType));
+  const byDocument = new Map<unknown, FactCandidate[]>();
+  for (const c of candidates.filter(isStatement)) byDocument.set(c.sourceRef.documentId, [...(byDocument.get(c.sourceRef.documentId) ?? []), c]);
+  if (byDocument.size < 2) return [...candidates];
+
+  const together: Transaction[] = [];
+  const counted = new Map<string, number>();
+  const sources = [...byDocument.values()].map((group) => {
+    const payments = group.flatMap((c) => c.value as Transaction[]);
+    const here = new Map<string, number>();
+    for (const t of payments) {
+      const row = JSON.stringify([t.date, t.amount.amount, t.amount.currency, t.row ?? t.payee, t.last4]);
+      const nth = (here.get(row) ?? 0) + 1;
+      here.set(row, nth);
+      if (nth <= (counted.get(row) ?? 0)) continue;
+      counted.set(row, nth);
+      together.push(t);
+    }
+    const quotes = group.flatMap((c) => (Array.isArray(c.sourceRef.quotes) ? c.sourceRef.quotes : []));
+    return { sourceType: "document" as const, sourceRef: { ...group[0].sourceRef, quotes, payments } };
+  });
+  const first = candidates.findIndex(isStatement);
+  const combined = { factKey: "transactions", value: together, sourceType: "document", sourceRef: sources[0].sourceRef, sources } as TogetherCandidate;
+  return candidates.flatMap((c, i) => (i === first ? [combined] : isStatement(c) ? [] : [c]));
 }
 
 // Dependency rules (Elena, 2026-11-05): a reply from the bank means the bank was told, and a final reply needs a
 // report or written complaint. Each reply candidate therefore implies "reported to the bank: yes" from the same
 // source, so a "No" elsewhere becomes an ordinary conflict for the user to settle.
-const REPLY_STATUSES: ReadonlySet<string> = new Set(["acknowledged", "interim", "final_reply"]);
+const REPLY_STATUSES: ReadonlySet<string> = new Set(["acknowledged", "interim", "answered", "final_reply"]);
 
 // A reference given with "told the bank" or "police report" becomes a candidate for its own fact, from the same
 // source (finding A2).
@@ -292,7 +343,8 @@ export function withImpliedCandidates(candidates: readonly FactCandidate[]): Fac
       factKey: "reported_to_bank",
       value: { value: "yes", date: null, reference: null, channel: null },
       sourceType: c.sourceType,
-      sourceRef: { ...c.sourceRef, impliedBy: "bank_reply" },
+      // The reply's words are not shown as if they spoke of the report (Elena, 29 Nov 2026).
+      sourceRef: { ...c.sourceRef, quotes: [], impliedBy: "bank_reply" },
     }));
   const references: FactCandidate[] = [];
   for (const [eventKey, referenceKey] of REFERENCE_FACTS) {
@@ -311,6 +363,13 @@ export function withImpliedCandidates(candidates: readonly FactCandidate[]): Fac
 // kept for the record but never compared (finding A7).
 export function isContext(candidate: FactCandidate): boolean {
   return candidate.sourceRef.context === true;
+}
+
+// A payment is read only from a bank or card statement (Elena, 30 Nov 2026; 12.44). Other documents repeat those rows:
+// their payments are kept with the reading and never compared. Their other facts count as before.
+export function notAStatementsPayment(factKey: string, sourceRef: Record<string, unknown> | null | undefined): boolean {
+  const kind = sourceRef?.documentType;
+  return factKey === "transactions" && typeof kind === "string" && !STATEMENT_TYPES.has(kind);
 }
 
 // The value of a multi-select answer: several chosen value boxes combined into one (finding A1).
@@ -340,7 +399,7 @@ export function combineChoices(key: FactKey, values: readonly unknown[]): unknow
 }
 
 export async function reconcile(input: readonly FactCandidate[]): Promise<ReconciledFinding[]> {
-  const candidates = withImpliedCandidates(input.filter((c) => !isContext(c)));
+  const candidates = withImpliedCandidates(input.filter((c) => !isContext(c) && !notAStatementsPayment(c.factKey, c.sourceRef)));
   const findings: ReconciledFinding[] = [];
   for (const key of RECONCILED_FACT_KEYS) {
     const forKey = candidates.filter((c) => c.factKey === key);
