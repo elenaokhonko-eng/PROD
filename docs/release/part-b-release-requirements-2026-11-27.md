@@ -1868,7 +1868,7 @@ Plan `0.5c-512mb`, one instance, for staging web and production web.
   - Production holds 9 ready documents, all PDF; all 9 opened.
   - **1 short document, in 1 case.** None between 500 and 1,000 characters per page.
   - Step 11 waits for Elena's decision.
-- Records, fingerprints, the downloaded functions and the undo SQL for steps 3 to 5 (not applied): `C:\guidebuoy-backupselease-2026-12-08\`, outside the repository.
+- Records, fingerprints, the downloaded functions and the undo SQL for steps 3 to 5 (not applied): `C:\guidebuoy-backups\release-2026-12-08\`, outside the repository.
 
 **Production runbook (8 Dec).** The steps of 12.64 as a numbered runbook, with what Elena approves, the check and the undo for each: `docs/release/part-b-production-runbook-2026-12-08.md`. Merging #121 into main gives the same files as `a6697a4` (same tree, `7a8cc74`). Nothing is applied to production until Elena gives the go for each step.
 
