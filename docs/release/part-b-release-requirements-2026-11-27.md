@@ -1829,6 +1829,7 @@ Requirements recorded now and built after both releases. Not to be built in #121
 | L-34 | **Find what in the real flow sets off the 0 px window.** 1 in 10 Backs from Stripe in Chromium on staging, 0 in 100 on a bare page, 0 in 10 in iPhone Safari; the window stays 0 for the tab and the browser stops drawing (12.71). For the FIDReC update. | Elena, 8 Dec |
 | L-35 | **Other read-only database calls have no second attempt on a lost connection.** Gate run 47874868074 (12.72): one readiness read never reached the database. That read now gets one second attempt (`a6697a4`); the app's other read-only database calls still fail on the first lost connection. | Elena, 8 Dec |
 | L-36 | **A pack already made is never marked out of date when the facts behind it change.** The case page shows a finished pack by its status alone, and the PDF and Word downloads read only the stored pack (`dashboard-client.tsx`; `fidrec-pack` and `bank-pack` download routes). Only the free evaluation carries the "Your facts changed since this evaluation" mark. Found while checking what the update's switch does to packs already made (`check/switch-readiness`, `switch-readiness.test.ts` (b)). Any new wording needs Elena's approval. With L-26. | Elena, 8 Dec |
+| L-37 | **Public page wording, shipped straight after #121 reaches production and before the ads are expanded** (Elena, 8 Dec; 14.3). Wording only: the FIDReC time-limit line and the fourth step of the route strip | A review of the homepage copy, 8 Dec |
 
 ### 14.1 L-15: Elena's decisions and approved wording (6 Dec)
 
@@ -1909,6 +1910,24 @@ Items Elena has put on the FIDReC update, in order. Nothing here is built before
 | # | Item | Raised |
 |---|---|---|
 | F-1 | **Payment date rule.** When sources agree on a payment and one has no date, the version with the date is kept, and a statement's version is preferred over the story's. Today a missing date matches any date and the merged payment keeps the first source's version, so a story read without the date wins (recheck of 72d6811, case 9af1c675: "Not known" / "Date not given" while the statement shows 3 Oct 2026). On staging, 22 Nov to 7 Dec: of the outputs made from such facts, 5 of 23 free evaluations, 8 of 9 bank packs and 7 of 11 FIDReC packs print the date as not known (the other 18 evaluations store no payments table). About half a day; `supabase/functions/_shared/facts/reconcile.ts` and `tests/contracts/facts-reconcile.test.ts`; web service only, no migration. **Risks:** (1) a payment that gains a date changes the confirmed facts, so any existing case read again after the deploy shows its evaluation as out of date and asks for the facts to be confirmed again before a pack (on production, customers with such cases); (2) a payment that now has a date can raise a date check ("Tick the box above to continue") that the gate helpers do not tick, so the free-evaluation and paid-pack tests are run against staging before any gate. | Elena, 7 Dec |
+
+### 14.3 L-37: public page wording approved by Elena (8 Dec, 14:19)
+
+Not in #121: a change there restarts the gate count. One wording-only change after #121 is in production.
+
+**Why.** Today's line, "Go within 6 months of your bank's final reply, or 4 weeks after a written complaint the bank hasn't resolved.", reads as two windows. Four weeks is the earliest point a person can go to FIDReC without an answer (Rule 13(1)(i)); six months after the final reply is the latest (Rule 13(1)(ii)). The fourth route step promised preparation for mediation and adjudication, which the pack does not give.
+
+| Where | Today | Approved |
+|---|---|---|
+| `FIDREC_TIME_LIMIT` in `lib/harbor/packs.ts`: the small text under route step 3 on the homepage, and the "What is FIDReC?" box on the homepage and pricing cards | "Go within 6 months of your bank’s final reply, or 4 weeks after a written complaint the bank hasn’t resolved." | "Go to FIDReC once your bank has answered, or after 4 weeks without a resolution. File within 6 months of your bank’s final reply." |
+| Route step 3, title and line | "Bank gave its final reply" / "If you disagree, you can take it to FIDReC. Time limits apply." | Unchanged, confirmed |
+| Route step 4, title | "At FIDReC" | "Filing with FIDReC" |
+| Route step 4, line | "Prepare for mediation and adjudication with a complete case pack." | "Set out your timeline, key facts and evidence in one case pack for your FIDReC complaint." |
+
+- The link under steps 3 and 4 stays "FIDReC escalation pack".
+- The refunds line on the pricing page stays as it is for #121; it is replaced with the update (W-14).
+- Any test that holds the old sentences word for word is updated in the same change.
+
 
 ## 15. For the update: Elena's decisions of 30 Nov after comparing a manual FIDReC report with the pack
 
