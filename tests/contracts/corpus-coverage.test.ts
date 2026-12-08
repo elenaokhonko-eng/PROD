@@ -89,3 +89,11 @@ test('FSM-N13 is set aside: not required, though the payment institution route s
   assert.ok(citableClauseKeys().includes('mas.fsm-n13'))
   assert.ok(!requirements(TODAY).some((r) => r.key === 'mas.fsm-n13' || r.key.startsWith('mas.fsm-n13/') || r.key.startsWith('mas.fsm-n14')))
 })
+
+// Set aside by the platform on 1 Dec 2026 (supabase/standards/not-in-use.json): no section reads these requests.
+test('a bank term request set aside as not in use is not required', () => {
+  const setAside = readNotInUse().term_requests ?? []
+  assert.ok(setAside.length > 0)
+  const required = new Set(unconfirmedTermRequests().map((r) => `${r.institution}/${r.product}/${r.purpose}`))
+  for (const r of setAside) assert.ok(!required.has(`${r.institution}/${r.product}/${r.purpose}`), `${r.institution}/${r.product}/${r.purpose}`)
+})

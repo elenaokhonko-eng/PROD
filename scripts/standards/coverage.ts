@@ -28,7 +28,7 @@ import { MAS_NOTICE_ROUTES } from "../../supabase/functions/_shared/facts/rules/
 import { currentPlan } from "./confirm-run.ts"
 import type { ConfirmationPlan } from "./confirmations.ts"
 import { type Manifest, readManifest } from "./manifest.ts"
-import { MANIFEST_DIR, readNotInUse, readStatements } from "./seeds.ts"
+import { isTermRequestNotInUse, MANIFEST_DIR, readNotInUse, readStatements } from "./seeds.ts"
 
 /**
  * The earliest event date checked: the day the SRF Guidelines and the amended E-Payments Guidelines took effect. An
@@ -126,7 +126,9 @@ export function termRequests(dir = TERM_REQUESTS_DIR): Array<{ institution: stri
 
 /** Bank terms are cited through term requests; none can be read until a person has confirmed it. */
 export function unconfirmedTermRequests(dir = TERM_REQUESTS_DIR): Array<{ institution: string; product: string; purpose: string }> {
-  return termRequests(dir).filter((r) => !r.confirmed_by)
+  // A request the platform set aside (not-in-use.json) is read by no section, so it is not required.
+  const notInUse = readNotInUse()
+  return termRequests(dir).filter((r) => !r.confirmed_by && !isTermRequestNotInUse(notInUse, r))
 }
 
 /** The corpus as the repository would seed it: what the recorded confirmations make verified and approved. */
