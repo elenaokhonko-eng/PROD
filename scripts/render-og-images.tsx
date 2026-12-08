@@ -16,6 +16,9 @@ export const OG_PAGES: Record<string, string> = {
   'terms/': 'Terms of Service',
   'privacy/': 'Privacy Policy',
   'sample/evaluation/': 'A sample free evaluation',
+  'guides/': 'Guides for scam and bank dispute cases in Singapore',
+  // One image for every guide page (a static file in the dynamic segment); each page still has its own title.
+  'guides/[slug]/': 'A GuideBuoy guide for scam and bank dispute cases',
 }
 
 async function main() {
