@@ -17,6 +17,7 @@ import {
 } from '@/components/ui/dialog'
 import { AccountButton } from '@/components/harbor/account-button'
 import { ModeSwitcher } from '@/components/harbor/mode-switcher'
+import { NavDropdown } from '@/components/harbor/nav-dropdown'
 import { START_EVALUATION, STORY_ANCHOR } from '@/lib/harbor/cta'
 import { cn } from '@/lib/utils'
 
@@ -49,16 +50,20 @@ export function PublicHeader() {
         </Link>
 
         <nav aria-label="Primary navigation" className="ml-auto hidden items-center lg:flex">
-          {marketingNavLinks.map((item) => (
-            <Link
-              key={item.href}
-              href={item.href}
-              className={linkClass(item.href)}
-              aria-current={pathname === item.href ? 'page' : undefined}
-            >
-              {item.label}
-            </Link>
-          ))}
+          {marketingNavLinks.map((item) =>
+            item.children ? (
+              <NavDropdown key={item.href} item={item} pathname={pathname} linkClass={linkClass} />
+            ) : (
+              <Link
+                key={item.href}
+                href={item.href}
+                className={linkClass(item.href)}
+                aria-current={pathname === item.href ? 'page' : undefined}
+              >
+                {item.label}
+              </Link>
+            ),
+          )}
         </nav>
 
         <div className="ml-auto flex items-center gap-1 lg:ml-2">
@@ -86,17 +91,37 @@ export function PublicHeader() {
                 <Link href="/" className={linkClass('/')} onClick={() => setDrawerOpen(false)}>
                   Home
                 </Link>
-                {marketingNavLinks.map((item) => (
-                  <Link
-                    key={item.href}
-                    href={item.href}
-                    className={linkClass(item.href)}
-                    aria-current={pathname === item.href ? 'page' : undefined}
-                    onClick={() => setDrawerOpen(false)}
-                  >
-                    {item.label}
-                  </Link>
-                ))}
+                {marketingNavLinks.map((item) =>
+                  item.children ? (
+                    // On phones the dropdown is shown open: its name, then its links, indented.
+                    <div key={item.href} role="group" aria-labelledby={`menu-group-${item.label}`} className="flex flex-col gap-1">
+                      <span id={`menu-group-${item.label}`} className="px-3 pt-2 text-sm font-semibold text-foreground">
+                        {item.label}
+                      </span>
+                      {item.children.map((child) => (
+                        <Link
+                          key={child.href}
+                          href={child.href}
+                          className={cn(linkClass(child.href), 'ml-4')}
+                          aria-current={pathname === child.href ? 'page' : undefined}
+                          onClick={() => setDrawerOpen(false)}
+                        >
+                          {child.label}
+                        </Link>
+                      ))}
+                    </div>
+                  ) : (
+                    <Link
+                      key={item.href}
+                      href={item.href}
+                      className={linkClass(item.href)}
+                      aria-current={pathname === item.href ? 'page' : undefined}
+                      onClick={() => setDrawerOpen(false)}
+                    >
+                      {item.label}
+                    </Link>
+                  ),
+                )}
               </nav>
               <div className="mt-6 border-t pt-6">
                 <div className="grid gap-2">
