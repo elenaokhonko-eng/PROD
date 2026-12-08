@@ -76,6 +76,10 @@ export const SCHEME_CHECKED_FROM: Readonly<Record<string, IsoDate>> = {
 // payment institution route still reads FSM-N13; a payment service provider's pack prints no MAS notices section.
 export const SET_ASIDE_FOR_FIRST_RELEASE: ReadonlySet<string> = new Set(["mas.fsm-n13"])
 
+// Requirements 15.11, accepted defect 3 (Elena, 9 Dec 2026): OCBC's and UOB's own terms are set aside for the first
+// release. A case against either bank prints a line saying their terms in force on the date are not held.
+export const TERMS_SET_ASIDE_FOR_FIRST_RELEASE: ReadonlySet<string> = new Set(["ocbc", "uob"])
+
 // Read on the day the pack is generated, whatever the events' dates: FIDReC's Terms of Reference apply at filing.
 const READ_AT_GENERATION: ReadonlySet<string> = new Set<string>(CLAUSE_KEYS.police_investigation)
 
@@ -125,10 +129,17 @@ export function termRequests(dir = TERM_REQUESTS_DIR): Array<{ institution: stri
 }
 
 /** Bank terms are cited through term requests; none can be read until a person has confirmed it. */
-export function unconfirmedTermRequests(dir = TERM_REQUESTS_DIR): Array<{ institution: string; product: string; purpose: string }> {
-  // A request the platform set aside (not-in-use.json) is read by no section, so it is not required.
+/**
+ * The bank term requests the check requires: not those the platform set aside (not-in-use.json; no section reads
+ * them), nor the banks set aside for the first release.
+ */
+export function requiredTermRequests(dir = TERM_REQUESTS_DIR): Array<{ institution: string; product: string; purpose: string; confirmed_by: string | null }> {
   const notInUse = readNotInUse()
-  return termRequests(dir).filter((r) => !r.confirmed_by && !isTermRequestNotInUse(notInUse, r))
+  return termRequests(dir).filter((r) => !isTermRequestNotInUse(notInUse, r) && !TERMS_SET_ASIDE_FOR_FIRST_RELEASE.has(r.institution))
+}
+
+export function unconfirmedTermRequests(dir = TERM_REQUESTS_DIR): Array<{ institution: string; product: string; purpose: string }> {
+  return requiredTermRequests(dir).filter((r) => !r.confirmed_by)
 }
 
 /** The corpus as the repository would seed it: what the recorded confirmations make verified and approved. */
@@ -244,7 +255,7 @@ export async function findGaps(provider: ClauseProvider, today: IsoDate, from: I
 /** The same reads as one query that changes nothing: a row for every requirement with a date it cannot be read on. */
 export function coverageSql(today: IsoDate, from: IsoDate = EARLIEST_EVENT_DATE): string {
   const values = requirements(today, from).map((r) => `('${r.kind}', '${r.key.replace(/'/g, "''")}', DATE '${r.from}')`).join(",\n  ")
-  const terms = termRequests().map((r) => `('${r.institution}', '${r.product}', '${r.purpose}')`).join(",\n  ")
+  const terms = requiredTermRequests().map((r) => `('${r.institution}', '${r.product}', '${r.purpose}')`).join(",\n  ")
   return `-- U-13: reads only. No rows means no gap.
 WITH required(kind, key, read_from) AS (VALUES
   ${values}

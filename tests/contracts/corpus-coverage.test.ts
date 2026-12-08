@@ -97,3 +97,13 @@ test('a bank term request set aside as not in use is not required', () => {
   const required = new Set(unconfirmedTermRequests().map((r) => `${r.institution}/${r.product}/${r.purpose}`))
   for (const r of setAside) assert.ok(!required.has(`${r.institution}/${r.product}/${r.purpose}`), `${r.institution}/${r.product}/${r.purpose}`)
 })
+
+// Requirements 15.11, accepted defect 3 (Elena, 9 Dec 2026, 00:15): OCBC's and UOB's own terms are set aside for the
+// first release. DBS is not: Elena reviews its rows.
+test('OCBC and UOB term requests are set aside for the first release; DBS stays required', () => {
+  const required = unconfirmedTermRequests().map((r) => r.institution)
+  assert.ok(!required.includes('ocbc') && !required.includes('uob'))
+  assert.ok(required.includes('dbs'))
+  assert.match(coverageSql(TODAY), /\('dbs', /)
+  assert.doesNotMatch(coverageSql(TODAY), /\('(ocbc|uob)', /)
+})
