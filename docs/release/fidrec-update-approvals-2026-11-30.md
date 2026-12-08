@@ -371,4 +371,24 @@ Then, in the tribunal's own words: its statement on disclosure through phishing 
 
 **Hold on quoting the decision (8 Dec).** The agent's report of the terms: eLitigation's Terms of Use (clauses 4.2 and 6.1) do not allow text from the site to be reproduced without written approval, and the Judiciary's terms allow no reuse for commercial purposes without written permission, apart from fair dealing. A paid pack is a commercial use. So no paragraph of the decision is quoted in a pack until the legal reviewer has answered, or the Judiciary has given written permission. T-1 to T-3 stay approved for use with whatever form is allowed. The fallback is a citation with paragraph numbers and a neutral summary of both halves, whose wording needs Elena's approval; a summary is never printed as a quotation.
 
-**Still open:** the screen wording for "Records you asked for" (R-1 to R-13, proposed by the agent on 8 Dec); the answer on quoting.
+**Elena's position on quoting (8 Dec, 14:00):** quoting the tribunal to set out a scam victim's position against a financial institution is fair dealing. Recorded as her position. The hold stays until she lifts it in her own words or the legal reviewer answers.
+
+### Screen wording for "Records you asked for" (U-26): approved by Elena, 8 Dec, 14:00
+
+Screens say "your bank" throughout.
+
+- **R-1, title:** "Records you asked for"
+- **R-2, intro:** "Your FIDReC pack lists each record you asked your bank for, what your bank answered, and what is still missing. Only the records that apply to your accounts are shown."
+- **R-3:** "When did you send your letter to the bank?" Help text: "The letter in your Bank dispute pack asks for these records." Choices: a date, or "I haven't sent it yet".
+- **R-4, short names:** "Logins", "Devices", "Digital token", "Changes to your account", "Alerts and codes", "Payments from your account", "Card payments", "Holds and blocks", "Your report to your bank", "Your balance", "What the records mean".
+- **R-5, question on each card:** "What did your bank do?"
+- **R-6, choices and what each prints in the pack:** "It gave these records" (Provided); "It gave some of them" (Provided in part); "It refused" (Declined (E#), with a document); "It said it has no record" (The institution states it holds no record); "No answer yet" (No answer).
+- **R-7, after "It refused":** "Which document from your bank shows this?" Help text: "Upload it first if it isn't here. Without a document from your bank, your pack says 'Not provided'."
+- **R-8, after "It said it has no record":** "Which document shows this? (optional)"
+- **R-9:** "The records you uploaded show: [parts]."
+- **R-10:** "Not in the records you uploaded: [parts]."
+- **R-11, before any records are uploaded:** "When you upload records from your bank, we'll show here what they contain."
+- **R-12:** button "Save"; confirmation "Saved. Your FIDReC pack uses these answers when it is made."
+- **R-13, on the FIDReC confirm step:** "Records you asked for: [n] of [n] answered." with a "Check them" link.
+
+**Still open:** the answer on quoting.
