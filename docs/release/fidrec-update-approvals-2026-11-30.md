@@ -348,7 +348,7 @@ The "(E#)" at the end is the record that shows the block, and is left out where 
 
 ## Part 10. Tribunal decision and the records table (U-25, U-26)
 
-Proposed by the reviewer, 8 Dec. **Approved by Elena, 8 Dec, 12:52:** T-9, the mapping of requests to account kinds, the table's place (after the three technical record sections, before the duties), and that the decision prints wherever a definition of gross negligence prints, always with T-3. **T-1 to T-8 are still awaiting her approval.** Nothing is built before approval. Quotations from the decision are taken only from the text Elena has verified, and are never altered.
+Proposed by the reviewer, 8 Dec. **Approved by Elena, 8 Dec, 12:52:** T-9, the mapping of requests to account kinds, the table's place (after the three technical record sections, before the duties), and that the decision prints wherever a definition of gross negligence prints, always with T-3. **T-1 to T-8 approved as written by Elena, 8 Dec (her reply to agent 2).** Nothing is built before the hold below is lifted. Quotations from the decision are taken only from the text Elena has verified, and are never altered.
 
 **T-1, line before the quotations:** "The Small Claims Tribunals considered gross negligence in a case of unauthorised card transactions after a phishing scam, *JGX v JGZ* [2026] SGSCT 11:"
 Then, in the tribunal's own words: its statement on disclosure through phishing (paragraphs 30 and 35); the test (paragraphs 32 to 34); what it found to be gross negligence (paragraphs 37 to 42).
@@ -369,4 +369,6 @@ Then, in the tribunal's own words: its statement on disclosure through phishing 
 
 **T-9, pointer to the facts (approved 8 Dec):** "The alerts the records show, and when the Complainant reported to the institution, are set out in the chronology and in the institution's record of logins, devices and alerts."
 
-**Still open:** T-1 to T-8; the screen wording for "Records you asked for" (the agent proposes).
+**Hold on quoting the decision (8 Dec).** The agent's report of the terms: eLitigation's Terms of Use (clauses 4.2 and 6.1) do not allow text from the site to be reproduced without written approval, and the Judiciary's terms allow no reuse for commercial purposes without written permission, apart from fair dealing. A paid pack is a commercial use. So no paragraph of the decision is quoted in a pack until the legal reviewer has answered, or the Judiciary has given written permission. T-1 to T-3 stay approved for use with whatever form is allowed. The fallback is a citation with paragraph numbers and a neutral summary of both halves, whose wording needs Elena's approval; a summary is never printed as a quotation.
+
+**Still open:** the screen wording for "Records you asked for" (R-1 to R-13, proposed by the agent on 8 Dec); the answer on quoting.
