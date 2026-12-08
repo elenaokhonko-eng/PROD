@@ -1870,6 +1870,15 @@ Plan `0.5c-512mb`, one instance, for staging web and production web.
   - Step 11 waits for Elena's decision.
 - Records, fingerprints, the downloaded functions and the undo SQL for steps 3 to 5 (not applied): `C:\guidebuoy-backups\release-2026-12-08\`, outside the repository.
 
+**Production release of #121, 8 Dec (runbook steps, each on Elena's go).**
+- **Step 2 (09:29 UTC):** #121 marked ready and merged into main with a merge commit, `b5a93f3` (parents `0994bc5` and `a6697a4`). The three required checks passed; the public UI check was still running. Main's tree is `7a8cc74`, the same as `a6697a4`. The gate run that the merge starts on main is being watched.
+- **Step 2a (Elena):** the latest production backup is from 7 Dec, 23:14 UTC (07:14 SGT, 8 Dec).
+- **Step 3:** migration `20261124120000_document_complainant_item` applied alone, in one transaction, through the session pooler, with its version recorded.
+  - Production now has 44 migrations, the newest `20261124120000`.
+  - `case_documents.complainant_item` exists: text, optional, with its check constraint and comment; no row has a value.
+  - `guidebuoyai.sg`, its `/pricing` page and `/api/health/live` answer 200.
+  - Undo: `undo-3-20261124120000.sql` in the release folder (not applied).
+
 **Production runbook (8 Dec).** The steps of 12.64 as a numbered runbook, with what Elena approves, the check and the undo for each: `docs/release/part-b-production-runbook-2026-12-08.md`. Merging #121 into main gives the same files as `a6697a4` (same tree, `7a8cc74`). Nothing is applied to production until Elena gives the go for each step.
 
 **Attempt 2: the Clerk "session not found" lines after 07:06 UTC (agent, 8 Dec).** The staging web log shows `[auth] Supabase token could not be minted` (Clerk 404, session not found) at 07:06:37.7, 07:06:45.8 and 07:06:54.1. It also shows an unhandled Clerk 404 error ("Session not found") in GET /api/cases/[id]/facts at 07:08:16.3, and the same error again at 07:24:23.1. Each line falls in the second the test before it ended (job log): the three runs of `new-account-onboarding.spec.ts:29` "a new account starts its case on the first attempt straight after sign-up" (07:06:37, 07:06:45, 07:06:53); `pack-first.spec.ts:49` "a new account starting at /pricing buys the bank pack" (07:08:16); and `remove-document.spec.ts:23` (07:24:23). Each test deletes its Clerk account in its `finally` block while its page is still open. Deleting the account ends its sessions, so a request the page still has in flight finds no session.
