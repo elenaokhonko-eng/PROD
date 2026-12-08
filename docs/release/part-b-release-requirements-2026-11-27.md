@@ -227,6 +227,20 @@ Elena: "considering we r not changing much - 1 fun run without errors is enough.
 - The three-run rule of 4.6 still applies to any release that touches case, facts, payment or pack logic.
 - First use: the guides (`feat/guides`), then L-37.
 
+### 4.8 The guides release: Elena's decisions (8 Dec, 18:55)
+
+Elena: "i dont want agent 1 to interfere with the packs at all this round. just implement guides and dont touch anything else." and "one run and me checking staging as second run is enough."
+
+- **Scope.** The session releasing the guides changes nothing in the packs in this round. The guides release holds `feat/guides` only.
+- **Gate.** One full gate run on the exact commit with staging on that commit, plus Elena's own check of staging (4.7). Her check includes the header menu on a phone and on a desktop, because the menu changes on every public page.
+- **Adjudication fee.** Every guide that gives FIDReC's adjudication fee says "S$50 plus GST". Guide 1 said "a S$50 fee" and is changed to match.
+- **Two statements about GuideBuoy's cases in guide 12**, confirmed true by Elena: the police investigation "was usually closed within weeks", and banks "have usually declined to release these records".
+- **"Reviewed by Elena Okhonko"** on guide 12 becomes true with her read on staging, which comes before production.
+- **Guide 1, "fact by fact".** The sentence that the FIDReC pack sets the bank's records and the evidence "against each framework, fact by fact" stays as written. Elena: "keep it anyway it will be true 100% in a few days anyway."
+- **The empty duties section.** The printing fix (the approved "No duty could be set out" sentence also prints when the note is there) is not made by the guides' session. It goes with the FIDReC update. Gate named by Elena for that fix: one run plus a hand check of an empty pack on staging. Where it ships inside the update, the update's own three-run gate covers it.
+- **Found on staging, counts only (agent, 8 Dec):** 18 of 73 FIDReC packs have no duties. Account transfers only: 2 of 53. Account and card together: 7 of 9. Payments of kind "other": 8 of 9. No confirmed payments: 1. Six of the 18 are SRF cases that should have had duties. The update must show that it sets out duties for these kinds of case.
+- **Open:** a "none" line under "Points for the Complainant" needs a sentence approved by Elena.
+
 
 ## 5. Approved wording
 
