@@ -103,7 +103,25 @@ export function citableClauseKeys(): string[] {
   ])].filter((key): key is string => Boolean(key)).sort()
 }
 
-export function requirements(today: IsoDate, from: IsoDate = EARLIEST_EVENT_DATE): Requirement[] {
+/**
+ * The bank clauses the required term requests read: those the person who confirmed a request named, otherwise those
+ * the request names. A request read by tags names none until it is confirmed (it is reported as unconfirmed).
+ */
+function termRequestClauseKeys(plan: { terms: Array<{ institution: string; product: string; purpose: string; clauseKeys?: string[] }> }): string[] {
+  const confirmed = new Map(plan.terms.map((t) => [`${t.institution}/${t.product}/${t.purpose}`, t.clauseKeys ?? []]))
+  return requiredTermRequests().flatMap((r) => {
+    const named = confirmed.get(`${r.institution}/${r.product}/${r.purpose}`)
+    if (named?.length) return named
+    const selector = (r as { selector?: { clause_keys?: string[] } }).selector
+    return selector?.clause_keys ?? []
+  })
+}
+
+export function requirements(
+  today: IsoDate,
+  from: IsoDate = EARLIEST_EVENT_DATE,
+  plan: { terms: Array<{ institution: string; product: string; purpose: string; clauseKeys?: string[] }> } = currentPlan(),
+): Requirement[] {
   const manifests = readManifests()
   const anyDate = new Set(manifests.filter((m) => m.manifest.document.as_of_rule === "any_date").map((m) => m.manifest.document.document_key))
   const seeds = new Map(readStatements().map((s) => [s.statement_key, s]))
@@ -113,7 +131,8 @@ export function requirements(today: IsoDate, from: IsoDate = EARLIEST_EVENT_DATE
       ? today
       : [from, FLOORS[key], ...documents.map((d) => SCHEME_CHECKED_FROM[d])].filter((d): d is IsoDate => Boolean(d)).sort().at(-1)!
   return [
-    ...citableClauseKeys().filter((key) => !SET_ASIDE_FOR_FIRST_RELEASE.has(documentOf(key)))
+    ...[...new Set([...citableClauseKeys(), ...termRequestClauseKeys(plan)])].sort()
+      .filter((key) => !SET_ASIDE_FOR_FIRST_RELEASE.has(documentOf(key)))
       .map((key): Requirement => ({ kind: "clause", key, from: start(key, [documentOf(key)]) })),
     // A statement the platform set aside (not-in-use.json) is read by no section, so it is not required.
     ...[...ALL_STATEMENT_KEYS].filter((key) => !setAside.has(key)).sort().map((key): Requirement => ({

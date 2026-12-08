@@ -63,6 +63,20 @@ test('a bank term request confirmed in a recorded confirmation is not counted as
   assert.equal(after.length, unconfirmedTermRequests(undefined, { terms: [] }).length - 1)
 })
 
+// The pack reads a bank's own clauses only from a verified version in force on the date (institution-terms.ts), so a
+// confirmed request whose clauses are not held on a date prints "not held" there.
+test('the clauses a required bank term request reads are required on every date', () => {
+  const clauses = (plan?: Parameters<typeof requirements>[2]) =>
+    new Set(requirements(TODAY, undefined, plan).filter((r) => r.kind === 'clause').map((r) => r.key))
+  // Named in the request itself.
+  for (const key of ['dbs.wallet_provisioning/important', 'dbs.wallet_provisioning/enable-control']) assert.ok(clauses({ terms: [] }).has(key), key)
+  // Named by the person who confirmed it; a request read by tags names none until then.
+  assert.ok(!clauses({ terms: [] }).has('dbs.accounts/b.15'))
+  assert.ok(clauses({ terms: [{ institution: 'dbs', product: 'account', purpose: 'fault_definition', clauseKeys: ['dbs.accounts/b.15'] }] }).has('dbs.accounts/b.15'))
+  // Not for a bank set aside for the first release.
+  assert.ok(![...clauses({ terms: [] })].some((k) => k.startsWith('ocbc.') || k.startsWith('uob.')))
+})
+
 test('U-13: nothing any section can cite is missing from the seeded verified corpus, on any date it can be read for', async () => {
   const gaps = await findGaps(createFakeClauseProvider(seededCorpus()), TODAY)
   const terms = unconfirmedTermRequests()
