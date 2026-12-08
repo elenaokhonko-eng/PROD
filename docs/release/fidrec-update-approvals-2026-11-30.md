@@ -346,9 +346,9 @@ Approved on 1 Dec and built in #149: "DBS's page 'Add Card to Mobile Wallet', as
 
 The "(E#)" at the end is the record that shows the block, and is left out where none does. "The sequence the records show" appears only inside the chronology, so no other part of the pack changes.
 
-## Part 10. Tribunal decision and the records table (U-25, U-26): wording awaiting Elena's approval
+## Part 10. Tribunal decision and the records table (U-25, U-26)
 
-Proposed by the reviewer, 8 Dec. Nothing here is built before approval. Quotations from the decision are taken only from the text Elena has verified, and are never altered.
+Proposed by the reviewer, 8 Dec. **Approved by Elena, 8 Dec, 12:52:** T-9, the mapping of requests to account kinds, the table's place (after the three technical record sections, before the duties), and that the decision prints wherever a definition of gross negligence prints, always with T-3. **T-1 to T-8 are still awaiting her approval.** Nothing is built before approval. Quotations from the decision are taken only from the text Elena has verified, and are never altered.
 
 **T-1, line before the quotations:** "The Small Claims Tribunals considered gross negligence in a case of unauthorised card transactions after a phishing scam, *JGX v JGZ* [2026] SGSCT 11:"
 Then, in the tribunal's own words: its statement on disclosure through phishing (paragraphs 30 and 35); the test (paragraphs 32 to 34); what it found to be gross negligence (paragraphs 37 to 42).
@@ -367,4 +367,6 @@ Then, in the tribunal's own words: its statement on disclosure through phishing 
 
 **T-8, the request:** "The Complainant asks that the institution provide the records marked 'Not provided' or 'Provided in part' above."
 
-**Open for Elena:** whether the decision prints for bank account payments too (with T-3); where the table sits in the approved order (the reviewer suggests after section 10, before the duties); the mapping of the eleven requests to account kinds.
+**T-9, pointer to the facts (approved 8 Dec):** "The alerts the records show, and when the Complainant reported to the institution, are set out in the chronology and in the institution's record of logins, devices and alerts."
+
+**Still open:** T-1 to T-8; the screen wording for "Records you asked for" (the agent proposes).

@@ -2111,3 +2111,38 @@ Elena: in every FIDReC case the deciding evidence is the institution's technical
 5. **Neutral words.** "Not provided" is the default. "Declined" prints only where a document from the institution shows it declined (the rule of W-7a). The pack does not say why a record matters to the outcome; the sections that set records beside the standards do that.
 6. **The FIDReC-stage request.** The FIDReC pack carries the list of what is still not provided, worded as a request for the records, for the Complainant to put to the institution through FIDReC.
 7. This needs new stored data (a migration), new screens for the answers, and new wording. It is designed and estimated before anything is built.
+
+### 15.10 Elena's decisions on U-25, U-26 and the merge (8 Dec, 12:52)
+
+Approved by Elena as the reviewer set them out.
+
+**Migrations and the merge**
+- Migration 7 (`20261205120000_standards_clause_nearest`) is approved to be on the update branch. Applying it anywhere still needs her go. Its header is corrected to say so. The update has eight migrations, not seven.
+- Pull request #154 (the merge of #121 at `72d6811` into the update, draft) is merged only after the reviewer's two points are answered and #121 is final: the description's paragraph on reopening is corrected; and a test shows whether a technical record or alert file that produced no fact under the old reader produces one under the new reader, so that the confirm step reopens.
+- New item for the later list: a pack already made is never marked out of date when the facts behind it change.
+
+**U-25**
+- The decision prints wherever the pack prints a definition of gross negligence, always with T-3 (it was a card case; it does not bind FIDReC).
+- Item 5 is a pointer, not a repeat. T-9 approved.
+- Before anything is built, the agent reports what eLitigation's terms of use say about reproducing grounds of decision.
+
+**U-26**
+- (a) The FIDReC pack itself is the second request. The table shows the bank-stage request and answer; the pack carries the request for what is still missing. Answers that arrive after filing wait for "make a pack again" (L-26).
+- (b) The answers are not part of the confirmed facts. The pack reads them when it is made, and the FIDReC confirm step shows them.
+- (c) The records reader is extended for the parts it cannot see today (device type, how a token activation was verified, the alert threshold, payments held or declined, when the report was recorded, the balance, the meaning of codes). It goes in the same prompt version as the switch, so cases are read again once.
+- (d) The bank letter lists only the requests that apply to the kind of account. The approved sentences are unchanged.
+- (e) No digital token row for an e-wallet.
+- (f) The table sits after the three technical record sections (8 to 10 of 15.2) and before the duties.
+- (g) Mapping approved:
+
+| Request | Bank account | Card | Card in a mobile wallet | E-wallet |
+|---|---|---|---|---|
+| Logins; Devices; Changes to my account; Alerts and codes; Holds and blocks; My report; The meaning of each column and code | yes | yes | yes | yes |
+| Digital token | yes | yes | yes | no |
+| Payments from my account | yes | no | no | yes |
+| Card payments | no | yes | yes, with its wallet part | no |
+| The balance | yes | no | no | yes |
+
+- Screen wording for "Records you asked for" is proposed by the agent for Elena's approval. Nothing is built for U-25 or U-26 yet.
+
+**Order of work on the update:** #121 released; #154 merged; F-1, L-30, L-31, L-29, L-33; U-25; U-26. L-17, L-26 and L-32 wait. L-18 and L-25 wait for Elena's decisions.
