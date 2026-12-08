@@ -26,4 +26,4 @@ Prepared 8 Dec 2026 from requirements 12.64, while gate attempt 3 on `a6697a4` r
 
 **Not known until step 1:** which Edge function versions production runs, and what production's settings hold. The old web (`59f5420`) calls `get_case_product_readiness_v1` with the same name between steps 4 and 7. It has not been tested against the new definition, but paid packs are off on production during those steps.
 
-**Later, not part of this runbook:** L-39 (time limits on the page's requests), the first change after #121 is in production. L-40: raise production web's plan before the ads are expanded.
+**Later, not part of this runbook:** L-39 to L-43, in that order, are the first changes after #121 is in production (browser time limit on the save, request log lines, server time limits, one token call per facts request, production plan before the ads are expanded); then L-44 and L-45.
