@@ -1,6 +1,6 @@
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import { PAYMENT_ALERTS_EVIDENCE_TYPE } from "../_shared/facts/update/alerts.ts";
-import { createClient } from "https://esm.sh/@supabase/supabase-js@2.49.1";
+import { createClient, type SupabaseClient } from "https://esm.sh/@supabase/supabase-js@2.49.1";
 import {
   authorizeHarborEdgeRequest,
   HarborEdgeAuthError,
@@ -16,6 +16,7 @@ import {
   buildFidrecPackInput,
   type CaseDocument,
   documentQuotables,
+  dutiesMissing,
   dutyFailures,
   numberClauses,
   regulatoryQuery,
@@ -265,7 +266,7 @@ Deno.serve(async (req) => {
           alertFileUploaded: caseDocuments.some((d) => d.evidenceType === PAYMENT_ALERTS_EVIDENCE_TYPE),
           institutionCode: await institutionCode(supabase, facts),
           ipLocations: await caseIpLocations(supabase, case_id, facts),
-          provider: createDbClauseProvider((fn, args) => supabase.rpc(fn, args)),
+          provider: createDbClauseProvider(async (fn, args) => await supabase.rpc(fn, args)),
           termRequests: createDbTermRequestSource(async (institution, product, purpose) => {
             const { data, error } = await supabase
               .from("institution_term_requests")
@@ -341,6 +342,8 @@ ${JSON.stringify(input, null, 2)}`;
           ]
           : []),
       ],
+      // Clauses given and no duty set out: asked once more, then delivered with the approved sentence (Elena, 8 Dec).
+      retryChecks: (prose) => dutiesMissing(prose, clauses),
       generate: (previousFailures) =>
         chatJson(
           {
@@ -383,6 +386,7 @@ ${JSON.stringify(input, null, 2)}`;
       evidence_documents: evidenceIndex.length,
       clauses_retrieved: clauses.length,
       duties: result.output.institution_duties.length,
+      retry_checks: result.retryChecks ?? [],
       // Counts only (switch on): sections printed, clauses pinned, run flags.
       ...(update
         ? { update_sections: update.rendered.sections.length, update_citations: update.rendered.citations.length, update_flags: update.rendered.flags.length }
@@ -397,6 +401,12 @@ ${JSON.stringify(input, null, 2)}`;
       }),
     };
     if (result.source === "fallback") console.warn(`FIDReC pack not completed: ${JSON.stringify(review)}`);
+    // Delivered with clauses and no duty after the second attempt: logged as its own event, counts and IDs only.
+    if (result.source === "model" && result.retryChecks?.includes("duties_missing")) {
+      console.warn(`FIDReC pack delivered with no duty: ${JSON.stringify({ case_id, clauses_retrieved: clauses.length, attempts: result.attempts })}`);
+      const { error: noDutyErr } = await supabase.from("analytics_events").insert({ event_name: "fidrec_pack_no_duty_after_retry", event_data: review });
+      if (noDutyErr) console.error(`FIDReC pack review log failed: ${noDutyErr.code ?? "unknown"}`);
+    }
     const { error: reviewErr } = await supabase.from("analytics_events").insert({
       event_name: result.source === "fallback" ? "fidrec_pack_fixed_wording" : "fidrec_pack_generated",
       event_data: review,
@@ -490,7 +500,7 @@ async function retrieveClauses(
   })), instruments, CLAUSE_COUNT));
 }
 
-type ServiceClient = ReturnType<typeof createClient>;
+type ServiceClient = SupabaseClient;
 
 // The update's sections (switch on only): the institution's code as the corpus knows it, for its own terms.
 async function institutionCode(supabase: ServiceClient, facts: SnapshotFacts): Promise<string | null> {

@@ -173,7 +173,7 @@ function requestDate(input: SectionInput): { date: IsoDate; source: "card_disput
 function denialLine(w: SectionWriter, input: SectionInput, row: PaymentRow, clause: ClauseAsOf, condition: string): void {
   const device = deviceStatement(input, row.event);
   const record = [
-    `The complainant disputes the payment of ${money(row.payment)} on ${formatDate(row.payment.date)} as not made or authorised by them.`,
+    `The complainant disputes the payment of ${money(row.payment)} on ${formatDate(row.payment.date!)} as not made or authorised by them.`,
     device,
   ].filter(Boolean).join(" ");
   compare(w, 
@@ -360,8 +360,8 @@ async function mastercardPayment(w: SectionWriter, input: SectionInput, row: Pay
     chargeback,
     [
       asked
-        ? `The complainant disputes the payment of ${money(row.payment)} on ${formatDate(row.payment.date)} and contacted the institution about it on ${formatDate(asked.date)}.`
-        : `The complainant disputes the payment of ${money(row.payment)} on ${formatDate(row.payment.date)}. The records provided do not show when they contacted the institution about it.`,
+        ? `The complainant disputes the payment of ${money(row.payment)} on ${formatDate(row.payment.date!)} and contacted the institution about it on ${formatDate(asked.date)}.`
+        : `The complainant disputes the payment of ${money(row.payment)} on ${formatDate(row.payment.date!)}. The records provided do not show when they contacted the institution about it.`,
       deviceStatement(input, row.event),
     ].filter(Boolean).join(" "),
     `Under ${sectionRef(chargeback)}, ${condition} is available where the cardholder contacted the issuer saying the payment was not authorised.`,

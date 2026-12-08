@@ -133,7 +133,7 @@ Deno.serve(async (req) => {
           documentTypes: ((evidenceRows ?? []) as EvidenceDocument[])
             .filter((d) => d.processing_status === "ready")
             .map((d) => d.verified_document_type),
-          provider: createDbClauseProvider((fn, args) => supabase.rpc(fn, args)),
+          provider: createDbClauseProvider(async (fn, args) => await supabase.rpc(fn, args)),
           generatedOn: new Date(Date.now() + 8 * 3_600_000).toISOString().slice(0, 10),
         });
       } catch (error) {

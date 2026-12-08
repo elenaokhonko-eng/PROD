@@ -86,7 +86,7 @@ async function writeFidrecPack(builder: PackDocument, pack: FidrecPackWithUpdate
     }
   }
   for (const [title, items, none] of [
-    ["Points for the Complainant", pack.arguments_for_claimant, null],
+    ["Points for the Complainant", pack.arguments_for_claimant, APPROVED.noClaimantPoint],
     ["Points for the institution", pack.arguments_for_institution, APPROVED.noInstitutionPoint],
   ] as const) {
     if (!items?.length && !none) continue
@@ -99,7 +99,7 @@ async function writeFidrecPack(builder: PackDocument, pack: FidrecPackWithUpdate
   }
   await builder.addSubHeading("The institution’s duties and what the records show")
   if (pack.duties_note) await builder.addParagraph(pack.duties_note)
-  if (!pack.institution_duties?.length && !pack.duties_note) await builder.addParagraph(APPROVED.noDutySetOut)
+  if (!pack.institution_duties?.length) await builder.addParagraph(APPROVED.noDutySetOut)
   for (const duty of pack.institution_duties ?? []) {
     await builder.addBullet(`${duty.text} (${[...duty.clause_ids, ...duty.evidence_ids].join(", ")})`)
   }
