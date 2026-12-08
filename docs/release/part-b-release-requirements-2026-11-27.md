@@ -2468,3 +2468,31 @@ Approved by Elena as the reviewer set them out.
 - Screen wording for "Records you asked for" is proposed by the agent for Elena's approval. Nothing is built for U-25 or U-26 yet.
 
 **Order of work on the update:** #121 released; #154 merged; F-1, L-30, L-31, L-29, L-33; U-25; U-26. L-17, L-26 and L-32 wait. L-18 and L-25 wait for Elena's decisions.
+
+### 15.11 The update brought forward: the first release (Elena, 8 Dec, 18:40 to 23:42)
+
+Elena, 18:40: "yes i will just bring fidrec update forward - strip it off of anything else then". This replaces the order of work at the end of 15.10 for the first release of the update. The guides are released first; staging passes to the update when Elena says the guides are out.
+
+**In the first release**
+
+- The update merged with #121 (`feat/fidrec-update`, which holds `main` at `b5a93f3`).
+- F-1, the payment date rule.
+- The update's pack sections on the documents already verified.
+- **The card scheme section (Visa and Mastercard).** Elena, 22:42: "can we then release with cards? … i really do not want to code custom code … card payments must be there". She reviews the 42 card scheme rows (Visa 29, Mastercard 13). No code is built to leave the section out. The section prints her reviewed statements with the rule number and edition, not the schemes' own wording.
+- The printing fix: the approved "No duty could be set out" sentence prints whenever the duties section would otherwise be empty, with or without the note; and the approved "Points for the Complainant" line (4.8).
+- The retry: where a pack has clauses and no duty, one more attempt with the failure named. If that is also empty the pack is delivered with the approved sentence, and the event is logged. A pack never shows "could not be completed" for this reason.
+- The corpus check (U-13), and the type errors on the update's Edge functions fixed, with `deno check` clean before staging.
+- The DBS terms section only if Elena's review of its rows is saved.
+
+**Not in the first release**
+
+- U-25 and U-26; L-17, L-18, L-25, L-26, L-29 to L-34.
+- **Duties drawn from the verified clauses when the AI sets out none** (the agent's option (a)). With the switch on, the duties section already prints the time-stamped points whenever a payment is an account transfer, an e-wallet payment or a Singapore card payment. Later list. No wording is approved for it.
+- **Payments of kind "other".** No rule covers them. No change: the retry, then the approved sentence. Later list.
+
+**Accepted defects for the first release** (Elena, 23:42: "yes keep it as defect for now - I am fine - it will be accepted defect for all validation runs - to be released right after")
+
+1. **Card payments before the first editions held.** The oldest editions held start on 13 May 2025 (Mastercard) and 7 June 2025 (Visa). U-13 checks the schemes from those dates. An earlier card payment prints the two lines approved in the approvals file, Part 12. This is a known, labelled exception to 15.4. Earlier editions: right after the first release.
+2. **FSM-N13 and FSM-N14.** Out of the first release. FSM-N13 is set aside in U-13 and in the staging runbook's flag check. Where the institution is a payment service provider, the pack prints no MAS notices section, heading included. This is a defect against 4.5, accepted for the validation runs, to be fixed right after: verify the FSM-N13 manifest, choose the paragraph the records are set beside, and hold FSM-N14.
+
+**Also for the later list (agent, 8 Dec):** deploying an Edge function does not type-check it; two functions on production fail `deno check` today (counts in the agent's report).

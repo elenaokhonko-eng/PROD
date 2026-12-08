@@ -401,3 +401,12 @@ Both were approved on 1 Dec and built that day (commit `50a2a478`, merged with #
 
 - **The bank letter's line after the refund sentences**, where "Remedy sought" prints: "I also ask you to give me the findings of your investigation, and to confirm which alerts, checks or holds applied to these payments." The letter asks for the money once. Where "Remedy sought" does not print, the full sentence stays: "I ask you to review the disputed payments and restore my funds, to give me the findings of your investigation, and to confirm which alerts, checks or holds applied to these payments." (`supabase/functions/_shared/facts/remedy.ts`)
 - **"Remedy sought" sits above the executive summary** in both packs, on screen and in the files, so it is on page one whatever the summary's length.
+
+## Part 12. Card payments before the first edition held (approved by Elena, 8 Dec, 23:42)
+
+Elena: "yes agree with these statements - they are complete". The second was drafted in the lanes review of 24 Nov and left open there; neither was on record as approved before now.
+
+- **X-1. Card scheme section**, once for each payment date not covered: "This pack does not hold [scheme]'s rules as in force on [date]." The code's line read "in force on"; it changes to "as in force on" to match X-2. No statement and no comparison prints for that date.
+- **X-2. Chronology:** "This pack does not hold [scheme]'s rules as in force on [payment date]. The nearest edition held is dated [date]. The lines below are from that edition."
+
+The card scheme section sets the record beside a rule, so it sets nothing beside a rule that was not in force. The chronology describes the process and names the edition it uses. See requirements 15.11.
