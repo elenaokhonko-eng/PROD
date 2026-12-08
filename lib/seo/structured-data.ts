@@ -98,17 +98,64 @@ export function founderJsonLd(): JsonLd | null {
   }
 }
 
-// Guides (brief W1 §O): the article and its place in the site.
-export function articleJsonLd(guide: { slug: string; title: string; description: string; reviewedOn: string; reviewedBy: string }): JsonLd {
+// Guides (brief W1 §O): the article and its place in the site. Everything here is also on the page: the title, the
+// short answer shown first, the reviewer and the review date, and the official sources.
+export function articleJsonLd(guide: {
+  slug: string
+  title: string
+  description: string
+  answer?: string
+  reviewedOn: string
+  reviewedBy: string
+  sources?: readonly { label: string; url: string }[]
+}): JsonLd {
+  const url = `${SITE_ORIGIN}/guides/${guide.slug}`
   return {
     '@context': 'https://schema.org',
     '@type': 'Article',
     headline: guide.title,
     description: guide.description,
-    url: `${SITE_ORIGIN}/guides/${guide.slug}`,
+    ...(guide.answer ? { abstract: guide.answer } : {}),
+    url,
+    mainEntityOfPage: url,
+    inLanguage: 'en-SG',
+    isAccessibleForFree: true,
+    datePublished: guide.reviewedOn,
     dateModified: guide.reviewedOn,
+    author: { '@id': ORGANIZATION_ID },
     reviewedBy: { '@type': 'Person', name: guide.reviewedBy },
     publisher: { '@id': ORGANIZATION_ID },
+    ...(guide.sources?.length ? { citation: guide.sources.map((source) => ({ '@type': 'CreativeWork', name: source.label, url: source.url })) } : {}),
+  }
+}
+
+// A guide's "Questions people ask", as the page shows them. Null when the guide has none.
+export function guideFaqJsonLd(slug: string, questions: readonly { question: string; answer: string }[]): JsonLd | null {
+  if (!questions.length) return null
+  return {
+    '@context': 'https://schema.org',
+    '@type': 'FAQPage',
+    url: `${SITE_ORIGIN}/guides/${slug}`,
+    mainEntity: questions.map((item) => ({
+      '@type': 'Question',
+      name: item.question,
+      acceptedAnswer: { '@type': 'Answer', text: item.answer },
+    })),
+  }
+}
+
+// The guides index: every published guide, in the order the page lists them.
+export function guideListJsonLd(guides: readonly { slug: string; title: string }[]): JsonLd {
+  return {
+    '@context': 'https://schema.org',
+    '@type': 'ItemList',
+    name: 'Guides for scam and bank dispute cases in Singapore',
+    itemListElement: guides.map((guide, index) => ({
+      '@type': 'ListItem',
+      position: index + 1,
+      name: guide.title,
+      url: `${SITE_ORIGIN}/guides/${guide.slug}`,
+    })),
   }
 }
 

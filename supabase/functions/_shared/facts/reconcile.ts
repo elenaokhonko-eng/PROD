@@ -443,6 +443,29 @@ function merge(key: FactKey, a: unknown, b: unknown): unknown {
   return a;
 }
 
+// A payment is read only from a statement (12.44), so for payments a document source is a statement.
+const fromStatement = (sources: FindingValue["sources"]) => sources.some((s) => s.sourceType === "document");
+
+// F-1 (requirements 14.2, Elena, 7 Dec 2026). Two lists that agree are the same payments, paired one to one. For each
+// pair the version with a date is kept; where both or neither has one, the statement's version is kept. A missing date
+// still matches any date, so the lists agree; before this the first source's list was kept whole, and a story read
+// without the date printed "Date not given" beside a statement that showed it. The list follows the statement's order.
+function mergeTransactions(a: Transaction[], aStatement: boolean, b: Transaction[], bStatement: boolean): Transaction[] {
+  const { pairs } = matchTransactions(a, b);
+  const preferB = bStatement && !aStatement;
+  const pick = (own: Transaction, other: Transaction | undefined, preferOther: boolean): Transaction => {
+    if (!other) return own;
+    if (Boolean(own.date) !== Boolean(other.date)) return own.date ? own : other;
+    return preferOther ? other : own;
+  };
+  if (preferB) {
+    const fromB = new Map(pairs.map(([i, j]) => [j, i]));
+    return b.map((t, j) => pick(t, fromB.has(j) ? a[fromB.get(j)!] : undefined, false));
+  }
+  const fromA = new Map(pairs);
+  return a.map((t, i) => pick(t, fromA.has(i) ? b[fromA.get(i)!] : undefined, false));
+}
+
 function assertsExistence(key: FactKey, value: unknown): boolean {
   if (key === "transactions") return (value as Transaction[]).length > 0;
   if (key === "total_loss") return (value as Money).amount > 0;
@@ -502,7 +525,9 @@ function reconcileKey(key: FactKey, input: readonly FactCandidate[]): { findingT
     const sources = (candidate as TogetherCandidate).sources ?? [{ sourceType: candidate.sourceType, sourceRef: candidate.sourceRef }];
     const group = groups.find((g) => equivalent(key, g.value, candidate.value));
     if (group) {
-      group.value = merge(key, group.value, candidate.value);
+      group.value = key === "transactions"
+        ? mergeTransactions(group.value as Transaction[], fromStatement(group.sources), candidate.value as Transaction[], fromStatement(sources))
+        : merge(key, group.value, candidate.value);
       group.sources.push(...sources);
     } else {
       groups.push({ value: candidate.value, sources: [...sources] });
