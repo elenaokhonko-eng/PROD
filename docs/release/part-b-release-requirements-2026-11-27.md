@@ -1696,6 +1696,27 @@ No change to the test or the product, no gate run. Measured on staging (`72d6811
 |---|---|---|---|
 | 1 | 47874868074, started 17:07 UTC 7 Dec | Both OpenAI keys HTTP 200; 38 test cases recreated, other records unchanged; the two fixture secrets updated 17:07 UTC; branch at `72d6811` | **Real failure: runs stopped.** 152 passed, 1 failed, 111 skipped. Failed: `pack-first.spec.ts:106` "signed in with no case, every pack button ends inside the dashboard", chromium-1440. The FIDReC button on `/pricing` reached `/app/pack/fidrec`, but `[data-pack-first="fidrec"] [data-fidrec-offer]` was not found in 120 s ("element(s) not found"). Not a click outside the viewport, so not void under 12.65. `paid-pack-journeys.spec.ts` passed in this run, including "the free evaluation, then the FIDReC pack" (3.3 min). Log and encrypted evidence kept outside the repository. No rerun. |
 
+**Attempt 1: what the run's recording shows (8 Dec).** The test is signed in as a new account with no case. It clicks the bank button on `/pricing`, goes to Stripe and comes back without paying, and My cases shows "No saved cases yet". It then clicks the FIDReC button on `/pricing`. `/app/pack/fidrec` showed "We couldn't open the payment step" with Try again for the whole 120 s. The offer never appeared. Requests from the trace (UTC, 7 Dec):
+
+| Time | Request | Status | Duration |
+|---|---|---|---|
+| 18:01:24.0 | POST /api/cases/pack-first (bank) | 200 | 1,341 ms; case `94ef4491`, `owned: false` |
+| 18:01:25.5 | PUT /api/cases/`94ef4491`/responses | 200 | 833 ms |
+| 18:01:26.4 | POST /api/payments/create-checkout-session | 200 | 1,801 ms; Stripe checkout opened 18:01:28 |
+| 18:01:33.4 | GET /app (back from Stripe) | 200 | 2,210 ms |
+| 18:01:39.4 | GET /app/pack/fidrec | 200 | 215 ms |
+| 18:01:41.9 | POST /api/cases/pack-first (FIDReC) | 500 | 864 ms; empty reply, no content type |
+
+No further case or payment request until the test timed out at 18:03:46: no PUT, no payment status request, no checkout request.
+
+**Staging web log, 18:01 to 18:04 UTC.** One error, at 18:01:42.720: "Failed to load product readiness", thrown from `loadProductReadiness` inside POST /api/cases/pack-first. The route does not catch it, so the reply was an empty 500 and not its JSON error. No refusal line (no `case_start`, no limits). The Stripe check for the unfinished bank checkout did not run on that page load: pack-first does not call Stripe, and the page never reached the checkout request.
+
+**The hidden record.** The account had the case the bank step opened (`94ef4491`: opened for a pack, no story, answers saved, checkout created). Reuse by the FIDReC step is inferred, not shown: the error comes after the case was opened, `open_pack_case_v1` returns the account's oldest case still waiting for its story, and no limit check ran.
+
+**Staging database log, 18:01 to 18:06 UTC (Elena, 8 Dec).** `open_pack_case_v1` at 18:01:42 answered 200. No `get_case_product_readiness_v1` call followed for that request. 417 successes and no 5xx in the window. So the readiness read never reached Supabase: a connection failure from the web app, not a database error and not something that depends on the case.
+
+**Not known.** Why the connection from the web app failed at that moment: the app's error replaced the original one, so nothing records it. Whether it happens again is not known either. Fix on a branch from `72d6811` (not deployed): the readiness read logs which kind of failure it was, pack-first returns its JSON error, and one second attempt covers a failed connection. No manual reproduction, because the database log shows nothing that depends on the case.
+
 ## 13. What one real case needs (counts only, 29 Nov)
 
 A former client's document set, used with her consent, was measured by the reviewer outside the repository. Nothing from the documents is recorded here except counts and layout types: no names, file names, amounts, dates or references. The set is the case this release and the update have to be able to process on production.
