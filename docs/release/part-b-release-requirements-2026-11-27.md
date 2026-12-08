@@ -1717,6 +1717,13 @@ No further case or payment request until the test timed out at 18:03:46: no PUT,
 
 **Not known.** Why the connection from the web app failed at that moment: the app's error replaced the original one, so nothing records it. Whether it happens again is not known either. Fix on a branch from `72d6811` (not deployed): the readiness read logs which kind of failure it was, pack-first returns its JSON error, and one second attempt covers a failed connection. No manual reproduction, because the database log shows nothing that depends on the case.
 
+**The fix (Elena approved, 8 Dec).** Branch `fix/readiness-read-failure`, merged into `release/part-b-fixes` as `a6697a4`; each commit has its failing test first (`tests/contracts/product-readiness-read.test.ts`).
+- `b5e534a`: a failed readiness read is logged before it throws. The line gives the kind of failure, the case ID, the product, and the error's code and scrubbed message through `safeErrorText`; nothing from the error's details. The kind is "connection" when supabase-js reports status 0, or when there is no SQLSTATE or PGRST code. Otherwise it is "database".
+- `a9810d8`: POST /api/cases/pack-first returns `pack_case_failed` with 500 when the read fails, not an empty reply. The page shows the same message as before; no new wording.
+- `88ad47c`: one second attempt when the read fails, a failed connection included, then it throws as before. Each failed attempt is logged with its kind and number. A second read is safe in every caller: the pack step, the pack page, the capabilities API, and checkout before its reservation. The read only reads.
+
+Contract and release tests: 913 passed, 0 failed at `a6697a4`; typecheck and lint clean. Staging: web and worker deployed on `a6697a4`. No migration, no function and no settings change. To go back: `72d6811`.
+
 ## 13. What one real case needs (counts only, 29 Nov)
 
 A former client's document set, used with her consent, was measured by the reviewer outside the repository. Nothing from the documents is recorded here except counts and layout types: no names, file names, amounts, dates or references. The set is the case this release and the update have to be able to process on production.
@@ -1820,6 +1827,7 @@ Requirements recorded now and built after both releases. Not to be built in #121
 | L-32 | **The confirm screen can show an older state than the server.** The screen said "Everything is confirmed" while the server refused with "Some facts still need an answer"; the Confirm button is greyed out only when the screen itself knows a payment is unticked, so the screen was showing an earlier fact check. Not reproduced yet; Render keeps no request logs and the server does not record refusals. Recheck of 72d6811, case 0293dd15. Also seen by the agent on 7 Dec (case 5c4e699a, bank step): for about 5 to 10 seconds after "Remove", the screen showed "Your facts haven't changed" with Continue greyed out and "Checking your facts…", before the facts reopened; the server refused the old facts throughout (HTTP 409). Elena, 7 Dec: recorded here, not a fail of item 1. | Elena, 7 Dec |
 | L-33 | **The paid-pack test checks the browser window after Back.** `paid-pack-journeys.spec.ts` ("the free evaluation, then the FIDReC pack"): after Stripe and Back, check that the window is not 0 px and fail with a clear message naming it, instead of a 30 s "outside of the viewport". For the FIDReC update. 12.71. | Elena, 8 Dec |
 | L-34 | **Find what in the real flow sets off the 0 px window.** 1 in 10 Backs from Stripe in Chromium on staging, 0 in 100 on a bare page, 0 in 10 in iPhone Safari; the window stays 0 for the tab and the browser stops drawing (12.71). For the FIDReC update. | Elena, 8 Dec |
+| L-35 | **Other read-only database calls have no second attempt on a lost connection.** Gate run 47874868074 (12.72): one readiness read never reached the database. That read now gets one second attempt (`a6697a4`); the app's other read-only database calls still fail on the first lost connection. | Elena, 8 Dec |
 
 ### 14.1 L-15: Elena's decisions and approved wording (6 Dec)
 
