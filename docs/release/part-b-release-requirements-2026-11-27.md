@@ -1901,6 +1901,11 @@ Plan `0.5c-512mb`, one instance, for staging web and production web.
   - Each deployed function, downloaded back, matches `b5a93f3` file for file, its shared files included.
   - Function log: not read. The Supabase connector has no permission on production, and the other way in is the CLI's stored sign-in, which is not copied. A function starts on its first call, so a start-up error shows on the first call after the deploy.
   - Records: `step6-functions-before.json`, `step6-functions-after.json`, `step6-deploy.log` and `functions-after\` in the release folder. Undo: redeploy the copies in `functions-before\` (59f5420) with the same sign-in settings.
+- **Step 7 (09:55 UTC):** `b5a93f3` deployed to the production web app and worker (both on `59f5420` before). Worker live at 09:56:36 UTC, web at 09:58:21 UTC.
+  - `/api/health/live` answers 200 `{"ok":true}`; the home page and `/pricing` answer 200; `/app`, opened as a page while signed out, goes to sign-in (307).
+  - Web log since 09:55:30 UTC: 205 lines, worker 19; no error line at start.
+  - The pages show the packs on sale, not "Coming shortly": production reads `PAID_STAGES_ENABLED` as on. Elena: packs open is the intended state.
+- **Before step 9 (one read-only read on Elena's go):** production has no row in `case_purchases`, ever: no purchase and no checkout session since 7 Dec 00:00 UTC, from anyone. The production web log is watched for checkout, webhook and pack failures while Elena makes her two test purchases.
 
 **Production runbook (8 Dec).** The steps of 12.64 as a numbered runbook, with what Elena approves, the check and the undo for each: `docs/release/part-b-production-runbook-2026-12-08.md`. Merging #121 into main gives the same files as `a6697a4` (same tree, `7a8cc74`). Nothing is applied to production until Elena gives the go for each step.
 
