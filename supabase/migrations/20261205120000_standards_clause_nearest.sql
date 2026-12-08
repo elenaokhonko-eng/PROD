@@ -1,5 +1,6 @@
 -- FIDReC pack update, Lane 6 (assembly): the "nearest version held" read (brief v5 3.2 rule 6; lanes review of
--- 24 Nov 2026, Decision 12). Needs Elena's approval before it is merged or applied anywhere.
+-- 24 Nov 2026, Decision 12). Approved by Elena to be on the branch (8 Dec 2026) and merged into feat/fidrec-update.
+-- Applying it to any hosted database (staging or production) still needs Elena's go.
 --
 -- get_clause_nearest_v1(p_clause_key, p_on_date): exactly what the contract's fake provider does
 -- (supabase/functions/_shared/facts/update/contract.ts, nearestClause):
