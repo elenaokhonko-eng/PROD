@@ -1841,6 +1841,35 @@ Plan `0.5c-512mb`, one instance, for staging web and production web.
 
 **Series on `a6697a4` complete (8 Dec, 09:01 UTC): three counted runs (attempts 1, 2 and 3) in three of six attempts.** Attempts 1 and 3 count under the 0 px rule; attempt 2 counts under the lost-connection rule. No real failure. The 0 px window has now appeared in this test on chromium-1440 in attempts 1 and 3 and in run 47781300635 (L-33, L-34).
 
+**Runbook step 1 on production, read only (Elena's go, 8 Dec; agent, 09:05 to 09:20 UTC).** Database read in a read-only transaction through the session pooler; stored files read in memory only. Nothing changed.
+- Migrations: 43, newest `20261121120000_fidrec_pack`, as the runbook expects.
+- `case_documents.complainant_item` and `cases.pack_first_at`: absent. `open_pack_case_v1` and `fill_pack_case_v1`: absent. `get_case_product_readiness_v1(uuid, text)`: present, executable by `service_role` only; its definition is saved for the undo.
+- The eight Edge functions on production:
+
+  | Function | Version | Deployed |
+  |---|---|---|
+  | `bright-function` | v4 | 23 Nov |
+  | `evidence_processed_v2` | v2 | 23 Nov |
+  | `run_bank_pack_v1` | v1 | 23 Nov |
+  | `run_case_extract_v4` | v3 | 23 Nov |
+  | `run_fidrec_pack_v1` | v1 | 23 Nov |
+  | `run_case_decision_v1` | v3 | 23 Nov |
+  | `run_report_selfserve_v1` | v2 | 19 Nov |
+  | `backfill_embeddings_v1` | v1 | 11 Nov |
+
+  All eight were downloaded, each into its own folder, and every file of each matches `59f5420`. So undoing step 6 means deploying `59f5420`'s functions, and the downloads are the same files. Not in the release: `ai_model_health_v1` v3 (23 Nov) and `url_catalogue` v1 (11 Nov).
+- **Found:** `verify_jwt` differs by function, and is the same on production and staging. It is on for `run_bank_pack_v1`, `run_fidrec_pack_v1` and `ai_model_health_v1`, and off for the rest. The repository sets none, and the CLI deploys with it on by default. Runbook step 6 now keeps each function's setting.
+- **Found:** staging's deployed functions are not exactly `a6697a4`.
+  - `bright-function`, `run_bank_pack_v1` and `run_fidrec_pack_v1` lack the two L-27 wording entries that `ce53061` (7 Dec) added to `_shared/facts/approved-wording.ts`. No Edge function reads them, so the functions behave the same.
+  - Staging's `backfill_embeddings_v1` (8 Nov) has an older `_shared/safe-error.ts`. The other seven run `a6697a4`'s `safe-error.ts` on staging.
+  - Every other file matches `a6697a4`.
+- Step 1(b), counts only:
+  - Rule: a PDF of 3 pages or more with under 500 characters of stored text per page.
+  - Production holds 9 ready documents, all PDF; all 9 opened.
+  - **1 short document, in 1 case.** None between 500 and 1,000 characters per page.
+  - Step 11 waits for Elena's decision.
+- Records, fingerprints, the downloaded functions and the undo SQL for steps 3 to 5 (not applied): `C:\guidebuoy-backupselease-2026-12-08\`, outside the repository.
+
 **Production runbook (8 Dec).** The steps of 12.64 as a numbered runbook, with what Elena approves, the check and the undo for each: `docs/release/part-b-production-runbook-2026-12-08.md`. Merging #121 into main gives the same files as `a6697a4` (same tree, `7a8cc74`). Nothing is applied to production until Elena gives the go for each step.
 
 **Attempt 2: the Clerk "session not found" lines after 07:06 UTC (agent, 8 Dec).** The staging web log shows `[auth] Supabase token could not be minted` (Clerk 404, session not found) at 07:06:37.7, 07:06:45.8 and 07:06:54.1. It also shows an unhandled Clerk 404 error ("Session not found") in GET /api/cases/[id]/facts at 07:08:16.3, and the same error again at 07:24:23.1. Each line falls in the second the test before it ended (job log): the three runs of `new-account-onboarding.spec.ts:29` "a new account starts its case on the first attempt straight after sign-up" (07:06:37, 07:06:45, 07:06:53); `pack-first.spec.ts:49` "a new account starting at /pricing buys the bank pack" (07:08:16); and `remove-document.spec.ts:23` (07:24:23). Each test deletes its Clerk account in its `finally` block while its page is still open. Deleting the account ends its sessions, so a request the page still has in flight finds no session.
