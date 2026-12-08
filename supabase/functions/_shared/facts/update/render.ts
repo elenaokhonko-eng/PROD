@@ -97,7 +97,7 @@ export interface RenderedUpdate {
 // Fixed wording
 // ---------------------------------------------------------------------------------------------------------------
 
-// wording awaiting Elena's approval: the section headings.
+// W-1, settled by the pack order Elena approved on 30 Nov 2026 (requirements 15.2): the section headings.
 export const SECTION_HEADINGS: Record<SectionId, string> = {
   access_records: "The institution's record of logins, devices and alerts",
   card_authentication_records: "The institution's record of how the card payments were approved",
@@ -369,7 +369,7 @@ function conductText(c: ConductLine, evidenceIds: string[], r: SectionRefs): str
   return `${doc.name} ${doc.plural ? "refer" : "refers"} to ${topic} in ${clauseWords(c.clauseKey, pinned?.clauseRef ?? null)}${refs([pinned?.id])}.`;
 }
 
-// wording awaiting Elena's approval: an activity in the 12-hour block, in words.
+// W-5 and W-9, approved by Elena, 30 Nov 2026: an activity in the 12-hour block, in words.
 function activityWords(a: TwelveHourActivity, cards: readonly CardAuthEvent[]): string {
   if (a.source.fact === "access_events") return ACCESS_EVENT_WORDS[a.source.kind];
   if (a.source.kind === "wallet_provisioned") return "Card added to a mobile wallet";

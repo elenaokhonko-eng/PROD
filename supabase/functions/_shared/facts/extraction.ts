@@ -889,7 +889,7 @@ function parseSection8Facts(
     const currency = typeof m.currency === "string" && m.currency.trim() ? m.currency.toUpperCase() : "SGD";
     return normaliseMoney(typeof m.amount === "number" ? m.amount : String(m.amount), currency);
   };
-  const entries = <T>(field: string, parse: (e: Record<string, unknown>) => T | null) =>
+  const entries = <T extends object>(field: string, parse: (e: Record<string, unknown>) => T | null) =>
     list(out[field])
       .map((raw) => {
         const e = (raw && typeof raw === "object" ? raw : {}) as Record<string, unknown>;

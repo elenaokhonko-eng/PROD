@@ -113,11 +113,10 @@ export async function fidrecPackBody(builder: PackDocument, pack: FidrecPackWith
   }
   // Each side's position and its points, together.
   const claimant = pack.arguments_for_claimant ?? []
-  if (pack.claimant_position || claimant.length) {
-    await builder.addSubHeading("The Complainant’s position")
-    if (pack.claimant_position) await builder.addParagraph(pack.claimant_position)
-    for (const item of claimant) await builder.addBullet(withIds(item.text, [...item.evidence_ids, ...(item.clause_ids ?? [])]))
-  }
+  await builder.addSubHeading("The Complainant’s position")
+  if (pack.claimant_position) await builder.addParagraph(pack.claimant_position)
+  if (!claimant.length) await builder.addParagraph(APPROVED.noClaimantPoint)
+  for (const item of claimant) await builder.addBullet(withIds(item.text, [...item.evidence_ids, ...(item.clause_ids ?? [])]))
   const institution = pack.arguments_for_institution ?? []
   await builder.addSubHeading("The institution’s position")
   if (pack.institution_position) await builder.addParagraph(pack.institution_position)
@@ -143,7 +142,7 @@ export async function fidrecPackBody(builder: PackDocument, pack: FidrecPackWith
   const times = byId(DUTY_TIMES)?.lines ?? []
   await writeLines(builder, times)
   if (pack.duties_note) await builder.addParagraph(pack.duties_note)
-  if (!pack.institution_duties?.length && !pack.duties_note && !times.length) await builder.addParagraph(APPROVED.noDutySetOut)
+  if (!pack.institution_duties?.length && !times.length) await builder.addParagraph(APPROVED.noDutySetOut)
   for (const duty of pack.institution_duties ?? []) await builder.addBullet(`${duty.text} (${[...duty.clause_ids, ...duty.evidence_ids].join(", ")})`)
   for (const source of pack.regulatory_sources ?? []) {
     await builder.addParagraph(`${source.id}: ${[source.source, source.clause_ref, source.title].filter(Boolean).join(", ")}`)

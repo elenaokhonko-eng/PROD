@@ -4,6 +4,7 @@
 // "Remedy sought" (section 2) is not printed until its sentences are approved (U-2). Synthetic cases only.
 
 import assert from 'node:assert/strict'
+import { readFileSync } from 'node:fs'
 import test from 'node:test'
 import { inflateRawSync } from 'node:zlib'
 
@@ -134,10 +135,52 @@ test('a pack made with the switch off keeps today’s order and its evidence che
   assert.equal(list.at(-1), 'Evidence checklist')
 })
 
+// Requirements 7a9fe78 and 4.8 (Elena, 8 Dec 2026): the approved sentence prints whenever there are no duties, with
+// the PB-23 note or without it, so the note never points at duties that are not there. Synthetic packs only.
+const NO_DUTY = 'No duty could be set out from the matched rule clauses and the documents.'
+const PB23_NOTE = 'Synthetic note: the duties below are listed because FIDReC can consider how the institution handled the case.'
+const DUTIES = 'The institution’s duties and what the records show'
+
+test('no duties and a note: the note, then the approved sentence (switch off)', async () => {
+  const { update_sections: _s, update_citations: _c, ...off } = pack
+  const lines = between(await write({ ...off, institution_duties: [], regulatory_sources: [], duties_note: PB23_NOTE }), DUTIES)
+  assert.deepEqual(lines.slice(0, 2), [PB23_NOTE, NO_DUTY])
+})
+
+test('no duties and a note: the note, then the approved sentence (switch on, no time-stamped points)', async () => {
+  const sections = update_sections.filter((s) => s.id !== 'duty_time_checks')
+  const lines = between(await write({ ...pack, update_sections: sections, institution_duties: [], regulatory_sources: [], duties_note: PB23_NOTE }), DUTIES)
+  assert.deepEqual(lines.slice(0, 2), [PB23_NOTE, NO_DUTY])
+})
+
+test('the pack page shows the approved sentence whenever there are no duties, note or not', () => {
+  const view = readFileSync('components/state-machine/layer3/fidrec-pack-view.tsx', 'utf8')
+  assert.match(view, /\{!pack\.institution_duties\?\.length \? <p className="text-sm">\{APPROVED\.noDutySetOut\}<\/p> : null\}/)
+  assert.doesNotMatch(view, /!pack\.duties_note \?/)
+})
+
 test('the sequence lines reach the pack with their times and without their step numbers as entries', () => {
   const { sections } = renderUpdateSections([{
     sectionId: 'account_access_sequence', citations: [], flags: [],
     lines: [{ kind: 'text', text: 'Token activated.', step: 2, evidenceIds: ['E4'], clauseKeys: [], at: '2025-07-03T21:06' } as never],
   }])
   assert.deepEqual(sections[0].lines, [{ kind: 'bullet', text: '2. Token activated. (E4)', entry: 'Token activated. (E4)', at: '2025-07-03T21:06' }])
+})
+
+// Requirement 4.8 (Elena, 8 Dec 2026, taken from the parked d9f8b243): "Points for the Complainant" with no point
+// prints its approved line, as the points for the institution do, with the switch off and on. Synthetic packs only.
+const NO_CLAIMANT_POINT = 'No point for the Complainant could be set out from the documents.'
+
+test('no point for the Complainant: the approved line (switch off)', async () => {
+  const { update_sections: _s, update_citations: _c, ...off } = pack
+  assert.deepEqual(between(await write({ ...off, arguments_for_claimant: [] }), 'Points for the Complainant'), [NO_CLAIMANT_POINT])
+})
+
+test('no point for the Complainant: the approved line under the position (switch on)', async () => {
+  assert.deepEqual(between(await write({ ...pack, arguments_for_claimant: [] }), 'The Complainant’s position'), ['The Complainant position text.', NO_CLAIMANT_POINT])
+})
+
+test('the pack page shows the approved line when there is no point for the Complainant', () => {
+  const view = readFileSync('components/state-machine/layer3/fidrec-pack-view.tsx', 'utf8')
+  assert.match(view, /<Arguments title="Points for the Complainant" items=\{pack\.arguments_for_claimant\} none=\{APPROVED\.noClaimantPoint\} \/>/)
 })
