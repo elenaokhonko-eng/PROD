@@ -1,0 +1,64 @@
+// U-13 (requirements section 15.4): fails while any clause or statement a section can cite is missing from the seeded
+// verified corpus for a date it can be read for. It is meant to fail until the corpus is complete.
+
+import assert from 'node:assert/strict'
+import test from 'node:test'
+
+import { createFakeClauseProvider, type ClauseProvider } from '../../supabase/functions/_shared/facts/update/contract.ts'
+import { buildFidrecUpdate } from '../../supabase/functions/_shared/facts/update/assemble.ts'
+import { citableClauseKeys, coverageSql, findGaps, requirements, seededCorpus, unconfirmedTermRequests } from '../../scripts/standards/coverage.ts'
+import { evidenceIndex, GENERATED_ON, snapshotFacts } from './fidrec-pack-update-cases.ts'
+import { FIDREC_UPDATE_CASES } from '../fixtures/fidrec-update/index.ts'
+
+const TODAY = new Date(Date.now() + 8 * 3_600_000).toISOString().slice(0, 10)
+
+test('the list of what can be cited is complete: no section reads a key that is not on it', async () => {
+  const clauses = new Set(citableClauseKeys())
+  const statements = new Set(requirements(TODAY).filter((r) => r.kind === 'statement').map((r) => r.key))
+  const asked = new Set<string>()
+  const real = createFakeClauseProvider(seededCorpus())
+  const recording: ClauseProvider = {
+    ...real,
+    getClauseAsOf: (key, date) => (asked.add(`clause ${key}`), real.getClauseAsOf(key, date)),
+    getNearestClause: (key, date) => (asked.add(`clause ${key}`), real.getNearestClause(key, date)),
+    getStatementAsOf: (key, date) => (asked.add(`statement ${key}`), real.getStatementAsOf(key, date)),
+  }
+  for (const c of FIDREC_UPDATE_CASES) {
+    await buildFidrecUpdate({
+      facts: snapshotFacts(c), evidenceIndex: evidenceIndex(c), institutionCode: null, ipLocations: [], provider: recording,
+      generatedOn: GENERATED_ON, firstClauseNumber: 1,
+    })
+  }
+  assert.ok(asked.size > 20, 'the cases exercise the reads')
+  const unlisted = [...asked].filter((a) => {
+    const [kind, key] = a.split(' ')
+    return !(kind === 'clause' ? clauses : statements).has(key)
+  })
+  assert.deepEqual(unlisted, [])
+})
+
+test('the query for an environment’s database only reads, and asks for the same requirements', () => {
+  const sql = coverageSql(TODAY)
+  assert.doesNotMatch(sql, /\b(insert|update|delete|alter|create|drop|grant|truncate)\b/i)
+  for (const r of requirements(TODAY)) assert.ok(sql.includes(`'${r.key}'`), r.key)
+})
+
+test('a database that holds none of the bank term requests does not pass them', () => {
+  const sql = coverageSql(TODAY)
+  const requests = unconfirmedTermRequests()
+  assert.ok(requests.length > 0)
+  // Every request the repository holds is asked for by name: an empty table is a gap, not a pass.
+  for (const r of requests) assert.ok(sql.includes(`('${r.institution}', '${r.product}', '${r.purpose}')`), `${r.institution}/${r.product}/${r.purpose}`)
+  assert.match(sql, /NOT EXISTS \(SELECT 1 FROM public\.institution_term_requests/)
+})
+
+test('U-13: nothing any section can cite is missing from the seeded verified corpus, on any date it can be read for', async () => {
+  const gaps = await findGaps(createFakeClauseProvider(seededCorpus()), TODAY)
+  const terms = unconfirmedTermRequests()
+  assert.deepEqual(
+    gaps.map((g) => `${g.kind} ${g.key}`),
+    [],
+    `${gaps.length} clauses or statements have dates with nothing to read; run scripts/standards/check-coverage.ts for the dates`,
+  )
+  assert.equal(terms.length, 0, `${terms.length} bank term requests are not confirmed`)
+})
