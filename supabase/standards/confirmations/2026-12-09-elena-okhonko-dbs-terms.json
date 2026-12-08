@@ -1,0 +1,55 @@
+{
+  "$comment": "From Elena's DBS term review page (dbs-term-review.html), answers saved 9 December 2026 at 01:07: rows 1, 11 and 17, each answered 'Correct' to the proposed reading. Her notes are kept word for word. Row 6 (answered 'Wrong') is recorded from her correction in 2026-12-09-elena-okhonko-dbs-row-6.json; rows 23 and 24 (wallet) wait for her answer on authentication.",
+  "by": "Elena Okhonko",
+  "at": "2026-12-09T01:07:51+08:00",
+  "term_confirmations": [
+    {
+      "institution": "dbs",
+      "product": "account",
+      "purpose": "fault_definition",
+      "request_sha256": "d447d4a7db646b537294ef69f724959c81d9e80f4cf36c46e04735b123caaa5b",
+      "outcome": "uses_undefined",
+      "term": "negligence",
+      "clauses": [
+        {
+          "manifest": "dbs.accounts.2026-12-01.json",
+          "clause_key": "dbs.accounts/b.15",
+          "text_sha256": "4d1442d13e15bd3e273e7bdd08fdbae82c07531ee749c8b277167beb6817bb96"
+        }
+      ],
+      "note": "yes correct. "
+    },
+    {
+      "institution": "dbs",
+      "product": "credit_card",
+      "purpose": "fault_definition",
+      "request_sha256": "3c190470e9a77de4fef477f1783bc8cb22cb8145428c2319893ccfbaa6c30e2f",
+      "outcome": "uses_undefined",
+      "term": "negligence",
+      "clauses": [
+        {
+          "manifest": "dbs.credit_card_agreement.2026-06-30.json",
+          "clause_key": "dbs.credit_card_agreement/3",
+          "text_sha256": "bc14d11f53fb8f7b3ae4de80eea5669e42b3792ba633733821bd0e13d9adab38"
+        }
+      ],
+      "note": "clause 3.3 actually can be quoted for cards stolen or lost or unauthorised transactions on them where they are considered theft. victim needs to assist the bank in the recovery of the unauthorised charges incurred and furnish a police report accompanied by written confirmation of the loss and theft or unauthroised disclosure. bank needs to be satisfied that such loss theft or unauthorised disclosure is not due to your negligence or default. Phishing scam as SCT Judiciary decided is not negligence. so based on DBS own clause 3 credit card terms fault definition - victims who can show police report and that they reported immidiately and that assisted in recovery and they were not negligent - should be limited to liability of only $100. "
+    },
+    {
+      "institution": "dbs",
+      "product": "debit_card",
+      "purpose": "fault_definition",
+      "request_sha256": "5c478c18be878b3da4ac74b6c7387cb07b2c1b535ad3fce6b07dcb65f7ec6d92",
+      "outcome": "uses_undefined",
+      "term": "negligence",
+      "clauses": [
+        {
+          "manifest": "dbs.debit_card_agreement.undated.json",
+          "clause_key": "dbs.debit_card_agreement/3",
+          "text_sha256": "9c56016458cd0d8c10b5a363ddbee28d9b91260060af08d73164fdc67f1c3763"
+        }
+      ],
+      "note": "again this is the correct paragraph to quote for DBS own debit and credit card liability limitations for victims of unauthorised transactions. "
+    }
+  ]
+}
