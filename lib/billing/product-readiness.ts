@@ -1,5 +1,6 @@
 import type { SupabaseClient } from "@supabase/supabase-js"
 import { bankPackEnabled, paidStagesEnabled } from "@/lib/billing/paid-stages"
+import { safeErrorText } from "@/lib/server/safe-error"
 
 // Whether a case may buy a pack (Elena, 13 Nov 2026; docs/release/stage2-plan.md §3a). The packs are sold on their
 // own, and both need only a story (or a case opened for the pack): since CR-2 (27 Nov 2026) the FIDReC pack is sold
@@ -57,10 +58,25 @@ export async function loadProductReadiness(
   caseId: string,
   product: ReadinessProductKey,
 ): Promise<ProductReadiness> {
-  const { data, error } = await service.rpc("get_case_product_readiness_v1", {
+  const { data, error, status } = await service.rpc("get_case_product_readiness_v1", {
     p_case_id: caseId,
     p_checkout_product_key: product,
   })
-  if (error) throw new Error("Failed to load product readiness")
+  if (error) {
+    console.error(
+      `[product-readiness] read failed (${readFailureKind(error, status)}) case=${caseId} product=${product}: ${safeErrorText(error)}`,
+    )
+    throw new Error("Failed to load product readiness")
+  }
   return parseProductReadiness(data)
+}
+
+/**
+ * Gate run 47874868074 (12.72): a read that never reached the database looked the same as one the database refused.
+ * supabase-js reports a failed fetch with status 0 and the fetch error's own code (usually none, sometimes a system
+ * code such as ECONNRESET); a database or PostgREST refusal carries a SQLSTATE or PGRST code.
+ */
+export function readFailureKind(error: { code?: unknown }, status: number): "connection" | "database" {
+  const code = typeof error.code === "string" ? error.code : ""
+  return status !== 0 && /^(PGRST\d+|[0-9A-Z]{5})$/.test(code) ? "database" : "connection"
 }
