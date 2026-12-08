@@ -17,6 +17,7 @@ import {
   type IsoDate,
   NAMED_CLAUSE_KEYS,
 } from "../../supabase/functions/_shared/facts/update/contract.ts"
+import { SRF_TERM_CLAUSE_KEY } from "../../supabase/functions/_shared/facts/remedy.ts"
 import { SCHEME_ANCHOR_CLAUSE_KEYS } from "../../supabase/functions/_shared/facts/rules/account-access-sequence.ts"
 import { CARD_DISPUTE_RULE_CLAUSE_KEYS } from "../../supabase/functions/_shared/facts/rules/card-dispute-checks.ts"
 import { EUPG_EXAMPLES_CLAUSE_KEY } from "../../supabase/functions/_shared/facts/rules/customer-fault-definitions.ts"
@@ -76,6 +77,8 @@ export function citableClauseKeys(): string[] {
     ...Object.values(SCHEME_ANCHOR_CLAUSE_KEYS),
     ...CARD_DISPUTE_RULE_CLAUSE_KEYS,
     EUPG_EXAMPLES_CLAUSE_KEY,
+    // B-3a: the SRF remedy line reads the term from the clause itself (assemble.ts).
+    SRF_TERM_CLAUSE_KEY,
     ...Object.values(INDUSTRY_PRACTICE_CLAUSE_KEYS),
     // A printed statement is cited by the clauses it rests on, so each is read too (card scheme drafts included).
     ...[...readStatements(), ...readStatements(SCHEME_STATEMENTS_DIR)].flatMap((s) => s.clause_keys),
