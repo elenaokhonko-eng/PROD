@@ -1833,7 +1833,7 @@ Plan `0.5c-512mb`, one instance, for staging web and production web.
 
 **Attempt 1, condition (a), now met.** "The free evaluation, then the FIDReC pack" passed on chromium-1440 in attempt 2 (run 48003985502). Attempt 1 counts.
 
-**Count after attempt 2: two counted runs (attempts 1 and 2); two of six attempts used, so four left; one more counted run needed.**
+**Count after attempt 2: two counted runs (attempts 1 and 2); two of six attempts used, so four left; one more counted run needed.** (Elena agreed the count on 8 Dec: four attempts were left before attempt 3.)
 
 | Attempt | Run | Before the run | Result |
 |---|---|---|---|
@@ -1846,6 +1846,8 @@ Plan `0.5c-512mb`, one instance, for staging web and production web.
 - The tests do not expect it, and do not see it either. Every check had passed before the account was deleted, and nothing waits for these requests.
 - **It did not happen at 07:01:27 to 07:01:31 in the failing test.** That test revoked its session (not the account) at about 07:00, then signed in again with a new session at 07:01:24. Its answered requests (07:01:26 to 07:01:29) and its Clerk calls at 07:02:08 and 07:02:51 used that new session. The database log shows the save, the job-status reads and the extract completed, which needs both token calls to have succeeded. The web log has no `[auth]` line and no error from 07:00:02 to 07:04:44. A failed token call is answered with 401 or 500; the three requests received no answer at all. Its own account was deleted only in its `finally` block, after the 120 s timeout.
 - The unhandled error writes Clerk's trace ID and the session ID ("No session was found with id …") to the log.
+
+**Elena, 8 Dec: order after the release, and the runbook.** Order after #121 is in production: L-37 (agent 2), then L-39 (agent 1), then the guides. The runbook adds: (a) before the migrations, Elena confirms production's latest backup and its time; (b) in the settings step, Elena confirms in Stripe's live mode that the production webhook endpoint exists and is enabled, and that `STRIPE_WEBHOOK_SECRET` is that endpoint's secret; (c) how the code names Stripe prices, and the settings that differ between staging and production, names only; (d) the migrations, the functions, and web and worker are done back to back in one sitting. Step 1 (read only) runs on her go, after attempt 3 counts; nothing before that. Step 9 uses her own account and the made-up document set. The two section 2 items left out of the first version are settled in the runbook: the short-text count stays as step 1(b), and re-reading those documents is step 11, outside the release sitting; the count of unconfirmed differences is dropped, because no confirmed snapshot on production can hold one.
 
 ## 13. What one real case needs (counts only, 29 Nov)
 
