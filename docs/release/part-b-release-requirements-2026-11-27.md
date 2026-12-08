@@ -217,6 +217,17 @@ After Stripe, "My cases" shows "Confirming your payment" until the purchase is r
 - Staging is on the exact commit the gate tests.
 - Every deploy and every migration needs Elena's go in her own words. Production needs a separate one.
 
+### 4.7 Gate for a content-only release (Elena, 8 Dec, 18:37)
+
+Elena: "considering we r not changing much - 1 fun run without errors is enough."
+
+- A release that changes only public page content (guide pages, public page wording) and no case, facts, payment or pack logic needs **one full gate run with no real failure**, on the exact commit, with staging on that commit, plus Elena's read of the new content on staging.
+- A run whose only failure is one of the kinds 12.65 lets count (the 0 px window; a lost connection with the server's work complete) still needs its interrupted test to pass in another run, so in that case a second run is made.
+- Everything else in 4.6 stands: no test gets a retry; every deploy needs Elena's go; production is a separate decision.
+- The three-run rule of 4.6 still applies to any release that touches case, facts, payment or pack logic.
+- First use: the guides (`feat/guides`), then L-37.
+
+
 ## 5. Approved wording
 
 Approved by Elena on the dates shown. Use exactly as written.
