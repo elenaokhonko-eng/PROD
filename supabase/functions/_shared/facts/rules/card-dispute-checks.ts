@@ -515,7 +515,7 @@ export const buildCardDisputeComparison: SectionBuilder = async (input) => {
       recordRow(w, input, row);
       if (!probe) {
         if (!notHeld.has(row.onDate)) {
-          say(w, `This pack does not hold ${SCHEME_NAME[scheme]}'s rules in force on ${formatDate(row.onDate)}.`);
+          say(w, `This pack does not hold ${SCHEME_NAME[scheme]}'s rules as in force on ${formatDate(row.onDate)}.`);
           notHeld.add(row.onDate);
         }
         continue;

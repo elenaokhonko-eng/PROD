@@ -287,7 +287,7 @@ test('payments before the scheme version held: "not held" and a clause_not_held 
   const early = { ...cardOnlyCase.data, payments: cardOnlyCase.data.payments.map((p) => ({ ...p, date: '2023-12-31' })) }
   const r = await run(early)
   assert.deepEqual(comparisons(r), [])
-  assert.ok(texts(r).includes("This pack does not hold Visa's rules in force on 31 December 2023."))
+  assert.ok(texts(r).includes("This pack does not hold Visa's rules as in force on 31 December 2023."))
   assert.equal(texts(r).filter((t) => t.startsWith('This pack does not hold')).length, 1)
   assert.deepEqual(r.flags, [{ code: 'clause_not_held', key: V.cardAbsent, onDate: '2023-12-31' }])
   assert.equal(texts(r).includes(SCHEME_STANDING_SENTENCE), false)
