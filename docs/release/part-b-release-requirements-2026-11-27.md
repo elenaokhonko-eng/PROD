@@ -1839,6 +1839,8 @@ Plan `0.5c-512mb`, one instance, for staging web and production web.
 |---|---|---|---|
 | 3 | 48017213579, started 08:11 UTC 8 Dec (Elena's go, 8 Dec) | Both OpenAI keys HTTP 200; 38 test cases recreated, other records unchanged; the two fixture secrets updated 08:11 UTC; branch and staging web and worker at `a6697a4` | Running |
 
+**Production runbook (8 Dec).** The steps of 12.64 as a numbered runbook, with what Elena approves, the check and the undo for each: `docs/release/part-b-production-runbook-2026-12-08.md`. Merging #121 into main gives the same files as `a6697a4` (same tree, `7a8cc74`). Nothing is applied to production until Elena gives the go for each step.
+
 ## 13. What one real case needs (counts only, 29 Nov)
 
 A former client's document set, used with her consent, was measured by the reviewer outside the repository. Nothing from the documents is recorded here except counts and layout types: no names, file names, amounts, dates or references. The set is the case this release and the update have to be able to process on production.
