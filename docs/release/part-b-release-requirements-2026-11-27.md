@@ -1662,6 +1662,8 @@ Staging, Stripe test mode, made-up cases. Elena found no blocker. Every step don
 
 **Rule change (Elena, 8 Dec, during the series on `a6697a4`), in her words.** A run whose only failure is the 0 px window (12.65, second kind) counts as a clean run, provided (a) the interrupted test passes in another run of this series on the same commit, and (b) every test that did not run because of that failure also passes in another run of the series. A run void for the network buffer fault still does not count. Any other failure is real: stop, no rerun. Three counted runs, at most six attempts. "Two void runs in a row, stop" no longer applies to the 0 px kind.
 
+**Rule change (Elena, 8 Dec, after attempt 2 on `a6697a4`), in her words.** A run whose only failure is a lost connection counts as a clean run where the evidence shows all of: (i) the staging database log shows the server completed every request the browser was waiting for; (ii) Render shows no restart, failed health check or replaced instance in those minutes; (iii) the interrupted test passes in another run of the series on the same commit; (iv) every test that did not run because of it also passes in another run. Any other failure is real: stop, no rerun. Three counted runs, at most six attempts.
+
 **Run 47682042212 is void** under this rule (12.64: one failure, `ERR_NO_BUFFER_SPACE` in `page.goto` before the page loaded; 527 passed; no product check failed; log in `C:\guidebuoy-backups\gate-artifacts\47682042212\`). Two full clean runs on `b8c632f` are still needed. Moving the public UI job to Linux comes with the FIDReC update (#135 does it there), not with #121.
 
 ### 12.66 Gate run 47685389763 on `b8c632f`: a real failure; stopped (7 Dec)
@@ -1808,6 +1810,35 @@ GET /api/cases/`f57b54be`/facts was not sent after the click: the page reloads t
 
 **Attempt 1 under the changed rule.** Its only failure is the 0 px window (`paid-pack-journeys.spec.ts:127`, "the free evaluation, then the FIDReC pack", chromium-1440). No test went unrun because of it: the run lists the same 264 tests as the full run 47874868074, with the same 111 skipped by design. The skipped tests are other projects' copies of chromium-1440-only tests, stage 1 tests while paid stages are on, and handshakes not run in this lane. The next test in the same file ran and passed. A fully clean run reads 153 passed, 0 failed, 111 skipped; attempt 1 reads 152 passed, 1 failed, 111 skipped. Condition (b) is met. Condition (a) is met when "the free evaluation, then the FIDReC pack" passes on chromium-1440 in another run of this series on `a6697a4`; attempt 1 then counts.
 
+**Attempt 2: what the staging database log shows (Elena, 8 Dec).** For case `f57b54be`: at 07:01:32 UTC the case was read, finding `5bafa1f7` read and updated, and the confirmation event inserted, so the save completed. The job-status reads completed at 07:01:31 to 07:01:32. The extract committed at 07:01:33. After 07:01:35 the web app made no database call until the next test at 07:03:39. The server finished all three requests; the answers never reached the browser.
+
+**Attempt 2: the connection, from the recording (agent, 8 Dec).** Every staging request answered between 07:01:21 and 07:01:31 went over HTTP/3 to one server address. The three unanswered requests (extract 07:01:27.314, save 07:01:31.582, job-status 07:01:31.835) have no answer, no server address, no timing and no error: the recording shows no connection closed or reset; they simply never ended. The facts reload sent at 07:01:27.312 was answered at about 07:01:31.35, so the connection worked until then. The recording does not name the connection a request used, so that all three were on one connection is likely but not shown. Requests to Clerk (HTTP/2, another address) were answered at 07:02:08 and 07:02:51.
+
+**Attempt 2: Render, staging web, 07:00 to 07:05 UTC.** No restart, replaced instance, failed health check or deploy (no event between the deploy ending at 05:39:40 and 09:00).
+
+| UTC minute | CPU (of 0.5) | Memory (of 512 MB) | 200 answers | 500 answers | Instance |
+|---|---|---|---|---|---|
+| 07:01 | 0.018 | 435 MB | 115 | 0 | `-vc4ng` |
+| 07:02 | 0.014 | 435 MB | 64 | 0 | `-vc4ng` |
+| 07:03 | 0.001 | 435 MB | 27 | 0 | `-vc4ng` |
+| 07:04 | 0.013 | 435 MB | 22 | 0 | `-vc4ng` |
+
+Plan `0.5c-512mb`, one instance, for staging web and production web.
+
+**Decision (Elena, 8 Dec): release, then fix.** Render shows no restart or freeze, and the staging database log shows the server completed all three requests, so attempt 2 was a lost connection between the browser and staging.
+
+**Rule change (Elena, 8 Dec, after attempt 2 on `a6697a4`), in her words.** A run whose only failure is a lost connection counts as a clean run where the evidence shows all of: (i) the staging database log shows the server completed every request the browser was waiting for; (ii) Render shows no restart, failed health check or replaced instance in those minutes; (iii) the interrupted test passes in another run of the series on the same commit; (iv) every test that did not run because of it also passes in another run. Any other failure is real: stop, no rerun. Three counted runs, at most six attempts.
+
+**Attempt 2 under the rule.** (i) Met: the database log shows the save, the job-status reads and the extract completed. (ii) Met: no restart, failed health check or replaced instance (table above). (iii) Met: "session expiry, two tabs, double-click, refresh mid-generation, changed answers and a removed document" passed on chromium-1440 in attempt 1 (run 47996559549). (iv) Met: no test went unrun; attempt 2 lists the same 264 tests, with the same 111 skipped by design. Attempt 2 counts.
+
+**Attempt 1, condition (a), now met.** "The free evaluation, then the FIDReC pack" passed on chromium-1440 in attempt 2 (run 48003985502). Attempt 1 counts.
+
+**Count after attempt 2: two counted runs (attempts 1 and 2); two of six attempts used, so four left; one more counted run needed.**
+
+| Attempt | Run | Before the run | Result |
+|---|---|---|---|
+| 3 | 48017213579, started 08:11 UTC 8 Dec (Elena's go, 8 Dec) | Both OpenAI keys HTTP 200; 38 test cases recreated, other records unchanged; the two fixture secrets updated 08:11 UTC; branch and staging web and worker at `a6697a4` | Running |
+
 ## 13. What one real case needs (counts only, 29 Nov)
 
 A former client's document set, used with her consent, was measured by the reviewer outside the repository. Nothing from the documents is recorded here except counts and layout types: no names, file names, amounts, dates or references. The set is the case this release and the update have to be able to process on production.
@@ -1915,6 +1946,8 @@ Requirements recorded now and built after both releases. Not to be built in #121
 | L-36 | **A pack already made is never marked out of date when the facts behind it change.** The case page shows a finished pack by its status alone, and the PDF and Word downloads read only the stored pack (`dashboard-client.tsx`; `fidrec-pack` and `bank-pack` download routes). Only the free evaluation carries the "Your facts changed since this evaluation" mark. Found while checking what the update's switch does to packs already made (`check/switch-readiness`, `switch-readiness.test.ts` (b)). Any new wording needs Elena's approval. With L-26. | Elena, 8 Dec |
 | L-37 | **Public page wording, shipped straight after #121 reaches production and before the ads are expanded** (Elena, 8 Dec; 14.3). Wording only: the FIDReC time-limit line and the fourth step of the route strip | A review of the homepage copy, 8 Dec |
 | L-38 | **Search and AI search indexing is verified on the live site, not only in the code** (Elena, 8 Dec; 14.4). The code already serves robots.txt, a sitemap and named rules for AI crawlers; nothing shows that the live site, Cloudflare, Google and Bing agree with it | An outside review of the homepage, 8 Dec |
+| L-39 | **First change after #121 is in production: a time limit on the page's requests.** The save, the facts reload, job-status and the extract call each get a time limit. After it, the page re-reads the facts and continues if the save is there, or says plainly what to do. Today the page waits with no limit: in gate attempt 2 (12.72) the server completed all three requests, the answers never reached the browser, and the screen stayed on "Saving…". | Elena, 8 Dec |
+| L-40 | **Staging and production web run at about 85% of a 512 MB limit.** Raise production's plan before the ads are expanded. | Elena, 8 Dec |
 
 ### 14.1 L-15: Elena's decisions and approved wording (6 Dec)
 
