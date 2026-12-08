@@ -28,7 +28,7 @@ import { MAS_NOTICE_ROUTES } from "../../supabase/functions/_shared/facts/rules/
 import { currentPlan } from "./confirm-run.ts"
 import type { ConfirmationPlan } from "./confirmations.ts"
 import { type Manifest, readManifest } from "./manifest.ts"
-import { MANIFEST_DIR, readStatements } from "./seeds.ts"
+import { MANIFEST_DIR, readNotInUse, readStatements } from "./seeds.ts"
 
 /**
  * The earliest event date checked: the day the SRF Guidelines and the amended E-Payments Guidelines took effect. An
@@ -91,13 +91,15 @@ export function requirements(today: IsoDate, from: IsoDate = EARLIEST_EVENT_DATE
   const manifests = readManifests()
   const anyDate = new Set(manifests.filter((m) => m.manifest.document.as_of_rule === "any_date").map((m) => m.manifest.document.document_key))
   const seeds = new Map(readStatements().map((s) => [s.statement_key, s]))
+  const setAside = new Set((readNotInUse().statements ?? []).map((s) => s.statement_key))
   const start = (key: string, documents: string[]) =>
     READ_AT_GENERATION.has(key) || (documents.length && documents.every((d) => anyDate.has(d)))
       ? today
       : FLOORS[key] && FLOORS[key] > from ? FLOORS[key] : from
   return [
     ...citableClauseKeys().map((key): Requirement => ({ kind: "clause", key, from: start(key, [documentOf(key)]) })),
-    ...[...ALL_STATEMENT_KEYS].sort().map((key): Requirement => ({
+    // A statement the platform set aside (not-in-use.json) is read by no section, so it is not required.
+    ...[...ALL_STATEMENT_KEYS].filter((key) => !setAside.has(key)).sort().map((key): Requirement => ({
       kind: "statement", key, from: start(key, (seeds.get(key)?.clause_keys ?? []).map(documentOf)),
     })),
   ]

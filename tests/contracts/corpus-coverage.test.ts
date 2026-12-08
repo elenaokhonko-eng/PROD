@@ -6,6 +6,7 @@ import test from 'node:test'
 
 import { createFakeClauseProvider, type ClauseProvider } from '../../supabase/functions/_shared/facts/update/contract.ts'
 import { buildFidrecUpdate } from '../../supabase/functions/_shared/facts/update/assemble.ts'
+import { readNotInUse } from '../../scripts/standards/seeds.ts'
 import { citableClauseKeys, coverageSql, findGaps, requirements, seededCorpus, unconfirmedTermRequests } from '../../scripts/standards/coverage.ts'
 import { evidenceIndex, GENERATED_ON, snapshotFacts } from './fidrec-pack-update-cases.ts'
 import { FIDREC_UPDATE_CASES } from '../fixtures/fidrec-update/index.ts'
@@ -61,4 +62,13 @@ test('U-13: nothing any section can cite is missing from the seeded verified cor
     `${gaps.length} clauses or statements have dates with nothing to read; run scripts/standards/check-coverage.ts for the dates`,
   )
   assert.equal(terms.length, 0, `${terms.length} bank term requests are not confirmed`)
+})
+
+// Set aside by the platform (supabase/standards/not-in-use.json): no section reads these statements, so they are not
+// a gap. visa.parties and visa.resolve, 1 Dec 2026.
+test('a statement set aside as not in use is not required', () => {
+  const required = new Set(requirements(TODAY).filter((r) => r.kind === 'statement').map((r) => r.key))
+  const setAside = readNotInUse().statements ?? []
+  assert.ok(setAside.length > 0)
+  for (const s of setAside) assert.ok(!required.has(s.statement_key), s.statement_key)
 })
