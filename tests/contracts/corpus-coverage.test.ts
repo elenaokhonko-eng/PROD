@@ -6,8 +6,8 @@ import test from 'node:test'
 
 import { createFakeClauseProvider, type ClauseProvider } from '../../supabase/functions/_shared/facts/update/contract.ts'
 import { buildFidrecUpdate } from '../../supabase/functions/_shared/facts/update/assemble.ts'
-import { readNotInUse } from '../../scripts/standards/seeds.ts'
-import { citableClauseKeys, coverageSql, findGaps, requirements, seededCorpus, unconfirmedTermRequests } from '../../scripts/standards/coverage.ts'
+import { readNotInUse, readStatements } from '../../scripts/standards/seeds.ts'
+import { citableClauseKeys, coverageSql, findGaps, readManifests, requirements, seededCorpus, unconfirmedTermRequests } from '../../scripts/standards/coverage.ts'
 import { evidenceIndex, GENERATED_ON, snapshotFacts } from './fidrec-pack-update-cases.ts'
 import { FIDREC_UPDATE_CASES } from '../fixtures/fidrec-update/index.ts'
 
@@ -71,4 +71,21 @@ test('a statement set aside as not in use is not required', () => {
   const setAside = readNotInUse().statements ?? []
   assert.ok(setAside.length > 0)
   for (const s of setAside) assert.ok(!required.has(s.statement_key), s.statement_key)
+})
+
+// Requirements 15.11, accepted defects 1 and 2 (Elena, 8 Dec 2026, 23:42).
+test('the card schemes are checked from their first editions held: Mastercard 13 May 2025, Visa 7 June 2025', () => {
+  const firstHeld = (doc: string) => readManifests().filter((m) => m.manifest.document.document_key === doc).map((m) => m.manifest.version.effective_from!).sort()[0]
+  assert.equal(firstHeld('mastercard.chargeback_guide'), '2025-05-13')
+  assert.equal(firstHeld('visa.core_rules'), '2025-06-07')
+  const statements = new Map(readStatements().map((s) => [s.statement_key, s.clause_keys]))
+  const docs = (r: { kind: string; key: string }) => r.kind === 'clause' ? [r.key.split('/')[0]] : (statements.get(r.key) ?? []).map((k) => k.split('/')[0])
+  const scheme = requirements(TODAY).filter((r) => docs(r).some((d) => d === 'visa.core_rules' || d === 'mastercard.chargeback_guide'))
+  assert.ok(scheme.length > 20)
+  for (const r of scheme) assert.equal(r.from, docs(r).includes('visa.core_rules') ? '2025-06-07' : '2025-05-13', `${r.kind} ${r.key}`)
+})
+
+test('FSM-N13 is set aside: not required, though the payment institution route still reads it', () => {
+  assert.ok(citableClauseKeys().includes('mas.fsm-n13'))
+  assert.ok(!requirements(TODAY).some((r) => r.key === 'mas.fsm-n13' || r.key.startsWith('mas.fsm-n13/') || r.key.startsWith('mas.fsm-n14')))
 })

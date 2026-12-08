@@ -64,6 +64,18 @@ const FLOORS: Record<string, IsoDate> = Object.fromEntries([
   [NAMED_CLAUSE_KEYS.absProvisioningRemoval, "2025-02-17"],
 ])
 
+// Requirements 15.11, accepted defect 1 (Elena, 8 Dec 2026): the card schemes are checked from their first editions
+// held. An earlier card payment prints the approved lines of approvals Part 12. Earlier editions: right after the
+// first release, when these dates go.
+export const SCHEME_CHECKED_FROM: Readonly<Record<string, IsoDate>> = {
+  "mastercard.chargeback_guide": "2025-05-13",
+  "visa.core_rules": "2025-06-07",
+}
+
+// Requirements 15.11, accepted defect 2 (Elena, 8 Dec 2026): FSM-N13 and FSM-N14 are out of the first release. The
+// payment institution route still reads FSM-N13; a payment service provider's pack prints no MAS notices section.
+export const SET_ASIDE_FOR_FIRST_RELEASE: ReadonlySet<string> = new Set(["mas.fsm-n13"])
+
 // Read on the day the pack is generated, whatever the events' dates: FIDReC's Terms of Reference apply at filing.
 const READ_AT_GENERATION: ReadonlySet<string> = new Set<string>(CLAUSE_KEYS.police_investigation)
 
@@ -92,12 +104,13 @@ export function requirements(today: IsoDate, from: IsoDate = EARLIEST_EVENT_DATE
   const anyDate = new Set(manifests.filter((m) => m.manifest.document.as_of_rule === "any_date").map((m) => m.manifest.document.document_key))
   const seeds = new Map(readStatements().map((s) => [s.statement_key, s]))
   const setAside = new Set((readNotInUse().statements ?? []).map((s) => s.statement_key))
-  const start = (key: string, documents: string[]) =>
+  const start = (key: string, documents: string[]): IsoDate =>
     READ_AT_GENERATION.has(key) || (documents.length && documents.every((d) => anyDate.has(d)))
       ? today
-      : FLOORS[key] && FLOORS[key] > from ? FLOORS[key] : from
+      : [from, FLOORS[key], ...documents.map((d) => SCHEME_CHECKED_FROM[d])].filter((d): d is IsoDate => Boolean(d)).sort().at(-1)!
   return [
-    ...citableClauseKeys().map((key): Requirement => ({ kind: "clause", key, from: start(key, [documentOf(key)]) })),
+    ...citableClauseKeys().filter((key) => !SET_ASIDE_FOR_FIRST_RELEASE.has(documentOf(key)))
+      .map((key): Requirement => ({ kind: "clause", key, from: start(key, [documentOf(key)]) })),
     // A statement the platform set aside (not-in-use.json) is read by no section, so it is not required.
     ...[...ALL_STATEMENT_KEYS].filter((key) => !setAside.has(key)).sort().map((key): Requirement => ({
       kind: "statement", key, from: start(key, (seeds.get(key)?.clause_keys ?? []).map(documentOf)),
