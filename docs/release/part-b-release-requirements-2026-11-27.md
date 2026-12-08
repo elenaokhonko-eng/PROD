@@ -1618,6 +1618,8 @@ Staging, Stripe test mode, made-up cases. Elena found no blocker. Every step don
 
 **Added (Elena, 8 Dec, after 12.71).** A gate run is also **void** when the failure is a click reported as "outside of the viewport" and the test's own record shows the browser window 0 px high. It counts as neither a pass nor a retry and is recorded with its log. Two void runs in a row: stop.
 
+**Rule change (Elena, 8 Dec, during the series on `a6697a4`), in her words.** A run whose only failure is the 0 px window (12.65, second kind) counts as a clean run, provided (a) the interrupted test passes in another run of this series on the same commit, and (b) every test that did not run because of that failure also passes in another run of the series. A run void for the network buffer fault still does not count. Any other failure is real: stop, no rerun. Three counted runs, at most six attempts. "Two void runs in a row, stop" no longer applies to the 0 px kind.
+
 **Run 47682042212 is void** under this rule (12.64: one failure, `ERR_NO_BUFFER_SPACE` in `page.goto` before the page loaded; 527 passed; no product check failed; log in `C:\guidebuoy-backups\gate-artifacts\47682042212\`). Two full clean runs on `b8c632f` are still needed. Moving the public UI job to Linux comes with the FIDReC update (#135 does it there), not with #121.
 
 ### 12.66 Gate run 47685389763 on `b8c632f`: a real failure; stopped (7 Dec)
@@ -1726,11 +1728,15 @@ Contract and release tests: 913 passed, 0 failed at `a6697a4`; typecheck and lin
 
 **Gate runs on `a6697a4` (Elena, 8 Dec).** Go given after the fix: staging web and worker on `a6697a4`; one hand check on staging, then three clean gate runs, one after the other, with fresh test cases and a key check before each. At most six attempts; a failure not void under 12.65 is a real failure: stop, no rerun.
 
-Hand check on staging, `a6697a4`, once (8 Dec, 05:4x UTC). A new account clicks the bank button on `/pricing`, leaves Stripe, sees "No saved cases yet" on My cases, then clicks the FIDReC button on `/pricing`. Case `2f95ddd8`: passed. The FIDReC offer appeared, and both pack-first calls answered 200 with the same case. The account was deleted afterwards.
+Hand check on staging, `a6697a4`, once (8 Dec, between 05:40 and 05:43 UTC). A new account clicks the bank button on `/pricing`, leaves Stripe, sees "No saved cases yet" on My cases, then clicks the FIDReC button on `/pricing`. Case `2f95ddd8`: passed. The FIDReC offer appeared, and both pack-first calls answered 200 with the same case. The account was deleted afterwards.
 
 | Attempt | Run | Before the run | Result |
 |---|---|---|---|
 | 1 | 47996559549, started 05:44 UTC 8 Dec | Both OpenAI keys HTTP 200; 38 test cases recreated, other records unchanged; the two fixture secrets updated 05:44 UTC; branch at `a6697a4` | **Void under 12.65.** 152 passed, 1 failed, 111 skipped. Failed: `paid-pack-journeys.spec.ts:127` "the free evaluation, then the FIDReC pack", chromium-1440. The click timed out with "element is outside of the viewport". The test's own record: `viewport` 0, scroll 7280, page 7280, button at -662: the same as run 47781300635. Log and encrypted evidence kept outside the repository. Counts as neither a pass nor a retry. |
+
+**Rule change (Elena, 8 Dec, during the series on `a6697a4`), in her words.** A run whose only failure is the 0 px window (12.65, second kind) counts as a clean run, provided (a) the interrupted test passes in another run of this series on the same commit, and (b) every test that did not run because of that failure also passes in another run of the series. A run void for the network buffer fault still does not count. Any other failure is real: stop, no rerun. Three counted runs, at most six attempts. "Two void runs in a row, stop" no longer applies to the 0 px kind.
+
+**Attempt 1 under the changed rule.** Its only failure is the 0 px window (`paid-pack-journeys.spec.ts:127`, "the free evaluation, then the FIDReC pack", chromium-1440). No test went unrun because of it: the run lists the same 264 tests as the full run 47874868074, with the same 111 skipped by design. The skipped tests are other projects' copies of chromium-1440-only tests, stage 1 tests while paid stages are on, and handshakes not run in this lane. The next test in the same file ran and passed. A fully clean run reads 153 passed, 0 failed, 111 skipped; attempt 1 reads 152 passed, 1 failed, 111 skipped. Condition (b) is met. Condition (a) is met when "the free evaluation, then the FIDReC pack" passes on chromium-1440 in another run of this series on `a6697a4`; attempt 1 then counts.
 
 ## 13. What one real case needs (counts only, 29 Nov)
 
