@@ -1895,6 +1895,12 @@ Plan `0.5c-512mb`, one instance, for staging web and production web.
   - Called as the old web app calls it, read only, on Elena's own case, it answers `{ready, reason}` with `ready: true` for both packs.
   - `/api/health/live`, the home page and `/pricing` answer 200. `/app`, opened as a page while signed out, goes to sign-in (307).
   - Undo: `undo-5-20261128120000.sql` (not applied).
+- **Step 6 (09:50:53 to 09:51:28 UTC):** the seven Edge functions deployed to production from a clean checkout of `b5a93f3` (`--use-api`), one at a time.
+  - New versions: bright-function v5, evidence_processed_v2 v3, run_case_extract_v4 v4, run_case_decision_v1 v4, run_report_selfserve_v1 v3 (these five without sign-in check, as before); run_bank_pack_v1 v2, run_fidrec_pack_v1 v2 (sign-in check on, as before). Each one's updated time is between 09:50:57 and 09:51:28 UTC.
+  - Unchanged: backfill_embeddings_v1 v1 (11 Nov), url_catalogue v1 (11 Nov), ai_model_health_v1 v3 (23 Nov), each with its sign-in setting.
+  - Each deployed function, downloaded back, matches `b5a93f3` file for file, its shared files included.
+  - Function log: not read. The Supabase connector has no permission on production, and the other way in is the CLI's stored sign-in, which is not copied. A function starts on its first call, so a start-up error shows on the first call after the deploy.
+  - Records: `step6-functions-before.json`, `step6-functions-after.json`, `step6-deploy.log` and `functions-after\` in the release folder. Undo: redeploy the copies in `functions-before\` (59f5420) with the same sign-in settings.
 
 **Production runbook (8 Dec).** The steps of 12.64 as a numbered runbook, with what Elena approves, the check and the undo for each: `docs/release/part-b-production-runbook-2026-12-08.md`. Merging #121 into main gives the same files as `a6697a4` (same tree, `7a8cc74`). Nothing is applied to production until Elena gives the go for each step.
 
