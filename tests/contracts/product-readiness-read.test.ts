@@ -1,7 +1,8 @@
 import assert from 'node:assert/strict'
+import { readFileSync } from 'node:fs'
 import test, { mock } from 'node:test'
 import type { SupabaseClient } from '@supabase/supabase-js'
-import { loadProductReadiness } from '../../lib/billing/product-readiness'
+import { loadProductReadiness, packAlreadyOwned } from '../../lib/billing/product-readiness'
 
 // Gate run 47874868074 (12.72): the readiness read failed with no trace of why. The staging database log showed the
 // request never reached Supabase. A failed read is now logged with its kind (connection or database), the case and
@@ -104,4 +105,30 @@ test('a successful read logs nothing', async () => {
     log.restore()
   }
   assert.deepEqual(log.lines, [])
+})
+
+// POST /api/cases/pack-first (12.72): a failed readiness read is the route's own JSON error, never an empty 500.
+test('the pack step reads whether the pack is owned, or reports that the read failed without throwing', async () => {
+  const owned = fakeService([{ data: { ready: false, reason: 'already_purchased' }, error: null, status: 200 }])
+  assert.equal(await packAlreadyOwned(owned.service, CASE_ID, 'fidrec_tier2_pack'), true)
+  const open = fakeService([{ data: { ready: true, reason: null }, error: null, status: 200 }])
+  assert.equal(await packAlreadyOwned(open.service, CASE_ID, 'fidrec_tier2_pack'), false)
+
+  const failed = fakeService([connectionFailure, connectionFailure])
+  const log = captureErrors()
+  try {
+    assert.equal(await packAlreadyOwned(failed.service, CASE_ID, 'fidrec_tier2_pack'), null)
+  } finally {
+    log.restore()
+  }
+})
+
+test('POST /api/cases/pack-first answers a failed readiness read with pack_case_failed and 500', () => {
+  const route = readFileSync('app/api/cases/pack-first/route.ts', 'utf8').replace(/\r\n/g, '\n')
+  assert.match(route, /const owned = await packAlreadyOwned\(service, caseId, productKey\)/)
+  assert.match(
+    route,
+    /if \(owned === null\) return NextResponse\.json\(\{ error: 'pack_case_failed' \}, \{ status: 500 \}\)/,
+  )
+  assert.doesNotMatch(route, /await loadProductReadiness\(/, 'the route no longer lets the read throw')
 })

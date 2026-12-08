@@ -72,6 +72,22 @@ export async function loadProductReadiness(
 }
 
 /**
+ * Whether the case already owns the pack, for the pack step (POST /api/cases/pack-first). null when the read failed:
+ * the failure is already logged, and the route answers with its own JSON error instead of an empty 500 (12.72).
+ */
+export async function packAlreadyOwned(
+  service: SupabaseClient,
+  caseId: string,
+  product: ReadinessProductKey,
+): Promise<boolean | null> {
+  try {
+    return (await loadProductReadiness(service, caseId, product)).reason === "already_purchased"
+  } catch {
+    return null
+  }
+}
+
+/**
  * Gate run 47874868074 (12.72): a read that never reached the database looked the same as one the database refused.
  * supabase-js reports a failed fetch with status 0 and the fetch error's own code (usually none, sometimes a system
  * code such as ECONNRESET); a database or PostgREST refusal carries a SQLSTATE or PGRST code.
