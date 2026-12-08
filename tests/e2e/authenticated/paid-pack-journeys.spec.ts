@@ -43,11 +43,11 @@ test.describe('paid pack journeys', () => {
     const change = page.getByRole('button', { name: 'Change my answers' })
     await answerTimeline(page, { complaintDaysAgo: null })
     await expect(page.locator('[data-fidrec-waiting="complaint_not_raised"]')).toContainText('Your FIDReC pack waits for you.', { timeout: 60_000 })
-    await expect(page.getByRole('button', { name: /Get Bank dispute pack/ })).toBeVisible()
+    await expect(page.getByRole('button', { name: /Prepare my Bank Complaint/ })).toBeVisible()
     await change.click()
     await answerTimeline(page, { complaintDaysAgo: 3, reply: 'looking' })
     await expect(page.locator('[data-fidrec-waiting="fidrec_too_early"]')).toContainText('so the four weeks end on', { timeout: 60_000 })
-    await expect(page.getByRole('button', { name: /Get Bank dispute pack/ })).toHaveCount(0)
+    await expect(page.getByRole('button', { name: /Prepare my Bank Complaint/ })).toHaveCount(0)
     await change.click()
     await answerTimeline(page, FINAL_REPLY_TEN_DAYS_AGO)
     await expect(page.locator('[data-fidrec-waiting]')).toHaveCount(0)
@@ -136,7 +136,19 @@ test.describe('paid pack journeys', () => {
       await page.goBack()
       await expect(page.locator('[data-harbor-ready="true"]')).toBeVisible({ timeout: 120_000 })
       await expect(page.getByText('Redirecting to secure payment')).toHaveCount(0)
-      await page.locator('[data-fidrec-offer]').first().getByRole('button', { name: /Prepare my FIDReC case/ }).click()
+      const again = page.locator('[data-fidrec-offer]').first().getByRole('button', { name: /Prepare my FIDReC case/ })
+      // Where the button was, for a failure ("outside of the viewport" on 30 Nov, not reproduced by hand).
+      await again.click().catch(async (error: Error) => {
+        const where = await page.evaluate(() => ({
+          node: document.querySelector('main')?.getAttribute('data-harbor-node'),
+          scrollY: window.scrollY,
+          viewport: window.innerHeight,
+          page: document.documentElement.scrollHeight,
+          buttons: [...document.querySelectorAll('button')].filter((b) => /Prepare my FIDReC case/.test(b.innerText)).map((b) => Math.round(b.getBoundingClientRect().top)),
+        }))
+        throw new Error(`${error.message}
+Button at the failure: ${JSON.stringify(where)}`)
+      })
       await payAndReturn(page, email, caseId, 'escalation_pack', 188)
 
       await walkWaitingAnswers(page)
@@ -145,7 +157,7 @@ test.describe('paid pack journeys', () => {
       await expect(page.getByText('Points for the institution', { exact: true })).toBeVisible({ timeout: 5 * 60_000 })
       await expect(page.getByText('Filing with FIDReC', { exact: true })).toBeVisible()
       // The FIDReC pack's report page offers no Bank dispute pack.
-      await expect(page.getByRole('button', { name: /Get Bank dispute pack/ })).toHaveCount(0)
+      await expect(page.getByRole('button', { name: /Prepare my Bank Complaint/ })).toHaveCount(0)
       const { data: reports } = await supabase.from('reports').select('report_type, status').eq('case_id', caseId)
       expect(reports).toEqual([{ report_type: 'fidrec_pack_v1', status: 'COMPLETED' }])
     } finally {

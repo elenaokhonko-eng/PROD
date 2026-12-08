@@ -25,7 +25,7 @@ test('the free-evaluation Edge Function requires the latest free snapshot and va
   // Hardening (8 Nov): model text is shown only when it passes every check (summary-ladder.test.ts); otherwise the
   // summary version from the confirmed facts is written instead. Nothing is written before the ladder has decided.
   assert.match(fn, /const result = await produceSummary\(\{\s*facts,\s*options: checks,/)
-  assert.match(fn, /text_content: result\.summary,/)
+  assert.match(fn, /text_content: withLossSentence\(result\.summary, facts, checks\.documented\),/)
   assert.ok(fn.indexOf('await produceSummary(') < fn.indexOf('await upsertNarrative('), 'nothing is written before the summary is decided')
 })
 
@@ -68,7 +68,7 @@ test('the SRF assessment is server-only: the model gives no verdict and its text
   assert.match(fn, /text_content: srfAssessmentText\(assessSrf\(srfFactsFromSnapshot\(facts\)\)\)/)
   assert.match(tier0, /\{ pattern: SRF_VERDICT/)
   assert.match(tier0, /secondPerson: true/)
-  assert.match(fn, /const checks = \{ \.\.\.tier0Checks\(facts\), documented: documentedFacts\(findings \?\? \[\]\) \};/)
+  assert.match(fn, /const checks = \{ \.\.\.tier0Checks\(facts\), documented: documentedWithStatements\(facts, findings \?\? \[\]\) \};/)
   assert.match(fn, /options: checks,/)
   assert.doesNotMatch(tier0, /evidence_checklist/, 'the model is no longer asked for a checklist it would not be shown')
   // Every model text that is shown is checked; the evidence checklist shown is the server's (C2), not the model's.

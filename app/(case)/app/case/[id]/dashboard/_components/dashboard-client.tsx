@@ -575,11 +575,7 @@ export default function DashboardClient({ caseId, initialCaseSnapshot, priceLabe
                 ? () => void handleCheckout(cancelledProduct)
                 : undefined
             }
-            onBackToDraft={
-              cancelledProduct === 'self_serve_report'
-                ? () => router.replace(`/app/case/${caseId}/dashboard`)
-                : undefined
-            }
+            onBackToMyCases={() => router.replace('/app')}
           />
         ) : hasInvalidPaymentReturn ? (
           <StateMachineErrorCard
@@ -591,7 +587,10 @@ export default function DashboardClient({ caseId, initialCaseSnapshot, priceLabe
           // PB-19 (Part B walk-through, 25 Nov): checked before the free evaluation's steps, which showed for a moment
           // after paying until the purchase was visible.
           <PaymentSuccessLanding isConfirming />
-        ) : checkingPackQuestions || (node === 'S1-IntakeForm' && journeyQuery.isPending) ? (
+        ) : checkingPackQuestions ||
+          (node === 'S1-IntakeForm' && journeyQuery.isPending) ||
+          // Which questions are asked depends on the pack and its timeline: nothing is drawn before they are known.
+          (node === 'S1-Journey' && (paymentStatusQuery.isPending || fidrecTimelineQuery.isPending)) ? (
           <StateMachineLoading title="Loading your case" />
         ) : node === 'S1-Journey' ? (
           <JourneyQuestions timeline={paidPack ? fidrecTimelineQuery.data ?? null : null} askRecords={capabilityBilling?.updateSections === true} isSaving={journeySaving} errorMessage={journeyError} onSave={(answers) => void handleJourneySave(answers)} />

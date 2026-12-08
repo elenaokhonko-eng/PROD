@@ -7,7 +7,7 @@ import { givenWords, keepingGivenWords, PACK_FACT_LABELS, PACK_PROOF, theInstitu
 import { displayFactValue, documentedPayments, formatDate, formatMoney, packDeviceValue, paymentsByDocument } from "./display.ts";
 import { matchTransactions } from "./reconcile.ts";
 import type { FindingValue } from "./reconcile.ts";
-import type { FactLabel, Resolution } from "./snapshot.ts";
+import { documentedFacts, type FactLabel, type Resolution } from "./snapshot.ts";
 import { type EvidenceItem, isEvidenceItem } from "../evidence-minimums.ts";
 import { APPROVED, contradictionSentence, noDocumentSentence, notConfirmedSentence, shownSomeSentence, unlistedPaymentSentence } from "./approved-wording.ts";
 
@@ -272,6 +272,18 @@ export const labelInPackVoice = (label: string) =>
     .replace(/from your bank/g, "from the bank")
     .replace(/\byour /g, "the ")
     .replace(/by the complainant/g, "by the Complainant"));
+
+// What a document shows, the statements' own total included: the model and the output check are told the same as the
+// checklist (staging, 30 Nov 2026: a pack said "no document" for a total its checklist called shown).
+export function documentedWithStatements(
+  facts: Facts,
+  findings: ReadonlyArray<{ fact_key: string; finding_type: string; values: unknown; resolution: unknown }>,
+): FactKey[] {
+  const documented = documentedFacts(findings);
+  const camel = findings.map((f) => ({ factKey: f.fact_key as FactKey, values: (f.values ?? []) as FindingValue[], resolution: f.resolution as Resolution | null }));
+  if (!documented.includes("total_loss") && shownByStatements("total_loss", facts, camel).length) documented.push("total_loss");
+  return documented;
+}
 
 // The same two lists as items, for the paid packs' evidence checklist.
 export function evidenceLists(

@@ -20,7 +20,8 @@ import {
   produceSummary,
   ProviderFailure,
   buildTier0Input,
-  documentedFacts,
+  documentedWithStatements,
+  withLossSentence,
   tier0Checks,
   tier0System,
   reportItNowText,
@@ -151,7 +152,7 @@ Deno.serve(async (req) => {
     const fidrecCheck = await checkFidrecSubscription(supabase, institutions[0]?.name ?? null);
     // Input, prompt and checks are shared with the corpus (scripts/tier0-corpus), so it measures exactly this.
     const input = buildTier0Input({ facts, findings: findings ?? [], storyText: storyRow?.story_text ?? null, fidrecCheck });
-    const checks = { ...tier0Checks(facts), documented: documentedFacts(findings ?? []) };
+    const checks = { ...tier0Checks(facts), documented: documentedWithStatements(facts, findings ?? []) };
     // The evidence checklist shown is the server's (C2); the model writes only the summary. A checker rejection or a
     // provider failure ends in the summary version, never in "failed" (summary-ladder.ts).
     const user = `INPUT JSON:
@@ -229,7 +230,7 @@ ${JSON.stringify(input, null, 2)}`;
       case_id,
       narrative_type: "tier0_summary",
       title: "Free evaluation summary",
-      text_content: result.summary,
+      text_content: withLossSentence(result.summary, facts, checks.documented),
       source_ref,
       version: 1,
       language: lang,
