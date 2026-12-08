@@ -132,3 +132,50 @@ test('POST /api/cases/pack-first answers a failed readiness read with pack_case_
   )
   assert.doesNotMatch(route, /await loadProductReadiness\(/, 'the route no longer lets the read throw')
 })
+
+// [Elena: keep or delete] One second attempt when the read fails (12.72), a failed connection included; then it throws.
+test('a failed connection is read once more, and the second answer is used', async () => {
+  const { service, calls } = fakeService([connectionFailure, { data: { ready: true, reason: null }, error: null, status: 200 }])
+  const log = captureErrors()
+  try {
+    assert.deepEqual(await loadProductReadiness(service, CASE_ID, 'fidrec_tier2_pack'), { ready: true, reason: null })
+  } finally {
+    log.restore()
+  }
+  assert.equal(calls.length, 2)
+  assert.equal(log.lines.length, 1)
+  assert.match(log.lines[0], /read failed \(connection, attempt 1 of 2\)/)
+})
+
+test('a database error is also read once more', async () => {
+  const { service, calls } = fakeService([databaseFailure, { data: { ready: false, reason: 'already_purchased' }, error: null, status: 200 }])
+  const log = captureErrors()
+  try {
+    assert.deepEqual(await loadProductReadiness(service, CASE_ID, 'self_serve_report'), { ready: false, reason: 'already_purchased' })
+  } finally {
+    log.restore()
+  }
+  assert.equal(calls.length, 2)
+  assert.match(log.lines[0], /read failed \(database, attempt 1 of 2\)/)
+})
+
+test('two failed reads: no third attempt, both logged, and it throws as before', async () => {
+  const { service, calls } = fakeService([connectionFailure, databaseFailure])
+  const log = captureErrors()
+  try {
+    await assert.rejects(loadProductReadiness(service, CASE_ID, 'fidrec_tier2_pack'), /Failed to load product readiness/)
+  } finally {
+    log.restore()
+  }
+  assert.equal(calls.length, 2)
+  assert.deepEqual(
+    log.lines.map((line) => line.match(/\((\w+), attempt (\d) of 2\)/)?.slice(1)),
+    [['connection', '1'], ['database', '2']],
+  )
+})
+
+test('a successful first read is read once', async () => {
+  const { service, calls } = fakeService([{ data: { ready: true, reason: null }, error: null, status: 200 }])
+  await loadProductReadiness(service, CASE_ID, 'self_serve_report')
+  assert.equal(calls.length, 1)
+})

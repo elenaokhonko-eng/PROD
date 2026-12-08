@@ -58,18 +58,22 @@ export async function loadProductReadiness(
   caseId: string,
   product: ReadinessProductKey,
 ): Promise<ProductReadiness> {
-  const { data, error, status } = await service.rpc("get_case_product_readiness_v1", {
-    p_case_id: caseId,
-    p_checkout_product_key: product,
-  })
-  if (error) {
+  // One second attempt when the read fails, a failed connection included (12.72). The read only reads: a second one
+  // is safe in every caller (pack step, pack page, capabilities, checkout).
+  for (let attempt = 1; ; attempt++) {
+    const { data, error, status } = await service.rpc("get_case_product_readiness_v1", {
+      p_case_id: caseId,
+      p_checkout_product_key: product,
+    })
+    if (!error) return parseProductReadiness(data)
     console.error(
-      `[product-readiness] read failed (${readFailureKind(error, status)}) case=${caseId} product=${product}: ${safeErrorText(error)}`,
+      `[product-readiness] read failed (${readFailureKind(error, status)}, attempt ${attempt} of ${READ_ATTEMPTS}) case=${caseId} product=${product}: ${safeErrorText(error)}`,
     )
-    throw new Error("Failed to load product readiness")
+    if (attempt >= READ_ATTEMPTS) throw new Error("Failed to load product readiness")
   }
-  return parseProductReadiness(data)
 }
+
+const READ_ATTEMPTS = 2
 
 /**
  * Whether the case already owns the pack, for the pack step (POST /api/cases/pack-first). null when the read failed:
