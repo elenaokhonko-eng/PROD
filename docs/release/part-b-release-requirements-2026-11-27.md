@@ -1878,6 +1878,15 @@ Plan `0.5c-512mb`, one instance, for staging web and production web.
   - `case_documents.complainant_item` exists: text, optional, with its check constraint and comment; no row has a value.
   - `guidebuoyai.sg`, its `/pricing` page and `/api/health/live` answer 200.
   - Undo: `undo-3-20261124120000.sql` in the release folder (not applied).
+- **Step 4:** migration `20261127120000_pack_first_cases` applied alone, in one transaction, with its version recorded.
+  - Production now has 45 migrations, the newest `20261127120000`.
+  - `cases.pack_first_at` exists (optional; no case has it set).
+  - `open_pack_case_v1(uuid, boolean)` exists, executable by `service_role` only. `fill_pack_case_v1(text × 5)` exists, executable by `authenticated` and `service_role`.
+  - `get_case_product_readiness_v1` is replaced: its md5 changed from `80a3c022…` to `21181f2f…`.
+  - Called as the old web app calls it, read only, on Elena's own case, it answers `{ready, reason}` for both packs.
+  - `/api/health/live`, the home page and `/pricing` answer 200. `/app`, opened as a page while signed out, goes to sign-in (307).
+  - A signed-in case page was not checked: that needs a sign-in, which would create a session on production.
+  - Undo: `undo-4-20261127120000.sql` (not applied; it runs after the step 5 undo).
 
 **Production runbook (8 Dec).** The steps of 12.64 as a numbered runbook, with what Elena approves, the check and the undo for each: `docs/release/part-b-production-runbook-2026-12-08.md`. Merging #121 into main gives the same files as `a6697a4` (same tree, `7a8cc74`). Nothing is applied to production until Elena gives the go for each step.
 
