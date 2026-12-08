@@ -86,7 +86,7 @@ async function writeFidrecPack(builder: PackDocument, pack: FidrecPackWithUpdate
     }
   }
   for (const [title, items, none] of [
-    ["Points for the Complainant", pack.arguments_for_claimant, null],
+    ["Points for the Complainant", pack.arguments_for_claimant, APPROVED.noClaimantPoint],
     ["Points for the institution", pack.arguments_for_institution, APPROVED.noInstitutionPoint],
   ] as const) {
     if (!items?.length && !none) continue

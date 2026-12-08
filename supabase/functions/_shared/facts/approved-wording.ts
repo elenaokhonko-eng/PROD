@@ -16,6 +16,8 @@ export const APPROVED = {
   // The FIDReC pack (items 16, 17, 20, 21).
   noClauseMatched: "No rule clause was matched to the payments in this case.",
   noInstitutionPoint: "No point for the institution could be drawn from the confirmed facts and documents.",
+  // Approved 8 Dec 2026 (requirement 4.8): "Points for the Complainant" with no point.
+  noClaimantPoint: "No point for the Complainant could be set out from the documents.",
   noDutySetOut: "No duty could be set out from the matched rule clauses and the documents.",
   noFinalReply: "No final reply from the institution had been received when the facts were confirmed.",
   // The free evaluation (items 9, 11).
