@@ -69,7 +69,7 @@ npx tsx scripts/standards/seed.ts --sql-out <dir>\seed.sql
 npx tsx scripts/standards/confirm.ts --require-ready --sql-out <dir>\confirm.sql
 ```
 
-The 20 manifests verified by Elena (25 Nov), the only ones loaded in the first release:
+The 20 manifests verified by Elena (25 Nov):
 `abs.card_code.2020-07-02`, `abs.media_2025_02_card_provisioning.2025-02-17`, `fidrec.tor.2025-07-01`,
 `mas.eupg.2024-12-16`, `mas.fsm-n05.2024-05-10`, `mas.fsm-n06.2024-05-10`, `mas.fsm-n07.2024-05-10`,
 `mas.fsm-n08.2024-05-10`, `mas.media_2022_01_digital_banking.2022-01-19`,
@@ -77,12 +77,21 @@ The 20 manifests verified by Elena (25 Nov), the only ones loaded in the first r
 `mas.media_2024_09_singpass_face_verification.2024-09-18`, `mas.reply.20250107.2025-01-07`,
 `mas.reply.20260113.2026-01-13`, `mas.reply.20260203.2026-02-03`, `mas.srf.2024-12-16`,
 `mas.srf.workflow.2024-12-16`, `mas.srf_consultation.2023-10-25`, `mas.srf_response.2024-10-24`,
-`mas.trm.2021-01-18`. **Add the DBS manifests only if Elena's DBS review is saved as a confirmation record** before
-this step.
+`mas.trm.2021-01-18`.
+
+**The 8 card scheme editions** (in the first release, requirements 15.11), once Elena's review of the 42 card scheme
+rows is saved and written as a confirmation record (the editions she marked verified on 25 Nov, each statement
+reviewed for each edition, the statements approved): `mastercard.chargeback_guide.2025-05-13`,
+`mastercard.chargeback_guide.2026-01-27`, `mastercard.chargeback_guide.2026-05-19`, `visa.core_rules.2025-06-07`,
+`visa.core_rules.2025-10-18`, `visa.core_rules.2025-11-24`, `visa.core_rules.2026-04-18`, `visa.core_rules.2026-10-24`.
+
+**Add the DBS manifests only if Elena's DBS review is saved as a confirmation record** before this step.
+
+Not loaded in the first release: FSM-N13 (drafts) and FSM-N14 (not held), requirements 15.11, accepted defect 2.
 
 Order: the load SQL, then `seed.sql`, then `confirm.sql`. **Check:** `confirm.ts` reported every recorded item
-ready; on staging, 20 verified versions and 33 approved statements (the counts `confirm.ts` prints), and no verified
-version of any other document. **Undo:** delete the loaded rows by document key (the tables are new; nothing else
+ready; on staging, 28 verified versions (20 with the card scheme editions) and 45 approved statements (33 and the
+12 card scheme statements), as `confirm.ts` prints them, and no verified version of any other document. **Undo:** delete the loaded rows by document key (the tables are new; nothing else
 reads them while the switch is off).
 
 ### 4a. The soft-token delay is read from the loaded text (3(c)) — read-only
@@ -109,6 +118,12 @@ switch stays off. Record the result here: `…`.
 Run the U-13 check against staging's database for the sections in the release. **It must pass before step 7.** While
 it fails, the switch stays off. Record the result here.
 
+`npx tsx scripts/standards/check-coverage.ts --sql-out <file>` writes the read-only query (branch
+`feat/u13-corpus-check`). It checks the card schemes from their first editions held (Mastercard 13 May 2025, Visa
+7 June 2025) and leaves out FSM-N13 (requirements 15.11, accepted defects 1 and 2). **As of 8 Dec it fails on the
+seeded corpus** on the 16 card scheme clauses and 12 statements (Elena's card review closes them) and on 48 bank term
+requests not confirmed: DBS 6, OCBC 18, UOB 24.
+
 ## 6. Deploy the release commit — Elena's go
 
 Web and worker (Render), and the Edge Functions that carry the update's code: `run_fidrec_pack_v1`,
@@ -134,6 +149,10 @@ supabase secrets set FIDREC_UPDATE_SECTIONS_ENABLED=true --project-ref yqqkkftfd
 
 `pnpm check:env-set` reports it on for staging only. **Check:** a made-up case's FIDReC pack prints the update's
 sections; the analytics event `fidrec_pack_generated` records `update_flags: 0` (no clause or statement gap printed).
+**FSM-N13 is set aside** (requirements 15.11, accepted defect 2): a case whose institution is a payment service provider
+prints **no MAS notices section, heading included**, and its event records one flag, `clause_not_held` for
+`mas.fsm-n13`. That flag is expected and does not stop the release; any other flag does. The made-up case for this
+check is against a bank.
 **Undo:** set it to `false` in both places. Cases read with it on keep their fact checks; their confirmed facts stay
 (switch readiness tests, 8 Dec).
 

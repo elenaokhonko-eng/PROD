@@ -2495,4 +2495,5 @@ Elena, 18:40: "yes i will just bring fidrec update forward - strip it off of any
 1. **Card payments before the first editions held.** The oldest editions held start on 13 May 2025 (Mastercard) and 7 June 2025 (Visa). U-13 checks the schemes from those dates. An earlier card payment prints the two lines approved in the approvals file, Part 12. This is a known, labelled exception to 15.4. Earlier editions: right after the first release.
 2. **FSM-N13 and FSM-N14.** Out of the first release. FSM-N13 is set aside in U-13 and in the staging runbook's flag check. Where the institution is a payment service provider, the pack prints no MAS notices section, heading included. This is a defect against 4.5, accepted for the validation runs, to be fixed right after: verify the FSM-N13 manifest, choose the paragraph the records are set beside, and hold FSM-N14.
 
-**Also for the later list (agent, 8 Dec):** deploying an Edge function does not type-check it; two functions on production fail `deno check` today (counts in the agent's report).
+**Also for the later list (agent, 8 Dec):** deploying an Edge function does not type-check it; two functions on production fail `deno check` today: `evidence_processed_v2` (24 errors) and
+`run_case_decision_v1` (55 errors), the same on main at `b5a93f3`. Both are in the update's deploy list.
