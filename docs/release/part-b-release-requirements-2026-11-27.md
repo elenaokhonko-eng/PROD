@@ -17,7 +17,7 @@ Updated 29 Nov, 17:40, by the reviewer. Sections 8 to 12 hold the detail.
 | Gate | No series has passed on this batch since `9b8a813`. None has been started on the fix branch |
 | Smoke test of `c098c51` | Tests 1, 3 and 5 passed. Tests 2 and 4 failed (12.2, 12.13). Test 6 did not measure a FIDReC pack (12.17 D) |
 | Seen in a browser | Nothing built after `c098c51` |
-| Production | Untouched. Still on main at `0994bc5`. FIDReC packs are not on sale there |
+| Production | Untouched. Web and worker on `59f5420` (code since 23 Nov), an earlier commit of main; main is at `0994bc5`, 16 merged changes ahead (12.64). FIDReC packs are not on sale there |
 
 ## 2. What is left before production
 
@@ -1608,7 +1608,49 @@ Staging, Stripe test mode, made-up cases. Elena found no blocker. Every step don
 
 1. **Stripe.** Live secret key; account can take charges (SG). Prices: Bank dispute pack S$18 and FIDReC pack S$188, one-time, live, active. One payment-confirmation endpoint enabled, `guidebuoyai.sg/api/payments/webhook` (checkout completed and expired, payment succeeded, refunded, dispute created); the old `guidebuoyaisg.onrender.com` endpoint is disabled, so no duplicate. Read with the key in the local production env file: Render refuses to show service settings to the API key, so Elena checks the web service holds the same values.
 2. **The switch.** Read only by the web service `guidebuoy-prod-web` (`lib/billing/paid-stages.ts`). On: `PAID_STAGES_ENABLED=true` and `BANK_PACK_ENABLED=true`, after #121 is deployed. Off, both packs: `PAID_STAGES_ENABLED=false` (back to "Coming shortly"); off, bank pack only: `BANK_PACK_ENABLED=false`. Each change redeploys the web service (minutes). Then check the home page; purge Cloudflare if it shows the old state. Today both packs show "Coming shortly".
-3. **#121 on production.** Web and worker are on `59f5420` (deployed 4 Dec). Missing from production's migration ledger, all on staging: `20261124120000_document_complainant_item` (one optional server-written column on `case_documents` for a document the customer marks as an item; no data change); `20261127120000_pack_first_cases` (`cases.pack_first_at`, `open_pack_case_v1`, `fill_pack_case_v1`, and the readiness check lets a pack-first case buy without a story; no data change); `20261128120000_fidrec_sold_upfront` (the readiness check sells the FIDReC pack upfront; undo by re-running the previous definition). Supabase functions changed since `59f5420`: `bright-function`, `evidence_processed_v2`, `run_bank_pack_v1`, `run_case_extract_v4`, `run_fidrec_pack_v1`. New setting: `FACT_CALL_CEILING_RAISED_CASE_IDS`, optional, may stay unset. None applied without Elena's go.
+3. **#121 on production: what the release applies (rewritten 8 Dec for the real starting point).** Nothing is read from or changed on production for this list. Nothing is applied without Elena's go, and each migration needs its own go.
+
+   **Production today (Render, read 8 Dec).**
+
+   | Service | Commit | Live since | First deploy of that commit |
+   |---|---|---|---|
+   | `guidebuoy-prod-web` | `59f5420` | 4 Dec 04:32:55 UTC (a service update rebuilt the same commit) | 23 Nov 09:35 UTC |
+   | `guidebuoy-prod-worker` | `59f5420` | 4 Dec 04:33:49 UTC (a service update rebuilt the same commit) | 23 Nov 09:33 UTC |
+
+   `59f5420` is on main. Main (`0994bc5`) has 16 merged changes production lacks (24 to 25 Nov): #35, #36, #38, #52, #63, #71, #73, #74, #83, #86, #87, #90, #91, #96, #102, #104. Among them: one migration, `20261124120000_document_complainant_item`, and the Edge function files `_shared/evidence-minimums.ts` (new), `_shared/facts/fidrec-pack.ts`, `_shared/safe-error.ts`, `run_bank_pack_v1`, `run_fidrec_pack_v1`.
+
+   **Migrations: three, in this order.** Production's newest applied migration is `20261121120000_fidrec_pack` (Elena's own read of the production migration list, 8 Dec).
+
+   | # | Migration | What it changes | How to undo |
+   |---|---|---|---|
+   | 1 | `20261124120000_document_complainant_item` | Adds one optional column, `case_documents.complainant_item`, written only by the server: the item a customer says a document is. No data change. The pack functions read it, so it goes before them. | Drop the column, after the functions and app that read it are back on `59f5420`. Any values written since are lost. |
+   | 2 | `20261127120000_pack_first_cases` | Adds `cases.pack_first_at`, the server-only function `open_pack_case_v1` and the signed-in function `fill_pack_case_v1`. Replaces `get_case_product_readiness_v1` so that a case opened for a pack may buy without a story. No data change. | Re-run the `get_case_product_readiness_v1` definition from `20261120120000_product_readiness`; drop `fill_pack_case_v1` and `open_pack_case_v1`; drop `cases.pack_first_at`. Cases opened for a pack after go-live lose that mark: not known how many until then. |
+   | 3 | `20261128120000_fidrec_sold_upfront` | Replaces `get_case_product_readiness_v1` again: the FIDReC pack is sold upfront, and the route answer no longer gates the sale. | Re-run the definition from `20261127120000_pack_first_cases` (forward only, as the migration says). |
+
+   **Edge functions: eight to deploy for `a6697a4`.** Derived from the code: every function whose own files, or any local file it imports at any depth, changed between `59f5420` and `a6697a4`. That is 36 files: 5 functions' own `index.ts` and 31 shared files; none deleted, and every changed shared file is used by at least one function.
+
+   | Function | Why |
+   |---|---|
+   | `bright-function` | own file and 25 shared files |
+   | `evidence_processed_v2` | own file and 7 shared files |
+   | `run_bank_pack_v1` | own file and 25 shared files |
+   | `run_case_extract_v4` | own file and 4 shared files |
+   | `run_fidrec_pack_v1` | own file and 25 shared files |
+   | `run_case_decision_v1` | shared: `safe-error.ts`, `openai-params.ts`, `facts/keys.ts` |
+   | `run_report_selfserve_v1` | shared: `safe-error.ts`, `openai-params.ts` |
+   | `backfill_embeddings_v1` | shared: `safe-error.ts` |
+
+   Unchanged, not deployed: `ai_model_health_v1`, `url_catalogue`. **Not known:** which version of each function production runs today. Functions are deployed apart from Render, so production may differ from `59f5420`.
+
+   **Settings: names only, no values.**
+   - Change on `guidebuoy-prod-web`, after the deploy: `PAID_STAGES_ENABLED` and `BANK_PACK_ENABLED`, both on, per Elena's decision (item 2). Current values: not known (both packs show "Coming shortly" today).
+   - New, optional, `guidebuoy-prod-web` only: `FACT_CALL_CEILING_RAISED_CASE_IDS`. It is read by the web app's fact check and may stay unset.
+   - Read by the payment code and must hold live values (item 1): `STRIPE_SECRET_KEY`, `STRIPE_WEBHOOK_SECRET`. Whether they do: not known; Elena checks.
+   - Also read by the switches: `PAID_STAGES_AVAILABLE_FROM`. Its production value: not known.
+   - The Edge functions read no setting at `a6697a4` that they did not read at `59f5420`.
+
+   **Order on the day.** (1) The three migrations, in order, each with Elena's go. (2) The eight Edge functions. (3) Web and worker on the release commit (`a6697a4` today). (4) The two pack switches on. (5) Checks: a test purchase of each pack on production (live card, live Stripe; never exercised there; the S$18 bank pack first), IndexNow run, Cloudflare cache purged. (6) Elena looks at each FIDReC pack sold and has it made again if its duties section is empty (item 5).
+
 4. **Limits (code defaults; production overrides not readable).** AI spend US$20 a day (`MODEL_DAILY_CAP_USD`, also the minimum; warning at 80%), plus the OpenAI organisation limit shared with staging; 300 fact-check calls per case; 5 cases per account per day; 3 free evaluations per case per day; 20 uploads per account per day; 30 AI-starting requests per IP per hour signed in, 8 an hour and 20 a day before sign-in. **If OpenAI refuses:** fact check, "We couldn't check your facts just now. Nothing has been lost. Please try again in a moment." (3 automatic tries, then Try again); free evaluation and packs, "We couldn't complete your … this time. You can try again now. If it still doesn't work, email info@guidebuoyai.sg." (a pack tries once more first; nothing is saved; a paid pack stays to be made). None says a limit was reached: L-27.
 5. **Sales and empty duties.** The app sends no notice of a sale. Until it does: Stripe's own email for each successful payment (Stripe dashboard, notification settings; not checkable by API), and the read-only script `C:\guidebuoy-backups\ops\pack-sales.cjs` (each paid pack, whether it was made, and for the FIDReC pack the number of duties, flagged when 0; checked on staging, where it flagged `8010b3fe` and `a3884184`). **A pack cannot be made again today:** one FIDReC pack per case, a repeat request returns the stored one, and there is no button for it. Redoing a pack with an empty duties section means removing the stored pack on production (a data change, Elena's go each time) and generating again: L-26.
 
