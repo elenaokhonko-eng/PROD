@@ -528,7 +528,7 @@ async function schemeLines(out: SectionWriter, input: SectionInput, cardEvents: 
     const nearest = await out.nearestClause(SCHEME_ANCHOR_CLAUSE_KEYS[scheme], onDate);
     if (!nearest) {
       // No edition of the scheme's rules is held at all.
-      out.text(`This pack does not hold ${SCHEME_NAMES[scheme]}'s rules in force on ${formatDate(onDate)}.`);
+      out.text(`This pack does not hold ${SCHEME_NAMES[scheme]}'s rules as in force on ${formatDate(onDate)}.`);
       continue;
     }
     const anchor = nearest.clause;

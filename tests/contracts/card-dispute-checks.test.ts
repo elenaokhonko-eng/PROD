@@ -198,7 +198,9 @@ test('card-only case: 3-D Secure payments approved with a token are set beside t
   const r = await run(cardOnlyCase.data)
   assert.deepEqual(r.flags, [])
   assert.equal(texts(r)[0], SCHEME_STANDING_SENTENCE)
-  assert.match(texts(r)[1], /selected sections of Visa's rules \(Synthetic Visa Rules\), edition dated Synthetic edition 1/)
+  // The edition's date, as the brief's sentence (decision 15) and the chronology print it, not its version label.
+  assert.match(texts(r)[1], /selected sections of Visa's rules \(Synthetic Visa Rules\), edition dated 1 January 2024, on how/)
+  assert.doesNotMatch(texts(r)[1], /Synthetic edition 1/)
 
   const lines = comparisons(r)
   assert.equal(lines.length, 3 * 5, 'five comparisons per payment')
@@ -287,7 +289,7 @@ test('payments before the scheme version held: "not held" and a clause_not_held 
   const early = { ...cardOnlyCase.data, payments: cardOnlyCase.data.payments.map((p) => ({ ...p, date: '2023-12-31' })) }
   const r = await run(early)
   assert.deepEqual(comparisons(r), [])
-  assert.ok(texts(r).includes("This pack does not hold Visa's rules in force on 31 December 2023."))
+  assert.ok(texts(r).includes("This pack does not hold Visa's rules as in force on 31 December 2023."))
   assert.equal(texts(r).filter((t) => t.startsWith('This pack does not hold')).length, 1)
   assert.deepEqual(r.flags, [{ code: 'clause_not_held', key: V.cardAbsent, onDate: '2023-12-31' }])
   assert.equal(texts(r).includes(SCHEME_STANDING_SENTENCE), false)

@@ -148,7 +148,7 @@ test('step 1 without a confirmed answer prints not shown; a device without a sta
 
 test('scheme not held on the payment date: a not-held line and a clause_not_held flag, no statements', async () => {
   const r = await run(cardOnlyCase)
-  assert.ok(texts(r).some((l) => l.text === "This pack does not hold Visa's rules in force on 12 September 2025."))
+  assert.ok(texts(r).some((l) => l.text === "This pack does not hold Visa's rules as in force on 12 September 2025."))
   assert.deepEqual(statements(r), [])
   assert.deepEqual(r.flags, [{ code: 'clause_not_held', key: SCHEME_ANCHOR_CLAUSE_KEYS.visa, onDate: '2025-09-12' }])
   const mixed = await run(mixedCase)
@@ -311,7 +311,7 @@ test('scheme edition before the payment date not held: the nearest-version fallb
   const fallback = NEAREST_VERSION_FALLBACK('Visa', '2024-10-01', '2025-03-01')
   assert.equal(fallback, 'This pack does not hold Visa\'s rules as in force on 1 October 2024. The nearest edition held is dated 1 March 2025. The lines below are from that edition.')
   assert.equal(all[all.indexOf(SCHEME_STANDING_SENTENCE) + 1], fallback)
-  assert.ok(!all.some((t) => t.startsWith("This pack does not hold Visa's rules in force on")))
+  assert.ok(!all.some((t) => t !== fallback && t.startsWith("This pack does not hold Visa's rules as in force on")))
   // The statements are read for the nearest edition, so the ones approved for it print.
   const s = statements(r)
   assert.deepEqual(s.map((x) => x.statementKey), ['visa.3ds.authenticated', 'visa.cardholder', CARD_LOSS_SHARING_STATEMENT_KEY])

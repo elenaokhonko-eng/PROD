@@ -84,7 +84,7 @@ The definitions of high-risk activities in the SRF Guidelines and the E-Payments
 A summary of this point is not yet available.
 ## card_dispute_comparison: Card scheme rules on disputing the card payments
 Card scheme rules are an agreement between the card scheme and the card issuer. The cardholder is not a party to them. They are shown here as the process available to the issuer.
-This pack holds selected sections of Visa's rules (Synthetic scheme rules V), edition dated Synthetic edition, on how unauthorised payments are handled. It does not hold the full rules. (R1)
+This pack holds selected sections of Visa's rules (Synthetic scheme rules V), edition dated 1 March 2025, on how unauthorised payments are handled. It does not hold the full rules. (R1)
 - Date: 12 September 2025; Payment: S$1,980; Merchant: Example Electronics Store; Card ending: 0001; Card scheme: Visa; Entry mode: an online (card-absent) payment; Authentication: approved with a digital token; Authentication result: authenticated; Device: Phone model EX-300 (E1, E6)
 Factual Record: The Complainant disputes the payment of S$1,980 on 12 September 2025 as not made or authorised by them. The Complainant states that the device labelled 'Phone model EX-300' is not theirs. (E1)
 Applicable Standard: Section 11.8.5 of the Synthetic scheme rules V, version Synthetic edition: "Under Synthetic scheme rules V, section 11.8.5, edition Synthetic edition, Dispute Condition 10.4 applies where the cardholder denies authorising or taking part in the payment." (R1)
