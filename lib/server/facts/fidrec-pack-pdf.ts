@@ -99,7 +99,7 @@ async function writeFidrecPack(builder: PackDocument, pack: FidrecPackWithUpdate
   }
   await builder.addSubHeading("The institution’s duties and what the records show")
   if (pack.duties_note) await builder.addParagraph(pack.duties_note)
-  if (!pack.institution_duties?.length && !pack.duties_note) await builder.addParagraph(APPROVED.noDutySetOut)
+  if (!pack.institution_duties?.length) await builder.addParagraph(APPROVED.noDutySetOut)
   for (const duty of pack.institution_duties ?? []) {
     await builder.addBullet(`${duty.text} (${[...duty.clause_ids, ...duty.evidence_ids].join(", ")})`)
   }

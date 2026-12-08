@@ -4,6 +4,7 @@
 // "Remedy sought" (section 2) is not printed until its sentences are approved (U-2). Synthetic cases only.
 
 import assert from 'node:assert/strict'
+import { readFileSync } from 'node:fs'
 import test from 'node:test'
 import { inflateRawSync } from 'node:zlib'
 
@@ -132,6 +133,30 @@ test('a pack made with the switch off keeps today’s order and its evidence che
   const list = headings(await write(off))
   assert.deepEqual(list.slice(0, 5), ['Executive summary', 'Filing with FIDReC', 'Chronology', 'Disputed transactions', 'The Complainant’s position'])
   assert.equal(list.at(-1), 'Evidence checklist')
+})
+
+// Requirements 7a9fe78 and 4.8 (Elena, 8 Dec 2026): the approved sentence prints whenever there are no duties, with
+// the PB-23 note or without it, so the note never points at duties that are not there. Synthetic packs only.
+const NO_DUTY = 'No duty could be set out from the matched rule clauses and the documents.'
+const PB23_NOTE = 'Synthetic note: the duties below are listed because FIDReC can consider how the institution handled the case.'
+const DUTIES = 'The institution’s duties and what the records show'
+
+test('no duties and a note: the note, then the approved sentence (switch off)', async () => {
+  const { update_sections: _s, update_citations: _c, ...off } = pack
+  const lines = between(await write({ ...off, institution_duties: [], regulatory_sources: [], duties_note: PB23_NOTE }), DUTIES)
+  assert.deepEqual(lines.slice(0, 2), [PB23_NOTE, NO_DUTY])
+})
+
+test('no duties and a note: the note, then the approved sentence (switch on, no time-stamped points)', async () => {
+  const sections = update_sections.filter((s) => s.id !== 'duty_time_checks')
+  const lines = between(await write({ ...pack, update_sections: sections, institution_duties: [], regulatory_sources: [], duties_note: PB23_NOTE }), DUTIES)
+  assert.deepEqual(lines.slice(0, 2), [PB23_NOTE, NO_DUTY])
+})
+
+test('the pack page shows the approved sentence whenever there are no duties, note or not', () => {
+  const view = readFileSync('components/state-machine/layer3/fidrec-pack-view.tsx', 'utf8')
+  assert.match(view, /\{!pack\.institution_duties\?\.length \? <p className="text-sm">\{APPROVED\.noDutySetOut\}<\/p> : null\}/)
+  assert.doesNotMatch(view, /!pack\.duties_note \?/)
 })
 
 test('the sequence lines reach the pack with their times and without their step numbers as entries', () => {

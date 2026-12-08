@@ -143,7 +143,7 @@ export async function fidrecPackBody(builder: PackDocument, pack: FidrecPackWith
   const times = byId(DUTY_TIMES)?.lines ?? []
   await writeLines(builder, times)
   if (pack.duties_note) await builder.addParagraph(pack.duties_note)
-  if (!pack.institution_duties?.length && !pack.duties_note && !times.length) await builder.addParagraph(APPROVED.noDutySetOut)
+  if (!pack.institution_duties?.length && !times.length) await builder.addParagraph(APPROVED.noDutySetOut)
   for (const duty of pack.institution_duties ?? []) await builder.addBullet(`${duty.text} (${[...duty.clause_ids, ...duty.evidence_ids].join(", ")})`)
   for (const source of pack.regulatory_sources ?? []) {
     await builder.addParagraph(`${source.id}: ${[source.source, source.clause_ref, source.title].filter(Boolean).join(", ")}`)
