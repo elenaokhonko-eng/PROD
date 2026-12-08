@@ -191,6 +191,16 @@ export function argumentClauseIdFailures(prose: FidrecPackProse, knownClauseIds:
 // decide the dispute: FIDReC does.
 export const DUTY_CONCLUSION = /\b(?:is|was|are|were)\s+(?:therefore\s+)?liable\b|\bmust\s+(?:refund|reimburse|repay|compensate)\b|\bis entitled to (?:a )?(?:refund|reimbursement)\b/i;
 
+/**
+ * Clauses were given and the model set out no duty (requirements 4.8: 18 of 73 staging packs). A retry-once check
+ * (Elena, 8 Dec 2026): the model is asked once more with this named; a second empty answer is delivered, and the pack
+ * prints the approved "No duty could be set out" sentence. With no clause given there is nothing to ask for.
+ */
+export function dutiesMissing(prose: FidrecPackProse, clauses: readonly RegulatoryClause[]): OutputFailure[] {
+  if (!clauses.length || prose.institution_duties.length) return [];
+  return [{ check: "duties_missing", detail: `${clauses.length} clause(s) given, no duty set out` }];
+}
+
 export function dutyFailures(
   prose: FidrecPackProse,
   clauses: readonly RegulatoryClause[],

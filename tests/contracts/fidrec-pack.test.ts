@@ -7,6 +7,7 @@ import {
   buildFidrecPackInput,
   documentExcerpts,
   documentQuotables,
+  dutiesMissing,
   dutyFailures,
   numberClauses,
   regulatoryQuery,
@@ -413,4 +414,69 @@ test('a closing citation the page adds anyway is not printed twice', () => {
   assert.equal(report.arguments_for_claimant[1].text, 'The letter is about another payment (E9).', 'a citation the page does not add stays')
   assert.equal(report.institution_duties[0].text, 'The records do not show whether the payment was held.')
   assert.equal(report.timeline[0].date, '2 Aug 2026', 'PB-10: chronology dates read like the rest of the pack')
+})
+
+// The duties retry (Elena, 8 Dec 2026; requirements 4.8): clauses were given and no duty was set out. One more attempt
+// with the failure named; if that is empty too, the pack is delivered (the approved "No duty could be set out" sentence
+// prints) and the run says so. Never the fixed wording for this reason. Synthetic case.
+const DUTY = { text: 'The records do not show whether the payment was held.', clause_ids: ['R1'], evidence_ids: ['E1'] }
+const retryLadder = (generate: (previous: string | null) => Promise<FidrecPackProse>) =>
+  produceChecked({
+    facts,
+    options: checks,
+    generate,
+    mapText: mapFidrecPackProse,
+    texts: fidrecPackTexts,
+    fallback: fidrecPackFallback,
+    extraChecks: (prose) => evidenceIdFailures(prose, index),
+    retryChecks: (prose) => dutiesMissing(prose, clauses),
+  })
+
+test('duties retry: clauses and no duty are a named failure; no clauses, or a duty, is none', () => {
+  assert.deepEqual(dutiesMissing(GOOD, clauses).map((f) => f.check), ['duties_missing'])
+  assert.deepEqual(dutiesMissing(GOOD, []), [])
+  assert.deepEqual(dutiesMissing({ ...GOOD, institution_duties: [DUTY] }, clauses), [])
+})
+
+test('duties retry: an empty first attempt is asked again with the failure named, and the second is used', async () => {
+  const model = scripted(GOOD, { ...GOOD, institution_duties: [DUTY] })
+  const result = await retryLadder(model.generate)
+  assert.equal(result.source, 'model')
+  assert.equal(result.attempts, 2)
+  assert.match(model.calls[1] ?? '', /duties_missing/)
+  assert.equal(result.output.institution_duties.length, 1)
+  assert.deepEqual(result.retryChecks, [])
+})
+
+test('duties retry: two empty attempts deliver the pack, never the fixed wording, and say so', async () => {
+  const result = await retryLadder(scripted(GOOD, GOOD).generate)
+  assert.equal(result.source, 'model')
+  assert.equal(result.attempts, 2)
+  assert.notEqual(result.output.title, FIDREC_PACK_FALLBACK_TITLE)
+  assert.deepEqual(result.output.institution_duties, [])
+  assert.deepEqual(result.retryChecks, ['duties_missing'])
+})
+
+test('duties retry: if the second attempt fails a hard check, the empty first attempt is delivered', async () => {
+  const badId = { ...GOOD, institution_duties: [DUTY], arguments_for_claimant: [{ text: GOOD.arguments_for_claimant[0].text, evidence_ids: ['E9'] }] }
+  const result = await retryLadder(scripted(GOOD, badId).generate)
+  assert.equal(result.source, 'model')
+  assert.equal(result.attempts, 2)
+  assert.deepEqual(result.output.institution_duties, [])
+  assert.deepEqual(result.retryChecks, ['duties_missing'])
+})
+
+test('duties retry: a first attempt with a hard failure and no duty names both failures', async () => {
+  const badId = { ...GOOD, arguments_for_claimant: [{ text: GOOD.arguments_for_claimant[0].text, evidence_ids: ['E9'] }] }
+  const model = scripted(badId, { ...GOOD, institution_duties: [DUTY] })
+  const result = await retryLadder(model.generate)
+  assert.equal(result.source, 'model')
+  assert.match(model.calls[1] ?? '', /evidence_id_unknown[\s\S]*duties_missing|duties_missing[\s\S]*evidence_id_unknown/)
+})
+
+test('duties retry: the pack function uses it and logs a pack delivered with no duty', () => {
+  const fn = readFileSync('supabase/functions/run_fidrec_pack_v1/index.ts', 'utf8')
+  assert.match(fn, /retryChecks: \(prose\) => dutiesMissing\(prose, clauses\)/)
+  assert.match(fn, /retry_checks: result\.retryChecks/)
+  assert.match(fn, /no_duty_after_retry/)
 })
