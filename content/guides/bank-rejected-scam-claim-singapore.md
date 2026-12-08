@@ -110,7 +110,7 @@ Set against the SRF, the EUPG and the bank's own terms, these records show which
 
 **Ask the bank to look again.** This helps when you have new information the bank has not seen. Keep an eye on the six-month clock while you wait.
 
-**File a dispute with FIDReC.** FIDReC is the independent centre for disputes between consumers and financial institutions. It can take your case only if the bank or payment provider is a FIDReC member. Filing is free. A case manager first tries to help you and the bank settle. If that does not work, you can ask an adjudicator to decide for a S$50 fee. [How to file](/guides/how-to-file-fidrec-complaint-scam)
+**File a dispute with FIDReC.** FIDReC is the independent centre for disputes between consumers and financial institutions. It can take your case only if the bank or payment provider is a FIDReC member. Filing is free. A case manager first tries to help you and the bank settle. If that does not work, you can ask an adjudicator to decide, for a fee of S$50 plus GST. [How to file](/guides/how-to-file-fidrec-complaint-scam)
 
 **Go to the Small Claims Tribunals or the courts.** You can do this instead of FIDReC, or after it if you reject the result. [After FIDReC](/guides/after-fidrec-accept-reject-next-steps)
 

@@ -104,6 +104,21 @@ test('W2 (8 Dec): the first-hours guide and the FIDReC checklist link where Elen
   for (const part of ['Your checklist', 'What to gather', 'Build your timeline']) assert.ok(bank.blocks.some((b) => b.kind === 'heading' && b.text === part), part)
 })
 
+test('Elena, 8 Dec: every sentence that prices adjudication states the fee as FIDReC does, S$50 plus GST', () => {
+  // FIDReC, "How do I prepare for Adjudication at FIDReC?" (KA-01264): S$50 per claim for individuals and sole
+  // proprietors, "subject to prevailing GST". Headings (questions) and the page header are not checked here.
+  const offending: string[] = []
+  for (const { slug } of publishedGuideFiles()) {
+    const body = readFileSync(`content/guides/${slug}.md`, 'utf8').replace(/\r\n/g, '\n').replace(/^---\n[\s\S]*?\n---\n/, '')
+    for (const line of body.split('\n').filter((l) => l.trim() && !l.startsWith('#'))) {
+      for (const sentence of line.split(/(?<=[.!?])\s+/)) {
+        if (/S\$50(?![,\d])/.test(sentence) && /adjudicat|\bfee\b/i.test(sentence) && !/plus GST/.test(sentence)) offending.push(`${slug}: ${sentence}`)
+      }
+    }
+  }
+  assert.deepEqual(offending, [])
+})
+
 test('Elena, 8 Dec: every guide with questions carries FAQPage markup that matches the page', () => {
   for (const guide of loadPublishedGuides()) {
     const shown = guide.blocks.filter((b) => b.kind === 'heading' && b.level === 3).length
