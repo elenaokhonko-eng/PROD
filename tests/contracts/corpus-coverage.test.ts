@@ -53,6 +53,16 @@ test('a database that holds none of the bank term requests does not pass them', 
   assert.match(sql, /NOT EXISTS \(SELECT 1 FROM public\.institution_term_requests/)
 })
 
+// A request is confirmed by a person's record (supabase/standards/confirmations); the seed files never carry it.
+test('a bank term request confirmed in a recorded confirmation is not counted as unconfirmed', () => {
+  const [first] = unconfirmedTermRequests(undefined, { terms: [] })
+  assert.ok(first)
+  const name = (r: { institution: string; product: string; purpose: string }) => `${r.institution}/${r.product}/${r.purpose}`
+  const after = unconfirmedTermRequests(undefined, { terms: [{ institution: first.institution, product: first.product, purpose: first.purpose }] })
+  assert.ok(!after.some((r) => name(r) === name(first)), name(first))
+  assert.equal(after.length, unconfirmedTermRequests(undefined, { terms: [] }).length - 1)
+})
+
 test('U-13: nothing any section can cite is missing from the seeded verified corpus, on any date it can be read for', async () => {
   const gaps = await findGaps(createFakeClauseProvider(seededCorpus()), TODAY)
   const terms = unconfirmedTermRequests()

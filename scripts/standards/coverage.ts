@@ -138,8 +138,16 @@ export function requiredTermRequests(dir = TERM_REQUESTS_DIR): Array<{ instituti
   return termRequests(dir).filter((r) => !isTermRequestNotInUse(notInUse, r) && !TERMS_SET_ASIDE_FOR_FIRST_RELEASE.has(r.institution))
 }
 
-export function unconfirmedTermRequests(dir = TERM_REQUESTS_DIR): Array<{ institution: string; product: string; purpose: string }> {
-  return requiredTermRequests(dir).filter((r) => !r.confirmed_by)
+/**
+ * Required requests no one has confirmed. In the repository a confirmation is a person's record
+ * (supabase/standards/confirmations), read through the plan; `confirmed_by` is set only in a database.
+ */
+export function unconfirmedTermRequests(
+  dir = TERM_REQUESTS_DIR,
+  plan: { terms: Array<{ institution: string; product: string; purpose: string }> } = currentPlan(),
+): Array<{ institution: string; product: string; purpose: string }> {
+  const confirmed = new Set(plan.terms.map((t) => `${t.institution}/${t.product}/${t.purpose}`))
+  return requiredTermRequests(dir).filter((r) => !r.confirmed_by && !confirmed.has(`${r.institution}/${r.product}/${r.purpose}`))
 }
 
 /** The corpus as the repository would seed it: what the recorded confirmations make verified and approved. */
