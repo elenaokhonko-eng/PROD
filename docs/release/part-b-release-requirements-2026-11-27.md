@@ -1962,6 +1962,15 @@ Not in #121: a change there restarts the gate count. One wording-only change aft
 Items 2 to 4 are in Elena's own accounts. Item 1 is checked by the agent from its machine, items 5 and 6 are built by it. No customer wording.
 
 
+**Checked on the live site by the agent, 8 Dec (from its own machine):**
+- Item 1: done. robots.txt is served byte for byte as built; sitemap.xml lists the 10 public pages of the code.
+- Item 2, in part: Cloudflare does not replace the robots file, and requests naming themselves Googlebot, Bingbot, OAI-SearchBot, GPTBot, ClaudeBot and PerplexityBot got 200 on the public pages. Requests from the crawlers' own networks show only in Cloudflare's security events: Elena.
+- Item 3, in part: the domain carries a Google verification record in DNS. Sitemap submitted and pages indexed: Elena, in Search Console.
+- Item 4: **no sign of Bing verification from outside.** Elena, in Bing Webmaster Tools.
+- Item 6 waits for #121: `/start-pack` does not exist on production yet.
+- New: Cloudflare caches robots.txt for 4 hours. After a release that changes it, the Cloudflare cache is purged; a line for the production checklist.
+
+
 ## 15. For the update: Elena's decisions of 30 Nov after comparing a manual FIDReC report with the pack
 
 The reviewer compared a FIDReC report Elena wrote by hand for a client with what `feat/fidrec-update` is built to produce. Nothing from that report is recorded here. These are requirements for the update branch, not for #121.
