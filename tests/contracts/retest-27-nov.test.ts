@@ -50,7 +50,9 @@ test('once the window has closed the rules paragraph no longer sends the person 
 // Pack first: the account's waiting case may already own the pack the button names.
 test('pressing a pack already bought for the waiting case goes to My cases, not to an error', () => {
   const route = readFileSync('app/api/cases/pack-first/route.ts', 'utf8')
-  assert.match(route, /readiness\.reason === 'already_purchased'/)
+  // The owned check moved into packAlreadyOwned (12.72); tests/contracts/product-readiness-read.test.ts runs it.
+  assert.match(route, /const owned = await packAlreadyOwned\(service, caseId, productKey\)/)
+  assert.match(readFileSync('lib/billing/product-readiness.ts', 'utf8'), /\.reason === "already_purchased"/)
   assert.match(route, /case_id: caseId, owned/)
   const client = readFileSync('app/(case)/app/pack/[pack]/_components/pack-first-client.tsx', 'utf8')
   assert.match(client, /if \(data\.owned\) \{\s+router\.replace\(continueToStory \? '\/app\/case\/new' : '\/app'\)/)

@@ -135,7 +135,10 @@ class Seeder {
     )
     if (options.journey !== false) {
       await this.client.query(
-        `insert into case_responses (case_id, question_key, response_value, response_type) values ($1, 'journey_reported_to_bank', 'yes', 'text')`,
+        // The police answer is what the app reads as "the bank questions are answered" (28 Nov 2026).
+        `insert into case_responses (case_id, question_key, response_value, response_type) values
+           ($1, 'journey_reported_to_bank', 'yes', 'text'),
+           ($1, 'journey_police_report', 'yes', 'text')`,
         [caseId],
       )
     }
@@ -401,7 +404,11 @@ async function main() {
       await seeder.caseEntitlement(id, 'free')
     })
     for (const name of retiredStateCaseNames) await seeder.resetCase(seedUuid(name))
-    await add('layer2ConfirmBankFacts', (id) => seeder.caseEntitlement(id, 'self_serve_report'))
+    // A pack bought without a free evaluation asks the intake questions before the facts (28 Nov 2026).
+    await add('layer2ConfirmBankFacts', async (id) => {
+      await seeder.intakeResponses(id)
+      await seeder.caseEntitlement(id, 'self_serve_report')
+    })
     await add('layer2Ready', async (id) => {
       await seeder.caseEntitlement(id, 'self_serve_report')
       await seeder.completedReport(id, userA)
@@ -411,6 +418,7 @@ async function main() {
       await seeder.completedReport(id, userA)
     })
     await add('layer3Tier2', async (id) => {
+      await seeder.intakeResponses(id)
       await seeder.caseEntitlement(id, 'escalation_pack')
       await seeder.fidrecTimelineAnswered(id)
     })

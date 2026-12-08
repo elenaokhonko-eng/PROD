@@ -29,7 +29,8 @@ import {
   type DateCheck,
 } from "@/lib/facts"
 import type { AccessEvent, CardAuthEvent, DeviceRecognition } from "../../../supabase/functions/_shared/facts/update/contract"
-import { statementChecks, type StatementCheck } from "./document-parts"
+import { notReadAsStatements, statementChecks, type StatementCheck } from "./document-parts"
+import { documentKeys, sameDocuments } from "./documents-behind"
 import { methodQuestions, type MethodQuestion, otherPayments, type OtherPayment, paymentChoice, paymentsPreListed, withMethods } from "./statement-payments"
 import { ensureReconciled, type ExtractJson, FactsUnavailableError } from "./run-reconcile"
 
@@ -140,6 +141,8 @@ export interface FactsView {
   // Nothing is listed or ticked yet: the person ticks a payment or says they are not sure.
   paymentsUnanswered: boolean
   paymentsUnsure: boolean
+  // Files with payment lines that were not treated as a statement, by name.
+  notReadAsStatements: string[]
   // Statements whose payments need their method asked (12.17 O-7).
   methodQuestions: MethodQuestion[]
 }
@@ -198,17 +201,27 @@ async function candidatesOf(service: SupabaseClient, runId: string) {
   return data ?? []
 }
 
+/**
+ * Whether the documents behind a confirmed set are the ones behind the current fact check (12.67). A set saved
+ * without its fact check (none before the fact model) is compared on its facts alone, as before.
+ */
+async function sameDocumentsBehind(service: SupabaseClient, confirmedRunId: string | null, currentRunId: string): Promise<boolean> {
+  if (!confirmedRunId || confirmedRunId === currentRunId) return true
+  const [confirmed, current] = await Promise.all([candidatesOf(service, confirmedRunId), candidatesOf(service, currentRunId)])
+  return sameDocuments(documentKeys(confirmed), documentKeys(current))
+}
+
 async function latestSnapshotFor(service: SupabaseClient, caseId: string, stage: Stage) {
   const { data, error } = await service
     .from("case_fact_snapshots")
-    .select("id, hash, facts, created_at")
+    .select("id, hash, facts, run_id, created_at")
     .eq("case_id", caseId)
     .eq("stage", stage)
     .order("created_at", { ascending: false })
     .limit(1)
     .maybeSingle()
   if (error) throw new FactsUnavailableError("Failed to load snapshots")
-  return data as { id: string; hash: string; facts: unknown; created_at: string } | null
+  return data as { id: string; hash: string; facts: unknown; run_id: string | null; created_at: string } | null
 }
 
 export async function loadFactsView(
@@ -228,7 +241,12 @@ export async function loadFactsView(
   const latest = await latestSnapshotFor(service, caseId, stage)
   const carried = await carriedTicks(service, caseId)
   const snapshot = stageSnapshot(findings, stage, { updateFacts, ticked: tickedIn(carried), tickedDates: tickedDatesIn(carried), payments })
-  const unchanged = Boolean(latest && !snapshot.blocks.length && (await snapshotHash(snapshot.facts)) === latest.hash)
+  const unchanged = Boolean(
+    latest &&
+      !snapshot.blocks.length &&
+      (await snapshotHash(snapshot.facts)) === latest.hash &&
+      (await sameDocumentsBehind(service, latest.run_id, runId)),
+  )
 
   return {
     stage,
@@ -264,6 +282,7 @@ export async function loadFactsView(
     statements: statementChecks(documents, withMethods(candidates.map((c) => ({ factKey: c.fact_key, value: c.value, sourceType: c.source_type, sourceRef: c.source_ref }) as FactCandidate), methods)
       .map((c) => ({ fact_key: c.factKey, value: c.value, source_ref: c.sourceRef }))),
     otherPayments: otherPayments(candidates, ticked),
+    notReadAsStatements: notReadAsStatements(documents, candidates),
     paymentsPreListed: paymentsPreListed(allCandidates),
     paymentsUnanswered: payments === "unanswered",
     paymentsUnsure: payments === "unsure",
@@ -409,7 +428,7 @@ export async function createSnapshot(
   if (snapshot.blocks.length) return { ok: false, reason: "facts_unconfirmed", blocks: snapshot.blocks }
 
   const hash = await snapshotHash(snapshot.facts)
-  if (latest?.hash === hash) return { ok: true, snapshotId: latest.id, unchanged: true }
+  if (latest?.hash === hash && (await sameDocumentsBehind(service, latest.run_id, runId))) return { ok: true, snapshotId: latest.id, unchanged: true }
 
   const { data, error } = await service
     .from("case_fact_snapshots")
@@ -442,5 +461,6 @@ export async function loadCurrentSnapshot(
   const payments = paymentChoice(await candidatesOf(service, runId), chosen, findings)
   const current = stageSnapshot(findings, stage, { updateFacts: updateFactsOn(), ticked: tickedIn(latest.facts), tickedDates: tickedDatesIn(latest.facts), payments })
   if (current.blocks.length || (await snapshotHash(current.facts)) !== latest.hash) return null
+  if (!(await sameDocumentsBehind(service, latest.run_id, runId))) return null
   return { id: latest.id, facts: latest.facts as Record<string, unknown> }
 }

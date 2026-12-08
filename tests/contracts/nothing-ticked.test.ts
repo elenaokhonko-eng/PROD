@@ -1,3 +1,4 @@
+import { confirmStepStatus } from '../../components/state-machine/facts/confirm-step-status'
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import test from 'node:test'
@@ -96,6 +97,7 @@ test('the screen shows the approved sentence and the "I’m not sure" choice', (
   const panel = readFileSync('components/state-machine/facts/confirm-facts-panel.tsx', 'utf8')
   assert.match(panel, /refreshing \|\| view\.paymentsUnanswered\}/)
   assert.match(panel, /view\.paymentsUnanswered \? \(\s*<p[^>]*>\{APPROVED\.noPaymentTicked\}/)
-  assert.match(panel, /const left = view\.openCount \+ \(view\.paymentsUnanswered \? 1 : 0\)/)
+  // The payments still to choose count as one fact left to check (the count moved to confirm-step-status, 1 Dec 2026).
+  assert.equal(confirmStepStatus({ openCount: 0, paymentsUnanswered: true, differenceOutstanding: false, dates: [] }).left, 1)
   assert.match(readFileSync('components/state-machine/facts/other-payments.tsx', 'utf8'), /I’m not sure/)
 })

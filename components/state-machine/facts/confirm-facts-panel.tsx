@@ -9,6 +9,7 @@
  */
 
 import { APPROVED, differenceOnScreen, differenceTick, transactionRows, type Transaction } from '@/lib/facts'
+import { confirmStepStatus } from './confirm-step-status'
 import { PaymentsTable } from '@/components/state-machine/facts/payments-table'
 import { OtherPayments } from '@/components/state-machine/facts/other-payments'
 import { combineForEdit } from '@/lib/journey/combine-edit'
@@ -97,12 +98,16 @@ export function ConfirmFactsPanel({ caseId, stage, onConfirmed, showIntro = true
     // Over the payment limit (12.13): trying again would change nothing.
     const tooMany = facts.error instanceof FactsRequestError && facts.error.reason === 'too_many_payments'
     const ceiling = facts.error instanceof FactsRequestError && facts.error.reason === 'call_ceiling'
+    // L-27: the AI service will not answer for now; trying again in a moment would not help.
+    const unavailable = facts.error instanceof FactsRequestError && facts.error.reason === 'service_unavailable'
     return (
       <Card role="alert">
         <CardHeader>
-          <CardTitle>{tooMany ? 'Too many payment lines' : paused ? 'We’ve paused new checks for today' : 'We couldn’t check your facts just now'}</CardTitle>
+          <CardTitle>{tooMany ? 'Too many payment lines' : paused ? 'We’ve paused new checks for today' : unavailable ? APPROVED.serviceUnavailableFacts.title : 'We couldn’t check your facts just now'}</CardTitle>
           <CardDescription>
-            {ceiling
+            {unavailable
+              ? APPROVED.serviceUnavailableFacts.text
+              : ceiling
               ? APPROVED.callCeiling
               : tooMany
               ? APPROVED.tooManyPayments
@@ -191,8 +196,13 @@ export function ConfirmFactsPanel({ caseId, stage, onConfirmed, showIntro = true
   }
 
   const checked = toCheck.length - view.openCount
-  // The payments still to choose count as one fact left to check.
-  const left = view.openCount + (view.paymentsUnanswered ? 1 : 0)
+  // The payments still to choose, and each date or amount box still to tick, count as a fact left to check.
+  const { left, line } = confirmStepStatus({
+    openCount: view.openCount,
+    paymentsUnanswered: view.paymentsUnanswered,
+    differenceOutstanding: !differenceSettled,
+    dates: view.dates.map((check) => ({ confirmable: check.confirmable, ticked: dateTicked(check) })),
+  })
   return (
     <div className="space-y-6">
       {showIntro && (
@@ -284,6 +294,9 @@ export function ConfirmFactsPanel({ caseId, stage, onConfirmed, showIntro = true
       )}
 
       <StatementChecks statements={view.statements} />
+      {view.notReadAsStatements.map((name) => (
+        <p key={name} className="break-words rounded-lg border border-amber-500 p-4 text-sm" data-not-a-statement>{APPROVED.paymentLinesNotTaken(name)}</p>
+      ))}
       <OtherPayments payments={view.otherPayments} preListed={view.paymentsPreListed} unsure={view.paymentsUnsure} saving={disputed.isPending || refreshing} onChange={(ids) => disputed.mutate({ ids })} />
       <StatementMethods questions={view.methodQuestions} saving={disputed.isPending || refreshing} onChange={(methods) => disputed.mutate({ methods })} />
 
@@ -388,6 +401,8 @@ export function ConfirmFactsPanel({ caseId, stage, onConfirmed, showIntro = true
           </p>
         ) : view.paymentsUnanswered ? (
           <p className="text-sm text-muted-foreground">{APPROVED.noPaymentTicked}</p>
+        ) : line ? (
+          <p className="text-sm text-muted-foreground">{line}</p>
         ) : refreshing ? (
           // Approved by Elena on 25 Nov 2026: says why the button is waiting while the facts reload.
           <p className="text-sm text-muted-foreground" aria-live="polite" data-facts-refreshing>Checking your facts…</p>
@@ -404,6 +419,7 @@ function errorText(error: unknown): string {
     if (error.reason === 'finding_outdated') return 'Your facts changed while you were answering. Please review this fact again.'
     if (error.reason === 'facts_unconfirmed') return 'Some facts still need an answer.'
     if (error.reason === 'documents_processing') return 'A document is still being read. Please try again in a minute.'
+    if (error.reason === 'service_unavailable') return `${APPROVED.serviceUnavailableFacts.title} ${APPROVED.serviceUnavailableFacts.text}`
     // A document added on this step makes the facts be read again; confirming during that was "Something went wrong"
     // (24 Nov 2026 gate run). Wording awaiting Elena's approval.
     if (error.reason === 'facts_in_progress') return 'Your facts are being checked again with your latest document. Please try again in a minute.'

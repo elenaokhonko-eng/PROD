@@ -4,6 +4,7 @@ import { getCurrentUser } from '@/lib/auth'
 import { RefreshWhileConfirming } from '@/components/journey/refresh-while-confirming'
 import { readFidrecTimeline } from '@/lib/journey/fidrec-timeline'
 import { CONFIRMING_PAYMENT, PURCHASE_PRODUCT_CODE } from '@/lib/journey/pack-case'
+import { confirmWaitingCheckouts } from '@/lib/server/confirm-checkouts'
 import { linkNewAccount } from '@/lib/server/current-user'
 import { createUserClient } from '@/lib/supabase/server'
 import { NewCaseSteps } from './_components/new-case-steps'
@@ -15,6 +16,12 @@ export default async function NewCasePage({ searchParams }: { searchParams: Prom
   if (!userId) redirect('/sign-in')
   const user = (await getCurrentUser()) ?? (await linkNewAccount())
   if (!user) redirect('/sign-in')
+
+  // A payment Stripe has taken but not confirmed to us is recorded before the story is asked for. If that cannot be
+  // checked here, the page goes on as before.
+  const client = await createUserClient()
+  const { data: unfinished } = await client.from('cases').select('id').not('pack_first_at', 'is', null).is('primary_narrative', null).limit(1)
+  await confirmWaitingCheckouts(client, (unfinished ?? []).map((c) => c.id as string)).catch(() => undefined)
 
   // Back from Stripe: the pack's path starts once the payment is recorded (the questionnaire depends on it).
   const params = await searchParams
