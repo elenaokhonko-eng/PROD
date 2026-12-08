@@ -11,12 +11,12 @@ Updated 8 Dec, 18:40 SGT (10:40 UTC), by the agent. The 29 Nov table is replaced
 | Item | State |
 |---|---|
 | Release | **Complete, 8 Dec.** #121 merged into main as `b5a93f3` (tree `7a8cc74`, the same as `a6697a4`, which passed the gate series). Accepted by Elena |
-| Production | Web and worker on `b5a93f3` (live 09:58 and 09:56 UTC). Edge functions: the seven of step 6 from `b5a93f3`; backfill_embeddings_v1, ai_model_health_v1 and url_catalogue unchanged. Database: 46 migrations, newest `20261128120000` |
+| Production | Web and worker on `8e1fbf2`, the guides (live 15:56 and 15:54 UTC, 8 Dec); before that `b5a93f3`. Edge functions: the seven of step 6 from `b5a93f3`; backfill_embeddings_v1, ai_model_health_v1 and url_catalogue unchanged. Database: 46 migrations, newest `20261128120000` |
 | Paid packs | On sale on production. Elena bought both packs with live payments; both were generated |
-| Staging | Web and worker on `df12d90`, the guides (live 14:00 UTC, Elena's go). The gate on main waits until staging is back on main |
-| Gate on main | Run 48029918198 failed only at the release identity check (staging was then on `a6697a4`). Rerun on 9 Dec, now that staging matches main |
+| Staging | Web and worker on `df12d90` (the same files as main, `8e1fbf2`). **Free for the FIDReC update lane** from 8 Dec, 16:00 UTC |
+| Gate on main | Run 48098548908 on `8e1fbf2` started by the merge; staging is on `df12d90` (same files, another commit), so its release identity check is expected to fail as 48029918198 did. Rerun on 9 Dec with staging on main's commit |
 | Step 11 | Closed (Elena, 8 Dec): the only short document is on her own account and needs no repair |
-| Next | The guides (`feat/guides`, `df12d90`): Elena checked staging and passed it; gate run 48076455242 had one real failure (L-51); production waits for her decision. Then L-37, then L-39 |
+| Next | Guides released 8 Dec (#157). Then L-37 (agent 2), then L-39; L-51 (test first) after the guides |
 
 ## 2. What is left before production
 
@@ -243,6 +243,8 @@ Elena: "i dont want agent 1 to interfere with the packs at all this round. just 
 
 - **Gate run on `df12d90` (4.7), 8 Dec.** The pull request's runs skip the staging lanes (they run only for `release/*` and main), so `release/guides-2026-12-08` was pushed at `df12d90` with no change and run 48076455242 started by hand at 14:00 UTC, with staging web and worker on `df12d90` (live 14:00 UTC). The run confirmed staging's commit. Six of seven jobs passed. The authenticated lane: 152 passed, 1 failed, 111 skipped. **A real failure**, not the 0 px kind: `paid-pack-journeys.spec.ts:90`, "the Bank dispute pack bought first, without the free evaluation" (chromium-1440). On the confirm screen the first "To check" card's "Save answer" button stayed disabled for 30 s; it read "Save answer", not "Saving…", so no save of that card was in progress. No rerun. Production carries the same code (`b5a93f3`; nothing in the tests, facts code, case screens or case API differs from `df12d90`). Recorded as L-51. The recording and network log are in the encrypted artifact, not yet opened.
 - **Elena's check of staging (8 Dec):** passed; "all guides are perfect". Production for the guides waits for her decision after she tries the same step by hand on staging.
+- **Exception to 4.7 (Elena, 8 Dec).** Elena: "I accept the failure of run 48076455242 as a fault in the test, not in the guides, as an exception to 4.7." Her grounds: on staging (`df12d90`) she answered two cards in a row on the confirm screen and it worked; she also ran a free evaluation through ticking, correcting a fact and generating the pack, and the pack was generated. The exception covers this run and the guides only; L-51 stays (failing test first).
+- **Released 8 Dec.** Step 0 confirmed by Elena (both Stripe price settings on production start with `price_`; the API cannot read them). #157 merged into main as `8e1fbf2` (merge of `b5a93f3` and `df12d90`; the same files as `df12d90`). Production worker live on `8e1fbf2` at 15:54 UTC, web at 15:56 UTC. Live checks (15:56 to 15:57 UTC): health 200; home and /pricing 200 with the Guides link in the header; /guides 200 with 12 guides; all 12 guide pages and their 12 markdown copies 200; guide 1 says "S$50 plus GST"; `llms.txt` and `sitemap.xml` 200, not cached (`DYNAMIC`), 12 guides each; `robots.txt` unchanged, the cached copy matches the origin, so no purge. IndexNow: 23 pages (every public page, since the header changed), HTTP 200. `release/guides-2026-12-08` deleted.
 
 ## 5. Approved wording
 
