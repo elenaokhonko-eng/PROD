@@ -7,7 +7,7 @@ import test from 'node:test'
 import { createFakeClauseProvider, type ClauseProvider } from '../../supabase/functions/_shared/facts/update/contract.ts'
 import { buildFidrecUpdate } from '../../supabase/functions/_shared/facts/update/assemble.ts'
 import { readNotInUse, readStatements } from '../../scripts/standards/seeds.ts'
-import { citableClauseKeys, coverageSql, findGaps, readManifests, requirements, seededCorpus, unconfirmedTermRequests } from '../../scripts/standards/coverage.ts'
+import { citableClauseKeys, coverageSql, EARLIEST_EVENT_DATE, findGaps, readManifests, requirements, seededCorpus, unconfirmedTermRequests } from '../../scripts/standards/coverage.ts'
 import { evidenceIndex, GENERATED_ON, snapshotFacts } from './fidrec-pack-update-cases.ts'
 import { FIDREC_UPDATE_CASES } from '../fixtures/fidrec-update/index.ts'
 
@@ -75,6 +75,19 @@ test('the clauses a required bank term request reads are required on every date'
   assert.ok(clauses({ terms: [{ institution: 'dbs', product: 'account', purpose: 'fault_definition', clauseKeys: ['dbs.accounts/b.15'] }] }).has('dbs.accounts/b.15'))
   // Not for a bank set aside for the first release.
   assert.ok(![...clauses({ terms: [] })].some((k) => k.startsWith('ocbc.') || k.startsWith('uob.')))
+})
+
+// Elena, 9 Dec 2026: DBS is checked from its first version held, as the card schemes are. The debit card terms carry
+// no date of effect ("October 2020" only), so no start date is assumed for them.
+test('DBS terms are checked from the first version held; an undated document is given no start date', () => {
+  const keys = ['dbs.accounts/b.15', 'dbs.credit_card_agreement/3', 'dbs.electronic_services/5', 'dbs.debit_card_agreement/3']
+  const plan = { terms: [{ institution: 'dbs', product: 'account', purpose: 'fault_definition', clauseKeys: keys }] }
+  const from = new Map(requirements(TODAY, undefined, plan).map((r) => [r.key, r.from]))
+  assert.equal(from.get('dbs.accounts/b.15'), '2025-07-28')
+  assert.equal(from.get('dbs.credit_card_agreement/3'), '2025-05-01')
+  assert.equal(from.get('dbs.electronic_services/5'), '2024-12-17')
+  assert.equal(from.get('dbs.wallet_provisioning/important'), '2025-06-13')
+  assert.equal(from.get('dbs.debit_card_agreement/3'), EARLIEST_EVENT_DATE)
 })
 
 test('U-13: nothing any section can cite is missing from the seeded verified corpus, on any date it can be read for', async () => {

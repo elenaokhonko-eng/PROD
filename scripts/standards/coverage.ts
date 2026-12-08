@@ -80,6 +80,9 @@ export const SET_ASIDE_FOR_FIRST_RELEASE: ReadonlySet<string> = new Set(["mas.fs
 // release. A case against either bank prints a line saying their terms in force on the date are not held.
 export const TERMS_SET_ASIDE_FOR_FIRST_RELEASE: ReadonlySet<string> = new Set(["ocbc", "uob"])
 
+/** Banks whose own terms are checked from their first dated version held (Elena, 9 Dec 2026). */
+export const BANKS_CHECKED_FROM_FIRST_HELD: ReadonlySet<string> = new Set(["dbs"])
+
 // Read on the day the pack is generated, whatever the events' dates: FIDReC's Terms of Reference apply at filing.
 const READ_AT_GENERATION: ReadonlySet<string> = new Set<string>(CLAUSE_KEYS.police_investigation)
 
@@ -126,10 +129,20 @@ export function requirements(
   const anyDate = new Set(manifests.filter((m) => m.manifest.document.as_of_rule === "any_date").map((m) => m.manifest.document.document_key))
   const seeds = new Map(readStatements().map((s) => [s.statement_key, s]))
   const setAside = new Set((readNotInUse().statements ?? []).map((s) => s.statement_key))
+  // Elena, 9 Dec 2026: a bank in BANKS_CHECKED_FROM_FIRST_HELD is checked from its first dated version held, as the card
+  // schemes are. A document none of whose versions is dated gets no start date: none is assumed.
+  const firstHeld = new Map<string, IsoDate>()
+  for (const { manifest } of manifests) {
+    const { document_key, institution } = manifest.document
+    const date = manifest.version.effective_from
+    if (!date || !institution || !BANKS_CHECKED_FROM_FIRST_HELD.has(institution)) continue
+    if (!firstHeld.has(document_key) || date < firstHeld.get(document_key)!) firstHeld.set(document_key, date)
+  }
   const start = (key: string, documents: string[]): IsoDate =>
     READ_AT_GENERATION.has(key) || (documents.length && documents.every((d) => anyDate.has(d)))
       ? today
-      : [from, FLOORS[key], ...documents.map((d) => SCHEME_CHECKED_FROM[d])].filter((d): d is IsoDate => Boolean(d)).sort().at(-1)!
+      : [from, FLOORS[key], ...documents.map((d) => SCHEME_CHECKED_FROM[d] ?? firstHeld.get(d))]
+        .filter((d): d is IsoDate => Boolean(d)).sort().at(-1)!
   return [
     ...[...new Set([...citableClauseKeys(), ...termRequestClauseKeys(plan)])].sort()
       .filter((key) => !SET_ASIDE_FOR_FIRST_RELEASE.has(documentOf(key)))
