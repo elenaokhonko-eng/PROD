@@ -1,6 +1,6 @@
 ---
 title: "FIDReC adjudication: process, submissions and decision"
-description: "How FIDReC adjudication works after mediation: the declaration form, the S$50 fee, written submissions, the decision and what accepting it means."
+description: "How FIDReC adjudication works after mediation: the declaration form, the fee of S$50 plus GST, written submissions, the decision and what accepting it means."
 question: "What happens at FIDReC adjudication?"
 answer: "An independent adjudicator reads both sides' written submissions, holds a hearing if one is needed, and issues written Grounds of Decision. The decision binds the bank only if you accept it. You cannot appeal it, but you can reject it and take your claim elsewhere."
 stage: fidrec

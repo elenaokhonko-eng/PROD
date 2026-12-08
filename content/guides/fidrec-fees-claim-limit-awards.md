@@ -1,6 +1,6 @@
 ---
 title: "FIDReC fees, the S$150,000 limit and what you can claim"
-description: "Filing and mediation at FIDReC are free. Adjudication costs an individual S$50. See the claim limit, what an award can cover and how the courts compare."
+description: "Filing and mediation at FIDReC are free. Adjudication costs an individual S$50 plus GST. See the claim limit, what an award can cover and how the courts compare."
 question: "How much does FIDReC cost, and how much can I claim?"
 answer: "Filing a dispute and mediation are free for consumers. If you go on to adjudication, an individual pays S$50 plus GST per claim, and an adjudicator can award up to S$150,000 per claim."
 stage: general

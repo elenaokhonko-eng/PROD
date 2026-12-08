@@ -106,11 +106,14 @@ test('W2 (8 Dec): the first-hours guide and the FIDReC checklist link where Elen
 
 test('Elena, 8 Dec: every sentence that prices adjudication states the fee as FIDReC does, S$50 plus GST', () => {
   // FIDReC, "How do I prepare for Adjudication at FIDReC?" (KA-01264): S$50 per claim for individuals and sole
-  // proprietors, "subject to prevailing GST". Headings (questions) and the page header are not checked here.
+  // proprietors, "subject to prevailing GST". The page header's description and answer (shown in search results) are
+  // checked with the body; questions (headings) are not, as they only refer back to the fee.
   const offending: string[] = []
   for (const { slug } of publishedGuideFiles()) {
-    const body = readFileSync(`content/guides/${slug}.md`, 'utf8').replace(/\r\n/g, '\n').replace(/^---\n[\s\S]*?\n---\n/, '')
-    for (const line of body.split('\n').filter((l) => l.trim() && !l.startsWith('#'))) {
+    const text = readFileSync(`content/guides/${slug}.md`, 'utf8').replace(/\r\n/g, '\n')
+    const header = (text.match(/^---\n([\s\S]*?)\n---\n/)?.[1] ?? '').split('\n').filter((l) => /^(description|answer):/.test(l))
+    const body = text.replace(/^---\n[\s\S]*?\n---\n/, '')
+    for (const line of [...header, ...body.split('\n')].filter((l) => l.trim() && !l.startsWith('#'))) {
       for (const sentence of line.split(/(?<=[.!?])\s+/)) {
         if (/S\$50(?![,\d])/.test(sentence) && /adjudicat|\bfee\b/i.test(sentence) && !/plus GST/.test(sentence)) offending.push(`${slug}: ${sentence}`)
       }
