@@ -1,7 +1,7 @@
 import { NextResponse } from 'next/server'
 import { z } from 'zod'
 import { getCurrentUser } from '@/lib/auth'
-import { loadProductReadiness, productSwitchedOn } from '@/lib/billing/product-readiness'
+import { packAlreadyOwned, productSwitchedOn } from '@/lib/billing/product-readiness'
 import { PACK_PRODUCT } from '@/lib/journey/pack-case'
 import { linkNewAccount } from '@/lib/server/current-user'
 import { invalidFields, logRefusal } from '@/lib/server/refusal-log'
@@ -48,8 +48,9 @@ export async function POST(request: Request) {
   }
 
   const caseId = result.data as string
-  // The waiting case may already own this pack: the page then goes to My cases instead of asking Stripe again.
-  const readiness = await loadProductReadiness(service, caseId, productKey)
-  const owned = readiness.reason === 'already_purchased'
+  // The waiting case may already own this pack: the page then goes to My cases instead of asking Stripe again. A failed
+  // read is this route's own error, as a failed case read is (gate run 47874868074, 12.72); it is logged where it failed.
+  const owned = await packAlreadyOwned(service, caseId, productKey)
+  if (owned === null) return NextResponse.json({ error: 'pack_case_failed' }, { status: 500 })
   return NextResponse.json({ case_id: caseId, owned })
 }
