@@ -1887,6 +1887,14 @@ Plan `0.5c-512mb`, one instance, for staging web and production web.
   - `/api/health/live`, the home page and `/pricing` answer 200. `/app`, opened as a page while signed out, goes to sign-in (307).
   - A signed-in case page was not checked: that needs a sign-in, which would create a session on production.
   - Undo: `undo-4-20261127120000.sql` (not applied; it runs after the step 5 undo).
+- **Main gate run after the merge (run 48029918198, `b5a93f3`, push):** failed. Frozen install, migration apply, synthetic provider, TypeScript/build and public UI passed. Preview handshakes failed at the release identity check ("Deployed preview commit SHA does not match HARBOR_RELEASE_SHA"): staging still runs `a6697a4`, whose tree is the same as `b5a93f3`'s (`7a8cc74`); no test ran against the code. The authenticated and provider-delivered job was skipped because of it. Elena decides whether it needs a staging deploy and a rerun.
+- **Before step 5, Elena's case `7bddc3e0` (one read-only read on her go):** the facts check shows "We couldn't check your facts just now". The case has 10 fact-check runs, all `failed` / `reconcile_failed`: 6 on 3 Dec (07:06 to 07:14 UTC) and 4 on 8 Dec (09:37:21 to 09:38:13 UTC). The web log gives "Model output is not valid JSON for facts_document" for each of the 4: the document's answer is cut off at the old app's 1,100-token limit (L-11). Not a database error and not an AI key, quota or spending limit; steps 3 and 4 do not touch the old facts path. The fix (`b8c632f`) is in `b5a93f3`. Elena: another free evaluation on production completed normally after steps 3 and 4.
+- **Step 5 (09:42 UTC):** migration `20261128120000_fidrec_sold_upfront` applied alone, in one transaction, with its version recorded.
+  - Production now has 46 migrations, the newest `20261128120000`.
+  - `get_case_product_readiness_v1` is replaced: its md5 changed from `21181f2f…` to `40604e18…`; still executable by `service_role` only.
+  - Called as the old web app calls it, read only, on Elena's own case, it answers `{ready, reason}` with `ready: true` for both packs.
+  - `/api/health/live`, the home page and `/pricing` answer 200. `/app`, opened as a page while signed out, goes to sign-in (307).
+  - Undo: `undo-5-20261128120000.sql` (not applied).
 
 **Production runbook (8 Dec).** The steps of 12.64 as a numbered runbook, with what Elena approves, the check and the undo for each: `docs/release/part-b-production-runbook-2026-12-08.md`. Merging #121 into main gives the same files as `a6697a4` (same tree, `7a8cc74`). Nothing is applied to production until Elena gives the go for each step.
 
