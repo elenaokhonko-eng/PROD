@@ -371,7 +371,9 @@ Then, in the tribunal's own words: its statement on disclosure through phishing 
 
 **Hold on quoting the decision (8 Dec).** The agent's report of the terms: eLitigation's Terms of Use (clauses 4.2 and 6.1) do not allow text from the site to be reproduced without written approval, and the Judiciary's terms allow no reuse for commercial purposes without written permission, apart from fair dealing. A paid pack is a commercial use. So no paragraph of the decision is quoted in a pack until the legal reviewer has answered, or the Judiciary has given written permission. T-1 to T-3 stay approved for use with whatever form is allowed. The fallback is a citation with paragraph numbers and a neutral summary of both halves, whose wording needs Elena's approval; a summary is never printed as a quotation.
 
-**Elena's position on quoting (8 Dec, 14:00):** quoting the tribunal to set out a scam victim's position against a financial institution is fair dealing. Recorded as her position. The hold stays until she lifts it in her own words or the legal reviewer answers.
+**Elena's position on quoting (8 Dec, 14:00):** quoting the tribunal to set out a scam victim's position against a financial institution is fair dealing. Recorded as her position.
+
+**Hold lifted by Elena, 8 Dec, 14:13:** "lift the hold - we are using judiciary decision. i will write to them to confirm at a later stage. we are using it for fair dealing purposes." The tribunal's paragraphs may be quoted as U-25 sets out: short passages, word for word, with the citation and paragraph numbers, both halves together. Her letter to the Judiciary follows later. The decision still enters the corpus and is verified by her before anything prints. This decision covers the tribunal decision only; the other publishers in `legal-review-quoted-sources-2026-12-08.md` are a separate question for the legal reviewer.
 
 ### Screen wording for "Records you asked for" (U-26): approved by Elena, 8 Dec, 14:00
 
@@ -391,7 +393,7 @@ Screens say "your bank" throughout.
 - **R-12:** button "Save"; confirmation "Saved. Your FIDReC pack uses these answers when it is made."
 - **R-13, on the FIDReC confirm step:** "Records you asked for: [n] of [n] answered." with a "Check them" link.
 
-**Still open:** the answer on quoting.
+**Still open:** the legal reviewer's answer on the other quoted sources.
 
 ## Part 11. Two decisions of 1 Dec, recorded (Elena confirmed both stand, 8 Dec)
 
