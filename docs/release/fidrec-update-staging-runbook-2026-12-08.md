@@ -85,6 +85,25 @@ ready; on staging, 20 verified versions and 33 approved statements (the counts `
 version of any other document. **Undo:** delete the loaded rows by document key (the tables are new; nothing else
 reads them while the switch is off).
 
+### 4a. The soft-token delay is read from the loaded text (3(c)) — read-only
+
+The industry practice section reads the number of hours of the soft-token delay from the stored text of
+`mas.media_2022_01_digital_banking/3(c)` (`hoursStatedIn`). If the stored text states no single figure, the section
+prints no comparison and flags the clause as not held, and U-13 does not catch it (U-13 checks that a clause is held,
+not what its text says). Confirm it on the real text after the load. The query returns the figures only, not the text:
+
+```sql
+select v.version_label,
+       array(select distinct m[1] from regexp_matches(c.text_content, '(\d{1,3})(?:\s|-)hours?\M', 'gi') as m) as hour_figures
+from public.standard_clauses c
+join public.standard_document_versions v on v.id = c.version_id
+where c.clause_key = 'mas.media_2022_01_digital_banking/3(c)' and v.status = 'verified';
+```
+
+**Expected:** one row, `hour_figures` = `{12}`. Checked on 8 Dec against the local source store: the loader cuts the
+clause with the manifest's hash and the section reads 12 hours. **Anything else:** stop and report to Elena; the
+switch stays off. Record the result here: `…`.
+
 ## 5. The corpus check (U-13) against staging — read-only
 
 Run the U-13 check against staging's database for the sections in the release. **It must pass before step 7.** While
