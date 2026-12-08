@@ -1,6 +1,6 @@
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import { PAYMENT_ALERTS_EVIDENCE_TYPE } from "../_shared/facts/update/alerts.ts";
-import { createClient } from "https://esm.sh/@supabase/supabase-js@2.49.1";
+import { createClient, type SupabaseClient } from "https://esm.sh/@supabase/supabase-js@2.49.1";
 import {
   authorizeHarborEdgeRequest,
   HarborEdgeAuthError,
@@ -266,7 +266,7 @@ Deno.serve(async (req) => {
           alertFileUploaded: caseDocuments.some((d) => d.evidenceType === PAYMENT_ALERTS_EVIDENCE_TYPE),
           institutionCode: await institutionCode(supabase, facts),
           ipLocations: await caseIpLocations(supabase, case_id, facts),
-          provider: createDbClauseProvider((fn, args) => supabase.rpc(fn, args)),
+          provider: createDbClauseProvider(async (fn, args) => await supabase.rpc(fn, args)),
           termRequests: createDbTermRequestSource(async (institution, product, purpose) => {
             const { data, error } = await supabase
               .from("institution_term_requests")
@@ -500,7 +500,7 @@ async function retrieveClauses(
   })), instruments, CLAUSE_COUNT));
 }
 
-type ServiceClient = ReturnType<typeof createClient>;
+type ServiceClient = SupabaseClient;
 
 // The update's sections (switch on only): the institution's code as the corpus knows it, for its own terms.
 async function institutionCode(supabase: ServiceClient, facts: SnapshotFacts): Promise<string | null> {
