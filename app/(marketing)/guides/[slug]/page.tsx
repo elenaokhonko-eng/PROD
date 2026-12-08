@@ -8,9 +8,9 @@ import { WhatGuideBuoyIs } from '@/components/harbor/what-guidebuoy-is'
 import { JsonLd } from '@/components/seo/json-ld'
 import { Button } from '@/components/ui/button'
 import { paidStagesState } from '@/lib/billing/paid-stages'
-import { type GuideBlock, type GuideInline, formatReviewedOn, guideAction, loadPublishedGuides } from '@/lib/guides/guides'
+import { type GuideBlock, type GuideInline, formatReviewedOn, guideAction, guideQuestions, headingId, loadPublishedGuides } from '@/lib/guides/guides'
 import { pageAlternates, pagePreview } from '@/lib/seo/indexing'
-import { articleJsonLd, breadcrumbJsonLd } from '@/lib/seo/structured-data'
+import { articleJsonLd, breadcrumbJsonLd, guideFaqJsonLd } from '@/lib/seo/structured-data'
 
 // Brief W1 §O: one published guide. Only published guides are built; any other address is not found.
 export const dynamicParams = false
@@ -59,9 +59,9 @@ function Inlines({ inlines }: { inlines: GuideInline[] }) {
 function Block({ block }: { block: GuideBlock }): ReactNode {
   if (block.kind === 'heading') {
     return block.level === 2 ? (
-      <h2 className="pt-4 text-2xl font-semibold text-harbor-deep">{block.text}</h2>
+      <h2 id={headingId(block.text)} className="scroll-mt-24 pt-4 text-2xl font-semibold text-harbor-deep">{block.text}</h2>
     ) : (
-      <h3 className="pt-2 text-xl font-semibold">{block.text}</h3>
+      <h3 id={headingId(block.text)} className="scroll-mt-24 pt-2 text-xl font-semibold">{block.text}</h3>
     )
   }
   if (block.kind === 'list') {
@@ -86,6 +86,7 @@ export default function GuidePage({ params }: { params: { slug: string } }) {
   return (
     <MarketingPage title={guide.title}>
       <JsonLd data={articleJsonLd(guide)} />
+      <JsonLd data={guideFaqJsonLd(guide.slug, guideQuestions(guide))} />
       <JsonLd
         data={breadcrumbJsonLd([
           { name: 'Home', path: '/' },

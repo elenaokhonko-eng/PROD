@@ -21,7 +21,10 @@ export interface OutputFailure {
 // text is regenerated with the violation fed back (free-evaluation hardening, 8 Nov).
 export const HARD_CHECKS = ["amount", "date", "institution", "reference", "citation_missing", "evidence_id_unknown", "clause_unknown", "contradiction", "unqualified", "forbidden"] as const;
 export const SOFT_CHECKS = ["person", "internal", "length"] as const;
-export type OutputCheck = (typeof HARD_CHECKS)[number] | (typeof SOFT_CHECKS)[number];
+// Asked once more, never a reason to withhold the output: after the second attempt the output is delivered as it is
+// and the run records the check (the FIDReC pack's empty duties, Elena, 8 Dec 2026).
+export const RETRY_ONCE_CHECKS = ["duties_missing"] as const;
+export type OutputCheck = (typeof HARD_CHECKS)[number] | (typeof SOFT_CHECKS)[number] | (typeof RETRY_ONCE_CHECKS)[number];
 export const isHardCheck = (check: OutputCheck) => (HARD_CHECKS as readonly string[]).includes(check);
 
 export interface ValidateOptions {
@@ -368,6 +371,7 @@ const RETRY_INSTRUCTIONS: Partial<Record<OutputCheck, (detail: string) => string
   citation_missing: (detail) => `add the missing citation, using only the IDs provided, and keep the point (${detail})`,
   evidence_id_unknown: (detail) => `correct the evidence number to one in evidence_index, and keep the point (${detail})`,
   clause_unknown: (detail) => `cite only clauses in regulatory_clauses; correct the citation and keep the point (${detail})`,
+  duties_missing: (detail) => `set out in institution_duties each duty the clauses in regulatory_clauses give the institution that bears on what happened, citing the clause and evidence IDs (${detail})`,
 };
 
 export function describeFailures(failures: readonly OutputFailure[]): string {
