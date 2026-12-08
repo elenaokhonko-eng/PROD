@@ -198,7 +198,9 @@ test('card-only case: 3-D Secure payments approved with a token are set beside t
   const r = await run(cardOnlyCase.data)
   assert.deepEqual(r.flags, [])
   assert.equal(texts(r)[0], SCHEME_STANDING_SENTENCE)
-  assert.match(texts(r)[1], /selected sections of Visa's rules \(Synthetic Visa Rules\), edition dated Synthetic edition 1/)
+  // The edition's date, as the brief's sentence (decision 15) and the chronology print it, not its version label.
+  assert.match(texts(r)[1], /selected sections of Visa's rules \(Synthetic Visa Rules\), edition dated 1 January 2024, on how/)
+  assert.doesNotMatch(texts(r)[1], /Synthetic edition 1/)
 
   const lines = comparisons(r)
   assert.equal(lines.length, 3 * 5, 'five comparisons per payment')

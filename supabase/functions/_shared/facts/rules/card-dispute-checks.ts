@@ -505,7 +505,7 @@ export const buildCardDisputeComparison: SectionBuilder = async (input) => {
         say(w, SCHEME_STANDING_SENTENCE);
         if (probe.coverage === "selected_sections") {
           say(w, 
-            `This pack holds selected sections of ${SCHEME_NAME[scheme]}'s rules (${probe.title}), edition dated ${probe.version_label}, on how unauthorised payments are handled. It does not hold the full rules.`,
+            `This pack holds selected sections of ${SCHEME_NAME[scheme]}'s rules (${probe.title}), edition dated ${formatDate(probe.effective_from)}, on how unauthorised payments are handled. It does not hold the full rules.`,
             [],
             [probe.clause_key],
           );
