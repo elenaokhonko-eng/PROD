@@ -28,7 +28,7 @@ Also decided on 4 December:
 - All ten guides are published together, in one batch.
 - Every guide has a "How GuideBuoy AI can help" section.
 - "Resources" in the menu becomes a dropdown, with Guides as one of its entries.
-- The branch is merged after `feat/fidrec-update`.
+- The branch is merged after `feat/fidrec-update`. (Changed on 8 December: right after PR #121.)
 
 Added on 4 December:
 
@@ -37,3 +37,20 @@ Added on 4 December:
   the transfer count from a real case is out (`CLAUDE.md`: no real case data); fraud surveillance, mediation and
   adjudication are worded as in guides 9, 5 and 6; the record list links to guide 1.
 - The Resources dropdown entry for the Resources page is "Help and hotlines" (was "Who to call first").
+
+Added on 8 December:
+
+- Guide 12, `scammed-in-singapore-what-to-do-first` (stage "Just happened"): the first hours after a scam, for the
+  question assistants get most often. Facts come from guides 1, 9 and 11, MoneySense, ScamShield and the police's
+  advisory on "fund recovery" scams. As Elena asked, the request for the bank's technical records is the last step
+  (Step 8), after the money is stopped and everything is reported in writing to the bank and the police; it links to
+  the list in guide 1.
+- Guide 1 retitled "Bank rejected your scam dispute? What to prepare before FIDReC" (address unchanged). Added: a
+  numbered checklist at the top; "What to gather", linking FIDReC's list of supporting documents (KA-01325); "Build
+  your timeline", a five-part template with a fictional example line; a link to the fictional sample evaluation; the
+  question "What documents does FIDReC ask for?"; that FIDReC takes a case only against a member institution.
+- Every guide page now carries `FAQPage` data for its questions, richer `Article` data and heading anchors; `/guides`
+  carries an `ItemList`.
+- Release order changed: `feat/guides` goes right after PR #121, before `feat/fidrec-update`.
+- **For Elena on staging:** read guide 12 in full and the new parts of guide 1 before production. Both carry
+  `reviewed_on: 2026-12-08`.

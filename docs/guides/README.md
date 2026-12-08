@@ -1,6 +1,6 @@
 # Guides — the final list, how a guide is written, and how it is shown
 
-4 December 2026. Branch `feat/guides`. Merge after `feat/fidrec-update`.
+8 December 2026. Branch `feat/guides`. Released right after PR #121, before `feat/fidrec-update` (Elena, 8 Dec).
 
 ## Where things live
 
@@ -12,14 +12,15 @@
 | `docs/agent-briefs/2026-12-01-agent-brief-W2-guides-function.md` | What the agent builds on this branch |
 | `lib/guides/`, `app/(marketing)/guides/`, `scripts/build-guide-index.mjs`, `tests/contracts/guides.test.ts` | The Guides function, built under brief W1 §O and already on `main` |
 
-## The eleven guides
+## The twelve guides
 
-All eleven are `status: published`, reviewed by Elena Okhonko on 4 December 2026, and go live together in one batch.
-Guide 11 is Elena's scam.sg article of 4 December, adapted to the guide format, in her own voice.
+All twelve are `status: published` and go live together in one batch. Guides 2 to 11 were reviewed by Elena Okhonko on
+4 December 2026; guide 12 and the 8 December changes to guide 1 carry 8 December 2026. Guide 11 is Elena's scam.sg
+article of 4 December, adapted to the guide format, in her own voice.
 
 | # | File in `content/guides/` | Title | Stage (index group) | Button when packs are on |
 |---|---|---|---|---|
-| 1 | `bank-rejected-scam-claim-singapore.md` | Bank rejected your scam claim? What to do next in Singapore | final-reply | Prepare my FIDReC case |
+| 1 | `bank-rejected-scam-claim-singapore.md` | Bank rejected your scam dispute? What to prepare before FIDReC | final-reply | Prepare my FIDReC case |
 | 2 | `how-to-file-fidrec-complaint-scam.md` | How to file a FIDReC complaint for a scam, step by step | final-reply | Prepare my FIDReC case |
 | 3 | `fidrec-time-limits-final-reply.md` | FIDReC time limits: 4 weeks, 6 months and the final reply | final-reply | Prepare my FIDReC case |
 | 4 | `fidrec-fees-claim-limit-awards.md` | FIDReC fees, the S$150,000 limit and what you can claim | general | Start my free evaluation |
@@ -30,6 +31,7 @@ Guide 11 is Elena's scam.sg article of 4 December, adapted to the guide format, 
 | 9 | `shared-responsibility-framework-is-my-scam-covered.md` | Shared Responsibility Framework: is your scam covered? | reported | Prepare my bank complaint |
 | 10 | `unauthorised-card-mobile-wallet-transactions-who-pays.md` | Unauthorised card or mobile wallet payment: who pays? | reported | Prepare my bank complaint |
 | 11 | `learnings-from-real-cases-stolen-digital-token.md` | Learnings from real cases: stolen digital token, step by step | general | Start my free evaluation |
+| 12 | `scammed-in-singapore-what-to-do-first.md` | Just been scammed in Singapore? What to do first, step by step | just-happened | Start my free evaluation |
 
 The file name is the address: `content/guides/<name>.md` is served at `/guides/<name>`.
 
@@ -59,10 +61,13 @@ status: draft         draft | published
 - `## Heading` and `### Sub-heading`, each on its own with a blank line before and after
 - paragraphs
 - bullet lists (`- `) and numbered lists (`1. `)
-- `**bold**` and links: `[text](https://…)` or `[text](/guides/<name>)`
+- `**bold**` and links: `[text](https://…)`, `[text](/guides/<name>)`, `[text](/guides/<name>#<heading>)` or
+  `[text](#<heading>)`, where `<heading>` is the heading in lower case with hyphens for spaces and punctuation
+  ("Ask the bank for its technical records" → `ask-the-bank-for-its-technical-records`); the tests refuse a link to a
+  heading that does not exist. `/resources` and `/sample/evaluation` are the only other site pages a guide may link to
 
 Tables, italics, images, quotes and comments are not read. A line the reader cannot handle stops the build, **for a
-draft as well as a published guide**, so every file in `content/guides/` has to stay inside this list. All eleven
+draft as well as a published guide**, so every file in `content/guides/` has to stay inside this list. All twelve
 guides are run through the site's own reader by the contract tests.
 
 **Writing rules the guides follow**
@@ -85,8 +90,19 @@ A published guide's page is built in this order:
 6. One button, chosen by `stage`: the free evaluation while the packs are off; otherwise as in the table above
 7. The "What GuideBuoy is" block
 
-The page also carries its own search title (`{title} · GuideBuoy`), description, link preview, and `Article` and
-`BreadcrumbList` data for search engines. Published guides appear on `/guides` grouped by stage, in `sitemap.xml`,
+The page also carries its own search title (`{title} · GuideBuoy`), description and link preview. Every heading has an
+anchor (`id`), so an assistant or a search result can link to one section.
+
+**Marked up for search engines and AI assistants (Elena, 8 Dec: everything released in Guides must be).** Each guide
+page carries three blocks of structured data, all built from what the page shows:
+
+- `Article`: title, description, the short answer (`abstract`), address, language `en-SG`, free to read, published and
+  reviewed date, GuideBuoy as author and publisher, the reviewer, and each official source as a `citation`
+- `FAQPage`: each "Questions people ask" question with its answer, word for word (guide 11 has no such section)
+- `BreadcrumbList`: Home → Guides → the guide
+
+`/guides` carries `BreadcrumbList` and an `ItemList` of every guide. The contract tests fail if a guide with questions
+loses its `FAQPage` data. Published guides appear on `/guides` grouped by stage, in `sitemap.xml`,
 in `llms.txt` and as markdown copies. Once one guide is published, "Resources" in the menu becomes a dropdown
 with two links: "Help and hotlines" (the Resources page) and "Guides". On phones the menu shows them open, indented
 under "Resources". Every guide ends its body with "How GuideBuoy AI can help", before "Questions people ask".
@@ -104,15 +120,19 @@ leads to a not-found page.
 
 ## From this branch to the live site
 
-1. `feat/guides` holds the eleven published guides, the Resources dropdown and the two added source sites.
-2. Pull request `feat/guides` → `main`, merged **after** `feat/fidrec-update`. The release gates run on the pull request.
+1. `feat/guides` holds the twelve published guides, the Resources dropdown, the two added source sites and the
+   structured data.
+2. Pull request `feat/guides` → `main`, merged **right after PR #121** reaches production, and before
+   `feat/fidrec-update` (Elena, 8 Dec). The release gates run on the pull request.
 3. Elena merges.
 4. Deploy the merge commit to staging web, check, then production web, following
    `docs/runbooks/web-release-and-cloudflare.md`.
 5. After production: check `/guides`, one guide page, `/sitemap.xml` and `/llms.txt`; in Search Console, inspect each
    guide's address and ask for indexing.
 
-Files this branch changes outside `content/guides/` and `docs/`: `lib/guides/guides.ts` (two source sites),
+Files this branch changes outside `content/guides/` and `docs/`: `lib/guides/guides.ts` (two source sites, heading
+anchors, links to headings, questions for `FAQPage`), `lib/seo/structured-data.ts` (`Article` fields, `FAQPage` and
+`ItemList` for guides), the two guide pages under `app/(marketing)/guides/`,
 `lib/guides/published.mjs`, `lib/navigation.ts`, `components/harbor/public-header.tsx`,
 `components/harbor/nav-dropdown.tsx` (new), `scripts/render-og-images.tsx`, two preview images under
 `app/(marketing)/guides/`, and two contract tests.

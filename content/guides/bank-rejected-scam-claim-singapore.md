@@ -1,19 +1,28 @@
 ---
-title: "Bank rejected your scam claim? What to do next in Singapore"
-description: "Your bank's rejection is not the last word. See which rules apply to your case, what to ask the bank for, and how FIDReC and the courts fit in."
+title: "Bank rejected your scam dispute? What to prepare before FIDReC"
+description: "Bank rejected your scam claim in Singapore? A checklist of what to gather, how to build your timeline, what to ask the bank for in writing, and when FIDReC is open to you."
 question: "My bank rejected my scam claim. What can I do?"
-answer: "A bank's rejection is its own decision, and you can ask an independent body to look at it. If you disagree, you can file a dispute with FIDReC for free within six months of the bank's final reply. If that does not settle it, the Small Claims Tribunals and the courts remain open to you."
+answer: "A bank's rejection is its own decision, and you can ask an independent body to look at it. If you disagree, you can file a dispute with FIDReC for free within six months of the bank's final reply. Before you file, gather your documents, build one timeline of every payment, alert and call, and ask the bank in writing for its technical records. If FIDReC does not settle it, the Small Claims Tribunals and the courts remain open to you."
 stage: final-reply
 reviewed_by: Elena Okhonko
-reviewed_on: 2026-12-04
+reviewed_on: 2026-12-08
 sources:
   - FIDReC — Consumer's Guide to Banking Disputes | https://www.fidrec.com.sg/knowledgebase/article/KA-01257/en-us
   - FIDReC — Terms of Reference (revised 1 July 2025) | https://www.fidrec.com.sg/knowledgebase/article/KA-01002
+  - FIDReC — List of Supporting Documents | https://www.fidrec.com.sg/knowledgebase/article/KA-01325/en-us
   - MAS and IMDA — Guidelines on Shared Responsibility Framework | https://www.mas.gov.sg/regulation/guidelines/guidelines-on-shared-responsibility-framework
   - MAS — E-Payments User Protection Guidelines (from 16 December 2024) | https://www.mas.gov.sg/-/media/mas-media-library/regulation/guidelines/pso/e-payments-user-protection-guidelines-with-effect-from-16-dec-2024/e-payments-user-protection-guidelines-with-effect-from-16-december-2024.pdf
   - MoneySense — Resolving a dispute with a financial institution | https://www.moneysense.gov.sg/resolving-a-dispute-with-a-financial-institution/
 status: published
 ---
+
+## Your checklist
+
+1. **Read the bank's reply.** Check whether it is a final reply, the exact reason it gives, and which rules it names.
+2. **Gather your documents.** The bank's reply, your complaint, statements, alerts, the scam message and your police report. [What to gather](#what-to-gather)
+3. **Build one timeline.** Every payment, alert, call and letter, with dates and times. [A timeline template](#build-your-timeline)
+4. **Ask the bank in writing for its technical records.** Logins, devices, digital token, approvals and alerts. [What to ask for](#ask-the-bank-for-its-technical-records)
+5. **Check whether FIDReC is open to you.** The institution must be a FIDReC member, and you have six months from the final reply. [Your routes from here](#your-routes-from-here)
 
 ## First, read the reply closely
 
@@ -39,6 +48,30 @@ For account payments, the guidelines set out what an investigation looks like:
 - The bank completes it within 21 business days, or 45 business days for a complex case.
 - It gives you a written reply with the outcome and its assessment of your responsibility.
 - When you ask, it gives you the information it has on the transactions, including dates, timestamps and the parties.
+
+## What to gather
+
+FIDReC publishes a [list of supporting documents](https://www.fidrec.com.sg/knowledgebase/article/KA-01325/en-us) by type of product. For bank accounts, cards and electronic payments it lists statements, your correspondence with the institution, police reports in fraud cases, alerts and transaction receipts. For a scam dispute that usually means:
+
+- the bank's final reply, and your complaint to the bank
+- bank or card statements showing each disputed payment
+- the bank's alerts: SMS, emails and app notifications, with their times
+- the scam message, link or call record, if you still have it
+- your police report, and any closing letter from the police
+- every letter and email between you and the bank, including your request for its records and its answer
+- your timeline, and the amount you are claiming
+
+## Build your timeline
+
+One timeline, in time order, is the backbone of your case. Write one line for each event, with these five parts:
+
+- **Date and time:** as exact as you can, from your statements, alerts and call logs.
+- **Payment:** the amount, the recipient or merchant, and how the money left: transfer, card payment or mobile wallet.
+- **Alert received:** what the bank sent, when, and to which phone number or email. Write "none" if nothing came.
+- **What you did:** for example, clicked a link, entered details, called the bank, used the kill switch.
+- **Who you spoke to:** the bank, the police or anyone else, with the channel and any reference number.
+
+A fictional example line: "3 March, 11.42 pm. S$2,000 transfer to a payee added at 11.30 pm. SMS alert at 11.43 pm to my mobile. I was asleep and saw it at 7 am. Called the bank's fraud hotline at 7.05 am, reference given."
 
 ## Ask the bank for its technical records
 
@@ -77,7 +110,7 @@ Set against the SRF, the EUPG and the bank's own terms, these records show which
 
 **Ask the bank to look again.** This helps when you have new information the bank has not seen. Keep an eye on the six-month clock while you wait.
 
-**File a dispute with FIDReC.** FIDReC is the independent centre for disputes between consumers and financial institutions. Filing is free. A case manager first tries to help you and the bank settle. If that does not work, you can ask an adjudicator to decide for a S$50 fee. [How to file](/guides/how-to-file-fidrec-complaint-scam)
+**File a dispute with FIDReC.** FIDReC is the independent centre for disputes between consumers and financial institutions. It can take your case only if the bank or payment provider is a FIDReC member. Filing is free. A case manager first tries to help you and the bank settle. If that does not work, you can ask an adjudicator to decide for a S$50 fee. [How to file](/guides/how-to-file-fidrec-complaint-scam)
 
 **Go to the Small Claims Tribunals or the courts.** You can do this instead of FIDReC, or after it if you reject the result. [After FIDReC](/guides/after-fidrec-accept-reject-next-steps)
 
@@ -86,12 +119,12 @@ MAS takes reports about a bank's conduct, but FIDReC's guide says MAS generally 
 ## Before you move
 
 - Keep everything in writing. A rejection given by phone is hard to rely on later.
-- Write one timeline: each payment, each alert, each call, each letter, with dates and times.
+- Keep your timeline up to date as the bank and FIDReC reply.
 - Be wary of anyone who asks for money up front to "recover" your funds.
 
 ## How GuideBuoy AI can help
 
-GuideBuoy's free evaluation puts your facts in order and shows how the SRF, the EUPG and the card rules may apply to each payment. The bank complaint pack is a formal complaint to your bank that includes the record requests above, for the right dates. The FIDReC pack sets the bank's records and your evidence against each framework, fact by fact, with the arguments on both sides.
+GuideBuoy's free evaluation puts your facts in order and shows how the SRF, the EUPG and the card rules may apply to each payment. The bank complaint pack is a formal complaint to your bank that includes the record requests above, for the right dates. The FIDReC pack sets the bank's records and your evidence against each framework, fact by fact, with the arguments on both sides. [See a sample evaluation for a fictional case](/sample/evaluation).
 
 ## Questions people ask
 
@@ -102,6 +135,10 @@ Yes. FIDReC's rules let you file once the bank's internal process has not resolv
 ### Does the bank's rejection mean I was at fault?
 
 No. It is the bank's own assessment. FIDReC's adjudicator, a tribunal or a court looks at the facts independently.
+
+### What documents does FIDReC ask for?
+
+FIDReC asks for the complaint form, your communications with the institution and your supporting documents. Its [list of supporting documents](https://www.fidrec.com.sg/knowledgebase/article/KA-01325/en-us) sets them out by type of product. For a scam, that means statements, correspondence with the bank, your police report and the alerts.
 
 ### Do I have to keep paying a disputed card charge?
 

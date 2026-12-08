@@ -57,10 +57,10 @@ export function isOfficialSource(url: string): boolean {
   return host.endsWith('.gov.sg') || OFFICIAL_HOSTS.some((official) => host === official || host.endsWith(`.${official}`))
 }
 
-// **bold** and [text](https://… or /path).
+// **bold** and [text](https://…, /path or #heading-on-this-page).
 export function guideInlines(text: string): GuideInline[] {
   return text
-    .split(/(\*\*[^*]+\*\*|\[[^\]]+\]\((?:https:\/\/|\/)[^)\s]+\))/)
+    .split(/(\*\*[^*]+\*\*|\[[^\]]+\]\((?:https:\/\/|\/|#)[^)\s]+\))/)
     .filter(Boolean)
     .map((part) => {
       const link = /^\[([^\]]+)\]\(([^)]+)\)$/.exec(part)
@@ -152,6 +152,39 @@ export function loadPublishedGuides(dir: string = GUIDES_DIR): Guide[] {
   const failures = published.flatMap((guide) => publishProblems(guide).map((problem) => `${guide.slug}: ${problem}`))
   if (failures.length) throw new Error(`Published guides are incomplete:\n${failures.join('\n')}`)
   return published.sort((a, b) => a.title.localeCompare(b.title))
+}
+
+// The anchor of a heading, so a section can be linked to and cited on its own: "Ask the bank for its technical records"
+// → "ask-the-bank-for-its-technical-records".
+export function headingId(text: string): string {
+  return text
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, '-')
+    .replace(/^-|-$/g, '')
+}
+
+export const inlinesText = (inlines: GuideInline[]) => inlines.map((inline) => inline.text).join('')
+
+const QUESTIONS_HEADING = 'Questions people ask'
+
+// The "Questions people ask" section as question and answer pairs, for FAQPage structured data. Each ### heading is a
+// question; its answer is the text up to the next heading, exactly as the page shows it.
+export function guideQuestions(guide: Pick<Guide, 'blocks'>): { question: string; answer: string }[] {
+  const start = guide.blocks.findIndex((block) => block.kind === 'heading' && block.level === 2 && block.text === QUESTIONS_HEADING)
+  if (start === -1) return []
+  const pairs: { question: string; answer: string[] }[] = []
+  for (const block of guide.blocks.slice(start + 1)) {
+    if (block.kind === 'heading') {
+      if (block.level === 2) break
+      pairs.push({ question: block.text, answer: [] })
+      continue
+    }
+    const current = pairs[pairs.length - 1]
+    if (!current) continue
+    if (block.kind === 'paragraph') current.answer.push(inlinesText(block.inlines))
+    else current.answer.push(block.items.map((item) => inlinesText(item)).join('; '))
+  }
+  return pairs.filter((pair) => pair.answer.length).map((pair) => ({ question: pair.question, answer: pair.answer.join(' ') }))
 }
 
 export function formatReviewedOn(isoDate: string): string {
