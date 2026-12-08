@@ -166,3 +166,21 @@ test('the sequence lines reach the pack with their times and without their step 
   }])
   assert.deepEqual(sections[0].lines, [{ kind: 'bullet', text: '2. Token activated. (E4)', entry: 'Token activated. (E4)', at: '2025-07-03T21:06' }])
 })
+
+// Requirement 4.8 (Elena, 8 Dec 2026, taken from the parked d9f8b243): "Points for the Complainant" with no point
+// prints its approved line, as the points for the institution do, with the switch off and on. Synthetic packs only.
+const NO_CLAIMANT_POINT = 'No point for the Complainant could be set out from the documents.'
+
+test('no point for the Complainant: the approved line (switch off)', async () => {
+  const { update_sections: _s, update_citations: _c, ...off } = pack
+  assert.deepEqual(between(await write({ ...off, arguments_for_claimant: [] }), 'Points for the Complainant'), [NO_CLAIMANT_POINT])
+})
+
+test('no point for the Complainant: the approved line under the position (switch on)', async () => {
+  assert.deepEqual(between(await write({ ...pack, arguments_for_claimant: [] }), 'The Complainant’s position'), ['The Complainant position text.', NO_CLAIMANT_POINT])
+})
+
+test('the pack page shows the approved line when there is no point for the Complainant', () => {
+  const view = readFileSync('components/state-machine/layer3/fidrec-pack-view.tsx', 'utf8')
+  assert.match(view, /<Arguments title="Points for the Complainant" items=\{pack\.arguments_for_claimant\} none=\{APPROVED\.noClaimantPoint\} \/>/)
+})

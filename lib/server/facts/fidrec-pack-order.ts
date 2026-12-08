@@ -113,11 +113,10 @@ export async function fidrecPackBody(builder: PackDocument, pack: FidrecPackWith
   }
   // Each side's position and its points, together.
   const claimant = pack.arguments_for_claimant ?? []
-  if (pack.claimant_position || claimant.length) {
-    await builder.addSubHeading("The Complainant’s position")
-    if (pack.claimant_position) await builder.addParagraph(pack.claimant_position)
-    for (const item of claimant) await builder.addBullet(withIds(item.text, [...item.evidence_ids, ...(item.clause_ids ?? [])]))
-  }
+  await builder.addSubHeading("The Complainant’s position")
+  if (pack.claimant_position) await builder.addParagraph(pack.claimant_position)
+  if (!claimant.length) await builder.addParagraph(APPROVED.noClaimantPoint)
+  for (const item of claimant) await builder.addBullet(withIds(item.text, [...item.evidence_ids, ...(item.clause_ids ?? [])]))
   const institution = pack.arguments_for_institution ?? []
   await builder.addSubHeading("The institution’s position")
   if (pack.institution_position) await builder.addParagraph(pack.institution_position)
