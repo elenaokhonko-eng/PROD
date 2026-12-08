@@ -392,3 +392,10 @@ Screens say "your bank" throughout.
 - **R-13, on the FIDReC confirm step:** "Records you asked for: [n] of [n] answered." with a "Check them" link.
 
 **Still open:** the answer on quoting.
+
+## Part 11. Two decisions of 1 Dec, recorded (Elena confirmed both stand, 8 Dec)
+
+Both were approved on 1 Dec and built that day (commit `50a2a478`, merged with #146), but were not written here until now.
+
+- **The bank letter's line after the refund sentences**, where "Remedy sought" prints: "I also ask you to give me the findings of your investigation, and to confirm which alerts, checks or holds applied to these payments." The letter asks for the money once. Where "Remedy sought" does not print, the full sentence stays: "I ask you to review the disputed payments and restore my funds, to give me the findings of your investigation, and to confirm which alerts, checks or holds applied to these payments." (`supabase/functions/_shared/facts/remedy.ts`)
+- **"Remedy sought" sits above the executive summary** in both packs, on screen and in the files, so it is on page one whatever the summary's length.
