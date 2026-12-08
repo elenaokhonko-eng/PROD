@@ -394,8 +394,10 @@ test('the duties section opens with one sentence when every payment is likely ou
   }
   assert.equal(assembleFidrecPack({ prose: GOOD, source: 'model', facts: phishing, findings: [], evidenceIndex: index, route, finalReplyUsed: false }).duties_note, null)
   const view = readFileSync('components/state-machine/layer3/fidrec-pack-view.tsx', 'utf8')
-  assert.match(view, /\{pack\.duties_note \? <p className="mb-3 text-sm" data-duties-note>\{pack\.duties_note\}<\/p> : null\}/)
-  assert.match(readFileSync('lib/server/facts/fidrec-pack-pdf.ts', 'utf8'), /if \(pack\.duties_note\) await builder\.addParagraph\(pack\.duties_note\)/)
+  // 8 Dec: the note is printed first, from the same rule as the "none" sentence (fidrec-pack-none-lines.test.ts).
+  assert.match(view, /<p key="note" className="mb-3 text-sm" data-duties-note>\{pack\.duties_note\}<\/p>/)
+  assert.match(view, /dutiesSectionLines\(pack\)\.map/)
+  assert.match(readFileSync('lib/server/facts/fidrec-pack-pdf.ts', 'utf8'), /for \(const line of dutiesSectionLines\(pack\)\) await builder\.addParagraph\(line\)/)
 })
 
 // PB-12 (Part B walk-through, 25 Nov): points ended "(E1). (E1)".

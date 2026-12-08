@@ -2,6 +2,7 @@ import { APPROVED, formatSingaporeDate } from "@/lib/facts"
 import { PAID_PACK_NOTICE } from "@/lib/legal/automated-output-notice"
 import { PdfBuilder } from "@/lib/server/fidrec/build-case-pack-pdf"
 import type { FidrecPackJson } from "@/lib/types/report"
+import { dutiesSectionLines } from "@/lib/facts/fidrec-pack-sections"
 
 // The FIDReC pack as a PDF: the same sections as the screen (fidrec-pack-view.tsx), in the same order, with the
 // generation date and the paid packs' notice. Unicode fonts, as for the bank pack.
@@ -42,8 +43,7 @@ export async function buildFidrecPackPdf(pack: FidrecPackJson, createdAt: string
     for (const item of items ?? []) await builder.addBullet(item.evidence_ids.length ? `${item.text} (${item.evidence_ids.join(", ")})` : item.text)
   }
   await builder.addSubHeading("The institution’s duties and what the records show")
-  if (pack.duties_note) await builder.addParagraph(pack.duties_note)
-  if (!pack.institution_duties?.length && !pack.duties_note) await builder.addParagraph(APPROVED.noDutySetOut)
+  for (const line of dutiesSectionLines(pack)) await builder.addParagraph(line)
   for (const duty of pack.institution_duties ?? []) {
     await builder.addBullet(`${duty.text} (${[...duty.clause_ids, ...duty.evidence_ids].join(", ")})`)
   }

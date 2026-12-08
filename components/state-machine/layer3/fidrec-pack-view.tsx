@@ -11,6 +11,7 @@ import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { PAID_PACK_NOTICE } from '@/lib/legal/automated-output-notice'
 import type { FidrecPackJson } from '@/lib/types/report'
 import { APPROVED } from '@/lib/facts'
+import { dutiesSectionLines } from '@/lib/facts/fidrec-pack-sections'
 import { PaymentsTable } from '@/components/state-machine/facts/payments-table'
 
 export interface FidrecPackViewProps {
@@ -77,8 +78,13 @@ export function FidrecPackView({ pack, createdAt, onDownload }: FidrecPackViewPr
       <Arguments title="Points for the institution" items={pack.arguments_for_institution} none={APPROVED.noInstitutionPoint} />
 
         <Section title="The institution’s duties and what the records show">
-          {pack.duties_note ? <p className="mb-3 text-sm" data-duties-note>{pack.duties_note}</p> : null}
-          {!pack.institution_duties?.length && !pack.duties_note ? <p className="text-sm">{APPROVED.noDutySetOut}</p> : null}
+          {dutiesSectionLines(pack).map((line) =>
+            line === pack.duties_note ? (
+              <p key="note" className="mb-3 text-sm" data-duties-note>{pack.duties_note}</p>
+            ) : (
+              <p key="none" className="text-sm">{line}</p>
+            ),
+          )}
           <ul className="ml-4 list-disc space-y-2 text-sm">
             {(pack.institution_duties ?? []).map((duty, i) => (
               <li key={i}>

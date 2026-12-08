@@ -120,5 +120,6 @@ test('the FIDReC pack is not delivered when the rule lookup fails, and says so w
   assert.equal(NO_CLAUSE_MATCHED_NOTE, 'No rule clause was matched to the payments in this case.')
   assert.equal(pack([]).duties_note, NO_CLAUSE_MATCHED_NOTE)
   assert.match(read('components/state-machine/layer3/fidrec-pack-view.tsx'), /data-duties-note>\{pack\.duties_note\}/)
-  assert.match(read('lib/server/facts/fidrec-pack-pdf.ts'), /addParagraph\(pack\.duties_note\)/)
+  // 8 Dec: the note and the "none" sentence come from one rule (fidrec-pack-none-lines.test.ts).
+  assert.match(read('lib/server/facts/fidrec-pack-pdf.ts'), /for \(const line of dutiesSectionLines\(pack\)\) await builder\.addParagraph\(line\)/)
 })
