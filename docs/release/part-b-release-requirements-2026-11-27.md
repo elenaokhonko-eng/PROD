@@ -1830,6 +1830,7 @@ Requirements recorded now and built after both releases. Not to be built in #121
 | L-35 | **Other read-only database calls have no second attempt on a lost connection.** Gate run 47874868074 (12.72): one readiness read never reached the database. That read now gets one second attempt (`a6697a4`); the app's other read-only database calls still fail on the first lost connection. | Elena, 8 Dec |
 | L-36 | **A pack already made is never marked out of date when the facts behind it change.** The case page shows a finished pack by its status alone, and the PDF and Word downloads read only the stored pack (`dashboard-client.tsx`; `fidrec-pack` and `bank-pack` download routes). Only the free evaluation carries the "Your facts changed since this evaluation" mark. Found while checking what the update's switch does to packs already made (`check/switch-readiness`, `switch-readiness.test.ts` (b)). Any new wording needs Elena's approval. With L-26. | Elena, 8 Dec |
 | L-37 | **Public page wording, shipped straight after #121 reaches production and before the ads are expanded** (Elena, 8 Dec; 14.3). Wording only: the FIDReC time-limit line and the fourth step of the route strip | A review of the homepage copy, 8 Dec |
+| L-38 | **Search and AI search indexing is verified on the live site, not only in the code** (Elena, 8 Dec; 14.4). The code already serves robots.txt, a sitemap and named rules for AI crawlers; nothing shows that the live site, Cloudflare, Google and Bing agree with it | An outside review of the homepage, 8 Dec |
 
 ### 14.1 L-15: Elena's decisions and approved wording (6 Dec)
 
@@ -1927,6 +1928,30 @@ Not in #121: a change there restarts the gate count. One wording-only change aft
 - The link under steps 3 and 4 stays "FIDReC escalation pack".
 - The refunds line on the pricing page stays as it is for #121; it is replaced with the update (W-14).
 - Any test that holds the old sentences word for word is updated in the same change.
+
+
+### 14.4 L-38: indexing verified on the live site (Elena, 8 Dec, 14:34)
+
+**What the code on production already has** (`main`, read by the reviewer on 8 Dec):
+
+| Item | State in the code |
+|---|---|
+| `/robots.txt` | Served (`app/robots.txt/route.ts`, built in `lib/seo/indexing.ts`). Public pages allowed; `/app`, `/onboarding`, `/sign-in`, `/sign-up` and `/api` closed to every crawler |
+| AI crawlers | Sixteen named, OAI-SearchBot, ChatGPT-User and GPTBot among them, each with the same rules: public pages only (decision D1 of 13 Nov: search, AI answers and AI training allowed) |
+| `/sitemap.xml` | Served, listing the indexable public pages only, and named in robots.txt |
+| Pages outside the list | `noindex` by default; a page must opt in to be indexed |
+| IndexNow (Bing and others) | A key file in `public/` and `scripts/indexnow-submit.ts` |
+| `llms.txt`, `llms-full.txt`, markdown copies of public pages | Served |
+
+**What is not shown anywhere, and is the requirement**
+1. The live site answers `/robots.txt` and `/sitemap.xml` with what the code builds, with HTTP 200, from outside. The reviewer could not fetch the site from its session.
+2. Cloudflare does not override it: no managed robots.txt, no "block AI bots" setting and no firewall rule or challenge that stops Googlebot, Bingbot or OAI-SearchBot on public pages. A robots.txt that allows a crawler is no use if the edge blocks it.
+3. Google Search Console: the site is a verified property, the sitemap is submitted and read without errors, and the public pages are indexed. The code holds no Google verification tag, so verification is by DNS or has not been done.
+4. Bing Webmaster Tools: the same.
+5. IndexNow is run for each production release. It becomes a line of the production checklist.
+6. `/start-pack` is added to the paths closed to crawlers. It only redirects and is already `noindex`.
+
+Items 2 to 4 are in Elena's own accounts. Item 1 is checked by the agent from its machine, items 5 and 6 are built by it. No customer wording.
 
 
 ## 15. For the update: Elena's decisions of 30 Nov after comparing a manual FIDReC report with the pack
