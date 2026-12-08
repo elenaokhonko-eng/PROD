@@ -1724,6 +1724,14 @@ No further case or payment request until the test timed out at 18:03:46: no PUT,
 
 Contract and release tests: 913 passed, 0 failed at `a6697a4`; typecheck and lint clean. Staging: web and worker deployed on `a6697a4`. No migration, no function and no settings change. To go back: `72d6811`.
 
+**Gate runs on `a6697a4` (Elena, 8 Dec).** Go given after the fix: staging web and worker on `a6697a4`; one hand check on staging, then three clean gate runs, one after the other, with fresh test cases and a key check before each. At most six attempts; a failure not void under 12.65 is a real failure: stop, no rerun.
+
+Hand check on staging, `a6697a4`, once (8 Dec, 05:4x UTC). A new account clicks the bank button on `/pricing`, leaves Stripe, sees "No saved cases yet" on My cases, then clicks the FIDReC button on `/pricing`. Case `2f95ddd8`: passed. The FIDReC offer appeared, and both pack-first calls answered 200 with the same case. The account was deleted afterwards.
+
+| Attempt | Run | Before the run | Result |
+|---|---|---|---|
+| 1 | 47996559549, started 05:44 UTC 8 Dec | Both OpenAI keys HTTP 200; 38 test cases recreated, other records unchanged; the two fixture secrets updated 05:44 UTC; branch at `a6697a4` | **Void under 12.65.** 152 passed, 1 failed, 111 skipped. Failed: `paid-pack-journeys.spec.ts:127` "the free evaluation, then the FIDReC pack", chromium-1440. The click timed out with "element is outside of the viewport". The test's own record: `viewport` 0, scroll 7280, page 7280, button at -662: the same as run 47781300635. Log and encrypted evidence kept outside the repository. Counts as neither a pass nor a retry. |
+
 ## 13. What one real case needs (counts only, 29 Nov)
 
 A former client's document set, used with her consent, was measured by the reviewer outside the repository. Nothing from the documents is recorded here except counts and layout types: no names, file names, amounts, dates or references. The set is the case this release and the update have to be able to process on production.
