@@ -43,6 +43,7 @@ The command for each is `supabase functions deploy <name> --project-ref ottnvtql
 - [ ] `STRIPE_WEBHOOK_SECRET`: the signing secret of the live endpoint above.
 - [ ] `STRIPE_PRICE_ID_SELF_SERVE_REPORT_SGD`: the live S$18 price's ID.
 - [ ] `STRIPE_PRICE_ID_FIDREC_TIER2_PACK_SGD`: the live S$188 price's ID.
+- [ ] Both price settings start with `price_`: not the amount, not a `prod_` product ID (8 Dec: `18` was set, and every checkout was refused). Saved with a deploy or restart, so the app reads them.
 
 *Render, `guidebuoy-prod-web`: where checkout sends the customer back* (addresses, not secrets; from `resolveCheckoutRedirectOrigin` in `lib/payments/product-catalogue.ts`)
 - [ ] `HARBOR_DEPLOYMENT_ENVIRONMENT` = `production`

@@ -6,18 +6,17 @@ No case data: IDs, counts and synthetic test names only.
 
 ## 1. Where the release stands
 
-Updated 29 Nov, 17:40, by the reviewer. Sections 8 to 12 hold the detail.
+Updated 8 Dec, 18:40 SGT (10:40 UTC), by the agent. The 29 Nov table is replaced; sections 8 to 12 hold the history.
 
 | Item | State |
 |---|---|
-| Release branch and PR | `release/part-b-fixes`, draft PR #121 into `main`, head `b6be3f3`, no conflicts with main. It has not passed a gate series |
-| Fix branch | `fix/part-b-retest`, head `063c597` at 18:10 on 29 Nov, ahead of the release branch and 3 commits behind it. Not merged into it |
-| Staging | Web app, worker and Edge functions on `c098c51`, an earlier commit of the fix branch. Nothing built on 29 Nov is deployed |
-| Database | Two new migrations applied to staging only |
-| Gate | No series has passed on this batch since `9b8a813`. None has been started on the fix branch |
-| Smoke test of `c098c51` | Tests 1, 3 and 5 passed. Tests 2 and 4 failed (12.2, 12.13). Test 6 did not measure a FIDReC pack (12.17 D) |
-| Seen in a browser | Nothing built after `c098c51` |
-| Production | Untouched. Web and worker on `59f5420` (code since 23 Nov), an earlier commit of main; main is at `0994bc5`, 16 merged changes ahead (12.64). FIDReC packs are not on sale there |
+| Release | **Complete, 8 Dec.** #121 merged into main as `b5a93f3` (tree `7a8cc74`, the same as `a6697a4`, which passed the gate series). Accepted by Elena |
+| Production | Web and worker on `b5a93f3` (live 09:58 and 09:56 UTC). Edge functions: the seven of step 6 from `b5a93f3`; backfill_embeddings_v1, ai_model_health_v1 and url_catalogue unchanged. Database: 46 migrations, newest `20261128120000` |
+| Paid packs | On sale on production. Elena bought both packs with live payments; both were generated |
+| Staging | Web and worker on `b5a93f3` (live 10:34 to 10:36 UTC), matching main |
+| Gate on main | Run 48029918198 failed only at the release identity check (staging was then on `a6697a4`). Rerun on 9 Dec, now that staging matches main |
+| Step 11 | Closed (Elena, 8 Dec): the only short document is on her own account and needs no repair |
+| Next | The guides (`feat/guides`), then L-37, then L-39 |
 
 ## 2. What is left before production
 
@@ -1867,7 +1866,7 @@ Plan `0.5c-512mb`, one instance, for staging web and production web.
   - Rule: a PDF of 3 pages or more with under 500 characters of stored text per page.
   - Production holds 9 ready documents, all PDF; all 9 opened.
   - **1 short document, in 1 case.** None between 500 and 1,000 characters per page.
-  - Step 11 waits for Elena's decision.
+  - Step 11: closed by Elena on 8 Dec; the only short document is on her own account and needs no repair.
 - Records, fingerprints, the downloaded functions and the undo SQL for steps 3 to 5 (not applied): `C:\guidebuoy-backups\release-2026-12-08\`, outside the repository.
 
 **Production release of #121, 8 Dec (runbook steps, each on Elena's go).**
@@ -1909,6 +1908,8 @@ Plan `0.5c-512mb`, one instance, for staging web and production web.
 - **Step 9 (Elena, 10:04 to about 10:30 UTC):** the first checkouts failed: 10:04:44, 10:06:34, 10:10:50 and 10:11:33 UTC, Stripe refusing the session ("the `price` parameter should be the ID of a price object"). The web app sent the amount, `18`: `STRIPE_PRICE_ID_SELF_SERVE_REPORT_SGD` held the number, not a `price_…` ID. No session opened, so nothing was charged. Elena set both price settings to the live price IDs and redeployed the web service (build from `b5a93f3` at 10:14 UTC). After that, Elena: both test purchases, bank pack and FIDReC pack, worked and were delivered. The web log from 10:15:46 UTC to the end of the tests has no checkout, webhook or pack failure.
   - On 7bddc3e0, the facts page shows the general failure message without starting a check: the case has more failed readings than the automatic restart limit, so only Try again starts one (L-49).
 - **Step 10 (10:30 UTC):** IndexNow accepted the 10 public pages the release changes (HTTP 200); the key file is served and matches. Cloudflare: the HTML pages are not cached (`DYNAMIC`); `/llms.txt`, `/robots.txt`, `/sitemap.xml` and `/pricing.md` match an uncached copy. No page shows "Coming shortly". Nothing stale, so no purge was needed for the check; a purge stays Elena's (no Cloudflare access here).
+- **Release complete (Elena, 8 Dec).** Production is on `b5a93f3`. Step 11 is closed (the only short document is Elena's own). Staging deployed to `b5a93f3` on Elena's go (web and worker live by 10:36 UTC; health, home page and `/pricing` answer 200), so the gate run on main can be repeated on 9 Dec.
+- **Elena, 8 Dec: L-48's check moves up.** Before any future release, both Stripe price settings must start with `price_`. Added to the release runbook (`docs/runbooks/web-release-and-cloudflare.md`) and to the step 8 checklist of this release's runbook. The code change in L-48 stays on the later list. L-49: the wording is proposed for Elena's approval when it is reached, not tonight.
 
 **Production runbook (8 Dec).** The steps of 12.64 as a numbered runbook, with what Elena approves, the check and the undo for each: `docs/release/part-b-production-runbook-2026-12-08.md`. Merging #121 into main gives the same files as `a6697a4` (same tree, `7a8cc74`). Nothing is applied to production until Elena gives the go for each step.
 
