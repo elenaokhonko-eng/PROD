@@ -239,7 +239,7 @@ Elena: "i dont want agent 1 to interfere with the packs at all this round. just 
 - **Guide 1, "fact by fact".** The sentence that the FIDReC pack sets the bank's records and the evidence "against each framework, fact by fact" stays as written. Elena: "keep it anyway it will be true 100% in a few days anyway."
 - **The empty duties section.** The printing fix (the approved "No duty could be set out" sentence also prints when the note is there) is not made by the guides' session. It goes with the FIDReC update. Gate named by Elena for that fix: one run plus a hand check of an empty pack on staging. Where it ships inside the update, the update's own three-run gate covers it.
 - **Found on staging, counts only (agent, 8 Dec):** 18 of 73 FIDReC packs have no duties. Account transfers only: 2 of 53. Account and card together: 7 of 9. Payments of kind "other": 8 of 9. No confirmed payments: 1. Six of the 18 are SRF cases that should have had duties. The update must show that it sets out duties for these kinds of case.
-- **Open:** a "none" line under "Points for the Complainant" needs a sentence approved by Elena.
+- **"Points for the Complainant" with no point (approved by Elena, 8 Dec, 21:56):** "No point for the Complainant could be set out from the documents." Elena: "yes this is ok sentence to use". It prints under the heading when there is no point, on screen and in the PDF, so the heading no longer disappears (4.5). It is built on `fix/fidrec-pack-none-lines` (`d9e1d3e0`, `d9f8b243`), parked by the guides' session; the update lane takes that branch over. The code there was marked "Approved 8 Dec 2026" before Elena's approval was given; the approval is this entry.
 
 
 ## 5. Approved wording
@@ -293,6 +293,7 @@ From the person's own answers: "You told us the final reply is dated [date]. Cou
 
 **5.12 Other sentences approved on 27 Nov.**
 - "No duty could be set out from the matched rule clauses and the documents."
+- "No point for the Complainant could be set out from the documents." (8 Dec, 21:56; see 4.8)
 - "This document was not read when this pack was written."
 - "We couldn't read this file, so it is not part of your case. Please upload it again, or upload a different document."
 - "My bank replied."
