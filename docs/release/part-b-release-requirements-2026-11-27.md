@@ -2174,6 +2174,12 @@ Not in #121: a change there restarts the gate count. One wording-only change aft
 
 **Taken over by agent 1 (Elena, 9 Dec).** `fix/l37-public-wording` (`91f5a0d`) brought up to main: merge `4e8bbc5` of `8e1fbf2`; the branch differs from main only in `lib/harbor/packs.ts` and `tests/contracts/home-pricing.test.ts`. Contracts and release tests 918 (917 passed, 1 skipped), type check and lint clean, production build passes (100 pages, 12 guide pages). The new time-limit sentence is on the home page, /pricing, /faq (and its FAQ structured data) and /resources, and in their markdown copies; route step 4 is on the home page only. The guides agree with the time limits. Points for Elena, nothing changed: the adjudication and mediation guides describe the FIDReC pack in terms of those stages; the guides page groups guides under the heading "At FIDReC"; "once your bank has answered" is broader than the guides' "once the bank's internal process has not resolved your complaint". Pull request and staging deploy wait for Elena's go.
 
+**Changed and approved by Elena, 9 Dec, 13:13.** `FIDREC_TIME_LIMIT` now reads: "Go to FIDReC once your bank has given its final reply, or after 4 weeks without a resolution. File within 6 months of your bank's final reply." Elena: "this change in language is approved". It replaces "once your bank has answered" in the table above: an acknowledgement is an answer, and the sentence that follows already says "final reply".
+
+- **The two guide sentences stay** (adjudication guide, "GuideBuoy's FIDReC pack is written for adjudication: …"; mediation guide, "Before mediation, GuideBuoy's FIDReC pack gives you …"). They describe what is in the pack.
+- **The "At FIDReC" heading on the guides page stays.**
+- **Defect to log, for next week** (Elena: "let him agent 2 to log this as a defect ticket and we can fix it next week"): the adjudication guide says the pack sets the bank's records against "the bank's own terms". At the first release of the update that is true for DBS only; OCBC's and UOB's terms are set aside (15.11, accepted defect 3). It closes when those terms are held, or the sentence changes. The update's session gives it a number on the later list.
+
 ### 14.4 L-38: indexing verified on the live site (Elena, 8 Dec, 14:34)
 
 **What the code on production already has** (`main`, read by the reviewer on 8 Dec):
