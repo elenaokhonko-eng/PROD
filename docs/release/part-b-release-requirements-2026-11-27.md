@@ -2538,7 +2538,7 @@ Elena, 18:40: "yes i will just bring fidrec update forward - strip it off of any
 1. **Card payments before the first editions held.** The oldest editions held start on 13 May 2025 (Mastercard) and 7 June 2025 (Visa). U-13 checks the schemes from those dates. An earlier card payment prints the two lines approved in the approvals file, Part 12. This is a known, labelled exception to 15.4. Earlier editions: right after the first release.
 2. **FSM-N13 and FSM-N14.** Out of the first release. FSM-N13 is set aside in U-13 and in the staging runbook's flag check. Where the institution is a payment service provider, the pack prints no MAS notices section, heading included. This is a defect against 4.5, accepted for the validation runs, to be fixed right after: verify the FSM-N13 manifest, choose the paragraph the records are set beside, and hold FSM-N14.
 3. **OCBC's and UOB's own terms** (Elena, 9 Dec, 00:15: "yes agree - put it into a defect now"). 42 bank term requests are not confirmed: OCBC 18, UOB 24. They are set aside in U-13 for the first release. A case against either bank prints a plain line saying that the bank's terms in force on the date are not held. That reaches a customer, so it is a second known, labelled exception to 15.4, accepted for the validation runs and to follow right after. Open before it is final: the agent confirms whether the two "not held" lines for bank terms are approved wording. DBS is not set aside: Elena reviews its 6 rows.
-4. **Alert screenshots are not read for times (U-12)** (Elena's condition of 9 Dec, 18:29: if the fix is not small, "the release goes without alert reading as an accepted defect"). The ten-read proof of 9 Dec did not pass: 10 of 10 reads gave no times (170 calls, US$0.71 of the US$3 ceiling; made-up file only). One diagnostic read, not a proof run (17 calls, US$0.07), showed where: the image reading took all 29 pages and 143 lines, each with a date, a time and an amount; the text reading returned 145 entries, of which 141 passed the check against the text; the whole-or-nothing rule (15.3, point 6) then used none. Relaxing the rule would not cure it: in 2 of the 7 parts the model gave no time for any entry (45 entries), and only 21 of 141 entries were marked as payment alerts. With the switch on, an uploaded alerts file prints the approved line "The times in the screenshots of payment alerts are not shown: the file could not be read in full." and the fallbacks of 15.3 apply. **First U-12 item after the release:** take each alert's time and the count from the read text by code, not from the model, then a new ten-read proof. That changes how U-12 is built, so it is Elena's design decision. Alerts as a source of payments stay postponed (Elena, 9 Dec, 17:48: statements remain the source; alerts only where the person cannot get a statement and the bank refuses one).
+4. **Alert screenshots are not read for times (U-12)** (Elena's condition of 9 Dec, 18:29: if the fix is not small, "the release goes without alert reading as an accepted defect"). The ten-read proof of 9 Dec did not pass: 10 of 10 reads gave no times (170 calls, US$0.71 of the US$3 ceiling; made-up file only). One diagnostic read, not a proof run (17 calls, US$0.07), showed where: the image reading took all 29 pages and 143 lines, each with a date, a time and an amount; the text reading returned 145 entries, of which 141 passed the check against the text; the whole-or-nothing rule (15.3, point 6) then used none. Relaxing the rule would not cure it: in 2 of the 7 parts the model gave no time for any entry (45 entries), and only 21 of 141 entries were marked as payment alerts. With the switch on, an uploaded alerts file prints the approved line "The times in the screenshots of payment alerts are not shown: the file could not be read in full." and the fallbacks of 15.3 apply. **First U-12 item after the release:** take each alert's time and the count from the read text by code, not from the model, then a new ten-read proof. That changes how U-12 is built, so it is Elena's design decision. Decided on 9 Dec: see 15.13 (U-27). Alerts as a source of payments stay postponed (Elena, 9 Dec, 17:48: statements remain the source; alerts only where the person cannot get a statement and the bank refuses one).
 
 **Also for the later list (agent, 8 Dec):** deploying an Edge function does not type-check it; two functions on production fail `deno check` today: `evidence_processed_v2` (24 errors) and
 `run_case_decision_v1` (55 errors), the same on main at `b5a93f3`. Both are in the update's deploy list.
@@ -2573,3 +2573,69 @@ The first U-12 item after the release (15.11, accepted defect 4). Nothing here i
 - wiring it in place of the text reading for alerts files, with tests: 1 to 2 days;
 - made-up sample files for each format, and their tests: 1 day;
 - the proof script changed to the new steps: half a day.
+
+### 15.13 U-27: alert screenshots read by transcription and code (Elena's decision, 9 Dec, 19:19 and 19:29)
+
+Elena: "I want him to build that code - to take whatever the model read and delivered as text"; "the thinking/reasoning should be switched off completely or set to 0"; "the next item to release after the fidrec-update release". This decides 15.12 and replaces how U-12 (15.3) reads an alerts file. It is built on its own branch and is not in the first release of the update (15.11, accepted defect 4).
+
+**The rule in one line: the model only copies; code decides.**
+
+**U-27.1 The model step transcribes, and does nothing else.**
+- One call for each page of the file.
+- The answer is a fixed JSON schema, required fields only, one entry for each message on the page:
+
+| Field | Meaning |
+|---|---|
+| `page` | Page number in the file |
+| `order` | Position of the message on the page, from the top |
+| `complete` | `true` where the whole message is shown; `false` where it is cut off at the edge of the screenshot |
+| `sender` | The sender's name as the screenshot shows it |
+| `text` | The message, word for word |
+
+- The model is told to leave out the phone's own clock in the status bar and the phone's own date line above the thread. Neither is the institution's time.
+- The model does not classify, summarise, correct, sort or remove anything.
+
+**U-27.2 Reasoning is off.**
+- For this step the model's thinking or reasoning is switched off, or its budget set to 0, by the provider's own setting. Temperature is the lowest the model accepts.
+- Where a model cannot switch reasoning off, its lowest setting is used and the requirement records which.
+- The setting is named in the code beside the model's name, a test checks that the request carries it, and the proof prints the model and the setting it ran with.
+- Reason (Elena): this is how GuideBuoy's other document reading was set, and it is what keeps mistakes down when a model reads documents.
+
+**U-27.3 Code fills in the rest from `text`.**
+
+| Field | From |
+|---|---|
+| `kind` | The pattern that matched: payment alert, transaction limit change, digital token activated, login from a new device, card added to a mobile wallet; otherwise "alert sent" (the existing `ACCESS_EVENT_WORDS`) |
+| `channel` | PayNow, card, transfer, or none |
+| `amount` | As written in the message |
+| `event_date`, `event_time` | The institution's own date and time inside the message, with the time zone where the message gives one |
+| `account_ending`, `counterparty`, `counterparty_ref_ending` | As written in the message |
+| `template` | Which pattern matched, so a result can be traced |
+
+- A pattern table for each institution. First: DBS SMS, four patterns, written here by their fixed words only:
+  1. `Fr DBS: Successful PayNow: S$[amount] from A/C ending [NNNN] to [payee] (UEN ending [XXXX]), [DD Mon HH:MM] SGT. If unauthorised, call DBS hotline.`
+  2. `Fr DBS: You've increased your DBS/POSB transfer limit to S$[amount] on [DD Mon HH:MM]. If unauthorised, call DBS hotline.`
+  3. `Fr DBS: You've increased your other bank's daily limit to S$[amount] on [DD Mon HH:MM]. If unauthorised, call DBS hotline.`
+  4. The DBS card transaction alert: the agent takes its fixed words from DBS's own published examples or a made-up sample Elena supplies.
+- OCBC and UOB follow, each with its own made-up sample file.
+- **General rule:** a complete message that matches no pattern and holds a date and a time is kept as "alert sent" and its time is used.
+
+**U-27.4 Rules the real shape of these files needs.**
+1. **Identical messages are both real.** Two alerts can have the same amount, payee and minute. Entries are keyed by `page` and `order`, never by their text, and nothing is removed as a duplicate.
+2. **Cut-off messages** (`complete: false`) are counted separately and not used.
+3. **Pages are not in time order.** Code sorts by the institution's time.
+4. **No year in the message.** The year comes from the case's statements, as for card rows (C-11). A file is not refused because its messages carry no year. Where no statement gives the year, the file is not used.
+5. **A message with no date and time** (a marketing or one-time-code message, for example) is counted as "no time" and left out; it does not stop the file being used.
+6. **Whole or nothing (15.3, point 6) stays, with this meaning:** if any page cannot be transcribed, or a complete message holds a time that code cannot read, the file is not used and the approved line prints. Nothing prints part of a sequence as if it were whole.
+7. **Overlapping screenshots.** The same complete message shown on two screenshots is counted twice; code cannot tell it from two identical alerts. The count is therefore of alerts shown in the screenshots. Code compares that count with the number of payments on the statement for the same dates and records whether they agree. It matches no alert to a payment (L-1 and L-2 stay postponed).
+
+**U-27.5 What does not change.** Payments, amounts and totals come only from statements (12.44). The summary the pack prints (first time, last time, count) and sentences E-1 to E-7 stay as approved. Alerts are not a source of payments; they are used that way only where the person cannot get a statement and the institution refuses one, which is not built (Elena, 9 Dec, 17:48).
+
+**U-27.6 Proof and tests.**
+- Failing tests first, on made-up files only. The made-up alerts file is checked for, and given where missing: identical alerts in the same minute; a cut-off last message; limit-change messages; pages out of time order; a status bar clock and a phone date line; messages with no year; a message with no time.
+- Then a new ten-read proof, on Elena's go, with new keys she places herself: the same count, first time and last time in all ten reads, and the same `page`, `order` and `text` for every entry. The US$3 ceiling stays.
+- No real file is used to build or test this. Real files stay outside the repo.
+
+**For Elena's approval before it prints:** any new sentence, including one that says how many messages were cut off, one for a count that differs from the statement, and the words "alerts shown in the screenshots" if they replace wording in E-1.
+
+**Order.** The first release after the FIDReC update. U-26 follows it.
