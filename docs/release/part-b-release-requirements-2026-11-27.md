@@ -2181,6 +2181,8 @@ Not in #121: a change there restarts the gate count. One wording-only change aft
 - **The "At FIDReC" heading on the guides page stays.**
 - **Defect to log, for next week** (Elena: "let him agent 2 to log this as a defect ticket and we can fix it next week"): the adjudication guide says the pack sets the bank's records against "the bank's own terms". At the first release of the update that is true for DBS only; OCBC's and UOB's terms are set aside (15.11, accepted defect 3). It closes when those terms are held, or the sentence changes. Logged as **L-52** (section 14).
 
+**Code changed (agent 1, 9 Dec).** `defdf6c` on `fix/l37-public-wording`: the test was changed first and failed (1 of 5 in `home-pricing.test.ts`), then `lib/harbor/packs.ts`. Contracts and release tests 918 (917 passed, 1 skipped), type check and lint clean, production build passes in 78 s (100 pages, 12 guide pages). The new sentence is on the home page, /pricing, /faq and /resources and in their markdown copies; no public page keeps "once your bank has answered". Still in the app, not changed, for Elena: the two FIDReC timeline messages in `lib/journey/fidrec-timeline.ts` ("the bank has answered or four weeks have passed"; "once your bank has answered and the matter is not resolved"), shown to a signed-in customer before payment and on the new-case screen.
+
 ### 14.4 L-38: indexing verified on the live site (Elena, 8 Dec, 14:34)
 
 **What the code on production already has** (`main`, read by the reviewer on 8 Dec):
