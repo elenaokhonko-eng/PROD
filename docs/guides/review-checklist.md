@@ -80,3 +80,7 @@ Added on 9 December:
   SCT time limit reads "within 2 years of the date your claim arose", counting from the disputed payments if unsure.
 - Open question for the legal reviewer: may GuideBuoy charge for a call that reviews a person's facts against published
   MAS rules, worded as in guide 13, and may it later offer paid preparation of tribunal documents.
+
+Added on 9 December (branch `feat/resources-support`):
+
+- Guide 12, Step 5, gains one line linking the new Resources page "Emotional support" (`/resources/support`).

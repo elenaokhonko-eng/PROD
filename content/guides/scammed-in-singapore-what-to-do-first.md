@@ -98,6 +98,8 @@ ScamShield recommends that you:
 
 Scammers often come back for a second try, sometimes pretending to be the police, a bank or a government agency.
 
+Losing money to a scam can be distressing. If you would like to talk to someone, there are [helplines and counselling services for scam victims](/resources/support), some answering at any hour.
+
 ## Step 6: Watch out for "fund recovery" scams
 
 The Singapore Police Force has warned about "fund recovery services" that claim they can get your money back. They are often advertised on social media, or they contact you directly, sometimes posing as government officials or bank staff. They ask for a deposit, a tax or a fee first. That is a second scam.
