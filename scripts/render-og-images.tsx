@@ -10,6 +10,7 @@ export const OG_PAGES: Record<string, string> = {
   'how-it-works/': 'From something went wrong to here’s my organised case.',
   'pricing/': 'Free to start. Paid only when you choose more.',
   'resources/': 'Scam just happened? Call your bank first.',
+  'resources/support/': 'You do not have to carry this alone.',
   'about/': 'The burden should sit on the system, not the person who was harmed.',
   'faq/': 'Honest answers for a stressful moment.',
   'marketplace/': 'Help categories being considered.',

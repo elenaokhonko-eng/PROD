@@ -12,10 +12,11 @@
 | `docs/agent-briefs/2026-12-01-agent-brief-W2-guides-function.md` | What the agent builds on this branch |
 | `lib/guides/`, `app/(marketing)/guides/`, `scripts/build-guide-index.mjs`, `tests/contracts/guides.test.ts` | The Guides function, built under brief W1 §O and already on `main` |
 
-## The twelve guides
+## The thirteen guides
 
-All twelve are `status: published` and go live together in one batch. Guides 2 to 11 were reviewed by Elena Okhonko on
-4 December 2026; guide 12 and the 8 December changes to guide 1 carry 8 December 2026. Guide 11 is Elena's scam.sg
+All thirteen are `status: published`. Guides 1 to 12 went live together (PR #157); guide 13 follows on its own branch,
+`feat/guide-13-legal-action`. Guides 2 to 11 were reviewed by Elena Okhonko on 4 December 2026; guide 12 and the
+8 December changes to guide 1 carry 8 December 2026; guide 13 carries 9 December 2026. Guide 11 is Elena's scam.sg
 article of 4 December, adapted to the guide format, in her own voice.
 
 | # | File in `content/guides/` | Title | Stage (index group) | Button when packs are on |
@@ -32,6 +33,7 @@ article of 4 December, adapted to the guide format, in her own voice.
 | 10 | `unauthorised-card-mobile-wallet-transactions-who-pays.md` | Unauthorised card or mobile wallet payment: who pays? | reported | Prepare my bank complaint |
 | 11 | `learnings-from-real-cases-stolen-digital-token.md` | Learnings from real cases: stolen digital token, step by step | general | Start my free evaluation |
 | 12 | `scammed-in-singapore-what-to-do-first.md` | Just been scammed in Singapore? What to do first, step by step | just-happened | Start my free evaluation |
+| 13 | `legal-action-after-fidrec-cost-effective.md` | Legal action after FIDReC: how to keep the cost down | fidrec | Prepare my FIDReC case |
 
 The file name is the address: `content/guides/<name>.md` is served at `/guides/<name>`.
 
@@ -67,7 +69,7 @@ status: draft         draft | published
   heading that does not exist. `/resources` and `/sample/evaluation` are the only other site pages a guide may link to
 
 Tables, italics, images, quotes and comments are not read. A line the reader cannot handle stops the build, **for a
-draft as well as a published guide**, so every file in `content/guides/` has to stay inside this list. All twelve
+draft as well as a published guide**, so every file in `content/guides/` has to stay inside this list. All thirteen
 guides are run through the site's own reader by the contract tests.
 
 **Writing rules the guides follow**
