@@ -210,9 +210,13 @@ export async function resolveOpenFindings(
       if (await yes.count()) await yes.first().click()
       else if (!(await open.locator('input.sr-only:checked').count())) await boxes.first().click()
     }
+    // L-51: the facts reload answers before the screen redraws. Until the answered card stops showing "To check", the
+    // next round would read it again (its box still ticked) and tick nothing on the card that replaces it.
+    const answered = await open.getAttribute('data-finding')
     const saved = page.waitForResponse((r) => r.url().includes(`/api/cases/${caseId}/facts?stage=${stage}`) && r.request().method() === 'GET', { timeout: 120_000 })
     await open.getByRole('button', { name: 'Save answer' }).click()
     await saved
+    await expect(page.locator(`[data-finding="${answered}"]`).filter({ has: page.getByText('To check', { exact: true }) })).toHaveCount(0)
   }
   await settled()
   if (rounds < 20) return
