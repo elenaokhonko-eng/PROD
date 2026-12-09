@@ -2542,3 +2542,34 @@ Elena, 18:40: "yes i will just bring fidrec update forward - strip it off of any
 
 **Also for the later list (agent, 8 Dec):** deploying an Edge function does not type-check it; two functions on production fail `deno check` today: `evidence_processed_v2` (24 errors) and
 `run_case_decision_v1` (55 errors), the same on main at `b5a93f3`. Both are in the update's deploy list.
+
+### 15.12 U-12 after the release: alert times read by code (agent's proposal, 9 Dec; Elena decides after the release)
+
+The first U-12 item after the release (15.11, accepted defect 4). Nothing here is built or approved.
+
+**Why.** The diagnosis of 9 Dec showed that the image reading is not the weak step: it took all 29 pages and all 143 alerts, each with a date, a time and an amount. The weak step is the second, text reading, which left out times for whole parts and marked only 21 of 141 entries as payment alerts. In the made-up file each alert is a block of the same five or six lines, with the date and time on one line. Code can read that without a model.
+
+**What code would take from the read text**
+1. **The time of each alert:** the date and time on the alert's own line, with the offset where the screenshot shows one, and without one where it does not (as now).
+2. **First, last and count:** the earliest and latest payment alert and the number of payment alerts, from the times in 1. Same summary as now (`paymentAlertSummary`), so E-1 to E-5 do not change.
+3. **The event words:** each alert's kind from words in its own text, from a list Elena approves: a payment (an amount with words such as "debited", "paid", "transferred"); a digital token activation; a login from a new device; a transaction limit change; a change of contact details. An alert whose words match none of these is "alert sent", as now. The kinds are the existing `ACCESS_EVENT_WORDS`.
+4. **Whole or nothing stays (15.3, point 6):** every line with a time must give an entry. A line code cannot read, a date without a year, or a format it does not know means the file is not used, and the approved line "The times in the screenshots of payment alerts are not shown: the file could not be read in full." prints.
+
+**What would still need the model**
+- The image reading of the screenshots into text (stage 1, Gemini). The new ten-read proof would test only this step's steadiness, plus code that gives the same answer every time for the same text.
+- Typing the upload as alert screenshots (as now).
+- Nothing else. The text reading would no longer be used for alerts files. Device labels, token references and IP addresses are not taken from alerts.
+
+**What stays out:** alerts as a source of payments, and matching an alert to a statement row (L-1, L-2; Elena, 9 Dec, 17:48).
+
+**Open points for Elena's decision**
+- The word list in 3.
+- Which alert formats are covered at first: SMS and app notifications of DBS, OCBC and UOB. Each needs a made-up sample file, because real formats differ by bank and code reads only formats it has been written for.
+- Screenshots that show "Today" or "Yesterday", or no year. The proposal is that the file is not used (point 4), not that the date is worked out.
+
+**Rough size: about 5 working days**, plus Elena's approvals and one ten-read proof (about US$0.70):
+- the reader for date and time lines, and for splitting the text into alerts: 1 day;
+- the event words: 1 day;
+- wiring it in place of the text reading for alerts files, with tests: 1 to 2 days;
+- made-up sample files for each format, and their tests: 1 day;
+- the proof script changed to the new steps: half a day.
