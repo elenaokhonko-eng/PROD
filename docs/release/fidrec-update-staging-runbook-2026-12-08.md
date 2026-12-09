@@ -438,8 +438,9 @@ foreach ($f in $accepted.Keys) {
 if ($differs) { throw "deno check differs from the accepted counts: $($differs -join ', ')" }
 ```
 
-**Elena's decision (9 Dec):** the type errors in `evidence_processed_v2` and `run_case_decision_v1` are accepted as a
-known defect, the same as production; they are not fixed in this release. **Expected:** `run_fidrec_pack_v1`,
+**Elena's decision (9 Dec):** the two functions deploy as they are, as a known defect (15.11, accepted defect 7): the
+type errors in `evidence_processed_v2` and `run_case_decision_v1` are the same as production's and are not fixed in
+this release. **Expected:** `run_fidrec_pack_v1`,
 `run_bank_pack_v1` and `bright-function` exit 0; `evidence_processed_v2` "Found 24 errors"; `run_case_decision_v1`
 "Found 55 errors" (each line printed by the script above; agent, local, 9 Dec at `31340f7d`, twice). **Stop** on any
 other count, more or fewer, or a failure with no count: the release commit would not be the one checked. **Report:**
