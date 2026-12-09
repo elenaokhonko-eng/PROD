@@ -244,7 +244,16 @@ export function printFaultDefinition(out: SectionWriter, resolved: ResolvedTermR
   }
   const keys = clauses.map((c) => c.clause_key);
   if (request.term_outcome === "defines") out.text(`The clause defines '${request.term}'.`, { clauseKeys: keys });
-  else if (request.term_outcome === "uses_undefined") out.text(`The terms use '${request.term}' and do not define it.`, { clauseKeys: keys });
+  else if (request.term_outcome === "uses_undefined") {
+    // A person records two terms as "negligence, recklessness"; the line for two is Elena's (9 Dec 2026).
+    const terms = (request.term ?? "").split(",").map((t) => t.trim()).filter(Boolean);
+    out.text(
+      terms.length === 2
+        ? `The terms use '${terms[0]}' and '${terms[1]}' and do not define them.`
+        : `The terms use '${request.term}' and do not define it.`,
+      { clauseKeys: keys },
+    );
+  }
   else if (request.term_outcome === "not_used") {
     out.text(`The terms in force on ${on} do not use the terms negligence, gross negligence or recklessness.`, { clauseKeys: keys });
   }
