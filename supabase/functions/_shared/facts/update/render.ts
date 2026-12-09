@@ -275,6 +275,8 @@ function sectionRefs(result: SectionResult, citations: Citations): SectionRefs {
 
 /** "paragraph 4.7", "footnote 20", "section 11.2.2" (card scheme rules). */
 export function clauseWords(clauseKey: string, clauseRef: string | null = null): string {
+  // A reference that already names its kind ("paragraph 4, sentence 2", "Section B, clause 15") prints as it is, as in assemble.ts.
+  if (clauseRef !== null && !/^\S*\d\S*$/.test(clauseRef)) return clauseRef;
   const tail = clauseRef ?? clauseKey.split("/")[1] ?? clauseKey;
   const footnote = /^fn(\d+)$/.exec(tail);
   if (footnote) return `footnote ${footnote[1]}`;
