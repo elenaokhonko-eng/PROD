@@ -34,7 +34,9 @@ downloaded functions stay there; only counts go into the requirements.
    migrations, the load and the switch on. The KI-1 Safari waiver applies as recorded: no retry.
 3. **The corpus check (U-13) passed on staging** for the sections in the release, and staging's 4a gave `{12}`.
 4. **Settled before production:**
-   - The approval of the two "terms not held" lines (15.11, accepted defect 3), still open on 9 Dec.
+   - The two "terms not held" lines (15.11, accepted defect 3): approved by Elena on 9 Dec as placeholder wording
+     (approvals, Part 14). Accepted defects 5 and 6 (L-56, L-57) go out as recorded in 15.11, with the patch release
+     after.
    - Whether the DBS manifests are in the load: yes only if Elena's DBS review is saved as a confirmation record.
    - `deno check` clean on the five functions at `31340f7d`, or Elena's decision on each that is not. On 8 Dec
      `evidence_processed_v2` (24) and `run_case_decision_v1` (55) failed it. `deno` is not installed on agent 1's
