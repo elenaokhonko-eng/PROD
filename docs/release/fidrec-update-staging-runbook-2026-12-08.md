@@ -27,8 +27,26 @@ No value of any key or connection string is shown or copied here, and no command
 3. **The corpus check (U-13)** is in the release commit (`scripts/standards/check-coverage.ts`). On 9 Dec at the
    release commit it reports no gap on the seeded corpus: "0 clauses and 0 statements have dates with nothing to read;
    0 bank term requests are unconfirmed."
-4. **The release gate** comes after this runbook: the three-run rule (12.65), two full clean runs on the release
-   commit, a void run recorded and replaced, any product failure stops the release. Then Elena's walkthrough (step 9).
+4. **The release commit holds what production runs.** Production's live commit is read from Render (the production
+   web service → Events → the live deploy's commit) and must be an ancestor of the release commit, or the release
+   would take something out of production. After the setup below:
+
+   ```powershell
+   $ProductionLive = "<the full 40-character commit Render shows for production's live deploy>"
+   git -C $Checkout cat-file -e "$ProductionLive^{commit}"; if ($LASTEXITCODE -ne 0) { throw "Production's commit is not in the repository" }
+   git -C $Checkout merge-base --is-ancestor $ProductionLive $Release
+   if ($LASTEXITCODE -ne 0) { throw "The release commit does not contain production's live commit" }
+   ```
+
+   **Stop** if either throws. **Report:** production's live commit and "contained".
+5. **The "terms not held" lines are approved** by Elena before step 7 (they are not in the approvals file; the agent's
+   report of 9 Dec lists every form and where it prints). Step 7 does not start without that approval.
+6. **The Deno type check** of the five functions in step 6 is clean, or Elena has decided what stands in its place.
+   As of 9 Dec at `31340f7d` it is not: see step 6.2.
+7. **The three counted gate runs** come after the switch is on (step 9), then Elena's walkthrough (step 10).
+
+**After each go-live** (a web or worker deploy, a function deploy, the switch turned on): wait one minute after it
+shows live before any check, so the service has settled and a check does not read the old version.
 
 ### Setup (once, on the operator's Windows machine, PowerShell 7)
 
@@ -145,9 +163,11 @@ is taken first (the next daily backup, or a manual one).
 
 ## 3. The eight migrations — Elena's go
 
-**3.1 Hashes.** In the checkout, before anything is applied. The hashes are of the files at `31340f7d` in a
-`core.autocrlf=true` checkout, taken by the agent on 9 Dec. Seven are the same as at `bff39141`; migration 7's
-header changed with #155, so its hash is new.
+**3.1 Hashes.** In the checkout, before anything is applied. All eight hashes were taken again from `31340f7d` by the
+agent on 9 Dec (a `core.autocrlf=true` checkout, `Get-FileHash`), including migration 7's, whose header changed with
+#155: its hash at `31340f7d` is `1ea7baea…`, not the `71c5a449…` it had at `bff39141`. The other seven are unchanged
+from `bff39141`. The operator sends the agent the eight lines below before the push; the agent checks them against
+`31340f7d`.
 
 ```powershell
 $expected = [ordered]@{
@@ -336,21 +356,41 @@ the rows if any (they hold keys and dates only).
 the commit of the live deploy and the branch each service deploys from. `supabase functions list --project-ref
 yqqkkftfddxuxmpxwbcj`: the version and update time of the five functions below. **Report:** these.
 
-**6.2 The switch is off now.** Render → each service → Environment: `FIDREC_UPDATE_SECTIONS_ENABLED` is absent or
+**6.2 Deno type check (read-only, before any deploy).** Deploying a function does not type-check it, so it is done
+here, in the checkout, with Deno in Docker (`denoland/deno:2.1.4`):
+
+```powershell
+$functions = "run_fidrec_pack_v1", "run_bank_pack_v1", "evidence_processed_v2", "bright-function", "run_case_decision_v1"
+$failed = @()
+foreach ($f in $functions) {
+  docker run --rm -e NO_COLOR=1 -v "${Checkout}:/repo" -w /repo denoland/deno:2.1.4 deno check --node-modules-dir=none "supabase/functions/$f/index.ts"
+  if ($LASTEXITCODE -ne 0) { $failed += $f }
+}
+if ($failed) { throw "deno check failed: $($failed -join ', ')" }
+```
+
+**Expected:** all five exit 0. **Stop** otherwise. **Report:** each function and its result (the error count, not
+the source lines). **As of 9 Dec at `31340f7d` (agent, local):** `run_fidrec_pack_v1`, `run_bank_pack_v1` and
+`bright-function` are clean; `evidence_processed_v2` fails with 24 errors and `run_case_decision_v1` with 55, the same
+counts as on main at `1cbaf198` (what production runs). Requirements 15.11 puts "`deno check` clean before staging" in
+the first release, so this step stops until Elena decides.
+
+**6.3 The switch is off now.** Render → each service → Environment: `FIDREC_UPDATE_SECTIONS_ENABLED` is absent or
 `false`. `supabase secrets list --project-ref yqqkkftfddxuxmpxwbcj` (names and digests only): either it is not listed
 or it was set to `false`. **Stop** if it is on anywhere.
 
-**6.3 Before-picture.** On the made-up case (below), generate the free evaluation, the bank pack and the FIDReC pack
+**6.4 Before-picture.** On the made-up case (below), generate the free evaluation, the bank pack and the FIDReC pack
 and save the three PDFs outside the repo, under `$Work\before`.
 
 The made-up case: signed in to staging as one of the CI test identities, a new case against the fictional "Kallang
 Bank" with the synthetic documents from `pnpm exec tsx scripts/generate-synthetic-case-documents.ts --out
 $Work\synthetic` (every page says it is synthetic). Never a real case, and never `userGolden`.
 
-**6.4 Deploy (Elena's go).**
+**6.5 Deploy (Elena's go).**
 - Render, web then worker: Settings → Branch = `release/fidrec-update-2026-12-09-b`; then Manual Deploy → Deploy a
-  specific commit → `31340f7d`. Signed in, `https://guidebuoy-staging-web.onrender.com/api/health/release` must show the
-  commit `31340f7db3ff463ab9577688ad30cff3b95a6eed`; the worker's Events show the same commit. A 503 "AI model
+  specific commit → `31340f7d`. When each shows live, wait one minute. Then, signed in,
+  `https://guidebuoy-staging-web.onrender.com/api/health/release` must show the commit
+  `31340f7db3ff463ab9577688ad30cff3b95a6eed`; the worker's Events show the same commit. A 503 "AI model
   unavailable": **stop**.
 - Edge functions, from the checkout:
 
@@ -360,17 +400,20 @@ if ($LASTEXITCODE -ne 0) { throw "Function deploy failed" }
 supabase functions list --project-ref yqqkkftfddxuxmpxwbcj
 ```
 
-**Expected:** the five functions show a new version and an update time of now.
+**Expected:** the five functions show a new version and an update time of now. Wait one minute before 6.6.
 
-**6.5 Check, switch still off.** Generate the same three outputs on the same made-up case again, into `$Work\after`.
+**6.6 Check, switch still off.** Generate the same three outputs on the same made-up case again, into `$Work\after`.
 **Expected:** the same sections and headings in the same order as the before-picture; no new section, line or heading.
 The wording the model writes may differ. A cited FSM-N08 or ABS 2025 media release shows its corrected name (step 3).
 **Stop** on anything else. **Report:** the section headings of each, before and after.
 
-**Undo (Elena's go only):** redeploy web and worker at the commits recorded in 6.1, and the five functions from a
+**Undo (Elena's go only):** redeploy web and worker at the commits recorded in 6.1 (Settings → Branch back to the
+branch recorded there), and the five functions from a
 checkout of the commit staging's functions came from.
 
 ## 7. The switch on — Elena's go
+
+**Before:** Elena has approved the "terms not held" lines (item 5 above). Without that approval, stop here.
 
 Set `FIDREC_UPDATE_SECTIONS_ENABLED` to `true` in three places, to the same value: Render → `guidebuoy-staging-web` →
 Environment, the staging worker → Environment (each save redeploys it), and the Edge Function secret:
@@ -380,37 +423,106 @@ supabase secrets set FIDREC_UPDATE_SECTIONS_ENABLED=true --project-ref yqqkkftfd
 supabase secrets list --project-ref yqqkkftfddxuxmpxwbcj
 ```
 
-**Expected:** the secret is listed; both Render services show `true` and have redeployed at `31340f7d`.
-`pnpm check:env-set` is not a check here: it fails any env file with the switch on, by design, until Elena changes that
-rule.
+**Expected:** the secret is listed; both Render services show `true` and have redeployed at `31340f7d`. When the last
+of the three is live, wait one minute before any check. `pnpm check:env-set` is not a check here: it fails any env
+file with the switch on, by design, until Elena changes that rule.
 
-**Check.** On the made-up case (a bank), generate the FIDReC pack. **Expected:** it prints the update's sections, and
-its event records no flag:
+**The checks.** Three made-up cases, each a new case signed in as one of the CI test identities, never a real case and
+never `userGolden`. Each FIDReC pack's flags are read with this query (the case's ID in place of the placeholder):
 
 ```sql
-select created_at, event_data->>'update_sections' as sections, event_data->>'update_flags' as flags
-from public.analytics_events
-where event_name = 'fidrec_pack_generated' and event_data->>'case_id' = '<the made-up case id>'
-order by created_at desc limit 1;
+select r.report_json->'update_sections' is not null as has_sections,
+       jsonb_array_length(coalesce(r.report_json->'update_flags', '[]'::jsonb)) as flags,
+       (select jsonb_agg(jsonb_build_object('code', f->>'code', 'key', f->>'key', 'section', f->>'sectionId'))
+          from jsonb_array_elements(coalesce(r.report_json->'update_flags', '[]'::jsonb)) f) as flag_list
+from public.reports r
+where r.case_id = '<case id>' and r.report_type = 'fidrec_pack_v1';
 ```
 
-**Expected:** one row, `sections` more than 0, `flags` = `0`. **Stop** on any flag. FSM-N13 is set aside (accepted
-defect 2): a case against a payment service provider prints no MAS notices section, heading included, and records one
-flag, `clause_not_held` for `mas.fsm-n13`; that flag alone does not stop the release. The made-up case here is against
-a bank, so it must show none. **Report:** the row and the section headings.
+The flag list holds codes, document keys and section names only.
 
-**Undo (Elena's go only):** set it to `false` in all three places. Cases read with it on keep their fact checks and
-their confirmed facts (switch readiness tests, 8 Dec).
+In the lines below, [bank] is the institution's name as the case's documents give it (the first institution read from
+them), not the name in the institutions list.
+
+**7.1 The bank case.** The Kallang Bank case of 6.4. Kallang Bank is made up and not a known institution, so it has no
+terms to look up. **Expected:** the pack prints the update's sections; `flags` = 0; "What each framework says about
+customer fault" prints "Kallang Bank's terms in force on [date] are not held." and "The conduct the records show, and
+what each document refers to" prints "The institution's own terms in force on [date] are not held for that date."
+(no flag: there is no term request to miss). **Stop** on any flag. (FSM-N13, accepted defect 2: a case against a
+payment service provider prints no MAS notices section, heading included, and records one flag, `clause_not_held` for
+`mas.fsm-n13`; that is not this case.)
+
+**7.2 An OCBC or a UOB case (accepted defect 3).** A new case with the same synthetic documents, the institution named
+as OCBC (or UOB) in the story and the letters. **Expected:**
+- "What each framework says about customer fault" prints, once for each date: "[bank]'s terms in force on [date] are
+  not held."
+- "The conduct the records show, and what each document refers to" prints: "The institution's own terms in force on
+  [date] are not held for that date."
+- No clause of OCBC's or UOB's own terms is quoted anywhere.
+- Every flag is `clause_not_held` with a key starting `ocbc.` (or `uob.`): their term requests are loaded but not
+  confirmed. **Stop** on any other flag, or on a missing "not held" line.
+
+**7.3 An alerts file (accepted defect 4).** A new case with the documents of 7.1 plus the made-up file of alert
+screenshots (`C:\guidebuoy-backups\page-limit-test\real-shape-v2`; made up, no real values). **Expected:** the upload
+check classes the file as payment alert screenshots; under the table of "The institution's record of logins, devices
+and alerts" the pack prints "The times in the screenshots of payment alerts are not shown: the file could not be read
+in full."; no line of the record table is marked as from the screenshots. **Stop** on anything else, including a count
+of payment alerts (that would mean the file was read, unlike every read of the proof of 9 Dec, and Elena decides).
+
+**Report:** for each case, the section headings, the "not held" and alert lines as printed, and the query's row.
+
+**Undo (Elena's go only):** set it to `false` in all three places and wait one minute. Cases read with it on keep their
+fact checks and their confirmed facts (switch readiness tests, 8 Dec).
 
 ## 8. The IP database (optional for the first release) — Elena's go
 
 Without it the "IP locations" section prints nothing (it is not a gap line). `scripts/ip-db/load-ip-db.ts` loads local
-databases only; a hosted load is a separate step, written up when Elena wants it.
+databases only; a hosted load is a separate step, written up when Elena wants it. If it is loaded, it is loaded before
+step 9, so that the gate runs cover it.
 
-## 9. Elena's walkthrough
+## 9. Three counted gate runs — Elena's go
 
-Real packs on staging with the switch on: a case outside the SRF, a card case and an SRF case. The release goes no
-further until she signs it off.
+On staging with the release commit deployed and the switch on (steps 6 and 7 passed), before Elena's walkthrough.
+The rule is 12.65 as amended on 8 Dec: three counted runs on `31340f7d`, one after the other, at most six attempts. A
+run is **void**, counted neither as a pass nor as a retry, only where its only failure is `ERR_NO_BUFFER_SPACE` or a
+browser failing to start before the page loaded, with no product check failed anywhere. A run whose only failure is
+the 0 px window, or a lost connection, counts as clean only under the conditions of 12.65 (the interrupted test, and
+every test it stopped, pass in another run of the series; for a lost connection also the staging database log and
+Render evidence). **Any other failure is real: stop, no rerun.**
+
+Before each run: both OpenAI keys answer; the saved test cases are refreshed (dry run, then applied) and the two
+fixture secrets updated, as before the series of 8 Dec (12.70):
+
+```powershell
+pnpm exec tsx scripts/seed-harbor-staging-fixtures.ts --out-dir $Work\seed          # dry run: rolled back
+pnpm exec tsx scripts/seed-harbor-staging-fixtures.ts --apply --out-dir $Work\seed  # only if the dry run was clean
+```
+
+Each run:
+
+```powershell
+gh workflow run harbor-release-gates.yml --ref release/fidrec-update-2026-12-09-b
+gh run list --workflow harbor-release-gates.yml --branch release/fidrec-update-2026-12-09-b -L 1 --json databaseId,headSha,status
+```
+
+**Expected:** `headSha` is `31340f7db3ff463ab9577688ad30cff3b95a6eed`; the run ends `success`. **Stop** on a real
+failure, two void runs in a row of the buffer kind, or a seventh attempt. The release branch must not move during the
+series. **Report:** each run's ID, result and, for a void or conditionally clean run, its log saved under
+`C:\guidebuoy-backups\gate-artifacts\<run id>\`.
+
+## 10. Elena's walkthrough
+
+Real packs on staging with the switch on: a case outside the SRF, a card case and an SRF case. Also one made-up case:
+
+- **A made-up investigation report with an SMS table** (the bank's report listing the SMS it sent: number, date and time
+  with the year, and the words of each SMS; every value made up, no real card or identity number). Before upload, count
+  its SMS lines (the rows of the table, not the heading). After the FIDReC pack is generated, count the lines of
+  "The institution's record of logins, devices and alerts" that come from that report (entries such as "SMS sent" or
+  "Alert sent"). **Report:** both counts, and whether the report was read as the institution's record or as a letter.
+  A smaller count in the pack, with nothing printed to say so, is L-56; it is recorded and does not by itself stop the
+  release (Elena, 9 Dec: first after the release, with U-27).
+
+The release goes no further until she signs it off.
 
 ## Afterwards
 
