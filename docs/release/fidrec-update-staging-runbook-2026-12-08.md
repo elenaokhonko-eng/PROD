@@ -398,9 +398,13 @@ the rows if any (they hold keys and dates only).
 
 ## 6. Deploy the release commit — Elena's go
 
-**6.1 Record what staging runs now (for undo).** Render → `guidebuoy-staging-web` and the staging worker → Events:
-the commit of the live deploy and the branch each service deploys from (agent 1, 9 Dec: both on `fee7dcbe`, which the
-release commit contains). Then, for the five functions below, the version, the update time and `verify_jwt`, and a
+**6.1 Record what staging runs now (for undo).** Render → `guidebuoy-staging-web` and `guidebuoy-staging-worker` →
+Events: the commit of the live deploy and the branch each service deploys from (agent 1, 10 Dec, requirements 15.14:
+both live on `fee7dcbe`, which the release commit contains, both deploying from branch `main`; the five functions
+`run_fidrec_pack_v1` v19, `run_bank_pack_v1` v18, `bright-function` v55, `run_case_decision_v1` v23,
+`evidence_processed_v2` v27, already downloaded to `$Workunctions-before` with `functions-before.json`; their source
+commit could not be found, so those copies are the undo). **Stop** if Render or the function list shows anything else
+now. Then, for the five functions below, the version, the update time and `verify_jwt`, and a
 copy of each as deployed now (their source commit is not recorded, so the copy is the undo):
 
 ```powershell
@@ -492,7 +496,7 @@ The wording the model writes may differ. A cited FSM-N08 or ABS 2025 media relea
 **Stop** on anything else. **Report:** the section headings of each, before and after.
 
 **Undo (Elena's go only):** redeploy web and worker at the commit recorded in 6.1 (`fee7dcbe`; Settings → Branch back
-to the branch recorded there), and the five functions from the copies downloaded in 6.1, each with its recorded
+to `main`, as recorded there), and the five functions from the copies downloaded in 6.1, each with its recorded
 `verify_jwt`. A function that could not be downloaded: Elena decides from which commit.
 
 ## 7. The switch on — Elena's go
