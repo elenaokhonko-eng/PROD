@@ -2190,6 +2190,10 @@ Not in #121: a change there restarts the gate count. One wording-only change aft
 - CI run 48248617727 (`f3921bc`) failed one test: the new Bing middleware test reached the Clerk step, and Clerk refuses CI's placeholder key. Fixed in `339dc2e`, reproduced first with that key.
 - **Open before production:** the S$99 call paragraph in guide 13 stays; the legal reviewer has not answered whether GuideBuoy may charge for the call. Elena reads guide 13, the support page and guide 12's new line on staging before the merge.
 
+**Guide 13 out again (Elena, 9 Dec): "Guide 13 stays out of this release."** Elena chose: L-37, the Bing file and the Emotional support page. `fix/l37-public-wording` rebuilt from `f3921bc`: the test fix (`d5f179e`), then #171 merged (`ab7a8b8`); #170 reopened. Contracts and release tests 920 (919 passed, 1 skipped) with CI's placeholder Clerk key; type check and lint clean; production build passes (12 guide pages, `/resources/support` built).
+- **Staging deployed (Elena's go, 9 Dec):** web and worker on `ab7a8b8`, live at 08:31:36 and 08:30:05 UTC; both were idle on `8e1fbf2` before. Checked after the minute: home, /pricing, /faq and /resources carry the new time limit and answer 200; /resources/support answers 200 and is linked from the header, /resources and guide 12; guide 13 answers 404.
+- Gate run 48261738486 from `release/l37-2026-12-09` at `ab7a8b8`. Expected to fail only the home and /resources visual baselines (390, 768, 1440, WebKit), which this release changes.
+
 ### 14.4 L-38: indexing verified on the live site (Elena, 8 Dec, 14:34)
 
 **What the code on production already has** (`main`, read by the reviewer on 8 Dec):
@@ -2228,6 +2232,7 @@ Items 2 to 4 are in Elena's own accounts. Item 1 is checked by the agent from it
 - Served: `tests/e2e/public/search-indexing.spec.ts`, "/BingSiteAuth.xml answers 200 with the file Bing issued" (status, XML content type, exact body). Passed against the production build served locally; the gate's public lane runs it.
 - Contracts and release tests 920 (919 passed, 1 skipped), type check and lint clean, production build passes (100 pages).
 - **Open:** the check on staging after Elena's go for the staging deploy; on production after the release, then Elena verifies in Bing Webmaster Tools. Cloudflare may cache the file: check one minute after live.
+- **Staging, 9 Dec, `ab7a8b8`:** `/BingSiteAuth.xml` with Bing's crawler user agent answers 200, `application/xml`, 85 bytes, identical to the file Bing issued.
 
 
 ## 15. For the update: Elena's decisions of 30 Nov after comparing a manual FIDReC report with the pack
