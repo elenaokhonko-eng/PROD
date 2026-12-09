@@ -228,8 +228,10 @@ if ($LASTEXITCODE -ne 0) { throw "Dry run failed" }
 **Stop** on any other list, or on an error about local and remote history (an older migration missing on staging).
 No `--include-all`: an older missing migration must stop the step, not be applied. **Report:** the list.
 
-**3.3 Apply (Elena's go).** The CLI applies the eight in filename order and asks for confirmation; answer yes only if
-the list it shows is the dry run's.
+**3.3 Apply (Elena's go).** One go for all eight together (Elena, 10 Dec), given after she has seen the eight
+checksums of 3.1 and the dry run's list of 3.2; `db push` applies them in one command. Not before tonight's backup
+(Elena, 10 Dec: step 3 waits for it; record its time in step 2). The CLI applies the eight in filename order and asks
+for confirmation; answer yes only if the list it shows is the dry run's.
 
 ```powershell
 supabase db push --db-url $env:SUPABASE_STAGING_DB_URL
@@ -501,6 +503,9 @@ to `main`, as recorded there), and the five functions from the copies downloaded
 `verify_jwt`. A function that could not be downloaded: Elena decides from which commit.
 
 ## 7. The switch on — Elena's go
+
+**These checks are the only proof** of the main path and of accepted defects 3 and 4 (Elena, 10 Dec): production makes
+no purchase for this release and runs read-only checks only. 7.1, 7.2 and 7.3 are each done and reported in full.
 
 **Before:** Elena has approved the "terms not held" lines (item 5 above). Without that approval, stop here.
 
