@@ -1,112 +1,311 @@
 # FIDReC update: staging runbook (eight migrations, the corpus load, the switch)
 
 Prepared 8 Dec 2026 by the agent on `feat/fidrec-update`, in the form of the production checklist (requirements
-12.64). Nothing here has been run. **Every step marked "Elena's go" needs her go, in her own words, at the time.**
-Staging is not used until Elena says the guides are out of staging.
+12.64); rewritten 9 Dec so that it can be followed by someone who did not write it.
 
-Staging project: `yqqkkftfddxuxmpxwbcj`. Web: `guidebuoy-staging-web`, and the staging worker. No value of any key or
-connection string is shown or copied here, and none is printed by any command below.
+**Who does what.** The operator (the other session) runs every step. The agent cannot reach staging; it supplies the
+hashes and checks every result the operator reports against the release commit. Elena gives the go.
+
+**Three rules for every step.**
+1. A step marked **Elena's go** is not started until Elena has given her go for that step, in her own words, at the
+   time. A go for one step is not a go for the next.
+2. **Report:** after each step, the operator sends Elena and the agent the output the step names, word for word (counts,
+   versions, hashes, names; never a key, a connection string or case data). The next step waits for the agent's check.
+3. **Stop** means: run nothing more, change nothing back, report the output and the step it came from. Nothing is
+   undone without Elena's go.
+
+Staging project: `yqqkkftfddxuxmpxwbcj` (`guidebuoy-staging`). Web: `guidebuoy-staging-web`, and the staging worker.
+No value of any key or connection string is shown or copied here, and no command below prints one.
 
 ## Before anything is changed
 
-1. **Staging is free.** Elena says the guides are out of staging. Agent 1's gate runs are not using it.
-2. **The release commit.** A `release/fidrec-update-…` branch at one commit holding: the update with main at
-   `b5a93f3` (#156), F-1 (`fix/f1-payment-date-rule`), and the items of the first release as Elena settles them.
-   The contract and release tests, the type check, lint and `pnpm build` pass on it. Its commit is written here
-   before step 1: `31340f7db3ff463ab9577688ad30cff3b95a6eed` (`31340f7d`), branch
+1. **Staging is free.** Elena says no other session is using staging (the guides are out, no gate run is on it).
+2. **The release commit** is `31340f7db3ff463ab9577688ad30cff3b95a6eed` (`31340f7d`), branch
    `release/fidrec-update-2026-12-09-b`, cut 9 Dec with main at `1cbaf198` (L-51 included; main is frozen until the
    update is in production). The full gate passed on the same files (`f418638b`, run 48312135896). The earlier cut at
-   `35026b46` is deleted and must not be used.
-3. **The corpus check (U-13) passes in the tests** against the seeded corpus, for the sections in the release. It is
-   not built yet (see the agent's report of 8 Dec); the switch is not turned on anywhere until it is.
-4. **The release gate.** The three-run rule (12.65): two full clean runs on the release commit, a void run recorded
-   and replaced, any product failure stops the release. Then Elena's walkthrough of real packs on staging, with the
-   switch on (step 9).
+   `35026b46` is deleted and must not be used. Every file used below comes from a clean checkout of this commit.
+3. **The corpus check (U-13)** is in the release commit (`scripts/standards/check-coverage.ts`). On 9 Dec at the
+   release commit it reports no gap on the seeded corpus: "0 clauses and 0 statements have dates with nothing to read;
+   0 bank term requests are unconfirmed."
+4. **The release gate** comes after this runbook: the three-run rule (12.65), two full clean runs on the release
+   commit, a void run recorded and replaced, any product failure stops the release. Then Elena's walkthrough (step 9).
+
+### Setup (once, on the operator's Windows machine, PowerShell 7)
+
+Needs Git, Node and pnpm, the Supabase CLI (2.116 or later), Docker with the image `postgres:17-alpine`, and the
+source store `C:\guidebuoy-backups\standards-sources`. The operator supplies, in the process environment only and never
+on a command line or in shell history: `SUPABASE_STAGING_DB_URL` (staging's database connection string, with its SSL
+setting) and `HARBOR_PREVIEW_CONFIRM_SUPABASE_REF` set to `yqqkkftfddxuxmpxwbcj`. The Supabase CLI must be logged in to
+an account that can deploy to staging (steps 6 and 7).
+
+```powershell
+$Release  = "31340f7db3ff463ab9577688ad30cff3b95a6eed"
+$Work     = "C:\guidebuoy-backups\fidrec-update-staging"     # outside the repo; holds the checkout and the SQL files
+$Checkout = "$Work\release-31340f7d"
+$SqlDir   = "$Work\sql"
+New-Item -ItemType Directory -Force $Work, $SqlDir | Out-Null
+
+# A clean checkout of the release commit, with Windows line endings (the hashes below are taken this way).
+git clone -c core.autocrlf=true --no-checkout https://github.com/elenaokhonko-eng/PROD.git $Checkout
+git -C $Checkout checkout --detach $Release
+if ((git -C $Checkout rev-parse HEAD) -ne $Release) { throw "Checkout is not the release commit" }
+if (git -C $Checkout status --porcelain) { throw "Checkout is not clean" }
+Push-Location $Checkout
+pnpm install --frozen-lockfile
+if ($LASTEXITCODE -ne 0) { throw "pnpm install failed" }
+
+# Staging must be the database the connection names. Stops otherwise.
+$approvedStagingRef = "yqqkkftfddxuxmpxwbcj"
+if ($env:HARBOR_PREVIEW_CONFIRM_SUPABASE_REF -cne $approvedStagingRef) { throw "Staging project confirmation does not match" }
+if ([string]::IsNullOrWhiteSpace($env:SUPABASE_STAGING_DB_URL)) { throw "SUPABASE_STAGING_DB_URL is required" }
+$databaseUri  = [Uri]$env:SUPABASE_STAGING_DB_URL
+$databaseUser = [Uri]::UnescapeDataString(($databaseUri.UserInfo -split ":", 2)[0])
+$refPattern   = "(^|\.)$([Regex]::Escape($approvedStagingRef))(\.|$)"
+if (($databaseUri.Scheme -notin @("postgres", "postgresql")) -or
+    (($databaseUri.Host -notmatch $refPattern) -and ($databaseUser -notmatch $refPattern))) {
+  throw "Database connection is not bound to the staging project"
+}
+
+# Two helpers. The connection string goes to the container by name only (-e NAME), so it is never on a command line.
+function Invoke-StagingQuery([string]$Sql) {
+  $Sql | docker run --rm -i -e SUPABASE_STAGING_DB_URL postgres:17-alpine sh -c 'psql "$SUPABASE_STAGING_DB_URL" -X -v ON_ERROR_STOP=1 -f -'
+  if ($LASTEXITCODE -ne 0) { throw "Staging query failed" }
+}
+function Invoke-StagingSqlFile([string]$Path) {
+  $full = (Resolve-Path $Path).Path
+  $dir = Split-Path -Parent $full; $name = Split-Path -Leaf $full
+  docker run --rm -e SUPABASE_STAGING_DB_URL -v "${dir}:/sql:ro" postgres:17-alpine sh -c ('psql "$SUPABASE_STAGING_DB_URL" -X -v ON_ERROR_STOP=1 -f "/sql/' + $name + '"')
+  if ($LASTEXITCODE -ne 0) { throw "Staging SQL failed: $name" }
+}
+```
+
+**Stop** if any line above throws. A read-only query can also be run in the dashboard's SQL editor for staging
+instead of `Invoke-StagingQuery`; the result is the same.
 
 ## 1. Read the ledger (read-only)
 
 ```sql
-select version from supabase_migrations.schema_migrations where version >= '20261120' order by version;
+with eight(version) as (values
+  ('20261201120000'), ('20261202120000'), ('20261203120000'), ('20261204120000'),
+  ('20261204120100'), ('20261204120200'), ('20261205120000'), ('20261206120000'))
+select 'one of the eight' as kind, e.version, (m.version is not null) as present
+from eight e left join supabase_migrations.schema_migrations m on m.version = e.version
+union all
+select 'on staging', m.version, true
+from supabase_migrations.schema_migrations m
+where m.version >= '20261120' and m.version not in (select version from eight)
+order by kind, version;
 ```
 
-**Expected:** every migration on main up to `20261124120000` and #121's are present; none of the eight below is.
-Any other difference: stop and report to Elena. Record the result here.
+**Expected, exactly 13 rows:** `on staging` for `20261120120000`, `20261121120000`, `20261124120000`,
+`20261127120000`, `20261128120000` (the five migrations on main from 20 Nov on: `product_readiness`, `fidrec_pack`,
+`document_complainant_item`, `pack_first_cases`, `fidrec_sold_upfront`), and `one of the eight` with `present = false`
+for each of the eight. **Stop** on any other row, any missing row, or any of the eight `true`.
 
-**Result (9 Dec, run by Elena in the staging SQL editor; the agent's connection has no access to staging):** present
-`20261120120000`, `20261121120000`, `20261124120000`, `20261127120000`, `20261128120000`, which are the five
-migrations on main (`1cbaf198`) from 20 Nov on, none missing and none extra; none of the eight below is present. Passed.
+**Report:** the 13 rows.
+
+**Result (9 Dec, run by Elena in the staging SQL editor):** exactly as expected. Passed.
 
 ## 2. Restore point (read-only)
 
-Record the time (SGT) and the point-in-time restore window shown for staging, before step 3. Record the row counts
-that step 3 can touch: `select count(*) from public.regulatory_documents;` and `public.regulatory_clauses`.
+1. Dashboard → staging → Database → Backups. Record whether "Point in time" is enabled, and the time of the latest
+   scheduled backup (shown in UTC; record it in SGT as well).
+2. Run:
 
-## 3. The eight migrations, in this order, one at a time — Elena's go
+```sql
+select
+  (select count(*) from public.regulatory_documents) as regulatory_documents,
+  (select count(*) from public.regulatory_clauses)   as regulatory_clauses,
+  (select count(*) from public.regulatory_documents where document_key in (
+     'MAS E-Payments User Protection Guidelines (2018, revised 2024)', 'MAS SRF Guidelines (2024)',
+     'MAS Anti-Scam Measures for MPI E-Wallets (2024)', 'MAS Notice FSM-N05 (2024)', 'MAS Notice FSM-N06 (2024)',
+     'MAS Notice FSM-N08 (2024)', 'MAS Notice FMS-N08 (2024)', 'MAS Notice FSM-N13 (2024)', 'MAS Notice FSM-N14 (2024)',
+     'ABS CODE OF PRACTICE BANKS CREDIT CARDS 2020', 'ABS MEDIA RELEASE ENHANCED SAFEGUARDS (2025)',
+     'ABS MEDIA RELEASE ENHANCED SAFEGUARDS (2025))')) as legacy_to_copy,
+  (select count(*) from public.regulatory_documents where document_key in
+     ('MAS Notice FMS-N08 (2024)', 'ABS MEDIA RELEASE ENHANCED SAFEGUARDS (2025))')) as misspelt_keys,
+  (select count(*) from public.regulatory_documents a join public.regulatory_documents b
+     on (a.document_key, b.document_key) in (('MAS Notice FMS-N08 (2024)', 'MAS Notice FSM-N08 (2024)'),
+       ('ABS MEDIA RELEASE ENHANCED SAFEGUARDS (2025))', 'ABS MEDIA RELEASE ENHANCED SAFEGUARDS (2025)'))) as both_spellings;
+```
 
-Verify each file's SHA-256 at the release commit immediately before applying it (Windows working tree,
-`core.autocrlf=true`, as the staging procedure in `docs/release-operations.md`). The hashes below are of the files at
-`bff39141`. **Migration 7's header changes when #155 is merged, so its hash must be taken again from the release
-commit.** A hash that differs from the release commit's: stop.
+`legacy_to_copy` is the number of legacy documents migration 1 copies in (its list of 10); `misspelt_keys` is how many
+of the two misspelt keys it repairs. **Stop** if `both_spellings` is not 0 (the repair would fail on a duplicate key).
 
-| Order | Migration | SHA-256 at `bff39141` | What it changes | Undo |
-|---|---|---|---|---|
-| 1 | `20261201120000_standards_corpus.sql` | `ea60e51f55044dafaf1835ffe9f16167ea63284762f46e514a4c33ad091653da` | New corpus tables and the as-of read functions. **Changes existing rows:** the two misspelt legacy keys (`FMS-N08`, `(2025))`) and the swapped FSM-N06/N13 titles in `regulatory_documents`. Copies the legacy documents in as drafts (nothing reads a draft) | Drop the new objects in reverse order; the four legacy repairs are reversed by the inverse `UPDATE`s (the corrected names are the right ones, so Elena decides whether to reverse them) |
-| 2 | `20261202120000_standards_review_links.sql` | `3c409a4b4eb70de70d17674e0a297a9d79930daa0089c2a5b996370ca06e3ead` | Institution codes; statements tied to the wording they were checked against | Drop its objects |
-| 3 | `20261203120000_standards_statement_exclusions.sql` | `24d27bce5e36615fa55ec3db9065512e7122f0cc80bafa21c7fdea1c2b72f565` | Statements that say a paragraph does not apply | Drop the column and its check |
-| 4 | `20261204120000_standards_as_of_rule.sql` | `910d50f7e0fb2f5cc6eb0b96c7abc8957e91623ec681b57b6b7dc72a407c8051` | Which date a document is read for | Drop its column and two functions |
-| 5 | `20261204120100_standards_published_pages.sql` | `58ba922195f323af6225cab7fa268b871a5a0dd5763afc0198bc2a13994086e2` | `published_page` documents (wallet pages), archive dates | Drop the added value and column |
-| 6 | `20261204120200_case_ip_locations.sql` | `19171cd94f1d51c89556e8777bea53073d3c9cde3c56329450e348180babc571` | IP database table and each case's lookups | Drop its tables and function |
-| 7 | `20261205120000_standards_clause_nearest.sql` | `71c5a44913256046dbeef3c31019af04b30b1ed5ec5e7d5b7e9f2749db0ac54f` (before #155) | The "nearest version held" read | Drop the function |
-| 8 | `20261206120000_standards_scheme_statement_reviews.sql` | `1508d62a7f3bc1aae748dbac4f851a992d6e09f90c7115cdcd40271b149d4a2b` | Card scheme statements need a review per edition | Drop its objects |
+**Report:** the backup line and the five numbers.
 
-**Check after each:** the ledger shows it; no error. **Check after all eight:** the legacy counts from step 2 are
-unchanged; `select count(*) from public.standard_documents where legacy_document_id is not null;` equals the number
-of legacy documents the migration's list matched. **Nothing a customer sees changes** while the switch is off: the
-packs still read the legacy tables.
+**Result (9 Dec, Elena):** point in time is **not enabled**. Latest scheduled backup 8 Dec 2026 18:21:46 UTC =
+9 Dec 02:21:46 SGT; scheduled backups are daily at about 02:21 SGT and do not include Storage objects.
+`regulatory_documents` 10, `regulatory_clauses` 175. `legacy_to_copy`, `misspelt_keys` and `both_spellings`: not yet run
+(added to this step on 9 Dec).
+
+**What this means for undo.** Without point in time, a restore puts staging back to the last daily backup, losing
+everything written to staging since then. Elena decides before step 3 whether that is enough or whether a newer backup
+is taken first (the next daily backup, or a manual one).
+
+## 3. The eight migrations — Elena's go
+
+**3.1 Hashes.** In the checkout, before anything is applied. The hashes are of the files at `31340f7d` in a
+`core.autocrlf=true` checkout, taken by the agent on 9 Dec. Seven are the same as at `bff39141`; migration 7's
+header changed with #155, so its hash is new.
+
+```powershell
+$expected = [ordered]@{
+  "20261201120000_standards_corpus.sql"                   = "ea60e51f55044dafaf1835ffe9f16167ea63284762f46e514a4c33ad091653da"
+  "20261202120000_standards_review_links.sql"             = "3c409a4b4eb70de70d17674e0a297a9d79930daa0089c2a5b996370ca06e3ead"
+  "20261203120000_standards_statement_exclusions.sql"     = "24d27bce5e36615fa55ec3db9065512e7122f0cc80bafa21c7fdea1c2b72f565"
+  "20261204120000_standards_as_of_rule.sql"               = "910d50f7e0fb2f5cc6eb0b96c7abc8957e91623ec681b57b6b7dc72a407c8051"
+  "20261204120100_standards_published_pages.sql"          = "58ba922195f323af6225cab7fa268b871a5a0dd5763afc0198bc2a13994086e2"
+  "20261204120200_case_ip_locations.sql"                  = "19171cd94f1d51c89556e8777bea53073d3c9cde3c56329450e348180babc571"
+  "20261205120000_standards_clause_nearest.sql"           = "1ea7baea3b90a3775fdda4a7958bb8395f8a90d86a43fe2cf0846932b5658f97"
+  "20261206120000_standards_scheme_statement_reviews.sql" = "1508d62a7f3bc1aae748dbac4f851a992d6e09f90c7115cdcd40271b149d4a2b"
+}
+foreach ($file in $expected.Keys) {
+  $actual = (Get-FileHash -Algorithm SHA256 "supabase\migrations\$file").Hash.ToLowerInvariant()
+  "{0}  {1}" -f $actual, $file
+  if ($actual -cne $expected[$file]) { throw "Hash differs: $file" }
+}
+```
+
+**Stop** on any difference. **Report:** the eight lines.
+
+**3.2 Dry run.**
+
+```powershell
+supabase db push --db-url $env:SUPABASE_STAGING_DB_URL --dry-run
+if ($LASTEXITCODE -ne 0) { throw "Dry run failed" }
+```
+
+**Expected:** the migrations it would push are exactly the eight files above, in that order, and nothing else.
+**Stop** on any other list, or on an error about local and remote history (an older migration missing on staging).
+No `--include-all`: an older missing migration must stop the step, not be applied. **Report:** the list.
+
+**3.3 Apply (Elena's go).** The CLI applies the eight in filename order and asks for confirmation; answer yes only if
+the list it shows is the dry run's.
+
+```powershell
+supabase db push --db-url $env:SUPABASE_STAGING_DB_URL
+if ($LASTEXITCODE -ne 0) { throw "Push failed" }
+```
+
+If it fails: **stop**, then run the step 1 query and report which of the eight are present.
+
+**3.4 Checks.** Run the step 1 query again. **Expected:** the same five `on staging` rows and all eight
+`present = true`. Then:
+
+```sql
+select
+  (select count(*) from public.regulatory_documents) as regulatory_documents,
+  (select count(*) from public.regulatory_clauses)   as regulatory_clauses,
+  (select count(*) from public.standard_documents where legacy_document_id is not null) as legacy_copied,
+  (select count(*) from public.standard_document_versions where status <> 'draft') as not_draft,
+  (select count(*) from public.regulatory_documents where document_key in
+     ('MAS Notice FMS-N08 (2024)', 'ABS MEDIA RELEASE ENHANCED SAFEGUARDS (2025))')) as misspelt_keys_left;
+```
+
+**Expected:** `regulatory_documents` and `regulatory_clauses` as in step 2 (10 and 175); `legacy_copied` equals step
+2's `legacy_to_copy`; `not_draft` 0; `misspelt_keys_left` 0. **Stop** on any difference. **Report:** both results.
+
+**What a customer sees, switch off.** The new tables are read by nothing. Migration 1 does change four existing rows
+that the packs print: the two misspelt document names (`MAS Notice FMS-N08 (2024)`,
+`ABS MEDIA RELEASE ENHANCED SAFEGUARDS (2025))`) are corrected, and the swapped FSM-N06 and FSM-N13 titles are put
+right. A pack that cites one of those documents prints the corrected name.
+
+**Undo (Elena's go only).** Migrations are not reversed piece by piece (`docs/release-operations.md`, rollback). The
+new tables are harmless while the switch is off, so the first answer to a problem is to stop and leave them. To reverse
+everything, staging is restored to the backup recorded in step 2. The four row repairs alone can be reversed by the
+inverse `UPDATE`s, if Elena wants the old names back:
+
+```sql
+UPDATE public.regulatory_documents SET document_key = 'MAS Notice FMS-N08 (2024)' WHERE document_key = 'MAS Notice FSM-N08 (2024)';
+UPDATE public.regulatory_documents SET document_key = 'ABS MEDIA RELEASE ENHANCED SAFEGUARDS (2025))' WHERE document_key = 'ABS MEDIA RELEASE ENHANCED SAFEGUARDS (2025)';
+-- The titles only if step 2 showed them swapped; ask the agent for the exact pair first.
+```
 
 ## 4. Load the verified documents — Elena's go
 
-The loader writes SQL for a hosted database; it never connects to one. Written on this machine from the release
-commit, then applied to staging with `psql -v ON_ERROR_STOP=1 -1 -f <file>` using the staging connection from the
-environment.
+**4.1 Write the SQL (on the operator's machine, touches no database).** In the checkout:
 
 ```powershell
-npx tsx scripts/standards/load.ts <the 20 manifests below> --sources C:\guidebuoy-backups\standards-sources --sql-out <dir>
-npx tsx scripts/standards/seed.ts --sql-out <dir>\seed.sql
-npx tsx scripts/standards/confirm.ts --require-ready --sql-out <dir>\confirm.sql
+$Manifests = @(
+  "abs.card_code.2020-07-02", "abs.media_2025_02_card_provisioning.2025-02-17",
+  "dbs.accounts.2025-07-28", "dbs.accounts.2026-08-01", "dbs.accounts.2026-09-29", "dbs.accounts.2026-10-01",
+  "dbs.accounts.2026-11-01", "dbs.accounts.2026-12-01",
+  "dbs.credit_card_agreement.2025-05-01", "dbs.credit_card_agreement.2025-12-01", "dbs.credit_card_agreement.2026-06-30",
+  "dbs.debit_card_agreement.2020-10-31", "dbs.electronic_services.2024-12-17", "dbs.electronic_services.2025-11-15",
+  "dbs.wallet_provisioning.2025-06-13", "dbs.wallet_provisioning.2026-11-24",
+  "fidrec.tor.2025-07-01", "mas.eupg.2024-12-16",
+  "mas.fsm-n05.2024-05-10", "mas.fsm-n06.2024-05-10", "mas.fsm-n07.2024-05-10", "mas.fsm-n08.2024-05-10",
+  "mas.media_2022_01_digital_banking.2022-01-19", "mas.media_2022_06_digital_banking.2022-06-02",
+  "mas.media_2024_07_otp_login.2024-07-09", "mas.media_2024_09_singpass_face_verification.2024-09-18",
+  "mas.reply.20250107.2025-01-07", "mas.reply.20260113.2026-01-13", "mas.reply.20260203.2026-02-03",
+  "mas.srf.2024-12-16", "mas.srf.workflow.2024-12-16", "mas.srf_consultation.2023-10-25", "mas.srf_response.2024-10-24",
+  "mas.trm.2021-01-18",
+  "mastercard.chargeback_guide.2025-05-13", "mastercard.chargeback_guide.2026-01-27", "mastercard.chargeback_guide.2026-05-19",
+  "visa.core_rules.2025-06-07", "visa.core_rules.2025-10-18", "visa.core_rules.2025-11-24", "visa.core_rules.2026-04-18",
+  "visa.core_rules.2026-10-24"
+) | ForEach-Object { "supabase\standards\manifests\$_.json" }
+if ($Manifests.Count -ne 42) { throw "Expected 42 manifests" }
+
+pnpm exec tsx scripts/standards/load.ts @Manifests --sources C:\guidebuoy-backups\standards-sources --sql-out "$SqlDir\load"
+if ($LASTEXITCODE -ne 0) { throw "load.ts failed" }
+pnpm exec tsx scripts/standards/seed.ts --sql-out "$SqlDir\seed.sql"
+if ($LASTEXITCODE -ne 0) { throw "seed.ts failed" }
+pnpm exec tsx scripts/standards/confirm.ts --require-ready --sql-out "$SqlDir\confirm.sql"
+if ($LASTEXITCODE -ne 0) { throw "confirm.ts is not ready" }
+(Get-ChildItem "$SqlDir\load\*.sql").Count
 ```
 
-The 20 manifests verified by Elena (25 Nov):
-`abs.card_code.2020-07-02`, `abs.media_2025_02_card_provisioning.2025-02-17`, `fidrec.tor.2025-07-01`,
-`mas.eupg.2024-12-16`, `mas.fsm-n05.2024-05-10`, `mas.fsm-n06.2024-05-10`, `mas.fsm-n07.2024-05-10`,
-`mas.fsm-n08.2024-05-10`, `mas.media_2022_01_digital_banking.2022-01-19`,
-`mas.media_2022_06_digital_banking.2022-06-02`, `mas.media_2024_07_otp_login.2024-07-09`,
-`mas.media_2024_09_singpass_face_verification.2024-09-18`, `mas.reply.20250107.2025-01-07`,
-`mas.reply.20260113.2026-01-13`, `mas.reply.20260203.2026-02-03`, `mas.srf.2024-12-16`,
-`mas.srf.workflow.2024-12-16`, `mas.srf_consultation.2023-10-25`, `mas.srf_response.2024-10-24`,
-`mas.trm.2021-01-18`.
+These 42 are every version the confirmation records in the release commit verify: the 20 MAS, ABS and FIDReC
+versions, the 8 card scheme editions, and the 14 DBS versions (Elena's records of 25 Nov and 9 Dec, including the card
+scheme reviews and the DBS version reviews of 9 Dec). Not loaded: FSM-N13 (drafts) and FSM-N14 (not held), accepted
+defect 2.
 
-**The 8 card scheme editions** (in the first release, requirements 15.11), once Elena's review of the 42 card scheme
-rows is saved and written as a confirmation record (the editions she marked verified on 25 Nov, each statement
-reviewed for each edition, the statements approved): `mastercard.chargeback_guide.2025-05-13`,
-`mastercard.chargeback_guide.2026-01-27`, `mastercard.chargeback_guide.2026-05-19`, `visa.core_rules.2025-06-07`,
-`visa.core_rules.2025-10-18`, `visa.core_rules.2025-11-24`, `visa.core_rules.2026-04-18`, `visa.core_rules.2026-10-24`.
+**Expected:** `load.ts` prints one "SQL written to" line per manifest and exits 0 (it refuses any source file or clause
+whose hash differs from its manifest); the count is 42. `confirm.ts` prints 93 `READY` lines (42 versions, 45
+statements, 6 term requests) and 20 `NOT IN USE` lines, and no `WAIT`, `ERROR` or `STALE`. **Stop** otherwise.
+**Report:** the count and `confirm.ts`'s last 25 lines.
 
-**Add the DBS manifests only if Elena's DBS review is saved as a confirmation record** before this step.
+**4.2 Apply (Elena's go).** Each file is its own transaction. In this order:
 
-Not loaded in the first release: FSM-N13 (drafts) and FSM-N14 (not held), requirements 15.11, accepted defect 2.
+```powershell
+Get-ChildItem "$SqlDir\load\*.sql" | Sort-Object Name | ForEach-Object { Invoke-StagingSqlFile $_.FullName }
+Invoke-StagingSqlFile "$SqlDir\seed.sql"
+Invoke-StagingSqlFile "$SqlDir\confirm.sql"
+```
 
-Order: the load SQL, then `seed.sql`, then `confirm.sql`. **Check:** `confirm.ts` reported every recorded item
-ready; on staging, 28 verified versions (20 with the card scheme editions) and 45 approved statements (33 and the
-12 card scheme statements), as `confirm.ts` prints them, and no verified version of any other document. **Undo:** delete the loaded rows by document key (the tables are new; nothing else
-reads them while the switch is off).
+Each load file prints a notice `standards loader: <document> "<version>" (...): N row(s) changed, M clause(s)`.
+If one fails: **stop**; the files before it stay loaded (drafts, read by nothing); report the failing file's name and
+its `ERROR` line.
+
+**4.3 Checks.**
+
+```sql
+select
+  (select count(*) from public.standard_document_versions where status = 'verified') as verified_versions,
+  (select count(*) from public.definition_statements where status = 'approved') as approved_statements,
+  (select count(*) from public.institution_term_requests where confirmed_at is not null) as confirmed_term_requests,
+  (select count(*) from public.standard_document_versions where provenance = 'legacy_import' and status <> 'draft') as legacy_not_draft,
+  (select count(*) from public.standard_document_versions v join public.standard_documents d on d.id = v.document_id
+     where d.document_key in ('mas.fsm-n13', 'mas.fsm-n14') and v.status = 'verified') as n13_n14_verified;
+
+select d.document_key, count(*) as verified
+from public.standard_document_versions v join public.standard_documents d on d.id = v.document_id
+where v.status = 'verified' group by d.document_key order by d.document_key;
+```
+
+**Expected:** 42, 45, 6, 0, 0. By document: `dbs.accounts` 6, `dbs.credit_card_agreement` 3, `visa.core_rules` 5,
+`mastercard.chargeback_guide` 3, `dbs.electronic_services` 2, `dbs.wallet_provisioning` 2, and 1 for each of the other
+21 documents (27 rows in all). **Stop** on any difference. **Report:** both results.
+
+**Undo (Elena's go only):** the loaded rows sit in the new tables only and nothing reads them while the switch is off;
+the agent writes the delete by document key if Elena asks for it, or staging is restored as in step 3.
 
 ### 4a. The soft-token delay is read from the loaded text (3(c)) — read-only
 
-The industry practice section reads the number of hours of the soft-token delay from the stored text of
-`mas.media_2022_01_digital_banking/3(c)` (`hoursStatedIn`). If the stored text states no single figure, the section
-prints no comparison and flags the clause as not held, and U-13 does not catch it (U-13 checks that a clause is held,
-not what its text says). Confirm it on the real text after the load. The query returns the figures only, not the text:
+The industry practice section reads the hours of the soft-token delay from the stored text of
+`mas.media_2022_01_digital_banking/3(c)`. U-13 checks that a clause is held, not what it says, so this is checked
+here. The query returns figures only, not the text:
 
 ```sql
 select v.version_label,
@@ -116,57 +315,97 @@ join public.standard_document_versions v on v.id = c.version_id
 where c.clause_key = 'mas.media_2022_01_digital_banking/3(c)' and v.status = 'verified';
 ```
 
-**Expected:** one row, `hour_figures` = `{12}`. Checked on 8 Dec against the local source store: the loader cuts the
-clause with the manifest's hash and the section reads 12 hours. **Anything else:** stop and report to Elena; the
-switch stays off. Record the result here: `…`.
+**Expected:** one row, `hour_figures` = `{12}` (checked on 8 Dec against the local source store). **Stop** otherwise;
+the switch stays off. **Report:** the row.
 
 ## 5. The corpus check (U-13) against staging — read-only
 
-Run the U-13 check against staging's database for the sections in the release. **It must pass before step 7.** While
-it fails, the switch stays off. Record the result here.
+```powershell
+pnpm exec tsx scripts/standards/check-coverage.ts --sql-out "$SqlDir\coverage.sql"
+if ($LASTEXITCODE -ne 0) { throw "check-coverage.ts failed" }
+Invoke-StagingSqlFile "$SqlDir\coverage.sql"
+```
 
-`npx tsx scripts/standards/check-coverage.ts --sql-out <file>` writes the read-only query (branch
-`feat/u13-corpus-check`). It checks the card schemes from their first editions held (Mastercard 13 May 2025, Visa
-7 June 2025) and leaves out FSM-N13 (requirements 15.11, accepted defects 1 and 2). **As of 8 Dec it fails on the
-seeded corpus** on the 16 card scheme clauses and 12 statements (Elena's card review closes them) and on 48 bank term
-requests not confirmed: DBS 6, OCBC 18, UOB 24.
+**Expected:** `(0 rows)`. Every row is a gap: a clause or statement with dates and nothing to read, or a bank term
+request not confirmed. **Stop** on any row; the switch stays off until it returns none. **Report:** the row count, and
+the rows if any (they hold keys and dates only).
 
 ## 6. Deploy the release commit — Elena's go
 
-Web and worker (Render), and the Edge Functions that carry the update's code: `run_fidrec_pack_v1`,
-`run_bank_pack_v1`, `evidence_processed_v2`, and the two that build from the same shared fact code,
-`bright-function` and `run_case_decision_v1`:
+**6.1 Record what staging runs now (for undo).** Render → `guidebuoy-staging-web` and the staging worker → Events:
+the commit of the live deploy and the branch each service deploys from. `supabase functions list --project-ref
+yqqkkftfddxuxmpxwbcj`: the version and update time of the five functions below. **Report:** these.
+
+**6.2 The switch is off now.** Render → each service → Environment: `FIDREC_UPDATE_SECTIONS_ENABLED` is absent or
+`false`. `supabase secrets list --project-ref yqqkkftfddxuxmpxwbcj` (names and digests only): either it is not listed
+or it was set to `false`. **Stop** if it is on anywhere.
+
+**6.3 Before-picture.** On the made-up case (below), generate the free evaluation, the bank pack and the FIDReC pack
+and save the three PDFs outside the repo, under `$Work\before`.
+
+The made-up case: signed in to staging as one of the CI test identities, a new case against the fictional "Kallang
+Bank" with the synthetic documents from `pnpm exec tsx scripts/generate-synthetic-case-documents.ts --out
+$Work\synthetic` (every page says it is synthetic). Never a real case, and never `userGolden`.
+
+**6.4 Deploy (Elena's go).**
+- Render, web then worker: Settings → Branch = `release/fidrec-update-2026-12-09-b`; then Manual Deploy → Deploy a
+  specific commit → `31340f7d`. Signed in, `https://guidebuoy-staging-web.onrender.com/api/health/release` must show the
+  commit `31340f7db3ff463ab9577688ad30cff3b95a6eed`; the worker's Events show the same commit. A 503 "AI model
+  unavailable": **stop**.
+- Edge functions, from the checkout:
 
 ```powershell
 supabase functions deploy run_fidrec_pack_v1 run_bank_pack_v1 evidence_processed_v2 bright-function run_case_decision_v1 --project-ref yqqkkftfddxuxmpxwbcj
+if ($LASTEXITCODE -ne 0) { throw "Function deploy failed" }
+supabase functions list --project-ref yqqkkftfddxuxmpxwbcj
 ```
 
-**Check, switch still off:** a free evaluation, a bank pack and a FIDReC pack on a made-up case print as before the
-update (no new section, line or heading). **Undo:** redeploy web, worker and the five functions at the commit staging
-ran before.
+**Expected:** the five functions show a new version and an update time of now.
+
+**6.5 Check, switch still off.** Generate the same three outputs on the same made-up case again, into `$Work\after`.
+**Expected:** the same sections and headings in the same order as the before-picture; no new section, line or heading.
+The wording the model writes may differ. A cited FSM-N08 or ABS 2025 media release shows its corrected name (step 3).
+**Stop** on anything else. **Report:** the section headings of each, before and after.
+
+**Undo (Elena's go only):** redeploy web and worker at the commits recorded in 6.1, and the five functions from a
+checkout of the commit staging's functions came from.
 
 ## 7. The switch on — Elena's go
 
-`FIDREC_UPDATE_SECTIONS_ENABLED=true` on the staging web and worker (Render, which redeploys them), and as a staging
-Edge Function secret, to the same value:
+Set `FIDREC_UPDATE_SECTIONS_ENABLED` to `true` in three places, to the same value: Render → `guidebuoy-staging-web` →
+Environment, the staging worker → Environment (each save redeploys it), and the Edge Function secret:
 
 ```powershell
 supabase secrets set FIDREC_UPDATE_SECTIONS_ENABLED=true --project-ref yqqkkftfddxuxmpxwbcj
+supabase secrets list --project-ref yqqkkftfddxuxmpxwbcj
 ```
 
-`pnpm check:env-set` reports it on for staging only. **Check:** a made-up case's FIDReC pack prints the update's
-sections; the analytics event `fidrec_pack_generated` records `update_flags: 0` (no clause or statement gap printed).
-**FSM-N13 is set aside** (requirements 15.11, accepted defect 2): a case whose institution is a payment service provider
-prints **no MAS notices section, heading included**, and its event records one flag, `clause_not_held` for
-`mas.fsm-n13`. That flag is expected and does not stop the release; any other flag does. The made-up case for this
-check is against a bank.
-**Undo:** set it to `false` in both places. Cases read with it on keep their fact checks; their confirmed facts stay
-(switch readiness tests, 8 Dec).
+**Expected:** the secret is listed; both Render services show `true` and have redeployed at `31340f7d`.
+`pnpm check:env-set` is not a check here: it fails any env file with the switch on, by design, until Elena changes that
+rule.
+
+**Check.** On the made-up case (a bank), generate the FIDReC pack. **Expected:** it prints the update's sections, and
+its event records no flag:
+
+```sql
+select created_at, event_data->>'update_sections' as sections, event_data->>'update_flags' as flags
+from public.analytics_events
+where event_name = 'fidrec_pack_generated' and event_data->>'case_id' = '<the made-up case id>'
+order by created_at desc limit 1;
+```
+
+**Expected:** one row, `sections` more than 0, `flags` = `0`. **Stop** on any flag. FSM-N13 is set aside (accepted
+defect 2): a case against a payment service provider prints no MAS notices section, heading included, and records one
+flag, `clause_not_held` for `mas.fsm-n13`; that flag alone does not stop the release. The made-up case here is against
+a bank, so it must show none. **Report:** the row and the section headings.
+
+**Undo (Elena's go only):** set it to `false` in all three places. Cases read with it on keep their fact checks and
+their confirmed facts (switch readiness tests, 8 Dec).
 
 ## 8. The IP database (optional for the first release) — Elena's go
 
 Without it the "IP locations" section prints nothing (it is not a gap line). `scripts/ip-db/load-ip-db.ts` loads local
-databases only; a hosted load is a separate step for Elena.
+databases only; a hosted load is a separate step, written up when Elena wants it.
 
 ## 9. Elena's walkthrough
 
