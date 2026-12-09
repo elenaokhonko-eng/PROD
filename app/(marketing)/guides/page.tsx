@@ -6,7 +6,7 @@ import { WhatGuideBuoyIs } from '@/components/harbor/what-guidebuoy-is'
 import { JsonLd } from '@/components/seo/json-ld'
 import { GUIDE_STAGES, STAGE_TITLES, loadPublishedGuides } from '@/lib/guides/guides'
 import { NOINDEX, pageAlternates, pagePreview } from '@/lib/seo/indexing'
-import { breadcrumbJsonLd } from '@/lib/seo/structured-data'
+import { breadcrumbJsonLd, guideListJsonLd } from '@/lib/seo/structured-data'
 
 // Brief W1 §O: the guides index, grouped by stage. It exists only once a guide is published; until then the page is
 // not found and stays out of the sitemap, the menu and llms.txt.
@@ -30,6 +30,7 @@ export default function GuidesPage() {
   return (
     <MarketingPage title="Guides">
       <JsonLd data={breadcrumbJsonLd([{ name: 'Home', path: '/' }, { name: 'Guides', path: '/guides' }])} />
+      <JsonLd data={guideListJsonLd(GUIDE_STAGES.flatMap((stage) => guides.filter((guide) => guide.stage === stage)))} />
       <MarketingSection className="max-w-4xl">
         {GUIDE_STAGES.map((stage) => {
           const inStage = guides.filter((guide) => guide.stage === stage)
