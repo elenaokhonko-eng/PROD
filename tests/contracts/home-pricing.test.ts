@@ -42,7 +42,7 @@ test('§D2: four stops, word for word, stop 3 reusing the approved FIDReC time-l
   )
   assert.equal(
     FIDREC_TIME_LIMIT,
-    'Go to FIDReC once your bank has answered, or after 4 weeks without a resolution. File within 6 months of your bank’s final reply.',
+    'Go to FIDReC once your bank has given its final reply, or after 4 weeks without a resolution. File within 6 months of your bank’s final reply.',
   )
   assert.equal(stops[2].helper, FIDREC_TIME_LIMIT)
   assert.deepEqual(stops.slice(2).map((s) => s.links.map((l) => l.label)), [['FIDReC escalation pack'], ['FIDReC escalation pack']])
