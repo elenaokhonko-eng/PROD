@@ -2183,6 +2183,12 @@ Not in #121: a change there restarts the gate count. One wording-only change aft
 
 **Code changed (agent 1, 9 Dec).** `defdf6c` on `fix/l37-public-wording`: the test was changed first and failed (1 of 5 in `home-pricing.test.ts`), then `lib/harbor/packs.ts`. Contracts and release tests 918 (917 passed, 1 skipped), type check and lint clean, production build passes in 78 s (100 pages, 12 guide pages). The new sentence is on the home page, /pricing, /faq and /resources and in their markdown copies; no public page keeps "once your bank has answered". Still in the app, not changed, for Elena: the two FIDReC timeline messages in `lib/journey/fidrec-timeline.ts` ("the bank has answered or four weeks have passed"; "once your bank has answered and the matter is not resolved"), shown to a signed-in customer before payment and on the new-case screen.
 
+**One release, PR #172 (Elena, 9 Dec).** Elena: "can you add these new articles to the release as well?" Guide 13 (#170, `feat/guide-13-legal-action`, with her two reviews applied) and the Emotional support page (#171, `feat/resources-support`) are merged into `fix/l37-public-wording` (`64d3165`, `169801e`); #170 and #171 are closed in favour of #172. The one conflict, the end of `docs/guides/review-checklist.md`, keeps both entries. With the Bing file (14.4) the release is content only, under 4.7.
+- Checks on `339dc2e`: contracts and release tests 920 (919 passed, 1 skipped), with and without CI's placeholder Clerk key; type check and lint clean. Production build passes on `169801e`: 103 pages, 13 guide pages, `/resources/support` built, no "2027" in guide 13.
+- Public browser lane at 390 px against that build: 146 passed, 2 failed: the visual baselines of home (route steps 3 and 4) and /resources (the FIDReC entry and the new Emotional support section). Both are this release's changes; the baselines are re-taken from CI renders, as before.
+- CI run 48248617727 (`f3921bc`) failed one test: the new Bing middleware test reached the Clerk step, and Clerk refuses CI's placeholder key. Fixed in `339dc2e`, reproduced first with that key.
+- **Open before production:** the S$99 call paragraph in guide 13 stays; the legal reviewer has not answered whether GuideBuoy may charge for the call. Elena reads guide 13, the support page and guide 12's new line on staging before the merge.
+
 ### 14.4 L-38: indexing verified on the live site (Elena, 8 Dec, 14:34)
 
 **What the code on production already has** (`main`, read by the reviewer on 8 Dec):
