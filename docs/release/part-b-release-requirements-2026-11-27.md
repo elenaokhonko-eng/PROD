@@ -2654,3 +2654,98 @@ Elena: "I want him to build that code - to take whatever the model read and deli
 **Size (agent, 9 Dec):** about 6 working days for DBS only, plus Elena's approvals and one ten-read proof. Accepted by Elena.
 
 **Order.** The first release after the FIDReC update. U-26 follows it.
+
+#### U-27.7 The schema, widened after reading more real shapes (9 Dec, 22:43; structure only, every value replaced)
+
+Elena supplied three more files of real shapes: screenshots of two emailed alerts, screenshots of SMS about a digital token, and an institution's investigation report that lists the SMS it sent. Nothing from them is in the repo. What they show changes the schema and two rules. Where this section differs from U-27.1 to U-27.4, this section stands.
+
+**What the shapes add**
+
+1. **Alerts also come by email.** A screenshot of an email shows a subject, the sender's address, the date the email was sent (with a year), and a body with labelled lines.
+2. **Many alerts carry no time of their own.** The card transaction alert, the card-blocked notices, the "multiple transactions" notice and the mobile wallet notice hold no date and no time in their words.
+3. **Card alerts can be in a foreign currency** and name no card ending.
+4. **Three date forms:** `DD Mon HH:MM SGT`, `DD Mon HH:MM (SGT)` and `DD/MM HH:MM`.
+5. **Sender prefixes vary:** `Fr DBS:`, `DBS:`, `<DBS>`, or none.
+6. **A one-time code can be in the message.**
+7. **The institution's own report lists its SMS as a table of text:** number, date and time with the year, and the words of each SMS. It also holds full card numbers and an identity number.
+
+**The entry, part 1: what the model copies** (one entry for each message or email; replaces the table in U-27.1)
+
+| Field | Meaning |
+|---|---|
+| `page`, `order` | Page in the file; position on the page from the top |
+| `source_kind` | `sms_screenshot`, `email_screenshot` or `app_notification`, from what the page shows |
+| `complete` | `false` where the message is cut off at an edge of the screenshot |
+| `sender` | The sender's name or address as shown |
+| `subject` | Email only: the subject line as shown |
+| `sent_line` | Email only: the sent date as the email's header shows it |
+| `phone_time_line` | SMS only: the phone's own date line directly above the message, where the screenshot shows one, word for word. Empty otherwise |
+| `text` | The message, word for word, with the redactions below |
+
+The model still leaves out the phone's status bar clock. It now copies the phone's date line into its own field instead of leaving it out; that line is never treated as the institution's time (see "Messages with no time of their own").
+
+**Redaction at the point of copying**
+- A one-time code is copied as `[code]`, never as its digits.
+- A full card number is copied as its last four digits only; an identity number is copied as `[id]`.
+- The entry records `redacted: true` where any of these applied. Code checks the copied text for a run of digits that looks like a code, a card number or an identity number, and refuses the entry if one is left.
+
+**The entry, part 2: what code fills in from `text`** (replaces the table in U-27.3)
+
+| Field | Meaning |
+|---|---|
+| `kind` | See the list of kinds below |
+| `template` | Which pattern matched |
+| `channel` | `paynow`, `card`, `transfer`, or none |
+| `amount`, `currency` | As written; the currency is kept, not converted |
+| `event_date`, `event_time`, `timezone` | The institution's date and time inside the message, in any of the three forms |
+| `time_source` | `in_message`, or `none` where the message holds no time |
+| `account_ending`, `card_ending` | As written |
+| `counterparty`, `counterparty_ref_ending` | As written |
+| `limit_scope`, `previous_limit`, `new_limit` | Limit changes: own bank or other banks (also "intrabank" and "interbank"); the limits as written |
+| `wallet` | The mobile wallet named, for a card added to a wallet |
+| `cooling_hours` | The number of hours the message states, for the digital token notices |
+| `reference` | A transaction reference, where the message gives one |
+
+**Kinds**
+
+| `kind` | Meaning | Carries its own time? |
+|---|---|---|
+| `payment_alert` | An outgoing payment | PayNow: yes. Card: no |
+| `transaction_limit_change` | A limit raised or changed | Yes |
+| `token_setup_code_sent` | The one-time code for setting up a digital token | Yes |
+| `digital_token_activated` | The digital token was set up | Yes |
+| `token_cooling_notice` | A reminder of when the token can be used for high-risk transactions | Yes (the set-up time) |
+| `card_added_to_wallet` | A card added to a mobile wallet | No |
+| `card_multiple_transactions_notice` | A notice that a card was used several times that day | No |
+| `card_blocked` | A card blocked by the institution | No |
+| `alert_sent` | Any other complete message from the institution | Either |
+
+**The DBS pattern table** (replaces the four patterns in U-27.3; fixed words only; every prefix in point 5 is accepted)
+
+| No. | Kind | Fixed words |
+|---|---|---|
+| 1 | payment_alert, PayNow | `Successful PayNow: S$[amount] from A/C ending [NNNN] to [payee] (UEN ending [XXXX]), [DD Mon HH:MM] SGT. If unauthorised, call DBS hotline.` |
+| 2 | payment_alert, card | `A card txn of [CUR][amount] from DBS/POSB card was completed. If unauthorised, call DBS hotline.` |
+| 3 | transaction_limit_change, own bank (SMS) | `You've increased your DBS/POSB transfer limit to S$[amount] on [DD Mon HH:MM]. If unauthorised, call DBS hotline.` |
+| 4 | transaction_limit_change, other banks (SMS) | `You've increased your other bank's daily limit to S$[amount] on [DD Mon HH:MM]. If unauthorised, call DBS hotline.` |
+| 5 | transaction_limit_change (email) | Subject `digibank Alert - Successful limit update`; body lines `Transaction Ref: [n]`, `You've successfully updated your limit for [Intrabank or Interbank] payments.`, `Date and Time: [DD Mon HH:MM] (SGT)`, `Previous Limit: S$[n]`, `New Limit: S$[n]` |
+| 6 | token_setup_code_sent | `ALERT: DO NOT share this OTP with anyone. You're setting up your DBS digital token which can be used to approve online transactions such as payments and transfers, adding a new payee and updating your contact details. If unauthorised, call DBS hotline. To proceed, enter [code]. [DD/MM HH:MM]` |
+| 7 | digital_token_activated | `You've set up your digital token on [DD/MM HH:MM]. As a safety precaution, high risk transactions can only be done in [N] hours. If unauthorised, call DBS hotline.` |
+| 8 | token_cooling_notice | `As a safety precaution, your digital token set up at [DD/MM HH:MM] can only be used for high risk transactions in [N] hours. If unauthorised, call DBS hotline.` |
+| 9 | card_added_to_wallet | `You've successfully added your DBS/POSB card ending [NNNN] to [wallet] to pay using the mobile wallet. If unauthorised, call DBS hotline.` |
+| 10 | card_multiple_transactions_notice | `Your DBS/POSB Card ending [NNNN] was used for multiple transactions today. If it is unauthorised, please call DBS hotline.` |
+| 11 | card_blocked | `Dear Customer, for security reasons, your card number ending [NNNN] has been blocked from use. Please call DBS hotline immediately.` and `Dear Customer, our attempts to call you were unsuccessful. For security reasons, your card number ending [NNNN] has been blocked. Please call DBS hotline.` |
+
+Pattern 2 settles the card alert that U-27.3 left waiting for a sample.
+
+**Messages with no time of their own** (replaces rule 5 in U-27.4)
+- They are kept and counted by kind, with `time_source: none`. They are not left out.
+- They take no part in any comparison of times, and no time is worked out for them.
+- The phone's date line (`phone_time_line`) is the time the phone shows, not the time the institution sent the message. It is stored and is not used or printed until Elena decides whether and how it may be shown.
+- Consequence for the summary: card payment alerts can be counted but have no first and last time from the screenshots. E-1 as approved gives a first and last time, so a count-only form of it needs Elena's approval before it prints.
+
+**A file can hold the same kind more than once.** For example two digital token set-ups on different days. Each is its own entry; code does not keep only the first or the last.
+
+**The institution's own report is a better source of alert times, and is outside U-27.** Its SMS table is text, with the date, the time and the year for every SMS, including the ones that carry no time in their words. Reading that table is the first fallback named in 15.3. Two questions for the update's session before U-27 is built: is that table read today by the same text-reading step that failed the proof of 9 Dec; and does the upload path keep full card numbers or identity numbers from such a report anywhere. Both are reported to Elena before any change.
+
+**The made-up files** gain: a screenshot of an emailed limit alert; SMS with a one-time code; a token set-up, its cooling notice and a second set-up on another day; card alerts in a foreign currency with no time; a card added to a wallet; a card-blocked notice; and all three date forms. Made-up values only.
