@@ -406,7 +406,9 @@ the first release, so this step stops until Elena decides.
 
 **6.3 The switch is off now.** Render → each service → Environment: `FIDREC_UPDATE_SECTIONS_ENABLED` is absent or
 `false`. `supabase secrets list --project-ref yqqkkftfddxuxmpxwbcj` (names and digests only): either it is not listed
-or it was set to `false`. **Stop** if it is on anywhere.
+or its digest is `fcbcf165908dd18a9e49f7ff27810176db8e9f63b4352213741664245224f8aa` (the SHA-256 of `false`). The
+digest of `true` is `b5bea41b6c623f7c09f1bf24dcae58ebab3c0cdd90ad966bc43a45b44867e12b`. **Stop** if it is on anywhere,
+or listed with any other digest.
 
 **6.4 Before-picture.** On the made-up case (below), generate the free evaluation, the bank pack and the FIDReC pack
 and save the three PDFs outside the repo, under `$Work\before`.
@@ -463,7 +465,8 @@ supabase secrets set FIDREC_UPDATE_SECTIONS_ENABLED=true --project-ref yqqkkftfd
 supabase secrets list --project-ref yqqkkftfddxuxmpxwbcj
 ```
 
-**Expected:** the secret is listed; both Render services show `true` and have redeployed at `31340f7d`. When the last
+**Expected:** the secret is listed with digest `b5bea41b6c623f7c09f1bf24dcae58ebab3c0cdd90ad966bc43a45b44867e12b` (the
+SHA-256 of `true`, as in 6.3); both Render services show `true` and have redeployed at `31340f7d`. When the last
 of the three is live, wait one minute before any check. `pnpm check:env-set` is not a check here: it fails any env
 file with the switch on, by design, until Elena changes that rule.
 
