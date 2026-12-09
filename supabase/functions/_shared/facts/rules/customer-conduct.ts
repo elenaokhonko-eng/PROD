@@ -488,15 +488,21 @@ async function buildConduct(input: SectionInput, options: CustomerConductOptions
       const { request } = resolved;
       clauseKeys = resolved.clauses.map((c) => c.clause_key);
       for (const c of resolved.clauses) out.cite(c, onDate);
-      const sameTerm = label?.label && request.term && labelFamily !== null && termFamily(request.term) === labelFamily;
+      const recorded = (request.term ?? "").split(",").map((t) => t.trim()).filter(Boolean);
+      const sameTerm = label?.label && recorded.length === 1 && labelFamily !== null && termFamily(recorded[0]) === labelFamily;
       if (request.term_outcome === "not_used") {
         line = `The institution's own terms in force on ${on} do not use the terms negligence, gross negligence or recklessness.`;
       } else if (request.term_outcome === "defines" && sameTerm) {
         line = `The institution's own terms in force on ${on} define '${label!.label}' as set out in the definitions section.`;
       } else if (request.term_outcome === "uses_undefined" && sameTerm) {
         line = `The institution's own terms in force on ${on} use '${label!.label}' without defining it.`;
-      } else if (request.term_outcome && request.term) {
-        line = `The institution's own terms in force on ${on} use the term '${request.term}'.`;
+      } else if (request.term_outcome && recorded.length) {
+        // Elena, 9 Dec 2026: a recorded term is named only where the verified clause for that date uses it.
+        const used = recorded.filter((t) => resolved.clauses.some((c) => usesWord(c.text_content, t)));
+        if (!used.length) continue;
+        line = used.length === 1
+          ? `The institution's own terms in force on ${on} use the term '${used[0]}'.`
+          : `The institution's own terms in force on ${on} use the terms ${used.slice(0, -1).map((t) => `'${t}'`).join(", ")} and '${used.at(-1)}'.`;
       } else continue;
     }
     if (printed.has(line)) continue;
@@ -505,6 +511,12 @@ async function buildConduct(input: SectionInput, options: CustomerConductOptions
   }
 
   return out.result();
+}
+
+/** Whether a clause's text uses a term as whole words, case aside ("negligence" in "gross negligence" counts). */
+function usesWord(text: string, term: string): boolean {
+  const words = term.split(/\s+/).map((w) => w.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"));
+  return new RegExp(`\\b${words.join("\\s+")}\\b`, "i").test(text);
 }
 
 /** Decision 6: after the reply's first line, "This reply is dated [date], after the events in this case." when it is. */
