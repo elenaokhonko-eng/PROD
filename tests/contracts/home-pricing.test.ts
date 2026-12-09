@@ -36,10 +36,16 @@ test('§D2: four stops, word for word, stop 3 reusing the approved FIDReC time-l
       ['Just happened', 'Call your bank and ScamShield (1799). File a police report.'],
       ['Reported to the bank', 'Send one complete written complaint with your evidence.'],
       ['Bank gave its final reply', 'If you disagree, you can take it to FIDReC. Time limits apply.'],
-      ['At FIDReC', 'Prepare for mediation and adjudication with a complete case pack.'],
+      // L-37 (requirements 14.3, approved by Elena, 8 Dec 2026).
+      ['Filing with FIDReC', 'Set out your timeline, key facts and evidence in one case pack for your FIDReC complaint.'],
     ],
   )
+  assert.equal(
+    FIDREC_TIME_LIMIT,
+    'Go to FIDReC once your bank has given its final reply, or after 4 weeks without a resolution. File within 6 months of your bank’s final reply.',
+  )
   assert.equal(stops[2].helper, FIDREC_TIME_LIMIT)
+  assert.deepEqual(stops.slice(2).map((s) => s.links.map((l) => l.label)), [['FIDReC escalation pack'], ['FIDReC escalation pack']])
   assert.match(cards, /\{FIDREC_ABOUT\} \{FIDREC_TIME_LIMIT\}/, 'the FIDReC card shows the same sentence')
   assert.match(readFileSync('components/harbor/route-strip.tsx', 'utf8'), /<ol /)
   // Before the story box on desktop, after it on phones: one copy, after the story box, moved up on desktop.

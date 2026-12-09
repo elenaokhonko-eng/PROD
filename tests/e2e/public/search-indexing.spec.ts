@@ -28,6 +28,17 @@ test('only the public marketing pages are indexable, each with its own canonical
   }
 })
 
+// L-38 (Elena, 9 Dec): Bing reads its verification file as served, through Cloudflare and the middleware.
+test('/BingSiteAuth.xml answers 200 with the file Bing issued', async ({ request }) => {
+  const response = await request.get('/BingSiteAuth.xml', {
+    maxRedirects: 0,
+    headers: { 'user-agent': 'Mozilla/5.0 (compatible; bingbot/2.0; +http://www.bing.com/bingbot.htm)' },
+  })
+  expect(response.status()).toBe(200)
+  expect(response.headers()['content-type']).toMatch(/xml/)
+  expect(await response.text()).toBe('<?xml version="1.0"?>\n<users>\n\t<user>5FE4342682795F7DB25B19F7C42EB67C</user>\n</users>')
+})
+
 test('robots.txt, sitemap.xml, llms.txt and the icons are served by the app', async ({ request }) => {
   const robots = await request.get('/robots.txt')
   expect(robots.status()).toBe(200)

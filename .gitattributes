@@ -1,3 +1,6 @@
 # Binary fonts must not be touched by line-ending conversion.
 *.ttf binary
 *.otf binary
+
+# Bing site verification (L-38): served byte for byte as Bing issued it.
+public/BingSiteAuth.xml -text
