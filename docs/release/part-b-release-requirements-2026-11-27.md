@@ -2779,5 +2779,5 @@ Asked by Elena on 9 Dec. Read through the Render API and the Supabase CLI; nothi
 - **Their commit is not known.** No commit is recorded at deploy, and the copy Supabase serves back has its types
   stripped, so it cannot be matched to a commit by its files; no commit of 24 to 30 Nov matched them. The deploy times
   show they came from more than one commit. **The undo target is the copies themselves:** all five downloaded on
-  10 Dec (38 files) to `C:\guidebuoy-backupsidrec-update-stagingunctions-before\`, with the function list in
+  10 Dec (38 files) to `C:\guidebuoy-backups\fidrec-update-staging\functions-before\`, with the function list in
   `functions-before.json` beside it. Staging runbook 6.1 downloads them again into the same folder before step 6.
