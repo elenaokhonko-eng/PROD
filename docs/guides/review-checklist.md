@@ -54,3 +54,7 @@ Added on 8 December:
 - Release order changed: `feat/guides` goes right after PR #121, before `feat/fidrec-update`.
 - **For Elena on staging:** read guide 12 in full and the new parts of guide 1 before production. Both carry
   `reviewed_on: 2026-12-08`.
+
+Added on 9 December (branch `feat/resources-support`):
+
+- Guide 12, Step 5, gains one line linking the new Resources page "Emotional support" (`/resources/support`).
