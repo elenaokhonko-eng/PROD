@@ -77,9 +77,9 @@ test('the clauses a required bank term request reads are required on every date'
   assert.ok(![...clauses({ terms: [] })].some((k) => k.startsWith('ocbc.') || k.startsWith('uob.')))
 })
 
-// Elena, 9 Dec 2026: DBS is checked from its first version held, as the card schemes are. The debit card terms carry
-// no date of effect ("October 2020" only), so no start date is assumed for them.
-test('DBS terms are checked from the first version held; an undated document is given no start date', () => {
+// Elena, 9 Dec 2026: DBS is checked from its first version held, as the card schemes are. The debit card terms are in
+// force from 31 October 2020, the date she set (approvals Part 13, S-5), before the earliest event date checked.
+test('DBS terms are checked from the first version held, never before the earliest event date', () => {
   const keys = ['dbs.accounts/b.15', 'dbs.credit_card_agreement/3', 'dbs.electronic_services/5', 'dbs.debit_card_agreement/3']
   const plan = { terms: [{ institution: 'dbs', product: 'account', purpose: 'fault_definition', clauseKeys: keys }] }
   const from = new Map(requirements(TODAY, undefined, plan).map((r) => [r.key, r.from]))
