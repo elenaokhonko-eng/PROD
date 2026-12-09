@@ -429,3 +429,17 @@ This is the approval of the wording. The check of each statement against each ed
 **S-5. DBS debit card terms.** The document's only date is "October 2020". Elena: "yes approved": the terms are treated as in force from **31 October 2020**, and the pack prints the edition as "October 2020", as the document does, with no day added.
 
 **Still with Elena:** the DBS versions sheet, 16 rows (each request checked against each version). DBS is checked from its first version held, as the card schemes are (requirements 15.11, accepted defect 1); Elena's own measure case has payments in October 2025, after every start date held.
+
+## Part 14. Lines for terms that are not held (approved by Elena, 9 Dec, 23:32, as placeholder wording)
+
+Elena: "yes should be part of the defect as placeholder words that will have to be removed after defect is fixed." None of these was in this file before. They are fixed wording chosen by code. [bank] is the first institution named in the case's documents, as they spell it, or "The institution" where none is named. [date] prints like "3 July 2025".
+
+| No. | Line | Where it prints |
+|---|---|---|
+| N-1 | "[bank]'s terms in force on [date] are not held." | "What each framework says about customer fault", once for each product the disputed payments were made on |
+| N-2 | "The institution's own terms in force on [date] are not held for that date." | "The conduct the records show, and what each document refers to", one line for each date |
+| N-3 | "[bank]'s published practice on adding cards to mobile wallets is not held." | "Industry codes, announced measures and MAS's stated positions", only where the record shows a card added to a mobile wallet and that bank's own page is not held |
+
+- A fourth form, "[heading] link not held", cannot print with the data loaded and is not approved.
+- **Who sees N-1 and N-2:** every OCBC and UOB case, until their terms are confirmed (requirements 15.11, accepted defect 3); a DBS case only for a payment dated before DBS's first verified version for that product; and every case against a bank whose terms are not held at all.
+- **"Placeholder" applies to OCBC and UOB.** For a bank whose terms GuideBuoy does not hold, the lines keep printing after the defect is fixed, until that bank's terms are held. Elena decides then whether the wording stays.
