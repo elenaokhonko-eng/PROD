@@ -2215,6 +2215,13 @@ Items 2 to 4 are in Elena's own accounts. Item 1 is checked by the agent from it
 - Item 6 waits for #121: `/start-pack` does not exist on production yet.
 - New: Cloudflare caches robots.txt for 4 hours. After a release that changes it, the Cloudflare cache is purged; a line for the production checklist.
 
+**Item 4, Bing verification file (Elena, 9 Dec).** Elena gave the file Bing issued; it goes in the L-37 pull request. Agent 1, `f3921bc` on `fix/l37-public-wording`:
+- `public/BingSiteAuth.xml`, 85 bytes, stored as issued: `.gitattributes` marks it `-text`, so no line-ending conversion.
+- Test first, `tests/contracts/bing-site-auth.test.ts`: the file check failed while the file was missing. A second test runs the middleware for `/BingSiteAuth.xml` with Bing's crawler user agent: it is not a scanner probe, the middleware hands it on (200), and `/wlwmanifest.xml` in the same test still gets the 404. `.xml` is not in the middleware's static-file exclusion, so every rule runs for it.
+- Served: `tests/e2e/public/search-indexing.spec.ts`, "/BingSiteAuth.xml answers 200 with the file Bing issued" (status, XML content type, exact body). Passed against the production build served locally; the gate's public lane runs it.
+- Contracts and release tests 920 (919 passed, 1 skipped), type check and lint clean, production build passes (100 pages).
+- **Open:** the check on staging after Elena's go for the staging deploy; on production after the release, then Elena verifies in Bing Webmaster Tools. Cloudflare may cache the file: check one minute after live.
+
 
 ## 15. For the update: Elena's decisions of 30 Nov after comparing a manual FIDReC report with the pack
 
