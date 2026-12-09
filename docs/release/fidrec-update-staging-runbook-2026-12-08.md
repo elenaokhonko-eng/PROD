@@ -32,6 +32,10 @@ select version from supabase_migrations.schema_migrations where version >= '2026
 **Expected:** every migration on main up to `20261124120000` and #121's are present; none of the eight below is.
 Any other difference: stop and report to Elena. Record the result here.
 
+**Result (9 Dec, run by Elena in the staging SQL editor; the agent's connection has no access to staging):** present
+`20261120120000`, `20261121120000`, `20261124120000`, `20261127120000`, `20261128120000`, which are the five
+migrations on main (`1cbaf198`) from 20 Nov on, none missing and none extra; none of the eight below is present. Passed.
+
 ## 2. Restore point (read-only)
 
 Record the time (SGT) and the point-in-time restore window shown for staging, before step 3. Record the row counts
