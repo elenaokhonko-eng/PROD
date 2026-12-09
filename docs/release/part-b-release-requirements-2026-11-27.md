@@ -2764,3 +2764,20 @@ Pattern 2 settles the card alert that U-27.3 left waiting for a sample.
 **The institution's own report is a better source of alert times, and is outside U-27.** Its SMS table is text, with the date, the time and the year for every SMS, including the ones that carry no time in their words. Reading that table is the first fallback named in 15.3. Two questions for the update's session before U-27 is built: is that table read today by the same text-reading step that failed the proof of 9 Dec; and does the upload path keep full card numbers or identity numbers from such a report anywhere. Both are reported to Elena before any change.
 
 **The made-up files** gain: a screenshot of an emailed limit alert; SMS with a one-time code; a token set-up, its cooling notice and a second set-up on another day; card alerts in a foreign currency with no time; a card added to a wallet; a card-blocked notice; and all three date forms. Made-up values only.
+
+### 15.14 The update on staging: what staging runs before it (the undo target; agent 1, 10 Dec, read only)
+
+Asked by Elena on 9 Dec. Read through the Render API and the Supabase CLI; nothing on staging was changed.
+
+- **Render.** `guidebuoy-staging-web` (`srv-dabtf78jo6nc738snvh0`, web service) and **`guidebuoy-staging-worker`**
+  (`srv-dabunh0n74is738hvofg`, background worker). Both deploy from branch `main` and are live on `fee7dcbe`
+  (worker 9 Dec 09:31:29 UTC, web 09:32:54 UTC).
+- **Edge functions** (project `yqqkkftfddxuxmpxwbcj`), the five the update deploys: `run_fidrec_pack_v1` v19
+  (30 Nov 07:21 UTC, `verify_jwt` on), `run_bank_pack_v1` v18 (30 Nov 07:20 UTC, on), `bright-function` v55
+  (30 Nov 07:20 UTC, off), `run_case_decision_v1` v23 (30 Nov 03:03 UTC, off), `evidence_processed_v2` v27
+  (29 Nov 17:08 UTC, off). The other five are unchanged by the update.
+- **Their commit is not known.** No commit is recorded at deploy, and the copy Supabase serves back has its types
+  stripped, so it cannot be matched to a commit by its files; no commit of 24 to 30 Nov matched them. The deploy times
+  show they came from more than one commit. **The undo target is the copies themselves:** all five downloaded on
+  10 Dec (38 files) to `C:\guidebuoy-backupsidrec-update-stagingunctions-before\`, with the function list in
+  `functions-before.json` beside it. Staging runbook 6.1 downloads them again into the same folder before step 6.
