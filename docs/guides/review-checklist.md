@@ -54,3 +54,19 @@ Added on 8 December:
 - Release order changed: `feat/guides` goes right after PR #121, before `feat/fidrec-update`.
 - **For Elena on staging:** read guide 12 in full and the new parts of guide 1 before production. Both carry
   `reviewed_on: 2026-12-08`.
+
+Added on 9 December:
+
+- Guide 13, `legal-action-after-fidrec-cost-effective` (stage FIDReC): Elena's advice on taking legal action after a
+  FIDReC decision at the lowest cost. Facts checked against FIDReC (who its adjudicators are; appointment criteria),
+  the Singapore Courts (SCT limits, fees, the two-year limit, abandoning the excess; eLitigation and the Service
+  Bureau; the simplified process; costs follow the event), the Legal Aid Bureau, the LSRA directory and the
+  Community Legal Clinics @ CDC.
+- Kept to the sources where Elena's notes differ: FIDReC describes its adjudicators as usually a retired judge, an
+  experienced lawyer or a skilled professional (it does not say they volunteer); people acting for themselves can file
+  court documents through the Service Bureau, so the guide says a lawyer is very likely needed rather than required;
+  the SCT's two-year limit runs from the event, usually the payment dates, not from FIDReC's decision.
+- Elena's own points kept as GuideBuoy's experience or plans: S$800 to S$1,000 an hour for an experienced lawyer; the
+  S$99 30-minute call with Elena, booked by email; a list of verified lawyers planned for Resources; SCT case
+  preparation planned for 2027.
+- **For Elena:** read guide 13 in full before it is released. It carries `reviewed_on: 2026-12-09`.

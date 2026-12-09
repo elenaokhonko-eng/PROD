@@ -65,9 +65,9 @@ test('§O: a published guide without a reviewer, a date or an official source st
   assert.ok(!isOfficialSource('https://gov.sg.example.com/'))
 })
 
-test('W2: the twelve guides are published, reviewed, officially sourced, and link only to published guides and real headings', () => {
+test('W2: the thirteen guides are published, reviewed, officially sourced, and link only to published guides and real headings', () => {
   const guides = loadPublishedGuides()
-  assert.equal(guides.length, 12)
+  assert.equal(guides.length, 13)
   const anchors = new Map(guides.map((g) => [g.slug, new Set(g.blocks.flatMap((b) => (b.kind === 'heading' ? [headingId(b.text)] : [])))]))
   for (const guide of guides) {
     assert.deepEqual(publishProblems(guide), [], guide.slug)
