@@ -2781,3 +2781,140 @@ Asked by Elena on 9 Dec. Read through the Render API and the Supabase CLI; nothi
   show they came from more than one commit. **The undo target is the copies themselves:** all five downloaded on
   10 Dec (38 files) to `C:\guidebuoy-backups\fidrec-update-staging\functions-before\`, with the function list in
   `functions-before.json` beside it. Staging runbook 6.1 downloads them again into the same folder before step 6.
+
+### 15.15 U-26: what it takes to build the records table (agent 2's analysis, 10 Dec; nothing built)
+
+Starting point: 15.9, Elena's decisions in 15.10, approvals Part 10 (T-4 to T-9, R-1 to R-13). Read against the release
+commit `31340f7d`. Applies what U-27 (15.13) and L-56 showed this week: the model only copies, into a fixed schema, at
+its lowest thinking setting; code decides; a count check means nothing read in part is used as if whole.
+
+**The finding that shapes the design.** "Provided" and "Provided in part" are facts about the records. "Declined" and
+"no record held" are facts about the reply. So the answer for each request comes from two sources, joined by code:
+- the parts the uploaded records contain (step 3 below);
+- what the institution's letters say (step 2 below).
+
+The person's screen answer (R-5, R-6) stays as the third source. Who wins where they disagree is decision 1.
+
+#### 1. Reading the requests
+
+| Source | How it is known | Reading needed |
+|---|---|---|
+| Our Bank dispute pack's letter | Our pack wrote it: the requests listed, the period (`recordsPeriod`) and the date the pack was made are in the pack's stored report (`update_record_requests`). | None. The date it was sent is not known: R-3 asks it. |
+| The person's own email or letter to the bank | Read. | Yes, see below. |
+| The FIDReC stage | Per 15.10(a) the FIDReC pack is the second request. The pack made is known; the date it was filed is not. | None. A new question asks the filing date (decision 6). |
+
+- **Already known without reading:** the eleven requests (`RECORD_REQUESTS`); which apply to the case (15.10(g)), from the account kinds already read and from whether a card was added to a wallet; and which pack-text gaps each request covers (`RECORD_REQUEST_COVERS`, tested today).
+- **Today's gap:** the letter prints all eleven whatever the account (`buildBankPackUpdate`). 15.10(d) changes that and is part of U-26.
+- **The person's own letter.** A letter or email is already transcribed and stored at upload (`case_documents_content`).
+  - Code reads that stored text sentence by sentence and maps each sentence to a request with a fixed phrase table per request, built like `RECORD_REQUEST_COVERS`. No new model step.
+  - A sentence that names no request ("please send me all records") counts for no row (decision 5).
+  - The upload reading already gives one fact, `access_record_requested`, with a date and no per-request detail. U-26 keeps that fact and adds the per-request mapping from the stored text.
+
+#### 2. Reading the replies
+
+- **Documents read:** the institution's letters and emails (`bank_correspondence`), including its final reply.
+- **Already copied:** their text was copied word for word at upload. The U-12 diagnostic showed the copying step is not the weak one; the second, interpretive reading is.
+- **How it is read:** code over the stored text, with fixed phrase tables (rules in the table below). Every row's answer cites the document and the sentence that decided it.
+
+| Answer | Set by code where |
+|---|---|
+| Declined (E#) | A sentence holds a refusal phrase ("unable to provide", "not able to share", "internal", "confidential", and the like) and names the request or its subject. A refusal that names nothing applies to every request asked in that round (decision 7). Only ever with the document (W-7a, T-6). |
+| The institution states it holds no record | A sentence holds a no-record phrase ("no record", "do not hold", "not available") and names the request. |
+| Provided / Provided in part | Not from the reply's words. "We enclose the records you requested" does not make a row "Provided". Step 3 decides it. |
+| No answer | A reply exists but no sentence applies to the request. |
+| Not provided | The default (15.9, point 5). |
+
+- **Count check for a letter:** the upload already refuses a PDF whose pages read differ from its page count (`evidence_processed_v2`, `document_pages_missing`; `page_count` is stored). U-26 uses a letter only where `page_count` is set and its stored text is not empty. Otherwise the letter sets no answer and the screen says it could not be read in full.
+- **Second round:** a reply dated after the FIDReC pack was filed waits for "make a pack again" (15.10(a), L-26).
+
+#### 3. Reading what was given
+
+- **Fixed parts.** Each request is split into fixed parts, taken word for word from W-13b. Logins, for example, has five: date and time, device ID, IP address, app or browser, how authenticated. Eleven requests give about 45 parts, approved once (decision 3).
+- **What marks a part present today, and the weakness.** Today the records reader (`bank_access_record`, `card_authentication_record`) gives `access_events` and `card_auth_events`. A part is present where at least one line of the institution's record for the period carries that field (`deviceRef`, `ip`, `channel`, `authorisedBy`, …). That reading is the step that failed the U-12 proof and that L-56 names. "Present" is safe on one line read. "Not present" is not: it would be printed against the institution on a reading that may have missed a column.
+- **Proposal, by U-27's rule:**
+  - A new model step copies only the record's column headings and field labels, word for word, into a fixed schema (`page`, `order`, `text`).
+  - It is one call per page, at the lowest thinking setting (as 15.13, U-27.2), with no classification.
+  - Code maps the headings to parts with a table per institution. DBS comes first; OCBC and UOB each need their own made-up samples.
+  - A part is present where a heading maps to it, or where a line read carries it.
+  - A part prints as "Not in the records" only where all three hold:
+    - every page's headings were copied;
+    - the L-56 count of timed lines against entries agrees;
+    - neither shows the part.
+  - Otherwise the row says the records could not be read in full (new wording).
+  - This takes the place of 15.10(c)'s widening of the records reader (decision 8).
+- **Request 10, the balance, and request 11, the meaning of codes:** the balance counts as provided only from the institution's own record or letter, not from the person's statement (decision 4). Request 11 is marked present where the record carries a legend or a line on completeness.
+- **The institution's investigation report:** read for parts only after L-56's count check exists, and after L-57's redaction (the report holds full card and identity numbers).
+
+#### 4. The matching
+
+- **One row per request that applies.** The row's columns follow T-5:
+  - Record requested
+  - Requested in the complaint to the institution (date)
+  - Requested again (FIDReC pack, filing date)
+  - The institution's answer
+  - What the records provided contain
+  - Not provided
+- **Code decides every cell:**
+  - Applicability and dates: from the pack and the person's answers.
+  - The answer:
+    - Declined or no record: from the reply's sentence.
+    - Provided or in part: from the parts marked.
+    - Otherwise No answer or Not provided.
+  - The T-7 line under the table: counted from the rows.
+  - The T-8 request: the rows marked Not provided or Provided in part.
+- **The model copies headings only** (step 3). It does not decide an answer, a part or a match.
+- **No part-read data is used:** a document that fails its count check contributes nothing to any row. Its rows show the approved default, and the screen names the document.
+- **Stored, not part of the confirmed facts (15.10(b)):** the register and the person's answers. The pack computes the table when it is made, and the FIDReC confirm step shows R-13.
+
+#### 5. Size
+
+**Reused as it is:**
+- the eleven requests and their coverage map;
+- the records question and its stored answers (B-9 to B-12, `records-asked.ts`, `journey_access_record_*`);
+- the stored transcriptions;
+- the records reader's events;
+- the document types;
+- the section writer, renderer and flags;
+- the approved wording T-4 to T-9 and R-1 to R-13.
+
+**New:**
+
+| Work | Days |
+|---|---|
+| One migration: a table of requests per case (request, round, date asked, answer, answer's source: code or person, the document and sentence that decided it). RLS as the other case tables | 1 |
+| The register, applicability (15.10(g)) and the letter listing only the requests that apply (15.10(d)) | 1 |
+| Reading requests and replies from stored text: phrase tables, the page-count check | 2 |
+| Parts: the table of about 45, the heading-copy step, DBS heading map, the presence rules | 3 |
+| The matching and the answer rules | 1 |
+| Screens "Records you asked for" (R-1 to R-12) and R-13 on the confirm step | 2 |
+| The pack table, its place (15.10(f)), T-7, T-8 | 1.5 |
+| Made-up files: two bank letters with requests, four replies (declined in part, no record, blanket enclosed, silent), a DBS records export with headings, a records export missing columns | 1 |
+| Tests first throughout; a ten-read proof of the heading-copy step on the made-up export (US$3 ceiling); staging check | 1.5 |
+| **Total, DBS only** | **about 14 working days** |
+
+**Largest unknowns:**
+1. **Records formats:** how institutions lay out their records. Only DBS shapes have been seen. Each new institution needs a made-up export and a heading map.
+2. **Reply phrasing:** how varied the institutions' wording of a refusal is. The phrase tables will miss some; a miss falls back to "Not provided", never to a wrong "Declined".
+3. **Dependencies:** U-26 depends on L-56's count check and L-57's redaction. Both come first with U-27, so U-26 starts after them.
+4. **Older cases:** cases made before the switch hold no request list. Their register would start from the person's answers only (decision 9).
+
+#### 6. What waits on Elena (beyond T-4 to T-9 and R-1 to R-13)
+
+1. **Who wins on a disagreement:** the person's screen answer or the documents. The agent's proposal:
+   - Code pre-fills the screen from the documents, and the person may change it.
+   - "Declined" needs the document either way (R-7).
+   - Where the person says "It gave these records" and the parts show gaps, the pack prints "Provided in part", with the parts.
+2. **"Provided" and "Provided in part" come from the parts the records hold,** not from the reply's words.
+3. **The list of about 45 parts and their short names,** for R-9 and R-10.
+4. **Whether a fact stated in a letter's prose counts as provided:** for example, "the payment was approved with your digital token". Proposal: yes, marked "stated in the institution's letter (E#)", kept apart from the records. New wording.
+5. **The person's own request letter:** does a sentence that names a request in part count as asking it? Are requests outside the eleven shown?
+6. **The second round's date:** a new screen question, "When did you file with FIDReC?". New wording.
+7. **A refusal that names no request:** does it apply to every request asked in that round?
+8. **15.10(c):** replace the widened records reader with the heading-copy step of step 3.
+9. **Older cases:** no register before the switch, or one from the person's answers only.
+10. **New wording:**
+    - The row line where records or a letter could not be read in full.
+    - The screen line for a pre-filled answer ("From your bank's letter of [date]: …").
+    - "Stated in the institution's letter (E#)".
+    - The screen line for a reply that arrived after filing.
+11. **Order:** after U-27, L-56 and L-57, as 15.13 sets out.
