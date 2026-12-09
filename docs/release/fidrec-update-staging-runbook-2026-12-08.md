@@ -42,8 +42,9 @@ No value of any key or connection string is shown or copied here, and no command
    **Stop** if either throws. **Report:** production's live commit and "contained".
 5. **The "terms not held" lines are approved:** Elena, 9 Dec, 23:32, as placeholder wording (approvals file, Part 14,
    N-1 to N-3). "[heading] link not held" cannot print with the data loaded and is not approved.
-6. **The Deno type check** of the five functions in step 6 is clean, or Elena has decided what stands in its place.
-   As of 9 Dec at `31340f7d` it is not: see step 6.2.
+6. **The Deno type check** of the five functions in step 6: three are clean; the errors in `evidence_processed_v2`
+   (24) and `run_case_decision_v1` (55), the same as production, are accepted by Elena (9 Dec) as a known defect.
+   Step 6.2 stops on any other count.
 7. **The three counted gate runs** come after the switch is on (step 9), then Elena's walkthrough (step 10). Run
    48312135896 on `f418638b` is not one of them.
 8. **OpenAI.** Staging and production spend from one OpenAI organisation; when its limit was reached on 6 Dec both
@@ -422,20 +423,27 @@ and each function's version, update time and `verify_jwt`.
 here, in the checkout, with Deno in Docker (`denoland/deno:2.1.4`):
 
 ```powershell
-$functions = "run_fidrec_pack_v1", "run_bank_pack_v1", "evidence_processed_v2", "bright-function", "run_case_decision_v1"
-$failed = @()
-foreach ($f in $functions) {
-  docker run --rm -e NO_COLOR=1 -v "${Checkout}:/repo" -w /repo denoland/deno:2.1.4 deno check --node-modules-dir=none "supabase/functions/$f/index.ts"
-  if ($LASTEXITCODE -ne 0) { $failed += $f }
+# Errors accepted as a known defect (Elena, 9 Dec): the same counts as main 1cbaf198, which production runs.
+$accepted = [ordered]@{ "run_fidrec_pack_v1" = 0; "run_bank_pack_v1" = 0; "bright-function" = 0;
+                        "evidence_processed_v2" = 24; "run_case_decision_v1" = 55 }
+$differs = @()
+foreach ($f in $accepted.Keys) {
+  $out = docker run --rm -e NO_COLOR=1 -v "${Checkout}:/repo" -w /repo denoland/deno:2.1.4 deno check --node-modules-dir=none "supabase/functions/$f/index.ts" 2>&1 | Out-String
+  $exit = $LASTEXITCODE
+  $m = [regex]::Match($out, 'Found (\d+) errors?')
+  $count = if ($exit -eq 0) { 0 } elseif ($m.Success) { [int]$m.Groups[1].Value } else { -1 }   # -1: failed without a count
+  "{0}: exit {1}, {2} errors (accepted {3})" -f $f, $exit, $count, $accepted[$f]
+  if ($count -ne $accepted[$f]) { $differs += $f }
 }
-if ($failed) { throw "deno check failed: $($failed -join ', ')" }
+if ($differs) { throw "deno check differs from the accepted counts: $($differs -join ', ')" }
 ```
 
-**Expected:** all five exit 0. **Stop** otherwise. **Report:** each function and its result (the error count, not
-the source lines). **As of 9 Dec at `31340f7d` (agent, local):** `run_fidrec_pack_v1`, `run_bank_pack_v1` and
-`bright-function` are clean; `evidence_processed_v2` fails with 24 errors and `run_case_decision_v1` with 55, the same
-counts as on main at `1cbaf198` (what production runs). Requirements 15.11 puts "`deno check` clean before staging" in
-the first release, so this step stops until Elena decides.
+**Elena's decision (9 Dec):** the type errors in `evidence_processed_v2` and `run_case_decision_v1` are accepted as a
+known defect, the same as production; they are not fixed in this release. **Expected:** `run_fidrec_pack_v1`,
+`run_bank_pack_v1` and `bright-function` exit 0; `evidence_processed_v2` "Found 24 errors"; `run_case_decision_v1`
+"Found 55 errors" (each line printed by the script above; agent, local, 9 Dec at `31340f7d`, twice). **Stop** on any
+other count, more or fewer, or a failure with no count: the release commit would not be the one checked. **Report:**
+the five lines the script prints (counts, not the source lines).
 
 **6.3 The switch is off now.** Render → each service → Environment: `FIDREC_UPDATE_SECTIONS_ENABLED` is absent or
 `false`. `supabase secrets list --project-ref yqqkkftfddxuxmpxwbcj` (names and digests only): either it is not listed
