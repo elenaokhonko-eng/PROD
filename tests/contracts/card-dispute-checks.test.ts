@@ -545,7 +545,8 @@ test(`Lane 5 manifests: every text marker is at most ${MARKER_MAX} characters`, 
 
 // How each version's effective_from was set, so the pack can say "held from at least [date]" where only a capture
 // date is known. Proposed for the schema in #43; until Lane 1 adds a column it lives in the manifest.
-const BASES = ['document', 'announcement', 'first_capture', 'undated']
+// set_by_person: the document gives no day of effect and a person chose one; effective_from_source says who and when.
+const BASES = ['document', 'announcement', 'first_capture', 'undated', 'set_by_person']
 
 test('Lane 5 manifests: every version records how its effective_from was set', () => {
   for (const { file, m } of manifests) {
@@ -559,6 +560,7 @@ test('Lane 5 manifests: every version records how its effective_from was set', (
     }
     if (v.effective_from_basis === 'first_capture') assert.equal(v.held_from_at_least, v.effective_from, `${file}: held from at least the capture date`)
     if (v.effective_from_basis === 'announcement') assert.match(v.effective_from_source ?? '', /^https:\/\//, `${file}: the announcement is linked`)
+    if (v.effective_from_basis === 'set_by_person') assert.match(v.effective_from_source ?? '', /\d{1,2} \w+ \d{4}/, `${file}: who set the date, and when`)
     if (v.effective_from_basis !== 'first_capture' && v.effective_from_basis !== 'undated') assert.equal(v.held_from_at_least, undefined, file)
   }
 })

@@ -91,3 +91,13 @@ test('a statement can cite a paragraph as not applying to its payment types, by 
   // The flag is part of the approved revision that cannot change.
   assert.match(sql, /NEW\.clauses_as_of, NEW\.exclusion_clause_keys\)\s+IS DISTINCT FROM/)
 })
+
+// Elena, 9 Dec 2026: the DBS Debit Card Agreement states only "October 2020". She set it in force from 31 October
+// 2020; the edition still prints as the document names it.
+test('the DBS debit card terms are in force from 31 October 2020, a date Elena set; the label stays "October 2020"', () => {
+  const m = JSON.parse(readFileSync('supabase/standards/manifests/dbs.debit_card_agreement.2020-10-31.json', 'utf8'))
+  assert.equal(m.version.effective_from, '2020-10-31')
+  assert.equal(m.version.effective_from_basis, 'set_by_person')
+  assert.match(m.version.effective_from_source, /Elena Okhonko, 9 December 2026/)
+  assert.equal(m.version.version_label, 'October 2020')
+})
