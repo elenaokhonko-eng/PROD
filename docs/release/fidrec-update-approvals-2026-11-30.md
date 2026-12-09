@@ -410,3 +410,22 @@ Elena: "yes agree with these statements - they are complete". The second was dra
 - **X-2. Chronology:** "This pack does not hold [scheme]'s rules as in force on [payment date]. The nearest edition held is dated [date]. The lines below are from that edition."
 
 The card scheme section sets the record beside a rule, so it sets nothing beside a rule that was not in force. The chronology describes the process and names the edition it uses. See requirements 15.11.
+
+## Part 13. Card scheme statements, DBS answers and two lines (approved by Elena, 9 Dec, 15:02)
+
+**S-1. The 12 card scheme statements are approved as written** (Elena: "yes card scheme statements are approved"), as they stand in `supabase/standards/seeds/statements/schemes/mc.json` and `visa.json` on `feat/fidrec-update`, read to her in full on 9 Dec:
+
+- Mastercard: `mc.authenticated`, `mc.cardholder`, `mc.dispute.permitted`, `mc.pin`, `mc.report`.
+- Visa: `visa.3ds.attempted`, `visa.3ds.authenticated`, `visa.cardholder`, `visa.dispute.permitted`, `visa.no3ds`, `visa.report`, `visa.token.authenticated`.
+
+This is the approval of the wording. The check of each statement against each edition is her record in #165 (8 editions, 50 statement reviews). `visa.parties` and `visa.resolve` are set aside; no section reads them. The seed files' notes that the statements are drafts, and that the Mastercard ones are "not approvable until checked against the 19 May 2026 edition", predate her review and are superseded by #165 and this entry.
+
+**S-2. DBS, wallet rows 23 and 24.** "No waiting period stated" and "no start date" stand. Authentication: **"None stated"** (Elena: "none stated"). The Apple Pay, Google Pay and Samsung Pay clauses are not added to the request.
+
+**S-3. DBS, row 6 (digital banking, clause 5).** The clause uses both "negligence" and "recklessness" and defines neither (Elena, 9 Dec, 01:41). Both are recorded.
+
+**S-4. The line where the terms use two words without defining them** (Elena: "yes agree approved"): "The terms use 'negligence' and 'recklessness' and do not define them." It replaces "The terms use 'negligence, recklessness' and do not define it." The one-word form of the sentence is unchanged.
+
+**S-5. DBS debit card terms.** The document's only date is "October 2020". Elena: "yes approved": the terms are treated as in force from **31 October 2020**, and the pack prints the edition as "October 2020", as the document does, with no day added.
+
+**Still with Elena:** the DBS versions sheet, 16 rows (each request checked against each version). DBS is checked from its first version held, as the card schemes are (requirements 15.11, accepted defect 1); Elena's own measure case has payments in October 2025, after every start date held.
