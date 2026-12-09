@@ -48,7 +48,8 @@ No value of any key or connection string is shown or copied here, and no command
    48312135896 on `f418638b` is not one of them.
 8. **OpenAI.** Staging and production spend from one OpenAI organisation; when its limit was reached on 6 Dec both
    stopped. The remaining limit is checked before step 9 and again before the walkthrough.
-9. **How SQL reaches staging.** This runbook uses `supabase db push` for the migrations and psql in Docker
+9. **How SQL reaches staging.** This runbook uses `supabase db push` for the migrations (the same method as the
+   production plan, agreed with its author on 9 Dec, so the ledger rows are the same on both) and psql in Docker
    (`postgres:17-alpine`, on this machine) for every other file and query. Every generated corpus file starts with the
    psql command `\set ON_ERROR_STOP on` (44 of 44 files, checked 9 Dec), which no other client can run: Node's `pg`
    rejects it, so those files cannot be applied with `pg` as they are. A file is never edited to work round that; use
@@ -140,9 +141,14 @@ for each of the eight. **Stop** on any other row, any missing row, or any of the
 
 1. Dashboard → staging → Database → Backups. Record whether "Point in time" is enabled, and the time of the latest
    scheduled backup (shown in UTC; record it in SGT as well).
-2. Run:
+2. Run the query below with `Invoke-StagingQuery` (setup). **This is the first use of the Docker helpers on staging,
+   and it changes nothing:** it runs inside a read-only transaction that is rolled back. It also proves the helper
+   reaches the same database as the SQL editor of step 1: its first two numbers must be the 10 and 175 Elena read there.
+   If the helper fails, **stop** and report the error (without the connection string); do not go on to step 3.
 
-```sql
+```powershell
+Invoke-StagingQuery @'
+begin transaction read only;
 select
   (select count(*) from public.regulatory_documents) as regulatory_documents,
   (select count(*) from public.regulatory_clauses)   as regulatory_clauses,
@@ -156,13 +162,22 @@ select
      ('MAS Notice FMS-N08 (2024)', 'ABS MEDIA RELEASE ENHANCED SAFEGUARDS (2025))')) as misspelt_keys,
   (select count(*) from public.regulatory_documents a join public.regulatory_documents b
      on (a.document_key, b.document_key) in (('MAS Notice FMS-N08 (2024)', 'MAS Notice FSM-N08 (2024)'),
-       ('ABS MEDIA RELEASE ENHANCED SAFEGUARDS (2025))', 'ABS MEDIA RELEASE ENHANCED SAFEGUARDS (2025)'))) as both_spellings;
+       ('ABS MEDIA RELEASE ENHANCED SAFEGUARDS (2025))', 'ABS MEDIA RELEASE ENHANCED SAFEGUARDS (2025)'))) as both_spellings,
+  (select count(*) from public.regulatory_documents
+     where document_key = 'MAS Notice FSM-N06 (2024)' and document_title = 'NOTICE ON TECHNOLOGY RISK MANAGEMENT') as n06_title_to_fix,
+  (select count(*) from public.regulatory_documents
+     where document_key = 'MAS Notice FSM-N13 (2024)' and document_title = 'NOTICE ON CYBER HYGIENE') as n13_title_to_fix;
+rollback;
+'@
 ```
 
-`legacy_to_copy` is the number of legacy documents migration 1 copies in (its list of 10); `misspelt_keys` is how many
-of the two misspelt keys it repairs. **Stop** if `both_spellings` is not 0 (the repair would fail on a duplicate key).
+**Expected:** `regulatory_documents` 10 and `regulatory_clauses` 175 (as read in the SQL editor); **stop** if either
+differs. `legacy_to_copy` is the number of legacy documents migration 1 copies in (its list of 10); `misspelt_keys` is
+how many of the two misspelt keys it repairs; `n06_title_to_fix` and `n13_title_to_fix` (each 0 or 1) say whether the
+two swapped titles are present to be put right. **Stop** if `both_spellings` is not 0 (the repair would fail on a
+duplicate key). The output ends with `ROLLBACK`.
 
-**Report:** the backup line and the five numbers.
+**Report:** the backup line and the seven numbers. Counts only: no key or title is copied out of staging.
 
 **Result (9 Dec, Elena):** point in time is **not enabled**. Latest scheduled backup 8 Dec 2026 18:21:46 UTC =
 9 Dec 02:21:46 SGT; scheduled backups are daily at about 02:21 SGT and do not include Storage objects.
@@ -232,16 +247,31 @@ select
   (select count(*) from public.standard_documents where legacy_document_id is not null) as legacy_copied,
   (select count(*) from public.standard_document_versions where status <> 'draft') as not_draft,
   (select count(*) from public.regulatory_documents where document_key in
-     ('MAS Notice FMS-N08 (2024)', 'ABS MEDIA RELEASE ENHANCED SAFEGUARDS (2025))')) as misspelt_keys_left;
+     ('MAS Notice FMS-N08 (2024)', 'ABS MEDIA RELEASE ENHANCED SAFEGUARDS (2025))')) as misspelt_keys_left,
+  (select count(*) from public.regulatory_documents
+     where document_key = 'MAS Notice FSM-N06 (2024)' and document_title = 'NOTICE ON TECHNOLOGY RISK MANAGEMENT') as n06_wrong_title_left,
+  (select count(*) from public.regulatory_documents
+     where document_key = 'MAS Notice FSM-N13 (2024)' and document_title = 'NOTICE ON CYBER HYGIENE') as n13_wrong_title_left;
 ```
 
 **Expected:** `regulatory_documents` and `regulatory_clauses` as in step 2 (10 and 175); `legacy_copied` equals step
-2's `legacy_to_copy`; `not_draft` 0; `misspelt_keys_left` 0. **Stop** on any difference. **Report:** both results.
+2's `legacy_to_copy`; `not_draft` 0; `misspelt_keys_left` 0; `n06_wrong_title_left` 0; `n13_wrong_title_left` 0.
+**Stop** on any difference. **Report:** both results.
 
-**What a customer sees, switch off.** The new tables are read by nothing. Migration 1 does change four existing rows
-that the packs print: the two misspelt document names (`MAS Notice FMS-N08 (2024)`,
-`ABS MEDIA RELEASE ENHANCED SAFEGUARDS (2025))`) are corrected, and the swapped FSM-N06 and FSM-N13 titles are put
-right. A pack that cites one of those documents prints the corrected name.
+**What a customer sees, switch off.** The new tables are read by nothing. Migration 1 (section 6 of
+`20261201120000_standards_corpus.sql`) changes up to four existing rows of `regulatory_documents`, whose name the packs
+print. Each applies only where the "before" value is present (step 2's counts):
+
+| # | Row | Field | Before | After |
+|---|---|---|---|---|
+| 1 | FSM-N08 | `document_key` | `MAS Notice FMS-N08 (2024)` | `MAS Notice FSM-N08 (2024)` |
+| 2 | ABS media release | `document_key` | `ABS MEDIA RELEASE ENHANCED SAFEGUARDS (2025))` | `ABS MEDIA RELEASE ENHANCED SAFEGUARDS (2025)` |
+| 3 | `MAS Notice FSM-N06 (2024)` | `document_title` | `NOTICE ON TECHNOLOGY RISK MANAGEMENT` | `NOTICE ON CYBER HYGIENE` |
+| 4 | `MAS Notice FSM-N13 (2024)` | `document_title` | `NOTICE ON CYBER HYGIENE` | `NOTICE ON TECHNOLOGY RISK MANAGEMENT` |
+
+FSM-N06 is MAS's notice on cyber hygiene for banks; FSM-N13 is the technology risk management notice for payment
+system operators, settlement institutions and DPT service providers. A pack that cites one of those documents prints
+the corrected name or title.
 
 **Undo (Elena's go only).** Migrations are not reversed piece by piece (`docs/release-operations.md`, rollback). The
 new tables are harmless while the switch is off, so the first answer to a problem is to stop and leave them. To reverse
@@ -251,7 +281,10 @@ inverse `UPDATE`s, if Elena wants the old names back:
 ```sql
 UPDATE public.regulatory_documents SET document_key = 'MAS Notice FMS-N08 (2024)' WHERE document_key = 'MAS Notice FSM-N08 (2024)';
 UPDATE public.regulatory_documents SET document_key = 'ABS MEDIA RELEASE ENHANCED SAFEGUARDS (2025))' WHERE document_key = 'ABS MEDIA RELEASE ENHANCED SAFEGUARDS (2025)';
--- The titles only if step 2 showed them swapped; ask the agent for the exact pair first.
+-- Only if step 2's n06_title_to_fix was 1:
+UPDATE public.regulatory_documents SET document_title = 'NOTICE ON TECHNOLOGY RISK MANAGEMENT' WHERE document_key = 'MAS Notice FSM-N06 (2024)' AND document_title = 'NOTICE ON CYBER HYGIENE';
+-- Only if step 2's n13_title_to_fix was 1:
+UPDATE public.regulatory_documents SET document_title = 'NOTICE ON CYBER HYGIENE' WHERE document_key = 'MAS Notice FSM-N13 (2024)' AND document_title = 'NOTICE ON TECHNOLOGY RISK MANAGEMENT';
 ```
 
 ## 4. Load the verified documents — Elena's go
