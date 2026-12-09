@@ -7,7 +7,7 @@ import test from 'node:test'
 import { createFakeClauseProvider, type ClauseProvider } from '../../supabase/functions/_shared/facts/update/contract.ts'
 import { buildFidrecUpdate } from '../../supabase/functions/_shared/facts/update/assemble.ts'
 import { readNotInUse, readStatements } from '../../scripts/standards/seeds.ts'
-import { citableClauseKeys, coverageSql, EARLIEST_EVENT_DATE, findGaps, readManifests, requirements, seededCorpus, unconfirmedTermRequests } from '../../scripts/standards/coverage.ts'
+import { citableClauseKeys, coverageSql, EARLIEST_EVENT_DATE, findGaps, readManifests, requiredTermRequests, requirements, seededCorpus, unconfirmedTermRequests } from '../../scripts/standards/coverage.ts'
 import { evidenceIndex, GENERATED_ON, snapshotFacts } from './fidrec-pack-update-cases.ts'
 import { FIDREC_UPDATE_CASES } from '../fixtures/fidrec-update/index.ts'
 
@@ -46,7 +46,7 @@ test('the query for an environment’s database only reads, and asks for the sam
 
 test('a database that holds none of the bank term requests does not pass them', () => {
   const sql = coverageSql(TODAY)
-  const requests = unconfirmedTermRequests()
+  const requests = requiredTermRequests()
   assert.ok(requests.length > 0)
   // Every request the repository holds is asked for by name: an empty table is a gap, not a pass.
   for (const r of requests) assert.ok(sql.includes(`('${r.institution}', '${r.product}', '${r.purpose}')`), `${r.institution}/${r.product}/${r.purpose}`)
@@ -131,14 +131,14 @@ test('FSM-N13 is set aside: not required, though the payment institution route s
 test('a bank term request set aside as not in use is not required', () => {
   const setAside = readNotInUse().term_requests ?? []
   assert.ok(setAside.length > 0)
-  const required = new Set(unconfirmedTermRequests().map((r) => `${r.institution}/${r.product}/${r.purpose}`))
+  const required = new Set(requiredTermRequests().map((r) => `${r.institution}/${r.product}/${r.purpose}`))
   for (const r of setAside) assert.ok(!required.has(`${r.institution}/${r.product}/${r.purpose}`), `${r.institution}/${r.product}/${r.purpose}`)
 })
 
 // Requirements 15.11, accepted defect 3 (Elena, 9 Dec 2026, 00:15): OCBC's and UOB's own terms are set aside for the
 // first release. DBS is not: Elena reviews its rows.
 test('OCBC and UOB term requests are set aside for the first release; DBS stays required', () => {
-  const required = unconfirmedTermRequests().map((r) => r.institution)
+  const required = requiredTermRequests().map((r) => r.institution)
   assert.ok(!required.includes('ocbc') && !required.includes('uob'))
   assert.ok(required.includes('dbs'))
   assert.match(coverageSql(TODAY), /\('dbs', /)
