@@ -2599,6 +2599,10 @@ Elena: "I want him to build that code - to take whatever the model read and deli
 **U-27.2 Reasoning is off.**
 - For this step the model's thinking or reasoning is switched off, or its budget set to 0, by the provider's own setting. Temperature is the lowest the model accepts.
 - Where a model cannot switch reasoning off, its lowest setting is used and the requirement records which.
+- **Recorded, 9 Dec (agent's finding, checked against Google's pages by the reviewer):** `gemini-3.8-flash` has three thinking levels, low, medium (the default) and high. "Minimal" is not supported on it and there is no off setting. Temperature, top_p and top_k are deprecated and ignored. Google names `thinking_level` and a response schema as the way to steady output.
+- **First candidate:** `gemini-3.8-flash` at `thinking_level: low`, with the fixed schema, and no temperature sent.
+- **Second candidate, only if the ten-read proof fails on the first:** a Flash-Lite model at `minimal`. "Minimal" is close to off, not a guarantee of it. The proof decides, not the setting.
+- **The upload check's own settings (L-55):** it sends this model `thinking_budget: 1024` and `temperature: 0.1`, both superseded. No change in the update's release commit. In the U-27 release the request moves to `thinking_level`, with a check that uploads read the same before and after.
 - The setting is named in the code beside the model's name, a test checks that the request carries it, and the proof prints the model and the setting it ran with.
 - Reason (Elena): this is how GuideBuoy's other document reading was set, and it is what keeps mistakes down when a model reads documents.
 
@@ -2617,26 +2621,36 @@ Elena: "I want him to build that code - to take whatever the model read and deli
   1. `Fr DBS: Successful PayNow: S$[amount] from A/C ending [NNNN] to [payee] (UEN ending [XXXX]), [DD Mon HH:MM] SGT. If unauthorised, call DBS hotline.`
   2. `Fr DBS: You've increased your DBS/POSB transfer limit to S$[amount] on [DD Mon HH:MM]. If unauthorised, call DBS hotline.`
   3. `Fr DBS: You've increased your other bank's daily limit to S$[amount] on [DD Mon HH:MM]. If unauthorised, call DBS hotline.`
-  4. The DBS card transaction alert: the agent takes its fixed words from DBS's own published examples or a made-up sample Elena supplies.
+  4. The DBS card transaction alert: from a made-up sample Elena supplies. The real file read on 9 Dec holds no card alert, so this pattern waits for her sample; the other three do not.
 - OCBC and UOB follow, each with its own made-up sample file.
 - **General rule:** a complete message that matches no pattern and holds a date and a time is kept as "alert sent" and its time is used.
 
 **U-27.4 Rules the real shape of these files needs.**
 1. **Identical messages are both real.** Two alerts can have the same amount, payee and minute. Entries are keyed by `page` and `order`, never by their text, and nothing is removed as a duplicate.
-2. **Cut-off messages** (`complete: false`) are counted separately and not used.
+2. **Cut-off messages** (`complete: false`) are counted separately and not used. A message can be cut off at the top of a screenshot as well as at the bottom.
 3. **Pages are not in time order.** Code sorts by the institution's time.
 4. **No year in the message.** The year comes from the case's statements, as for card rows (C-11). A file is not refused because its messages carry no year. Where no statement gives the year, the file is not used.
 5. **A message with no date and time** (a marketing or one-time-code message, for example) is counted as "no time" and left out; it does not stop the file being used.
 6. **Whole or nothing (15.3, point 6) stays, with this meaning:** if any page cannot be transcribed, or a complete message holds a time that code cannot read, the file is not used and the approved line prints. Nothing prints part of a sequence as if it were whole.
-7. **Overlapping screenshots.** The same complete message shown on two screenshots is counted twice; code cannot tell it from two identical alerts. The count is therefore of alerts shown in the screenshots. Code compares that count with the number of payments on the statement for the same dates and records whether they agree. It matches no alert to a payment (L-1 and L-2 stay postponed).
+7. **Overlapping screenshots are stitched (changed 9 Dec, 20:29, after a full read of the shape of a real file; structure only).** A real file can hold both things at once: two screenshots that show the same run of messages, and two real alerts with the same words in the same minute on one screenshot.
+   - Pages are put in the order of the institution's times. Where the last complete messages of one screenshot and the first complete messages of the next are the same run, word for word and in the same order, that run is counted once.
+   - Two identical messages inside one screenshot are always both counted.
+   - Code compares the count with the number of payments on the statement for the same dates and records whether they agree. This is the check on a wrong stitch. It matches no alert to a payment (L-1 and L-2 stay postponed).
+   - Known limit: two real identical alerts that fall exactly at the break between two screenshots are counted once. The comparison with the statement shows it.
 
 **U-27.5 What does not change.** Payments, amounts and totals come only from statements (12.44). The summary the pack prints (first time, last time, count) and sentences E-1 to E-7 stay as approved. Alerts are not a source of payments; they are used that way only where the person cannot get a statement and the institution refuses one, which is not built (Elena, 9 Dec, 17:48).
 
 **U-27.6 Proof and tests.**
-- Failing tests first, on made-up files only. The made-up alerts file is checked for, and given where missing: identical alerts in the same minute; a cut-off last message; limit-change messages; pages out of time order; a status bar clock and a phone date line; messages with no year; a message with no time.
+- Failing tests first, on made-up files only. The made-up alerts file is checked for, and given where missing: identical alerts in the same minute; a cut-off last message; limit-change messages; pages out of time order; a status bar clock and a phone date line; messages with no year; a message with no time; two screenshots that show the same run of messages; a message cut off at the top of a screenshot.
 - Then a new ten-read proof, on Elena's go, with new keys she places herself: the same count, first time and last time in all ten reads, and the same `page`, `order` and `text` for every entry. The US$3 ceiling stays.
 - No real file is used to build or test this. Real files stay outside the repo.
 
-**For Elena's approval before it prints:** any new sentence, including one that says how many messages were cut off, one for a count that differs from the statement, and the words "alerts shown in the screenshots" if they replace wording in E-1.
+**What prints (Elena, 9 Dec, 20:10 to 20:29).**
+- Nothing new prints for: a count that differs from the statement (recorded only); messages with no time; payee names, account endings and channel (kept by code, not printed). E-1 stays as approved: "The screenshots of payment alerts hold [n] payment alerts …". Payment alerts stay "Alert sent" in the record table. "Card added to a mobile wallet" is not added as a kind until a real alert format for it exists.
+- **Two sentences are proposed by the reviewer and wait for Elena's words; neither prints until she gives them:**
+  1. Cut-off messages: "[n] messages are cut off at the edge of a screenshot and are not counted."
+  2. No statement gives the year (E-2's reason, "could not be read in full", does not fit this case): "The times in the screenshots of payment alerts are not shown: the messages carry no year, and no statement in the case gives one."
+
+**Size (agent, 9 Dec):** about 6 working days for DBS only, plus Elena's approvals and one ten-read proof. Accepted by Elena.
 
 **Order.** The first release after the FIDReC update. U-26 follows it.
