@@ -24,9 +24,10 @@ No value of any key or connection string is shown or copied here, and no command
    `release/fidrec-update-2026-12-09-b`, cut 9 Dec with main at `1cbaf198` (L-51 included; main is frozen until the
    update is in production). The full gate passed on the same files (`f418638b`, run 48312135896). The earlier cut at
    `35026b46` is deleted and must not be used. Every file used below comes from a clean checkout of this commit.
-3. **The corpus check (U-13)** is in the release commit (`scripts/standards/check-coverage.ts`). On 9 Dec at the
-   release commit it reports no gap on the seeded corpus: "0 clauses and 0 statements have dates with nothing to read;
-   0 bank term requests are unconfirmed."
+3. **The corpus check (U-13)** is in the release commit (`scripts/standards/check-coverage.ts`). It is run against
+   staging at step 5 only, after the load and before the switch; that is the check that counts. (For information: on
+   9 Dec at the release commit it reports no gap on the seeded corpus, with FSM-N13 and OCBC's and UOB's terms set
+   aside, accepted defects 2 and 3.)
 4. **The release commit holds what production runs.** Production's live commit is read from Render (the production
    web service → Events → the live deploy's commit) and must be an ancestor of the release commit, or the release
    would take something out of production. After the setup below:
@@ -39,19 +40,29 @@ No value of any key or connection string is shown or copied here, and no command
    ```
 
    **Stop** if either throws. **Report:** production's live commit and "contained".
-5. **The "terms not held" lines are approved** by Elena before step 7 (they are not in the approvals file; the agent's
-   report of 9 Dec lists every form and where it prints). Step 7 does not start without that approval.
+5. **The "terms not held" lines are approved:** Elena, 9 Dec, 23:32, as placeholder wording (approvals file, Part 14,
+   N-1 to N-3). "[heading] link not held" cannot print with the data loaded and is not approved.
 6. **The Deno type check** of the five functions in step 6 is clean, or Elena has decided what stands in its place.
    As of 9 Dec at `31340f7d` it is not: see step 6.2.
-7. **The three counted gate runs** come after the switch is on (step 9), then Elena's walkthrough (step 10).
+7. **The three counted gate runs** come after the switch is on (step 9), then Elena's walkthrough (step 10). Run
+   48312135896 on `f418638b` is not one of them.
+8. **OpenAI.** Staging and production spend from one OpenAI organisation; when its limit was reached on 6 Dec both
+   stopped. The remaining limit is checked before step 9 and again before the walkthrough.
+9. **How SQL reaches staging.** This runbook uses `supabase db push` for the migrations and psql in Docker
+   (`postgres:17-alpine`, on this machine) for every other file and query. Every generated corpus file starts with the
+   psql command `\set ON_ERROR_STOP on` (44 of 44 files, checked 9 Dec), which no other client can run: Node's `pg`
+   rejects it, so those files cannot be applied with `pg` as they are. A file is never edited to work round that; use
+   psql in Docker. Each corpus file holds its own `BEGIN`/`COMMIT`, so it is not wrapped in another transaction.
 
 **After each go-live** (a web or worker deploy, a function deploy, the switch turned on): wait one minute after it
 shows live before any check, so the service has settled and a check does not read the old version.
 
 ### Setup (once, on the operator's Windows machine, PowerShell 7)
 
-Needs Git, Node and pnpm, the Supabase CLI (2.116 or later), Docker with the image `postgres:17-alpine`, and the
-source store `C:\guidebuoy-backups\standards-sources`. The operator supplies, in the process environment only and never
+Needs Git, Node and pnpm, the Supabase CLI (2.116 or later), Docker with the images `postgres:17-alpine` and
+`denoland/deno:2.1.4`, `pdftotext` (the loader reads the PDFs with it; on this machine it is
+`C:\Program Files\Git\mingw64\bin\pdftotext.exe`, set as `STANDARDS_PDFTOTEXT`), and the source store
+`C:\guidebuoy-backups\standards-sources`. The operator supplies, in the process environment only and never
 on a command line or in shell history: `SUPABASE_STAGING_DB_URL` (staging's database connection string, with its SSL
 setting) and `HARBOR_PREVIEW_CONFIRM_SUPABASE_REF` set to `yqqkkftfddxuxmpxwbcj`. The Supabase CLI must be logged in to
 an account that can deploy to staging (steps 6 and 7).
@@ -61,6 +72,7 @@ $Release  = "31340f7db3ff463ab9577688ad30cff3b95a6eed"
 $Work     = "C:\guidebuoy-backups\fidrec-update-staging"     # outside the repo; holds the checkout and the SQL files
 $Checkout = "$Work\release-31340f7d"
 $SqlDir   = "$Work\sql"
+$env:STANDARDS_PDFTOTEXT = "C:\Program Files\Git\mingw64\bin\pdftotext.exe"
 New-Item -ItemType Directory -Force $Work, $SqlDir | Out-Null
 
 # A clean checkout of the release commit, with Windows line endings (the hashes below are taken this way).
@@ -353,8 +365,25 @@ the rows if any (they hold keys and dates only).
 ## 6. Deploy the release commit — Elena's go
 
 **6.1 Record what staging runs now (for undo).** Render → `guidebuoy-staging-web` and the staging worker → Events:
-the commit of the live deploy and the branch each service deploys from. `supabase functions list --project-ref
-yqqkkftfddxuxmpxwbcj`: the version and update time of the five functions below. **Report:** these.
+the commit of the live deploy and the branch each service deploys from (agent 1, 9 Dec: both on `fee7dcbe`, which the
+release commit contains). Then, for the five functions below, the version, the update time and `verify_jwt`, and a
+copy of each as deployed now (their source commit is not recorded, so the copy is the undo):
+
+```powershell
+supabase functions list --project-ref yqqkkftfddxuxmpxwbcj -o json | Set-Content "$Work\functions-before.json"
+New-Item -ItemType Directory -Force "$Work\functions-before" | Out-Null
+Push-Location "$Work\functions-before"
+foreach ($f in "run_fidrec_pack_v1", "run_bank_pack_v1", "evidence_processed_v2", "bright-function", "run_case_decision_v1") {
+  supabase functions download $f --project-ref yqqkkftfddxuxmpxwbcj
+  if ($LASTEXITCODE -ne 0) { "not downloaded: $f" }
+}
+Pop-Location
+```
+
+If the list does not show `verify_jwt`, read it in the dashboard (Edge Functions → the function → its details,
+"Enforce JWT"). **Expected (as recorded for #121):** on for `run_bank_pack_v1` and `run_fidrec_pack_v1`, off for
+`bright-function`, `evidence_processed_v2` and `run_case_decision_v1`. **Stop** if it differs. **Report:** the commits,
+and each function's version, update time and `verify_jwt`.
 
 **6.2 Deno type check (read-only, before any deploy).** Deploying a function does not type-check it, so it is done
 here, in the checkout, with Deno in Docker (`denoland/deno:2.1.4`):
@@ -394,22 +423,33 @@ $Work\synthetic` (every page says it is synthetic). Never a real case, and never
   unavailable": **stop**.
 - Edge functions, from the checkout:
 
+Each function keeps the `verify_jwt` recorded in 6.1. `supabase/config.toml` sets none, and the CLI deploys with it
+on unless told otherwise, so three take `--no-verify-jwt`:
+
 ```powershell
-supabase functions deploy run_fidrec_pack_v1 run_bank_pack_v1 evidence_processed_v2 bright-function run_case_decision_v1 --project-ref yqqkkftfddxuxmpxwbcj
-if ($LASTEXITCODE -ne 0) { throw "Function deploy failed" }
-supabase functions list --project-ref yqqkkftfddxuxmpxwbcj
+supabase functions deploy run_bank_pack_v1 --project-ref yqqkkftfddxuxmpxwbcj
+if ($LASTEXITCODE -ne 0) { throw "Deploy failed: run_bank_pack_v1" }
+supabase functions deploy run_fidrec_pack_v1 --project-ref yqqkkftfddxuxmpxwbcj
+if ($LASTEXITCODE -ne 0) { throw "Deploy failed: run_fidrec_pack_v1" }
+foreach ($f in "bright-function", "evidence_processed_v2", "run_case_decision_v1") {
+  supabase functions deploy $f --no-verify-jwt --project-ref yqqkkftfddxuxmpxwbcj
+  if ($LASTEXITCODE -ne 0) { throw "Deploy failed: $f" }
+}
+supabase functions list --project-ref yqqkkftfddxuxmpxwbcj -o json | Set-Content "$Work\functions-after.json"
 ```
 
-**Expected:** the five functions show a new version and an update time of now. Wait one minute before 6.6.
+**Expected:** each of the five shows a new version and an update time of now, with the same `verify_jwt` as in 6.1;
+the other functions are unchanged. Edge function logs: no start-up error. Wait one minute before 6.6. **Report:** each
+function's version and `verify_jwt`, before and after.
 
 **6.6 Check, switch still off.** Generate the same three outputs on the same made-up case again, into `$Work\after`.
 **Expected:** the same sections and headings in the same order as the before-picture; no new section, line or heading.
 The wording the model writes may differ. A cited FSM-N08 or ABS 2025 media release shows its corrected name (step 3).
 **Stop** on anything else. **Report:** the section headings of each, before and after.
 
-**Undo (Elena's go only):** redeploy web and worker at the commits recorded in 6.1 (Settings → Branch back to the
-branch recorded there), and the five functions from a
-checkout of the commit staging's functions came from.
+**Undo (Elena's go only):** redeploy web and worker at the commit recorded in 6.1 (`fee7dcbe`; Settings → Branch back
+to the branch recorded there), and the five functions from the copies downloaded in 6.1, each with its recorded
+`verify_jwt`. A function that could not be downloaded: Elena decides from which commit.
 
 ## 7. The switch on — Elena's go
 
@@ -441,19 +481,39 @@ where r.case_id = '<case id>' and r.report_type = 'fidrec_pack_v1';
 
 The flag list holds codes, document keys and section names only.
 
-In the lines below, [bank] is the institution's name as the case's documents give it (the first institution read from
-them), not the name in the institutions list.
+**The made-up documents for a named bank.** The generator writes its documents for the made-up "Kallang Bank". The
+same documents under a real bank's name are written from a copy of it in the checkout (the copy's name must keep
+`generate-synthetic-case-documents` in it; it is deleted afterwards and never committed). Every page still says it is
+synthetic; the dates (October 2026) fall inside DBS's verified versions.
 
-**7.1 The bank case.** The Kallang Bank case of 6.4. Kallang Bank is made up and not a known institution, so it has no
-terms to look up. **Expected:** the pack prints the update's sections; `flags` = 0; "What each framework says about
-customer fault" prints "Kallang Bank's terms in force on [date] are not held." and "The conduct the records show, and
-what each document refers to" prints "The institution's own terms in force on [date] are not held for that date."
-(no flag: there is no term request to miss). **Stop** on any flag. (FSM-N13, accepted defect 2: a case against a
-payment service provider prints no MAS notices section, heading included, and records one flag, `clause_not_held` for
-`mas.fsm-n13`; that is not this case.)
+```powershell
+$gen = Get-Content -Raw scripts\generate-synthetic-case-documents.ts
+foreach ($b in "DBS", "OCBC") {
+  $copy = "scripts\generate-synthetic-case-documents-$b.ts"
+  $gen.Replace("Kallang Bank", "$b Bank").Replace("Kallang Everyday", "$b Everyday").Replace("Kallang Visa", "$b Visa") |
+    Set-Content -NoNewline -Encoding utf8 $copy
+  pnpm exec tsx $copy --out "$Work\synthetic-$b"
+  if ($LASTEXITCODE -ne 0) { throw "Generator failed for $b" }
+  Remove-Item $copy
+}
+if (git status --porcelain) { throw "Checkout is not clean" }
+```
 
-**7.2 An OCBC or a UOB case (accepted defect 3).** A new case with the same synthetic documents, the institution named
-as OCBC (or UOB) in the story and the letters. **Expected:**
+**Expected:** nine PDFs in each folder (tested by the agent on 9 Dec). For UOB, use "UOB" in place of "OCBC".
+
+In the lines below, [bank] is the bank's name as the pack prints it: for a bank GuideBuoy knows, its name in the
+institutions list ("DBS/POSB", "OCBC", "UOB"), whatever form the documents use; for any other, the name as the
+documents give it.
+
+**7.1 A DBS case.** A new case with the documents in `$Work\synthetic-DBS`. **Expected:** the pack prints the update's
+sections; DBS's own terms in force on the payment dates are quoted under "What each framework says about customer
+fault", with their headings ("DBS/POSB's …, version in force on [date], …:"); no "not held" line; `flags` = 0.
+**Stop** on any flag or any "not held" line. (FSM-N13, accepted defect 2: a case against a payment service provider
+prints no MAS notices section, heading included, and records one flag, `clause_not_held` for `mas.fsm-n13`; that is
+not this case.)
+
+**7.2 An OCBC or a UOB case (accepted defect 3).** A new case with the documents in `$Work\synthetic-OCBC` (or the UOB
+ones). **Expected:**
 - "What each framework says about customer fault" prints, once for each date: "[bank]'s terms in force on [date] are
   not held."
 - "The conduct the records show, and what each document refers to" prints: "The institution's own terms in force on
@@ -462,7 +522,7 @@ as OCBC (or UOB) in the story and the letters. **Expected:**
 - Every flag is `clause_not_held` with a key starting `ocbc.` (or `uob.`): their term requests are loaded but not
   confirmed. **Stop** on any other flag, or on a missing "not held" line.
 
-**7.3 An alerts file (accepted defect 4).** A new case with the documents of 7.1 plus the made-up file of alert
+**7.3 An alerts file (accepted defect 4).** A new case with the DBS documents of 7.1 plus the made-up file of alert
 screenshots (`C:\guidebuoy-backups\page-limit-test\real-shape-v2`; made up, no real values). **Expected:** the upload
 check classes the file as payment alert screenshots; under the table of "The institution's record of logins, devices
 and alerts" the pack prints "The times in the screenshots of payment alerts are not shown: the file could not be read
@@ -478,7 +538,8 @@ fact checks and their confirmed facts (switch readiness tests, 8 Dec).
 
 Without it the "IP locations" section prints nothing (it is not a gap line). `scripts/ip-db/load-ip-db.ts` loads local
 databases only; a hosted load is a separate step, written up when Elena wants it. If it is loaded, it is loaded before
-step 9, so that the gate runs cover it.
+step 9, so that the gate runs cover it. It does not go to production with this release unless Elena decides otherwise
+(the production plan assumes it does not).
 
 ## 9. Three counted gate runs — Elena's go
 
@@ -490,7 +551,9 @@ the 0 px window, or a lost connection, counts as clean only under the conditions
 every test it stopped, pass in another run of the series; for a lost connection also the staging database log and
 Render evidence). **Any other failure is real: stop, no rerun.**
 
-Before each run: both OpenAI keys answer; the saved test cases are refreshed (dry run, then applied) and the two
+Before the first run: the OpenAI organisation's remaining limit (shared with production) is read in the OpenAI
+dashboard and reported; **stop** if it would not cover three runs and the walkthrough. Before each run: both OpenAI keys
+answer; the saved test cases are refreshed (dry run, then applied) and the two
 fixture secrets updated, as before the series of 8 Dec (12.70):
 
 ```powershell
