@@ -65,9 +65,9 @@ test('§O: a published guide without a reviewer, a date or an official source st
   assert.ok(!isOfficialSource('https://gov.sg.example.com/'))
 })
 
-test('W2: the twelve guides are published, reviewed, officially sourced, and link only to published guides and real headings', () => {
+test('W2: the thirteen guides are published, reviewed, officially sourced, and link only to published guides and real headings', () => {
   const guides = loadPublishedGuides()
-  assert.equal(guides.length, 12)
+  assert.equal(guides.length, 13)
   const anchors = new Map(guides.map((g) => [g.slug, new Set(g.blocks.flatMap((b) => (b.kind === 'heading' ? [headingId(b.text)] : [])))]))
   for (const guide of guides) {
     assert.deepEqual(publishProblems(guide), [], guide.slug)
@@ -80,7 +80,7 @@ test('W2: the twelve guides are published, reviewed, officially sourced, and lin
         const [slug, fragment] = href.slice('/guides/'.length).split('#')
         assert.ok(anchors.has(slug), `${guide.slug} links to ${href}`)
         if (fragment) assert.ok(anchors.get(slug)!.has(fragment), `${guide.slug} links to missing heading ${href}`)
-      } else if (href.startsWith('/')) assert.ok(['/resources', '/sample/evaluation'].includes(href), `${guide.slug}: ${href} is not a public page`)
+      } else if (href.startsWith('/')) assert.ok(['/resources', '/resources/support', '/sample/evaluation'].includes(href), `${guide.slug}: ${href} is not a public page`)
       else assert.match(href, /^https:\/\//, `${guide.slug}: ${href} is not a guide link`)
     }
   }
@@ -164,9 +164,9 @@ test('§O: Article and BreadcrumbList structured data; Guides is added to the me
   // Elena, 4 Dec: Resources always stays; once a guide is published it becomes a dropdown holding the Resources page
   // and Guides.
   assert.deepEqual(menuLinks(0).map((l) => l.label), ['How it works', 'Pricing', 'Resources', 'About', 'FAQ'])
-  assert.equal(menuLinks(0)[2].children, undefined)
+  assert.deepEqual(menuLinks(0)[2].children!.map((l) => l.href), ['/resources', '/resources/support'], 'Guides joins only once one is published')
   assert.deepEqual(menuLinks(1).map((l) => l.label), ['How it works', 'Pricing', 'Resources', 'About', 'FAQ'])
-  assert.deepEqual(menuLinks(1)[2].children!.map((l) => [l.label, l.href]), [['Help and hotlines', '/resources'], ['Guides', '/guides']])
+  assert.deepEqual(menuLinks(1)[2].children!.map((l) => [l.label, l.href]), [['Help and hotlines', '/resources'], ['Emotional support', '/resources/support'], ['Guides', '/guides']])
   const header = readFileSync('components/harbor/public-header.tsx', 'utf8')
   assert.match(header, /<NavDropdown /)
   assert.match(readFileSync('components/harbor/nav-dropdown.tsx', 'utf8'), /aria-expanded=\{open\}/)

@@ -1,6 +1,7 @@
 ﻿import type { Metadata } from 'next'
 import { pageAlternates, pagePreview } from '@/lib/seo/indexing'
 import { ExternalLink, PhoneCall, Siren } from 'lucide-react'
+import Link from 'next/link'
 import { MarketingPage, MarketingSection } from '@/components/harbor/marketing-page'
 import { StartEvaluationButton } from '@/components/harbor/start-evaluation-button'
 import { BANK_HOTLINES, LAST_CHECKED, OFFICIAL_SOURCES } from '@/lib/resources/official-help'
@@ -84,6 +85,16 @@ export default function ResourcesPage() {
             </div>
           </section>
         ))}
+
+        <section id="support" className="mt-10 scroll-mt-24" aria-labelledby="support-title">
+          <h2 id="support-title" className={sectionTitle}>Emotional support</h2>
+          <p className="mt-3 max-w-3xl leading-7">
+            Being scammed can be distressing. Helplines, counselling and victim care, with help for money worries and debt, are on one page.
+          </p>
+          <Link href="/resources/support" className="mt-3 inline-flex min-h-11 items-center font-semibold text-primary underline underline-offset-4">
+            Emotional support after a scam
+          </Link>
+        </section>
 
         <div className="mt-10 rounded-2xl bg-harbor-sage-tint p-6 text-center">
           <p className="leading-7">GuideBuoy summarises and organises. Official sources remain authoritative.</p>

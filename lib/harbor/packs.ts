@@ -12,7 +12,7 @@ export const COMPARISON_LINE =
 export const FIDREC_ABOUT =
   'FIDReC is Singapore’s independent dispute resolution centre for consumers and financial institutions; it costs nothing to start.'
 export const FIDREC_TIME_LIMIT =
-  'Go within 6 months of your bank’s final reply, or 4 weeks after a written complaint the bank hasn’t resolved.'
+  'Go to FIDReC once your bank has given its final reply, or after 4 weeks without a resolution. File within 6 months of your bank’s final reply.'
 
 export type PaidPack = 'bank' | 'fidrec'
 
@@ -108,8 +108,8 @@ export function routeStops(live: boolean): RouteStop[] {
       links: [fidrec],
     },
     {
-      title: 'At FIDReC',
-      line: 'Prepare for mediation and adjudication with a complete case pack.',
+      title: 'Filing with FIDReC',
+      line: 'Set out your timeline, key facts and evidence in one case pack for your FIDReC complaint.',
       links: [fidrec],
     },
   ]
