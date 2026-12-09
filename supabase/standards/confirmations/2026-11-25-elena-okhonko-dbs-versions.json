@@ -1,0 +1,91 @@
+{
+  "$comment": "From the confirmation workbook as Elena completed it on 25 November: the DBS versions she marked 'Verified' that the first release reads (14 of the 16 DBS versions; the two debit card declaration versions are read by no required request). Not recorded then because bank term requests were not loaded (U-7, C-2). The manifests are unchanged since 24 November, except that the debit card agreement was dated 31 October 2020 and renamed on 9 December (#168). Each version is verified only with the term reviews of 9 December (2026-12-09-elena-okhonko-dbs-version-reviews.json).",
+  "by": "Elena Okhonko",
+  "at": "2026-11-25T19:46:00+08:00",
+  "versions": [
+    {
+      "manifest": "dbs.accounts.2025-07-28.json",
+      "content_sha256": "0a54f50271e43cd07c53743c9bcb473322d036f0030a0aa27886c8bba4c3b17b",
+      "clauses_sha256": "12673d4185680d8af9940f0a566e535e24fa034df4f36f28c48529ed7d353cef",
+      "note": "Marked Verified in the confirmation workbook."
+    },
+    {
+      "manifest": "dbs.accounts.2026-08-01.json",
+      "content_sha256": "e5daff8047ce63f8ef74058d3be994c581fef3b77ed85eeedd8974d7a3b09f3a",
+      "clauses_sha256": "24133361b7e4c5a939c8661dea8d204052f27a20b16070f0aa81037637c1545d",
+      "note": "Marked Verified in the confirmation workbook."
+    },
+    {
+      "manifest": "dbs.accounts.2026-09-29.json",
+      "content_sha256": "a6aab6014cb122828b815af7dbb558fc40499d8bab0bc5a7ac158c3d2fbac78f",
+      "clauses_sha256": "77e586424271dc400d9097a8487848981553f621bd33bd52dd3c42796a627d76",
+      "note": "Marked Verified in the confirmation workbook."
+    },
+    {
+      "manifest": "dbs.accounts.2026-10-01.json",
+      "content_sha256": "fef4cce4e286d3fca9b137745035d42cb6c612637f2da56fe560f708935742ed",
+      "clauses_sha256": "5e3149a03accf67d7d32e868b004ccab3543131432a86640cc8d70df37ba7c82",
+      "note": "Marked Verified in the confirmation workbook."
+    },
+    {
+      "manifest": "dbs.accounts.2026-11-01.json",
+      "content_sha256": "290e07c52ed1835ad6f421ad6428f5a9c6d3b0d8f41f6ff0deba7a6d7b759819",
+      "clauses_sha256": "83556954204d129a9c88f877dbe54c8c1b7960ddebb65e4568456c3826c2133e",
+      "note": "Marked Verified in the confirmation workbook."
+    },
+    {
+      "manifest": "dbs.accounts.2026-12-01.json",
+      "content_sha256": "bced8229066f199352c9277cdcd472e4e4e7069486c83e7b5b136a9ae712623b",
+      "clauses_sha256": "43ad72090b27ebf70d12b413f6b4d16dd7c3208dc5402923ccdb717380c8b91b",
+      "note": "Marked Verified in the confirmation workbook."
+    },
+    {
+      "manifest": "dbs.credit_card_agreement.2025-05-01.json",
+      "content_sha256": "09c9073c65c5cf5ea1f1e5a97746573274a191b9510fd9e198f2a44c3f225e67",
+      "clauses_sha256": "53184f6ce6c71114d272a490933493f19530f218cc5fb0248cc67b9a6a2aceb8",
+      "note": "Marked Verified in the confirmation workbook."
+    },
+    {
+      "manifest": "dbs.credit_card_agreement.2025-12-01.json",
+      "content_sha256": "dfcdf9b9f8d53511315e444f045bfbb894cc79b8ac86348b753d43d1be6b7256",
+      "clauses_sha256": "9bf2bc69981b6913f25d1b058ea5d050d0c7655c7b9593f0c31d72119282800e",
+      "note": "Marked Verified in the confirmation workbook."
+    },
+    {
+      "manifest": "dbs.credit_card_agreement.2026-06-30.json",
+      "content_sha256": "2561814b71f8eeebfd772f7fdf71ef4ec06d1a38dc2d330bd4c83bfa483faf70",
+      "clauses_sha256": "a968fdee1efe1481d6aa88b8f16d130f49e58f060381755223f9125853ff0639",
+      "note": "Marked Verified in the confirmation workbook."
+    },
+    {
+      "manifest": "dbs.debit_card_agreement.2020-10-31.json",
+      "content_sha256": "7f7224052c242a10062a146ea47d332b3f55b29920ac76d8ab9d48afb0881ca1",
+      "clauses_sha256": "c76d8c4f0de62a1a87f050335b76bc7c1f9ae5274b9d3e9ea648c452f1a4a81c",
+      "note": "Marked Verified in the confirmation workbook."
+    },
+    {
+      "manifest": "dbs.electronic_services.2024-12-17.json",
+      "content_sha256": "19fd1d12c247ae0b4e6b73b76bf877f81225b689c99d74fa0c25ad1b304e7fb6",
+      "clauses_sha256": "a2bd99024b481a41ca3abac77e9e85329a0fb885f72dceadcd0bbcdce15b8754",
+      "note": "Marked Verified in the confirmation workbook."
+    },
+    {
+      "manifest": "dbs.electronic_services.2025-11-15.json",
+      "content_sha256": "1bc4b23e3e514c3647a5026950ec6e51074b3ccb3bad63ae210ec926c4b26a57",
+      "clauses_sha256": "f554bb0f2cb5955b05c8d5fe5462f80f59c2d72dd2af4dfe167ff06519ed04ab",
+      "note": "Marked Verified in the confirmation workbook."
+    },
+    {
+      "manifest": "dbs.wallet_provisioning.2025-06-13.json",
+      "content_sha256": "f6acc1d6f08de4537f402d74c261200554fcee3cec0e3d638f8fb41dfba120ae",
+      "clauses_sha256": "dc2f6e10ac6e8dd8566a4e5fca91b5873f6c1d8e8e63af8272b43341379a39d8",
+      "note": "Marked Verified in the confirmation workbook."
+    },
+    {
+      "manifest": "dbs.wallet_provisioning.2026-11-24.json",
+      "content_sha256": "69b880646ce869ad6a7b7b18c5b0fdc7976fa2622dcfacd7e53f6308b4d8a2ac",
+      "clauses_sha256": "13d560b9b66832a5bc69959e23b89867c922d9aff2fac15e35f49e4cbdded1a0",
+      "note": "Marked Verified in the confirmation workbook."
+    }
+  ]
+}
