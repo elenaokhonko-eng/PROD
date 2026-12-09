@@ -432,7 +432,7 @@ This is the approval of the wording. The check of each statement against each ed
 
 ## Part 14. Lines for terms that are not held (approved by Elena, 9 Dec, 23:32, as placeholder wording)
 
-Elena: "yes should be part of the defect as placeholder words that will have to be removed after defect is fixed." None of these was in this file before. They are fixed wording chosen by code. [bank] is the first institution named in the case's documents, as they spell it, or "The institution" where none is named. [date] prints like "3 July 2025".
+Elena: "yes should be part of the defect as placeholder words that will have to be removed after defect is fixed." None of these was in this file before. They are fixed wording chosen by code. [bank] is the first institution named in the case's documents. For DBS, OCBC and UOB the pack prints its own fixed form ("DBS/POSB's terms …", "OCBC's …", "UOB's …") whatever spelling the documents use; any other bank prints as the documents spell it; where no institution is named it prints "The institution". (Corrected 10 Dec at the agent's question; the lines themselves are unchanged.) [date] prints like "3 July 2025".
 
 | No. | Line | Where it prints |
 |---|---|---|
