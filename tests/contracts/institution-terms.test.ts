@@ -165,6 +165,9 @@ test('print: quoted clause with attribution, or reference and link; the fixed li
     "The terms use 'gross negligence' and do not define it.",
   ])
   assert.ok(!ref.texts.some((t) => t.includes('Placeholder definition clause')), 'reference_only never quotes')
+  // Two terms, recorded as "negligence, recklessness" (Elena, 9 Dec 2026): her approved line.
+  const two = await lines({ ...base, quote_mode: 'reference_only', term_outcome: 'uses_undefined', term: 'negligence, recklessness' })
+  assert.equal(two.texts.at(-1), "The terms use 'negligence' and 'recklessness' and do not define them.")
   const notUsed = await lines({ ...base, term_outcome: 'not_used', term: null })
   assert.equal(notUsed.texts[notUsed.texts.length - 1], 'The terms in force on 12 September 2025 do not use the terms negligence, gross negligence or recklessness.')
   const unset = await lines({ ...base, term_outcome: null, term: null })
