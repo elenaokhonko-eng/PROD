@@ -2172,6 +2172,8 @@ Not in #121: a change there restarts the gate count. One wording-only change aft
 - Any test that holds the old sentences word for word is updated in the same change.
 
 
+**Taken over by agent 1 (Elena, 9 Dec).** `fix/l37-public-wording` (`91f5a0d`) brought up to main: merge `4e8bbc5` of `8e1fbf2`; the branch differs from main only in `lib/harbor/packs.ts` and `tests/contracts/home-pricing.test.ts`. Contracts and release tests 918 (917 passed, 1 skipped), type check and lint clean, production build passes (100 pages, 12 guide pages). The new time-limit sentence is on the home page, /pricing, /faq (and its FAQ structured data) and /resources, and in their markdown copies; route step 4 is on the home page only. The guides agree with the time limits. Points for Elena, nothing changed: the adjudication and mediation guides describe the FIDReC pack in terms of those stages; the guides page groups guides under the heading "At FIDReC"; "once your bank has answered" is broader than the guides' "once the bank's internal process has not resolved your complaint". Pull request and staging deploy wait for Elena's go.
+
 ### 14.4 L-38: indexing verified on the live site (Elena, 8 Dec, 14:34)
 
 **What the code on production already has** (`main`, read by the reviewer on 8 Dec):
