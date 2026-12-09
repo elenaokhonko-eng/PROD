@@ -13,7 +13,10 @@ connection string is shown or copied here, and none is printed by any command be
 2. **The release commit.** A `release/fidrec-update-…` branch at one commit holding: the update with main at
    `b5a93f3` (#156), F-1 (`fix/f1-payment-date-rule`), and the items of the first release as Elena settles them.
    The contract and release tests, the type check, lint and `pnpm build` pass on it. Its commit is written here
-   before step 1: `…`.
+   before step 1: `31340f7db3ff463ab9577688ad30cff3b95a6eed` (`31340f7d`), branch
+   `release/fidrec-update-2026-12-09-b`, cut 9 Dec with main at `1cbaf198` (L-51 included; main is frozen until the
+   update is in production). The full gate passed on the same files (`f418638b`, run 48312135896). The earlier cut at
+   `35026b46` is deleted and must not be used.
 3. **The corpus check (U-13) passes in the tests** against the seeded corpus, for the sections in the release. It is
    not built yet (see the agent's report of 8 Dec); the switch is not turned on anywhere until it is.
 4. **The release gate.** The three-run rule (12.65): two full clean runs on the release commit, a void run recorded
