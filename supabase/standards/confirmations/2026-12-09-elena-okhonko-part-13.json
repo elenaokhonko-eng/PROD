@@ -1,0 +1,129 @@
+{
+  "$comment": "Elena's approvals of 9 December 2026, 15:02 (approvals Part 13, S-1 and S-2). S-1: the 12 card scheme statements approved as written, as they stand in seeds/statements/schemes; each was checked against each edition in 2026-12-09-elena-okhonko-card-scheme-reviews.json. S-2: DBS wallet rows 23 and 24 (answered 'Correct' on her DBS review page): no waiting period stated, no start date, authentication 'none stated'; the Apple Pay, Google Pay and Samsung Pay clauses are not added to the request.",
+  "by": "Elena Okhonko",
+  "at": "2026-12-09T15:02:00+08:00",
+  "statements": [
+    {
+      "statement_key": "mc.authenticated",
+      "revision": 1,
+      "text_sha256": "63a092205c0439f65f3fd0a76d0bb7453aea9730089cc8ca9a5089d8f20ad983",
+      "clauses_as_of": "2026-12-09"
+    },
+    {
+      "statement_key": "mc.cardholder",
+      "revision": 1,
+      "text_sha256": "dbaa0bce15479411ecf73a26f83794ea49d5fa4eb7c4898d3f099dbd18fc7495",
+      "clauses_as_of": "2026-12-09"
+    },
+    {
+      "statement_key": "mc.dispute.permitted",
+      "revision": 1,
+      "text_sha256": "e0053916f8807db02d93918a4cd98eda4245ce4eb5f857d979cecf664636e77e",
+      "clauses_as_of": "2026-12-09"
+    },
+    {
+      "statement_key": "mc.pin",
+      "revision": 1,
+      "text_sha256": "f68b6d2bcb85ebf109a9ea140db858e4f95b46831c8ddacdd09977d7ce7e95a7",
+      "clauses_as_of": "2026-12-09"
+    },
+    {
+      "statement_key": "mc.report",
+      "revision": 1,
+      "text_sha256": "9a7d333b58ad07068e5e8b408da1ad1c241633ac27a5803bfd41f02c0bc40e68",
+      "clauses_as_of": "2026-12-09"
+    },
+    {
+      "statement_key": "visa.3ds.attempted",
+      "revision": 1,
+      "text_sha256": "c9400df2be328d876552cdb4fb218144ef2e117076f8711c45dca67363122dda",
+      "clauses_as_of": "2026-12-09"
+    },
+    {
+      "statement_key": "visa.3ds.authenticated",
+      "revision": 1,
+      "text_sha256": "45bb29b669d06a3411c3453ccf3da4bbe8869b2aa33dd612621cba47ef5978bf",
+      "clauses_as_of": "2026-12-09"
+    },
+    {
+      "statement_key": "visa.cardholder",
+      "revision": 1,
+      "text_sha256": "943e48b2207163d080d082084410f1fc6b0885655ede3f3323fca8d6b8ed7752",
+      "clauses_as_of": "2026-12-09"
+    },
+    {
+      "statement_key": "visa.dispute.permitted",
+      "revision": 1,
+      "text_sha256": "42c4aa1b0babd8849ee76f067f3a136fa406d87110bca278c997a357fa7ab4dd",
+      "clauses_as_of": "2026-12-09"
+    },
+    {
+      "statement_key": "visa.no3ds",
+      "revision": 1,
+      "text_sha256": "c94b198a07a77ce796fc6ade777efbb53d2174694f7e2a76bd9c120bf4a21afd",
+      "clauses_as_of": "2026-12-09"
+    },
+    {
+      "statement_key": "visa.report",
+      "revision": 1,
+      "text_sha256": "b8c29862dbe2708c27d1d1de0fe0448a099205ec674573f117dee9d85214d0f2",
+      "clauses_as_of": "2026-12-09"
+    },
+    {
+      "statement_key": "visa.token.authenticated",
+      "revision": 1,
+      "text_sha256": "d5164c6bd658609d93a6be7151493961c3df36896ce62c6d723d4ef628510575",
+      "clauses_as_of": "2026-12-09"
+    }
+  ],
+  "term_confirmations": [
+    {
+      "institution": "dbs",
+      "product": "credit_card",
+      "purpose": "wallet_provisioning",
+      "request_sha256": "0accae93365969e06918bd838f25a90f839643a421ae54873b53ebf13c520684",
+      "outcome": "not_used",
+      "term": null,
+      "clauses": [
+        {
+          "manifest": "dbs.wallet_provisioning.2026-11-24.json",
+          "clause_key": "dbs.wallet_provisioning/important",
+          "text_sha256": "49d605f7ead640e40ce33d409ed5034c10a3f55ecffdb50016c6b8293d2804f3"
+        },
+        {
+          "manifest": "dbs.wallet_provisioning.2026-11-24.json",
+          "clause_key": "dbs.wallet_provisioning/enable-control",
+          "text_sha256": "59bc4e719e3eb0095545c24d4e658be19b44dbbb5cf3d2a8b06234217f594d85"
+        }
+      ],
+      "wallet_waiting_period_stated": false,
+      "wallet_waiting_period_hours": null,
+      "wallet_authentication_required": "none_stated",
+      "wallet_applies_from": null
+    },
+    {
+      "institution": "dbs",
+      "product": "debit_card",
+      "purpose": "wallet_provisioning",
+      "request_sha256": "0accae93365969e06918bd838f25a90f839643a421ae54873b53ebf13c520684",
+      "outcome": "not_used",
+      "term": null,
+      "clauses": [
+        {
+          "manifest": "dbs.wallet_provisioning.2026-11-24.json",
+          "clause_key": "dbs.wallet_provisioning/important",
+          "text_sha256": "49d605f7ead640e40ce33d409ed5034c10a3f55ecffdb50016c6b8293d2804f3"
+        },
+        {
+          "manifest": "dbs.wallet_provisioning.2026-11-24.json",
+          "clause_key": "dbs.wallet_provisioning/enable-control",
+          "text_sha256": "59bc4e719e3eb0095545c24d4e658be19b44dbbb5cf3d2a8b06234217f594d85"
+        }
+      ],
+      "wallet_waiting_period_stated": false,
+      "wallet_waiting_period_hours": null,
+      "wallet_authentication_required": "none_stated",
+      "wallet_applies_from": null
+    }
+  ]
+}
