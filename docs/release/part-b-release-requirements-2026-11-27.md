@@ -2647,7 +2647,7 @@ Elena: "I want him to build that code - to take whatever the model read and deli
 
 **What prints (Elena, 9 Dec, 20:10 to 20:29).**
 - Nothing new prints for: a count that differs from the statement (recorded only); messages with no time; payee names, account endings and channel (kept by code, not printed). E-1 stays as approved: "The screenshots of payment alerts hold [n] payment alerts …". Payment alerts stay "Alert sent" in the record table. "Card added to a mobile wallet" is not added as a kind until a real alert format for it exists.
-- **Two sentences are proposed by the reviewer and wait for Elena's words; neither prints until she gives them:**
+- **Two sentences, approved by Elena (9 Dec: "messages are approved"), for the U-27 release:**
   1. Cut-off messages: "[n] messages are cut off at the edge of a screenshot and are not counted."
   2. No statement gives the year (E-2's reason, "could not be read in full", does not fit this case): "The times in the screenshots of payment alerts are not shown: the messages carry no year, and no statement in the case gives one."
 
