@@ -44,7 +44,7 @@
       "term": "negligence",
       "clauses": [
         {
-          "manifest": "dbs.debit_card_agreement.undated.json",
+          "manifest": "dbs.debit_card_agreement.2020-10-31.json",
           "clause_key": "dbs.debit_card_agreement/3",
           "text_sha256": "9c56016458cd0d8c10b5a363ddbee28d9b91260060af08d73164fdc67f1c3763"
         }
