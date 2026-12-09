@@ -402,26 +402,27 @@ the rows if any (they hold keys and dates only).
 Events: the commit of the live deploy and the branch each service deploys from (agent 1, 10 Dec, requirements 15.14:
 both live on `fee7dcbe`, which the release commit contains, both deploying from branch `main`; the five functions
 `run_fidrec_pack_v1` v19, `run_bank_pack_v1` v18, `bright-function` v55, `run_case_decision_v1` v23,
-`evidence_processed_v2` v27, already downloaded to `$Workunctions-before` with `functions-before.json`; their source
-commit could not be found, so those copies are the undo). **Stop** if Render or the function list shows anything else
-now. Then, for the five functions below, the version, the update time and `verify_jwt`, and a
-copy of each as deployed now (their source commit is not recorded, so the copy is the undo):
+`evidence_processed_v2` v27, already downloaded to `$Work\functions-before` with `functions-before.json`; their source
+commit could not be found, so those copies are the undo). Do not download them again: the folder is the undo and is
+not overwritten. Check that nothing has changed since:
 
 ```powershell
-supabase functions list --project-ref yqqkkftfddxuxmpxwbcj -o json | Set-Content "$Work\functions-before.json"
-New-Item -ItemType Directory -Force "$Work\functions-before" | Out-Null
-Push-Location "$Work\functions-before"
+if (-not (Test-Path "$Work\functions-before.json")) { throw "The saved function list is missing" }
+supabase functions list --project-ref yqqkkftfddxuxmpxwbcj -o json | Set-Content "$Work\functions-at-step-6.json"
+$before = Get-Content -Raw "$Work\functions-before.json" | ConvertFrom-Json
+$now    = Get-Content -Raw "$Work\functions-at-step-6.json" | ConvertFrom-Json
 foreach ($f in "run_fidrec_pack_v1", "run_bank_pack_v1", "evidence_processed_v2", "bright-function", "run_case_decision_v1") {
-  supabase functions download $f --project-ref yqqkkftfddxuxmpxwbcj
-  if ($LASTEXITCODE -ne 0) { "not downloaded: $f" }
+  $b = $before | Where-Object slug -eq $f; $n = $now | Where-Object slug -eq $f
+  "{0}: saved v{1}, now v{2}, verify_jwt {3}" -f $f, $b.version, $n.version, $n.verify_jwt
+  if (-not $b -or -not $n -or $b.version -ne $n.version) { throw "$f differs from the saved copy" }
+  if (-not (Get-ChildItem -Recurse "$Work\functions-before" | Where-Object { $_.FullName -match [Regex]::Escape($f) })) { throw "No saved copy of $f" }
 }
-Pop-Location
 ```
 
 If the list does not show `verify_jwt`, read it in the dashboard (Edge Functions → the function → its details,
 "Enforce JWT"). **Expected (as recorded for #121):** on for `run_bank_pack_v1` and `run_fidrec_pack_v1`, off for
-`bright-function`, `evidence_processed_v2` and `run_case_decision_v1`. **Stop** if it differs. **Report:** the commits,
-and each function's version, update time and `verify_jwt`.
+`bright-function`, `evidence_processed_v2` and `run_case_decision_v1`. **Stop** if it differs, or if the script throws. **Report:** the commits, and the five
+lines the script prints.
 
 **6.2 Deno type check (read-only, before any deploy).** Deploying a function does not type-check it, so it is done
 here, in the checkout, with Deno in Docker (`denoland/deno:2.1.4`):
