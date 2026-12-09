@@ -11,6 +11,7 @@ import {
 import { createStaticTermRequestSource, parseTermRequestRows } from '../../supabase/functions/_shared/facts/rules/institution-terms.ts'
 import {
   CLAUSE_KEYS,
+  type ClauseProvider,
   CONDUCT_TOPICS,
   type ConductLine,
   createFakeClauseProvider,
@@ -326,8 +327,39 @@ test('the institution\'s own terms line: defines, uses without defining, does no
   assert.equal(await last(row('defines', 'gross negligence')), "The institution's own terms in force on 12 September 2025 define 'grossly negligent' as set out in the definitions section.")
   assert.equal(await last(row('uses_undefined', 'gross negligence')), "The institution's own terms in force on 12 September 2025 use 'grossly negligent' without defining it.")
   assert.equal(await last(row('not_used', null)), "The institution's own terms in force on 12 September 2025 do not use the terms negligence, gross negligence or recklessness.")
-  assert.equal(await last(row('defines', 'negligence')), "The institution's own terms in force on 12 September 2025 use the term 'negligence'.")
   assert.equal(await last(undefined), "The institution's own terms in force on 12 September 2025 are not held for that date.")
+})
+
+// Elena, 9 Dec 2026: each recorded term prints only if it appears in the verified clause for that date; two that both
+// appear are named together; one that appears alone is named alone.
+test('the institution\'s own terms line names only the recorded terms the clause for that date uses', async () => {
+  const row = (term: string) =>
+    createStaticTermRequestSource(parseTermRequestRows([{
+      institution: 'example_bank_a', product: 'credit_card', purpose: 'fault_definition', document_key: 'examplebanka.card_terms',
+      selector: { tags: ['definition_gross_negligence'] }, term_outcome: 'uses_undefined', term,
+    }]))
+  const withText = (text: string): ClauseProvider => {
+    const swap = <T extends { clause_key: string; text_content: string } | null>(c: T): T =>
+      (c && c.clause_key === 'examplebanka.card_terms/12' ? { ...c, text_content: text } : c)
+    return {
+      ...fake,
+      getClauseAsOf: async (k, d) => swap(await fake.getClauseAsOf(k, d)),
+      getClausesByTag: async (tag, inst, d) => (await fake.getClausesByTag(tag, inst, d)).map(swap),
+    }
+  }
+  const last = async (term: string, text: string) => {
+    const t = texts(await createCustomerConductBuilder({ termRequests: row(term) })(input(cardOnlyCase, { provider: withText(text) })))
+    return t[t.length - 1]
+  }
+  const both = 'Synthetic clause. Losses from your negligence or recklessness are yours.'
+  const one = 'Synthetic clause. Losses from your negligence are yours.'
+  assert.equal(await last('negligence, recklessness', both), "The institution's own terms in force on 12 September 2025 use the terms 'negligence' and 'recklessness'.")
+  // One-term case: two recorded, one in this version's clause.
+  assert.equal(await last('negligence, recklessness', one), "The institution's own terms in force on 12 September 2025 use the term 'negligence'.")
+  // One term recorded, and in the clause.
+  assert.equal(await last('negligence', one), "The institution's own terms in force on 12 September 2025 use the term 'negligence'.")
+  // A recorded term the clause for that date does not use is not named.
+  assert.doesNotMatch(await last('recklessness', one), /own terms in force on 12 September 2025 use the term/)
 })
 
 test('no verdict wording, no gendered pronoun, and no line says the institution\'s label is right or wrong', async () => {
