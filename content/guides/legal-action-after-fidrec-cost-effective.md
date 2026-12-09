@@ -2,7 +2,7 @@
 title: "Legal action after FIDReC: how to keep the cost down"
 description: "Disagree with your FIDReC decision? How to check your case before you spend on lawyers, when the Small Claims Tribunals fit, what court involves, and where to find low-cost legal help."
 question: "I disagree with the FIDReC decision. Should I take legal action, and how do I keep the cost down?"
-answer: "Treat legal action as a last resort: it takes time and money, and FIDReC's adjudicator is usually a retired judge, an experienced lawyer or a skilled professional. First check whether your evidence shows something the decision did not deal with. If it does and your claim is S$20,000 or less, the Small Claims Tribunals are the low-cost route: no lawyers, small filing fees, but a two-year limit from the date of the loss. Above that, court claims are formal, and the losing side usually pays the other side's costs, so take a lawyer's advice first."
+answer: "Legal action takes time and money, and FIDReC's adjudicator is usually a retired judge, an experienced lawyer or a skilled professional. First check whether your evidence shows something the decision did not deal with. If it does and your claim is S$20,000 or less, the Small Claims Tribunals are the low-cost route: no lawyers, small filing fees, but a two-year limit from the date of the loss. Above that, court claims are formal, and the losing side usually pays the other side's costs, so take a lawyer's advice first."
 stage: fidrec
 reviewed_by: Elena Okhonko
 reviewed_on: 2026-12-09
@@ -31,13 +31,13 @@ status: published
 4. **Pick the route by the amount.** S$20,000 or less: the Small Claims Tribunals. Above that: the courts, where you will very likely need a lawyer.
 5. **Get low-cost advice before high-cost advice.** Free legal clinics and the Legal Aid Bureau first, then a paid lawyer if you still need one.
 
-## Treat legal action as a last resort
+## Before you take legal action
 
 Going to the Small Claims Tribunals or to court takes time and money. Before you start, it helps to know who decided your FIDReC case.
 
 FIDReC says its adjudicator is usually a retired judge, an experienced lawyer or a skilled professional. To join its panel, a person needs a degree in a field such as law, banking or finance, and at least 10 years' experience in or relating to the financial or legal industry in Singapore.
 
-So a FIDReC decision is not easy to overturn by argument alone. What changes an outcome is usually a fact: something your evidence shows that the adjudicator did not have, did not deal with, or that was not put to them clearly.
+So a tribunal or court is unlikely to reach a different result on the same facts and arguments alone. What changes an outcome is usually a fact: something your evidence shows that the adjudicator did not have, did not deal with, or that was not put to them clearly.
 
 If you reject the decision, FIDReC's rules leave you free to go to the Small Claims Tribunals or the courts. [What accepting or rejecting means](/guides/after-fidrec-accept-reject-next-steps)
 
@@ -47,13 +47,13 @@ In GuideBuoy's experience, an hour with an experienced lawyer can cost around S$
 
 1. **Run GuideBuoy's free evaluation**, if you have not used it yet. Give it your full story and your documents. It assesses your case neutrally against the SRF, the EUPG and the card rules.
 2. **Compare it with the Grounds of Decision.** Look for facts or documents the evaluation highlights that the adjudicator did not consider, or that you did not present clearly at FIDReC.
-3. **Decide on the result.** If the evaluation finds nothing new, a court or tribunal is likely to see the case the same way, and you save the cost. If it highlights facts or evidence that contradict the decision, a further claim may be worth considering.
+3. **Decide on the result.** If the evaluation finds nothing the decision did not deal with, weigh that before you spend on a further claim. If it highlights facts or evidence the decision did not deal with, you can raise them with a lawyer or a legal clinic.
 
 If you have run the evaluation and are still unsure, you can book a 30-minute call with Elena Okhonko, GuideBuoy's founder, for S$99. She has worked on FIDReC and Small Claims Tribunals claims. Email info@guidebuoyai.sg to book. GuideBuoy gives procedural guidance, not legal advice.
 
 ## Claims of S$20,000 or less: the Small Claims Tribunals
 
-If your evidence shows something the decision missed and your loss is S$20,000 or less, GuideBuoy suggests the Small Claims Tribunals (SCT). It is the court system's low-cost route for consumer disputes.
+If your loss is S$20,000 or less, the Small Claims Tribunals (SCT) are the court system's low-cost route for consumer disputes.
 
 - **No lawyers.** Lawyers are not allowed to represent parties at the SCT, so the bank cannot send one either. You present your own case.
 - **Low fees.** For an individual: S$10 for a claim up to S$5,000, S$20 up to S$10,000, and 1% of the amount claimed above that. There are no hearing fees.
@@ -77,7 +77,7 @@ This route is much more expensive, slower and harder to follow than the SCT. Tak
 
 - **Free legal clinics.** Community Legal Clinics at the Community Development Councils give free 20-minute consultations with a qualified lawyer, by appointment, for Singapore citizens and permanent residents. The lawyers do not represent anyone in court. [Pro Bono SG](https://www.probono.sg/get-legal-help/legal-guidance/) also runs free legal guidance appointments.
 - **The Legal Aid Bureau.** The [Legal Aid Bureau](https://lab.mlaw.gov.sg/) helps Singapore citizens and permanent residents living in Singapore. To be represented in court, you must pass both a means test, on your finances, and a merits test, on whether you have a reasonable case.
-- **A lawyer of your choice.** You can find a law practice through the [Legal Services Regulatory Authority](https://eservices.mlaw.gov.sg/lsra/lsra-home). Ask about the fee before the first meeting, and bring your documents in order so the time goes on your case. GuideBuoy plans to publish a list of verified, reputable lawyers in the Resources section of its website.
+- **A lawyer of your choice.** You can find a law practice through the [Legal Services Regulatory Authority](https://eservices.mlaw.gov.sg/lsra/lsra-home). Ask about the fee before the first meeting, and bring your documents in order so the time goes on your case.
 
 ## How GuideBuoy AI can help
 

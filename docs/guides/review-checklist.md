@@ -67,6 +67,9 @@ Added on 9 December:
   court documents through the Service Bureau, so the guide says a lawyer is very likely needed rather than required;
   the SCT's two-year limit runs from the event, usually the payment dates, not from FIDReC's decision.
 - Elena's own points kept as GuideBuoy's experience or plans: S$800 to S$1,000 an hour for an experienced lawyer; the
-  S$99 30-minute call with Elena, booked by email; a list of verified lawyers planned for Resources; SCT case
-  preparation planned for 2027.
+  S$99 30-minute call with Elena, booked by email; SCT case preparation planned for 2027.
 - **For Elena:** read guide 13 in full before it is released. It carries `reviewed_on: 2026-12-09`.
+- Elena's review (9 Dec), applied: the evaluation no longer predicts a court outcome or tells the reader not to sue;
+  the SCT is described, not recommended; a tribunal or court hears a fresh claim rather than overturning FIDReC; the
+  section and answer no longer say "treat legal action as a last resort" (now "Before you take legal action"); the
+  sentence on a list of verified lawyers is out until the list exists.
