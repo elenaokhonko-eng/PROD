@@ -518,3 +518,14 @@ The release and its settings stay as they are: switch on, commit `31340f7d`.
   - The spec now ticks each "These dates are correct." box.
   - The bank pack test is skipped on this path, inside the spec, so no further bank payment.
   - Attempt 2's output is kept in `step7-dbs-b-attempt2\`.
+- **Attempt 3, 16:3x to 16:42 UTC: stopped before paying, at the operator's own line check.** Health returned 200 on
+  `31340f7d`. Case `62df5ed2`. The bank pack test was skipped.
+  - Ticked: 2 Oct S$2,400, 2 Oct S$1,600, 3 Oct S$350, 3 Oct S$250. Both date questions ticked "These dates are
+    correct.".
+  - Free snapshot transactions: `confirmed`, 4 rows dated 2026-10-02, 2026-10-02, 2026-10-03, 2026-10-03. Every
+    payment has a date.
+  - The free evaluation's payments line prints "4 payments, S$4,600 in total, 2 to 3 Oct 2026". The script's literal
+    "2 Oct 2026" test, written before option (a), failed on the range, so the run stopped before paying.
+  - Output kept in `step7-dbs-b-attempt3\`.
+- Attempt 4 started about 16:47 UTC. The line check now accepts "2 Oct 2026" or "2 to N Oct 2026", and every snapshot
+  row must still be dated.
