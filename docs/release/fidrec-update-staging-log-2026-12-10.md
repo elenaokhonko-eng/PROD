@@ -576,3 +576,24 @@ before the gate runs, on my go, and 7.2 and 7.3 move to the patch."
   "version in force on" lines; the 3 Oct card lines follow from option (a)). It also reviewed the production plan at
   `db41e32d` and found it matches route R2, with no changes needed.
 - Next: switch off on staging in all three places, on Elena's go only.
+
+### Switch off on staging, 10 Dec 17:15 UTC (11 Dec 01:15 SGT), route R2
+
+Elena: "Go to switch staging off: set the Edge secret to false. I have set FIDREC_UPDATE_SECTIONS_ENABLED to false on
+both guidebuoy-staging-web and guidebuoy-staging-worker just now 1:10am both live again at 1:11am. Confirm the false
+digest and the commit, run the health check, wait one minute, and log it."
+
+- Render, set by Elena in the dashboard. From Render's records, both services are live on
+  `31340f7db3ff463ab9577688ad30cff3b95a6eed`, branch `release/fidrec-update-2026-12-09-b`:
+  - web live at 17:10:12 UTC (01:10:12 SGT);
+  - worker live at 17:10:23 UTC (01:10:23 SGT).
+  The operator cannot read Render's environment (403); Elena reports `false` on both.
+- Edge secret: `supabase secrets set FIDREC_UPDATE_SECTIONS_ENABLED=false` ran 17:15:11 to 17:15:16 UTC, exit 0.
+  `supabase secrets list` shows it with digest `fcbcf165908dd18a9e49f7ff27810176db8e9f63b4352213741664245224f8aa`,
+  which equals SHA-256 of `false`.
+- One minute after the last change (17:16:17 UTC): `/api/health/release` returned 200, commit `31340f7d`. Release
+  checkout clean.
+- **The switch is off in all three places.**
+- Before step 9, Elena reported: "the Supabase usage warning cleared after the upgrade and spending cap removal". The
+  OpenAI credit figure came through as the placeholder "[amount]", so it is not yet reported. Step 9's counted runs
+  wait for it.
