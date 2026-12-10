@@ -7,6 +7,12 @@ migrations go in one `db push`: see step 3). Agent 1 carries the steps out; the 
 release commit immediately before it is applied and checks each result. Settings appear by name only; keys and
 sign-ins are never shown or copied.
 
+**Route R2 (Elena, 11 Dec; requirements 15.11).** This release is `31340f7d` with steps 0 to 7 and the switch
+**off**: `FIDREC_UPDATE_SECTIONS_ENABLED` stays unset or `false` in all three places until the patch that follows this
+release. Step 8 waits for that patch. The staging gate's three counted runs and Elena's walkthrough are with the switch
+off, as production will be. Staging checks 7.2 and 7.3 move to the patch, which has its own three-run gate with the
+switch on.
+
 **Where production stands (from the records of 9 Dec; step 1 confirms each before anything changes):**
 - Web and worker on `af196a3` (#172, live 9 Dec 10:34 UTC).
 - Database: 46 migrations, the newest `20261128120000_fidrec_sold_upfront`. None of the update's eight.
@@ -35,7 +41,7 @@ downloaded functions stay there; only counts go into the requirements.
 1. **Staging is done.** Staging steps 1 to 10 are carried out and recorded, each result in the requirements, on
    `31340f7d`: the three counted gate runs (staging step 9) and Elena's signed-off walkthrough (staging step 10).
 2. **The gate.** The counted runs of the three-run rule (12.65) on `31340f7d`, against staging with the eight
-   migrations, the load and the switch on. The KI-1 Safari waiver applies as recorded: no retry.
+   migrations, the load and the switch **off** in all three places (route R2), as production will be. The KI-1 Safari waiver applies as recorded: no retry.
 3. **The corpus check (U-13) passed on staging** for the sections in the release, and staging's 4a gave `{12}`.
 4. **Settled before production:**
    - The two "terms not held" lines (15.11, accepted defect 3): approved by Elena on 9 Dec as placeholder wording
@@ -58,8 +64,8 @@ downloaded functions stay there; only counts go into the requirements.
    after the staging walkthrough. When the limit was reached on 6 Dec, both stopped.
 7. **The time.** A quiet hour, agreed with Elena, after production's nightly backup (as for staging step 3, which
    runs on 10 Dec after staging's nightly backup, on Elena's go). Steps 3 to 7 are done back to back in one sitting: the
-   migrations, the load, the functions, then web and worker, with the switch off throughout. The switch (step 8)
-   follows only when step 7's checks pass.
+   migrations, the load, the functions, then web and worker, with the switch off throughout. The switch stays off after
+   step 7: step 8 waits for the patch (route R2).
 
 | # | Action | Elena approves | How it is checked | How to undo |
 |---|---|---|---|---|
@@ -72,8 +78,8 @@ downloaded functions stay there; only counts go into the requirements.
 | 5 | **The corpus check (U-13) on production**, read only: `coverage.sql` written by `check-coverage.ts` at `31340f7d`, run with `psql` in Docker. | Running it. | `(0 rows)`, as on staging. Any row: stop; the switch stays off. | Nothing to undo. |
 | 6 | **Five Edge functions**, deployed from a clean checkout of `31340f7d`: `run_fidrec_pack_v1`, `run_bank_pack_v1`, `evidence_processed_v2`, `bright-function`, `run_case_decision_v1`. Between `b5a93f3` and `31340f7d` only these five import the changed shared code (checked 9 Dec). The others stay as they are. **Each keeps its `verify_jwt` setting** as recorded in step 1. Part B's step 1 found `run_bank_pack_v1` and `run_fidrec_pack_v1` with it on and the other three with it off, so: `supabase functions deploy <name> --project-ref ottnvtqltxinxasedbjp`, with `--no-verify-jwt` for `bright-function`, `evidence_processed_v2` and `run_case_decision_v1`. Packs being made at the time (step 1(f), counted again just before) finish first. Each function is deployed separately; the list (`supabase functions list -o json`) is saved before and after. **First, the staging runbook's 6.2 type check** on the checkout (run by the update's session): the error count of each must be exactly the accepted one, 0 for `run_fidrec_pack_v1`, `run_bank_pack_v1` and `bright-function`, 24 for `evidence_processed_v2`, 55 for `run_case_decision_v1` (accepted defect 7). **Stop** on any other count, higher or lower, or a failure with no count. | The deploy. | Each of the five shows a new version and updated time, with the same `verify_jwt` as before; the others are unchanged. Edge function log: no start-up error. **Expected difference, switch off:** from here both packs say "the institution" where they said "the bank" or "the Complainant's bank", and the bank pack's letter calls it "you" (W-12, `aa6aea0`, Elena's rule of 30 Nov, accepted for this release on 10 Dec, including "institution-account" where the model writes "bank-account"); not a stop. | Deploy the copies downloaded in step 1. Any not downloaded: from `b5a93f3`. |
 | 7 | **Web and worker on the merge commit** (Render: one deploy each, `guidebuoy-prod-web` and `guidebuoy-prod-worker`, by commit, with the guard that each is live on `af196a3` first). | The deploy. | Both live on the merge commit. **One minute after live:** `/api/health/live` 200 on `guidebuoyai.sg`; the home page, `/pricing` and `/faq` load. `/pricing` and `/faq` show the line about a pack that goes wrong that replaces the refunds line (`PACK_PROBLEMS_LINE`, approved by Elena 30 Nov); both packs are still offered. The crawl files are fresh (Cloudflare: purge if stale). Web and worker logs: no error at start. | Deploy `af196a3` to both. |
-| 8 | **The switch on.** `FIDREC_UPDATE_SECTIONS_ENABLED=true` in three places: as a production Edge secret (`supabase secrets set … --project-ref ottnvtqltxinxasedbjp`), and on `guidebuoy-prod-web` and `guidebuoy-prod-worker` in Render, each save redeploying the service. If Render refuses agent 1 setting them, Elena sets them in the dashboard (Elena, 9 Dec). | The switch. | **One minute after the last of the three is live:** the step 7 checks again; `supabase secrets list` shows the secret with the digest of `true` (`b5bea41b6c623f7c09f1bf24dcae58ebab3c0cdd90ad966bc43a45b44867e12b`); Elena confirms `true` on both Render services, both redeployed at the merge commit. (`pnpm check:env-set` fails while the switch is on, by design: not a check here.) Then step 9. | `false` in all three places, one minute's wait. Cases read with it on keep their fact checks and confirmed facts (switch readiness tests, 8 Dec). |
-| 9 | **No purchase on production for this release** (Elena, 10 Dec: "No purchase"). Instead, read-only production checks, gathered and reported together: (9a) the corpus counts of step 4, 42 verified versions, 45 approved statements, 6 confirmed term requests, 0 legacy not draft, 0 FSM-N13/N14 verified, and 27 rows by document; (9b) the corpus check (U-13) on production returning `(0 rows)`, as at step 5; (9c) the switch: the Edge secret with the digest of `true` (`b5bea41b6c623f7c09f1bf24dcae58ebab3c0cdd90ad966bc43a45b44867e12b`), and Elena's confirmation of `true` on both Render services; (9d) the five function versions and `verify_jwt`, as recorded after step 6. The main path, the OCBC or UOB case and the alerts-file case rest on staging checks 7.1, 7.2 and 7.3. | Her go for the reads. | Each as written; any difference: stop and report. | Nothing to undo. |
+| 8 | **Waits for the patch (route R2, Elena 11 Dec): not part of this release.** Kept for the patch's release. **The switch on.** `FIDREC_UPDATE_SECTIONS_ENABLED=true` in three places: as a production Edge secret (`supabase secrets set … --project-ref ottnvtqltxinxasedbjp`), and on `guidebuoy-prod-web` and `guidebuoy-prod-worker` in Render, each save redeploying the service. If Render refuses agent 1 setting them, Elena sets them in the dashboard (Elena, 9 Dec). | The switch. | **One minute after the last of the three is live:** the step 7 checks again; `supabase secrets list` shows the secret with the digest of `true` (`b5bea41b6c623f7c09f1bf24dcae58ebab3c0cdd90ad966bc43a45b44867e12b`); Elena confirms `true` on both Render services, both redeployed at the merge commit. (`pnpm check:env-set` fails while the switch is on, by design: not a check here.) Then step 9. | `false` in all three places, one minute's wait. Cases read with it on keep their fact checks and confirmed facts (switch readiness tests, 8 Dec). |
+| 9 | **No purchase on production for this release** (Elena, 10 Dec: "No purchase"). Instead, read-only production checks, gathered and reported together: (9a) the corpus counts of step 4, 42 verified versions, 45 approved statements, 6 confirmed term requests, 0 legacy not draft, 0 FSM-N13/N14 verified, and 27 rows by document; (9b) the corpus check (U-13) on production returning `(0 rows)`, as at step 5; (9c) the switch **off** (route R2): `supabase secrets list` shows no `FIDREC_UPDATE_SECTIONS_ENABLED`, or shows it with the digest of `false` (`fcbcf165…24f8aa`); Elena confirms it unset or `false` on both Render services; step 0's "unset or `false`" still holds, and `pnpm check:env-set` passes; (9d) the five function versions and `verify_jwt`, as recorded after step 6. With the switch off, the main path rests on staging step 6 (6.4 to 6.6, outputs unchanged with the switch off) and the gate's three counted runs with the switch off. Staging checks 7.1 to 7.3 belong to the patch; 7.1b (10 Dec) is recorded in the staging log. | Her go for the reads. | Each as written; any difference: stop and report. | Nothing to undo. |
 | 10 | **After release.** Five minutes after live, IndexNow for the pages that changed (`/pricing`, `/faq`): `node node_modules/tsx/dist/cli.mjs scripts/indexnow-submit.ts --from af196a3 --to <merge commit>`, dry run first. Purge the Cloudflare cache. Watch each sale (Stripe's email and the sales script); for each FIDReC pack sold, its `update_flags` and Elena's look at the pack. Watch the OpenAI limit. | Running IndexNow. Every read of production in this step. | IndexNow accepts the list; the pages show the new line when fetched. | Not applicable. |
 | 11 | **Record the release** in the requirements under a new 12.x or 15.x entry: each step's result, time and commit, counts only. | | | |
 
@@ -81,9 +87,12 @@ downloaded functions stay there; only counts go into the requirements.
 release. A release that changes how a pack is made may have one purchase for its main path, on Elena's go; every
 other case rests on the staging checks. Every release has the read-only production checks: here the corpus counts,
 the corpus check passing on production, the switch and the function versions, gathered in step 9. **This release has
-no purchase on production** (Elena, 10 Dec): the main path rests on staging check 7.1.
+no purchase on production** (Elena, 10 Dec): the main path rests on the staging checks with the switch off (step 6)
+and the gate.
 
-**Undo order, if the whole release has to come back:** the switch off in all three places (step 8), then web and worker to
+**Undo order, if the whole release has to come back:** first the switch confirmed off in all three places (the Edge
+secret unset or `false`, both Render services unset or `false`; under route R2 it is never turned on in this release,
+but it is checked and set off first if found on), then web and worker to
 `af196a3` (step 7), then the functions from step 1's copies (step 6). The loaded rows (step 4) and the eight migrations (step 3)
 are read by nothing once the switch is off, so they are left in place, as step 3's undo says; migrations are not
 reversed piece by piece. If the database itself must go back, it is restored from the backup of step 2a. The four
@@ -91,7 +100,7 @@ repaired document names are put back by the inverse `UPDATE`s only if Elena want
 
 **Settings that differ between staging and production for this release (names only).**
 - `FIDREC_UPDATE_SECTIONS_ENABLED`: on `guidebuoy-prod-web`, `guidebuoy-prod-worker` and as an Edge secret. The only
-  new setting the release reads in production.
+  new setting the release reads in production. Unset or `false` in all three places for this release (route R2).
 - `IP_DB_DATABASE_URL`, `IP_DB_DATA_DIR`: optional, for the IP database. Not set unless Elena decides on step 8 of
   the staging runbook for production too.
 - The other names new since `af196a3` (`FIDREC_UPDATE_TEST_DATABASE_URL`, `IP_DB_TEST_DATABASE_URL`,
