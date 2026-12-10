@@ -6,9 +6,14 @@ at `d13be445`. Release commit `31340f7db3ff463ab9577688ad30cff3b95a6eed` (`31340
 
 ## Elena's checks before the move (10 Dec)
 
-- Nightly staging backup: Elena, 10 Dec: "the nightly backup has run". The dashboard's date and time were not given.
-- Usage warning on the staging organisation: not given.
-- OpenAI limit left: not given.
+- Nightly staging backup: Elena, 10 Dec: "the nightly backup has run".
+- **Restore point for step 3** (Elena's dashboard screenshot, staging → Database → Backups → Scheduled backups):
+  latest **10 Dec 2026 11:58:28 UTC = 10 Dec 19:58:28 SGT**, physical. The one before it is 9 Dec 18:21:44 UTC = 10 Dec
+  02:21:44 SGT, the usual nightly time. Point in time is not enabled. Storage objects are not included. Nothing was
+  written to staging by this move before 3.3; every step above is read-only.
+- Usage warning on the staging organisation: the dashboard shows "EXCEEDING USAGE LIMITS" (which limit, and by how
+  much: Elena gives it before step 9). Supabase shows scheduled maintenance for 15 Dec, 22:15 to 23:15.
+- OpenAI limit left: Elena gives it before step 9.
 
 ## Setup — passed (10 Dec, SGT morning)
 
