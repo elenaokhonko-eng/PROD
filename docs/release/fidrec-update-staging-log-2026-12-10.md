@@ -113,4 +113,14 @@ Checked by the update session (10 Dec): matches the runbook's 3.3 and 3.4. The r
 the push (12:16:09 UTC). It asks Elena which limit "EXCEEDING USAGE LIMITS" is before her go for step 4, the first step
 that writes a lot of data: if it is database size or egress, Supabase could restrict the project during the load.
 
-## Step 4 — waiting for Elena's go
+## Staging compute resize, and 3.4 again — passed
+
+Elena (10 Dec) upgraded the staging project's compute size (`yqqkkftfddxuxmpxwbcj`); the resize finished and the project
+shows healthy ("yes staging is healthy now"). Usage warning after the resize: not given yet (Elena gives it before step 9).
+Production purchase: Elena, 10 Dec, final: no purchase; the production plan stays at `217b9aef`.
+
+Step 3.4's read-only checks re-run after the restart, rolled back: ledger exactly 13 rows (five `on staging`, all eight
+present); `regulatory_documents` 10, `regulatory_clauses` 175, `legacy_copied` 10, `not_draft` 0, `misspelt_keys_left` 0,
+`n06_wrong_title_left` 0, `n13_wrong_title_left` 0. Same as before the resize.
+
+## Step 4 — Elena's go (10 Dec): load, then 4a and step 5 without waiting; stop on any difference
