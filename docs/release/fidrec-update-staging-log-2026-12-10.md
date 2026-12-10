@@ -310,3 +310,23 @@ Corrected names (step 3) in the before-picture: the FIDReC pack cites `ABS MEDIA
 - Elena (10 Dec): web and worker set to `release/fidrec-update-2026-12-09-b` and deployed `31340f7d` in the dashboard.
   At 14:31:56 UTC Render showed both on the new branch with the `31340f7d` builds in progress and `fee7dcbe` still
   live; the operator waits for both to show live, then one minute.
+- Render (read by the operator): web live on `31340f7db3ff463ab9577688ad30cff3b95a6eed` at 14:33:50 UTC, worker at
+  14:32:36 UTC, both on branch `release/fidrec-update-2026-12-09-b`. Elena: "deployed succeeded".
+- One minute after, signed in (a throwaway Clerk test user, deleted): `/api/health/release` HTTP 200, `commitSha`
+  `31340f7db3ff463ab9577688ad30cff3b95a6eed`. No 503. Render's worker record shows the same commit.
+- The five functions, from the clean checkout, 14:35:31 to 14:36:07 UTC, each exit 0; full output of each in
+  `C:\guidebuoy-backups\fidrec-update-staging\step6.5-function-deploys\`:
+
+| Function | Before | After | verify_jwt |
+|---|---|---|---|
+| `run_bank_pack_v1` | v18 | v19 (14:35:35) | true, unchanged |
+| `run_fidrec_pack_v1` | v19 | v20 (14:35:42) | true, unchanged |
+| `bright-function` | v55 | v56 (14:35:49) | false, unchanged |
+| `evidence_processed_v2` | v27 | v28 (14:35:59) | false, unchanged |
+| `run_case_decision_v1` | v23 | v24 (14:36:07) | false, unchanged |
+
+  The other five functions unchanged (`backfill_embeddings_v1` v19, `run_case_extract_v4` v27, `url_catalogue` v18,
+  `run_report_selfserve_v1` v21, `ai_model_health_v1` v10). Edge function logs: not readable by the operator (the log
+  tool is refused); 6.6 exercises the five. Checkout still clean.
+
+**6.5 passed.** 6.6 starts one minute after the last function deploy (14:37:10 UTC).
