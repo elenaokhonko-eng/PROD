@@ -444,7 +444,7 @@ each one. The two queries above (flag dates and clause counts; the transactions 
 | Source | S$2,400 | S$1,600 | S$350 | S$250 |
 |---|---|---|---|---|
 | Story typed (same text as step 6, bank name only changed) | 2 Oct 2026 | 2 Oct 2026 | 2 Oct 2026 | 2 Oct 2026 |
-| Made-up DBS statement uploaded (`synthetic-DBS-bank-statement-oct-2026.pdf`) | 02 Oct 2026 | 02 Oct 2026 | not on this statement (card) | not on this statement (card) |
+| Made-up DBS statement uploaded (`synthetic-DBS\02-bank-statement-oct-2026.pdf`) | 02 Oct 2026 | 02 Oct 2026 | not on this statement (card) | not on this statement (card) |
 | Stored transactions fact, free and fidrec snapshots (`confirmed`) | NULL | NULL | NULL | NULL |
 | FIDReC pack as printed | Not known | Not known | Not known | Not known |
 | Step 6 after case `1f6ef0cb`, stored fact (for comparison) | 2026-10-02 | 2026-10-02 | 2026-10-02 | 2026-10-02 |
