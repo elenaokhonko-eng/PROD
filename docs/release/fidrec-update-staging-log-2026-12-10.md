@@ -403,16 +403,15 @@ names it too.
 - Health before 7.1 (15:37:35 UTC): `/api/health/release` 200, commit `31340f7d`. Release checkout clean before and after.
 - Run 15:37:54 to 15:44:44 UTC: 2 of 2 Playwright tests passed (free evaluation, FIDReC pack S$188 in Stripe test mode,
   bank pack S$18 in test mode). Throwaway Clerk test user deleted after. Case id `6d2258c9-6187-46af-9db3-4edce49f87cd`.
-  Outputs in `C:\guidebuoy-backupsidrec-update-staging\step7-dbs\`.
+  Outputs in `C:\guidebuoy-backups\fidrec-update-staging\step7-dbs\`.
 - Bank name as printed: DBS Bank.
 - The update's sections print: "The institution's duties and what the records show", "MAS notices",
   "Industry codes, announced measures and MAS's stated positions", "Card scheme rules ...", and others.
 - **Difference 1, flags.** Expected 0. Got `has_sections = t`, **24 flags**:
-  - 21 `clause_not_held`: 18 in `duty_time_checks` (`mas.srf/4.2.1`-`4.2.5`, `7.3`, `7.5`, `7.9`, `7.10`;
+  - 22 `clause_not_held`: 18 in `duty_time_checks` (`mas.srf/4.2.1`-`4.2.5`, `7.3`, `7.5`, `7.9`, `7.10`;
     `mas.eupg/3.14`, `4.7`, `4.9`, `4.10`, `4.14`, `4.21`, `4.25`, `4.26`, `7.7`), 1 in `mas_notice_comparison`
     (`mas.fsm-n05/9`), 3 in `industry_practice_comparison` (`mas.media_2022_01_digital_banking/3(c)`,
-    `abs.media_2025_02_card_provisioning/para4.verification`, `.../para4.removal`). That is 22 keys; the query counts 24
-    rows in total with the 2 below.
+    `abs.media_2025_02_card_provisioning/para4.verification`, `.../para4.removal`).
   - 2 `statement_under_review` in `mas_notice_comparison`: `bridge.mas_requirement`, `bridge.mas_requirement.cards`.
 - **Difference 2, the pack text.** "Applicable Standard: The text of paragraph ... is not available in this pack." is
   printed 7 times (SRF, EUPG and FSM-N05 paragraphs). No "What each framework says about customer fault" section and no
