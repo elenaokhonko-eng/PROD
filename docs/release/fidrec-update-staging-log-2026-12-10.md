@@ -617,9 +617,9 @@ rules. Report each run with its number."
   - Certificate: Elena's `prod-ca-2021.crt` (CN=Supabase Root 2021 CA, valid to 2031-04-26).
   - CI identities: Elena gave four `gb.demo…` IDs created 3 Dec, without labels. None of them owns a seeded case. A
     read-only staging read showed the 8 Dec seed's three identities, all created 2 Nov:
-    - `userA` = `user_3JECfINpCo6cK3oxDMrcERHYWLi` (36 seeded cases);
-    - `userB` = `user_3JEClGEUuRR7REpfaOJ8AlFwN1s` (1 case, plus the helper row the seeder gives only to userB);
-    - `deletionUser` = `user_3JECmou8aTCXOS9tTyhMG6cYrbP` (1 case).
+    - `userA`: 36 seeded cases;
+    - `userB`: 1 case, plus the helper row the seeder gives only to userB;
+    - `deletionUser`: 1 case.
     These are used.
   - Dry run 17:45:43 to 17:47:11 UTC: "Dry run (rolled back): 38 synthetic cases for userA, userB and deletionUser."
     Exit 0.
@@ -646,3 +646,8 @@ rules. Report each run with its number."
 - OpenAI credit, recorded before run 2. Elena: "credit is good for OpenAI". Her message read "OpenAI credit left:
   [amount], read at [time]", with the figure and time not filled in. Her instruction: if it falls below what runs 2 and
   3 and her walkthrough need, stop and tell her before starting a run.
+- Gate accounts (Elena, 11 Dec): "The three accounts from 2 November are the gate's CI test accounts; run 1 stands. The
+  four from 3 December (gb.demo…) are my demo accounts and are not used by the gate. Record this so the next refresh
+  uses the same three." The refresh uses the three CI test accounts from 2 Nov, as in
+  `CLERK_RECONCILIATION_USER_ALLOWLIST_JSON` (userA, userB, deletionUser). Refreshes for runs 2 and 3 use the same
+  three. The log names roles only; the allowlist secret holds the Clerk IDs.
