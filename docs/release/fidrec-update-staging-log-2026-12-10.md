@@ -597,3 +597,31 @@ digest and the commit, run the health check, wait one minute, and log it."
 - Before step 9, Elena reported: "the Supabase usage warning cleared after the upgrade and spending cap removal". The
   OpenAI credit figure came through as the placeholder "[amount]", so it is not yet reported. Step 9's counted runs
   wait for it.
+
+## Step 9. Three counted gate runs, switch off (route R2)
+
+Elena: "Then go for step 9: three counted runs on 31340f7d with the switch off, at most six attempts, under the gate
+rules. Report each run with its number."
+
+**Preconditions.**
+- OpenAI remaining limit, Elena's reading: "OpenAI credit was updated by me and its more than enough now, read from the
+  dashboard at a few hours ago." No figure given.
+- Supabase: "the Supabase usage warning cleared after the upgrade and spending cap removal" (Elena).
+- Key check, method approved by Elena: the signed-in `/api/health/release`. It runs the app's model probes and calls
+  `ai_model_health_v1` for the Edge side, and returns 503 if any check fails, so one 200 covers both. Recorded before
+  each run.
+- Test sign-in sessions (`HARBOR_AUTH_STORAGE_STATE_*`, harbor-preview) were last set 2026-12-07 03:23 UTC, about
+  3.6 days old: within Clerk's about seven days.
+- Fixture refresh, per release-operations.md:
+  - Connection: the staging connection from `.env.staging.local` with `sslmode=verify-full`.
+  - Certificate: Elena's `prod-ca-2021.crt` (CN=Supabase Root 2021 CA, valid to 2031-04-26).
+  - CI identities: Elena gave four `gb.demo…` IDs created 3 Dec, without labels. None of them owns a seeded case. A
+    read-only staging read showed the 8 Dec seed's three identities, all created 2 Nov:
+    - `userA` = `user_3JECfINpCo6cK3oxDMrcERHYWLi` (36 seeded cases);
+    - `userB` = `user_3JEClGEUuRR7REpfaOJ8AlFwN1s` (1 case, plus the helper row the seeder gives only to userB);
+    - `deletionUser` = `user_3JECmou8aTCXOS9tTyhMG6cYrbP` (1 case).
+    These are used.
+  - Dry run 17:45:43 to 17:47:11 UTC: "Dry run (rolled back): 38 synthetic cases for userA, userB and deletionUser."
+    Exit 0.
+- Elena: "u can set them yourself": the operator updates `HARBOR_STATE_CASES_JSON` and `HARBOR_RELEASE_FIXTURES_JSON`
+  (env `harbor-preview`) after each applied refresh, without displaying them.
