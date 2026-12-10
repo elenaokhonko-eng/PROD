@@ -168,4 +168,52 @@ stand; 4.1 is not re-run. Expected: the first seed changes institutions and stat
 the load resumes at file 3. `fidrec-update-staging-needs.md` section 5 is wrong on one point: the seed does load the
 DBS term requests, on the run after the loads. The production plan's step 4 is corrected to the same order.
 
-Waiting for Elena's go to resume 4.2 in this order.
+Runbook corrected by the update session on Elena's word at `2c0a3911`.
+
+### 4.2 resumed — passed
+
+Elena's go (10 Dec): "Go to resume step 4 in the corrected order: the seed, the 40 remaining load files from file 3,
+the seed again, the confirmations, then the 4.3 checks. Then 4a and step 5 without waiting for me." From now on each
+file's full output, error included, is kept: `C:\guidebuoy-backups\fidrec-update-staging\step4.2-outputs\` (one file per step, 43 files).
+
+12:46:33 to 12:48:18 UTC, 43 files, every one exit 0; no `ERROR` line in any output.
+
+| # | File | Result |
+|---|---|---|
+| 1 | `seed.sql` | institutions 25, statements 45 (drafts), rule citations 50, term requests 0 changed |
+| 2–41 | load files 3 to 42 | each a draft; rows changed and clauses as the per-file outputs show |
+| 42 | `seed.sql` again | institutions 0, statements 0, rule citations 0, term requests 6 changed |
+| 43 | `confirm.sql` | 180 lines, ends `COMMIT` |
+
+Load files 3 to 42, clauses: `dbs.accounts` 103, 101, 102, 103, 103, 101; `dbs.credit_card_agreement` 20, 20, 20;
+`dbs.debit_card_agreement` 22; `dbs.electronic_services` 11, 11; `dbs.wallet_provisioning` 6, 6; `fidrec.tor` 6;
+`mas.eupg` 138; `mas.fsm-n05` 22; `mas.fsm-n06` 25; `mas.fsm-n07` 16; `mas.fsm-n08` 18;
+`mas.media_2022_01_digital_banking` 22; `mas.media_2022_06_digital_banking` 20; `mas.media_2024_07_otp_login` 6;
+`mas.media_2024_09_singpass_face_verification` 6; `mas.reply.20250107` 11; `mas.reply.20260113` 7;
+`mas.reply.20260203` 12; `mas.srf_consultation` 1; `mas.srf_response` 16; `mas.srf` 89; `mas.srf.workflow` 8; `mas.trm` 35;
+`mastercard.chargeback_guide` 14, 14, 14; `visa.core_rules` 33, 33, 33, 33, 33. With the two ABS files (11, 9): 42 versions.
+
+### 4.3 Checks — passed
+
+Read-only, rolled back.
+
+| verified_versions | approved_statements | confirmed_term_requests | legacy_not_draft | n13_n14_verified |
+|---|---|---|---|---|
+| 42 | 45 | 6 | 0 | 0 |
+
+By document, 27 rows: `dbs.accounts` 6, `dbs.credit_card_agreement` 3, `visa.core_rules` 5, `mastercard.chargeback_guide` 3,
+`dbs.electronic_services` 2, `dbs.wallet_provisioning` 2, and 1 for each of the other 21. As expected.
+
+### 4a. The soft-token delay — passed
+
+One row: `19 January 2022`, `hour_figures` = `{12}`.
+
+## Step 5 — the corpus check (U-13) — passed
+
+`check-coverage.ts --sql-out coverage.sql` exit 0 (SHA-256 `71e9df6fec5c31b3bcef69a3ac845d6e7a53a9e67c66bdc06ab0f9e575efa1ad`);
+applied with psql in Docker, exit 0: **(0 rows)**. Output kept in `C:\guidebuoy-backups\fidrec-update-staging\step5-output.txt`.
+Checkout still clean.
+
+## Step 6 — waiting for Elena's go
+
+The switch is off.
