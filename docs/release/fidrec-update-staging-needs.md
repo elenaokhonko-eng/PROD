@@ -56,10 +56,11 @@ After the migrations.
 
 | Step | What | Notes |
 |---|---|---|
-| 1 | Institutions, statement drafts and rule citations, without confirming yet | `scripts/standards/seed.ts --no-confirm --sql-out`. **First:** bank documents are refused until their institution exists. It does not load bank term requests |
+| 1 | Institutions, statement drafts and rule citations | `scripts/standards/seed.ts --sql-out`, applied before any document. **First:** bank documents are refused until their institution exists. On this first run it inserts no bank term requests, because their documents are not loaded yet. With `--sql-out` and no `--psql` the file is the same with or without `--no-confirm` |
 | 2 | Standards documents: 69 manifests, as drafts | `scripts/standards/load.ts ... --sql-out`. All 69 source files are present in `C:\guidebuoy-backups\standards-sources`, and all loaded into a local database on 30 Nov |
-| 3 | Your recorded confirmations | `scripts/standards/confirm.ts --sql-out` |
-| 4 | IP database | `C:\guidebuoy-backups\ip-data\2026-11\build\` (`ip-db.csv`, `ip-db.meta.json`). December's edition is due from 1 Dec |
+| 3 | Bank term requests | The same `seed.sql` applied again. It inserts a bank term request (DBS only, approval C-2; none marked not in use) only once its document is loaded, so this run is the one that adds them. Without it, step 4 stops with `term request ... is not loaded` |
+| 4 | Your recorded confirmations | `scripts/standards/confirm.ts --sql-out` |
+| 5 | IP database | `C:\guidebuoy-backups\ip-data\2026-11\build\` (`ip-db.csv`, `ip-db.meta.json`). December's edition is due from 1 Dec |
 
 No embeddings are needed: the "Standards" by retrieval section prints nothing today.
 
