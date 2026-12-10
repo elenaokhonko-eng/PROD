@@ -625,3 +625,14 @@ rules. Report each run with its number."
     Exit 0.
 - Elena: "u can set them yourself": the operator updates `HARBOR_STATE_CASES_JSON` and `HARBOR_RELEASE_FIXTURES_JSON`
   (env `harbor-preview`) after each applied refresh, without displaying them.
+- Applied refresh, 17:47:52 to 17:49:15 UTC: "Seeded 38 synthetic cases for userA, userB and deletionUser." Exit 0.
+  Fixture secrets set from the written files, not displayed:
+  - `HARBOR_STATE_CASES_JSON` at 17:49:17Z, file sha256 `b958041978f7...`;
+  - `HARBOR_RELEASE_FIXTURES_JSON` at 17:49:18Z, file sha256 `cbd11a8c05c6...`.
+  Seed logs in `C:\guidebuoy-backups\fidrec-update-staging\seed\`.
+
+**Run 1** (attempt 1)
+- Key check 17:49:26 to 17:49:42 UTC: `/api/health/release`, signed in, returned 200 on `31340f7d` (app and Edge model
+  checks).
+- Release branch head: `31340f7d`.
+- Run ID `48608867430`, dispatched 17:49:45 UTC, `headSha` `31340f7db3ff463ab9577688ad30cff3b95a6eed`. Result: pending.
