@@ -499,3 +499,15 @@ The release and its settings stay as they are: switch on, commit `31340f7d`.
 - Attempt 2 started about 16:08 UTC.
   - Fix: click each box and wait until it shows ticked.
   - Filter: the FIDReC test only.
+- **Attempt 2, about 16:05 to 16:10 UTC: stopped at the free confirm, before any FIDReC payment.** Health returned 200 on
+  `31340f7d`. Case `65400ff4`.
+  - Ticked: 2 Oct 2026 S$2,400; 2 Oct 2026 S$1,600; 3 Oct 2026 S$350; 3 Oct 2026 S$250.
+  - The page then asked 2 date checks, each with "These dates are correct." unticked:
+    - "Your payments are dated 2 Oct 2026 to 3 Oct 2026. You told us you found out on 2 Oct 2026. Please confirm the
+      dates."
+    - the same for "you told your bank on 2 Oct 2026".
+  - The confirm button stayed disabled. The 3 Oct comes from the card statement's posting date.
+  - The pre-payment check was not reached.
+  - The test filter again did not apply. The bank pack test ran and passed: a second S$18 Stripe test-mode payment
+    tonight. Its Clerk test user was deleted.
+  - Stopped; waiting for Elena: tick "These dates are correct." (keep 3 Oct for the card rows) or "Change" them to 2 Oct.
