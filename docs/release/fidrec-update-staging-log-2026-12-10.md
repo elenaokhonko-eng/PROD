@@ -392,3 +392,8 @@ names it too.
 - **Edge secret:** `supabase secrets set FIDREC_UPDATE_SECTIONS_ENABLED=true`, 15:10:52 UTC, exit 0; listed with digest
   `b5bea41b6c623f7c09f1bf24dcae58ebab3c0cdd90ad966bc43a45b44867e12b` (`true`).
 - Render web and worker: Elena sets `true` in the dashboard.
+- Render, set by Elena in the dashboard (her message: "saved at 11;32 ... worker at 11:33"; those times match neither
+  UTC nor SGT, so Render's own times are recorded): worker redeploy (`service_updated`) at `31340f7d` live 15:34:18 UTC
+  = 23:34:18 SGT; web redeploy at `31340f7d` live 15:36:30 UTC = 23:36:30 SGT. The operator cannot read Render's
+  environment (403); Elena reports `true` on both.
+- **The switch is on in all three places.** Checks start one minute after the web went live (15:37:31 UTC).
