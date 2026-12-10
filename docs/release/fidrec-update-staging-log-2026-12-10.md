@@ -423,3 +423,13 @@ names it too.
   `get_clause_as_of_v1('mas.eupg/4.7')` = 1, `get_statement_as_of_v1('bridge.mas_requirement')` = 1. `mas.srf` versions:
   draft from 2024-12-16, verified from 2024-12-16. On this reading the corpus answers and the pack looked up the
   clauses with no date. Not yet confirmed by gb-assess-0a.
+- Cause, found by gb-assess-0a: the flag's date field is `onDate`, so the empty dates are genuine. Case
+  `6d2258c9` has no payment dates: the pack's four payment rows print "Not known", where step 6 printed "2 Oct 2026".
+  With no payment date, the duty checks look clauses up with no date, flag `clause_not_held` and print "not available".
+- Second read-only check (nothing changed, nothing re-run): the transactions fact in `case_fact_snapshots`, compared with
+  step 6's after case `1f6ef0cb`:
+  - step 6 after: `confirmed`, 4 rows, all dated 2026-10-02, at the free and fidrec stages;
+  - 7.1: `confirmed`, 4 rows, all dates NULL, at both stages, with the same amounts.
+- The story and the typed answers were the same as in step 6 (bank name only). The uploaded documents were the DBS copies,
+  not the Kallang ones. 7.1 therefore did not test the main path. gb-assess-0a is putting a rerun and the undated-payment
+  reading to Elena.
