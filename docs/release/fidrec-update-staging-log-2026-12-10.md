@@ -330,3 +330,36 @@ Corrected names (step 3) in the before-picture: the FIDReC pack cites `ABS MEDIA
   tool is refused); 6.6 exercises the five. Checkout still clean.
 
 **6.5 passed.** 6.6 starts one minute after the last function deploy (14:37:10 UTC).
+
+### 6.6 After-picture, switch off — **STOPPED: sections and headings match; some fixed wording differs**
+
+Same flow as 6.4 on two new throwaway Clerk test users (deleted), the same documents (hashes as in 6.4), story and
+answers (Elena's decision above). 14:37:11 to 14:43:45 UTC, both cases passed; Stripe test mode confirmed before both
+payments (`cs_test_`, badge). Outputs, text, headings and diffs in `C:\guidebuoy-backups\fidrec-update-staging\after\`.
+
+| Output | Pages before / after | Section headings | Corrected names |
+|---|---|---|---|
+| Free evaluation | 3 / 3 | identical, 12, same order | none cited |
+| Bank pack | 3 / 3 | identical, 9, same order | none cited |
+| FIDReC pack | 5 / 5 | identical, 15, same order | ABS 2025 media release cited with the corrected key (one bracket); FSM-N08 not cited |
+
+No new section or heading. Most differences are the wording the model writes (allowed). **But fixed wording changed
+in both packs, with the switch off:**
+
+- "the Complainant's bank assesses which rules apply" → "the institution assesses which rules apply"; in the SRF
+  and EUPG lines, "the bank" → "the institution" (How the rules may apply, both packs).
+- Bank pack: "I reported the scam to the bank" → "I reported the scam to you" (Timeline); evidence lines
+  "Whether the Complainant told the bank" → "told the institution", "The bank's case reference" → "The
+  institution's case reference".
+- FIDReC pack: "a letter or email from the bank" → "from the institution" (Evidence index).
+
+Source: commit `aa6aea0` (30 Nov, "Packs say 'the institution'; the bank letter speaks to it as 'you'; W-12"; the rule
+in the approvals file under W-12/W-13b). It is in `31340f7d`, not in production's `af196a3` nor staging's former
+`fee7dcbe`, and it is not behind the switch. The runbook's 6.6 does not list it.
+
+Also seen, model-written: the FIDReC pack's duties section now says "For the institution-account payments" (before:
+"For the bank account payments"); the heading "Bank account payments (S$4,000)" is unchanged. Not fixed text (no such
+string in the code); likely the prompt's "say the institution" rule applied to "bank account".
+
+Stopped here; nothing undone. Elena decides whether the W-12 wording is accepted as part of this release with the
+switch off, and whether "institution-account" needs anything. Step 7 waits.
