@@ -397,3 +397,25 @@ names it too.
   = 23:34:18 SGT; web redeploy at `31340f7d` live 15:36:30 UTC = 23:36:30 SGT. The operator cannot read Render's
   environment (403); Elena reports `true` on both.
 - **The switch is on in all three places.** Checks start one minute after the web went live (15:37:31 UTC).
+
+### 7.1 DBS case: STOPPED on a difference
+
+- Health before 7.1 (15:37:35 UTC): `/api/health/release` 200, commit `31340f7d`. Release checkout clean before and after.
+- Run 15:37:54 to 15:44:44 UTC: 2 of 2 Playwright tests passed (free evaluation, FIDReC pack S$188 in Stripe test mode,
+  bank pack S$18 in test mode). Throwaway Clerk test user deleted after. Case id `6d2258c9-6187-46af-9db3-4edce49f87cd`.
+  Outputs in `C:\guidebuoy-backupsidrec-update-staging\step7-dbs\`.
+- Bank name as printed: DBS Bank.
+- The update's sections print: "The institution's duties and what the records show", "MAS notices",
+  "Industry codes, announced measures and MAS's stated positions", "Card scheme rules ...", and others.
+- **Difference 1, flags.** Expected 0. Got `has_sections = t`, **24 flags**:
+  - 21 `clause_not_held`: 18 in `duty_time_checks` (`mas.srf/4.2.1`-`4.2.5`, `7.3`, `7.5`, `7.9`, `7.10`;
+    `mas.eupg/3.14`, `4.7`, `4.9`, `4.10`, `4.14`, `4.21`, `4.25`, `4.26`, `7.7`), 1 in `mas_notice_comparison`
+    (`mas.fsm-n05/9`), 3 in `industry_practice_comparison` (`mas.media_2022_01_digital_banking/3(c)`,
+    `abs.media_2025_02_card_provisioning/para4.verification`, `.../para4.removal`). That is 22 keys; the query counts 24
+    rows in total with the 2 below.
+  - 2 `statement_under_review` in `mas_notice_comparison`: `bridge.mas_requirement`, `bridge.mas_requirement.cards`.
+- **Difference 2, the pack text.** "Applicable Standard: The text of paragraph ... is not available in this pack." is
+  printed 7 times (SRF, EUPG and FSM-N05 paragraphs). No "What each framework says about customer fault" section and no
+  "version in force on" line: the DBS/POSB terms are not quoted. No "not held" line (0 in all three PDFs).
+- Per Elena's rule, nothing more was changed and nothing undone. The switch stays on in all three places.
+  7.2 and 7.3 not run.
