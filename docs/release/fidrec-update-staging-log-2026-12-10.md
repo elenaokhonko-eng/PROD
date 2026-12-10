@@ -636,3 +636,13 @@ rules. Report each run with its number."
   checks).
 - Release branch head: `31340f7d`.
 - Run ID `48608867430`, dispatched 17:49:45 UTC, `headSha` `31340f7db3ff463ab9577688ad30cff3b95a6eed`. Result: pending.
+- Elena, 11 Dec, during run 1:
+  - "Confirmed: the three 2 November accounts are the gate's test accounts."
+  - Fixture secrets: "You may set HARBOR_STATE_CASES_JSON and HARBOR_RELEASE_FIXTURES_JSON yourself after each refresh,
+    with the documented upload that never displays them. Only these two; any other secret comes to me. Log each by name
+    and time, never its value."
+  - "In future, if what you find differs from what I told you, ask before going ahead." The operator used the 2 Nov
+    accounts and started run 1 before asking. Noted; from now on, ask first.
+- OpenAI credit, recorded before run 2. Elena: "credit is good for OpenAI". Her message read "OpenAI credit left:
+  [amount], read at [time]", with the figure and time not filled in. Her instruction: if it falls below what runs 2 and
+  3 and her walkthrough need, stop and tell her before starting a run.
