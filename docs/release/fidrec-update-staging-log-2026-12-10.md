@@ -369,3 +369,15 @@ The update session confirms the reading of `aa6aea0`: Elena's W-12 change of 30 
 
 Stopped here; nothing undone. Elena decides whether the W-12 wording is accepted as part of this release with the
 switch off, and whether "institution-account" needs anything. Step 7 waits.
+
+**Elena's decisions (10 Dec):**
+- "The W-12 'the institution' wording is accepted as part of this release, with the switch off. It is my rule of 30
+  November. Add it to the runbook's 6.6 as an expected difference." (The runbook is the update session's file; it adds
+  the line.)
+- "'institution-account' is accepted. The code is doing what I asked: it replaces 'the bank' with 'the institution'
+  in the pack. No fix is planned."
+- "Step 6 is complete. Go on to step 7."
+
+**6.6 passed, with the W-12 wording as an expected difference. Step 6 complete.**
+
+## Step 7 — the switch on (Elena's go, 10 Dec)
