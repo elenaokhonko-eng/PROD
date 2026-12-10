@@ -665,3 +665,21 @@ failure.**
 - Log and artifacts saved in `C:\guidebuoy-backups\gate-artifacts\48608867430\`.
 - Classification under 12.65 is with gb-assess-0a. A run whose only failure is the 0 px window counts as clean only if
   the interrupted test passes in another run of the series. Run 2 waits for the verdict.
+- gb-assess-0a's verdict on run 1: the 0 px window kind under 12.65. The error reads "element is outside of the
+  viewport" with `viewport` 0, the same picture as `47781300635`.
+  - Condition (b) is met: no test went unrun ("did not run" 0, "interrupted" 0; 111 skipped of 264, the usual
+    layout); #168 passed.
+  - Condition (a) is open.
+  - **Run 1 counts once `:127 [chromium-1440]` passes in run 2 or 3.**
+  - Attempts used: 1 of 6.
+- Run 1's artifacts (screenshot, video, trace) are saved in `C:\guidebuoy-backups\gate-artifacts\48608867430\`.
+
+**Run 2** (attempt 2)
+- Refresh with the same three CI test accounts:
+  - dry run 18:47:37 to 18:49:00 UTC: 38 cases, rolled back, exit 0;
+  - apply 18:49:01 to 18:50:24 UTC: "Seeded 38 synthetic cases", exit 0.
+- Fixture secrets set, values not displayed: `HARBOR_STATE_CASES_JSON` at 18:50:25Z, `HARBOR_RELEASE_FIXTURES_JSON` at
+  18:50:26Z.
+- Key check 18:50:32 to 18:50:48 UTC: `/api/health/release`, signed in, returned 200 on `31340f7d`.
+- Release branch head: `31340f7d`.
+- Run ID `48621050791`, dispatched 18:50:52 UTC, `headSha` `31340f7db3ff463ab9577688ad30cff3b95a6eed`. Result: pending.
