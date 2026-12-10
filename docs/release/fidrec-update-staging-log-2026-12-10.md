@@ -651,3 +651,17 @@ rules. Report each run with its number."
   uses the same three." The refresh uses the three CI test accounts from 2 Nov, as in
   `CLERK_RECONCILIATION_USER_ALLOWLIST_JSON` (userA, userB, deletionUser). Refreshes for runs 2 and 3 use the same
   three. The log names roles only; the allowlist secret holds the Clerk IDs.
+
+**Run 1 result** (attempt 1): ID `48608867430`, `headSha` `31340f7d`, 17:49:44 to 18:43:06 UTC. **Conclusion:
+failure.**
+- 7 of 8 jobs succeeded: Frozen install; Playwright public UI; Playwright synthetic provider; Playwright public UI
+  (Linux); Migration apply, lint, and Pattern C RLS; TypeScript, build, and contracts; Playwright preview handshakes.
+- Failed: "Playwright authenticated and provider-delivered", with 1 failed, 152 passed, 111 skipped. The one failure:
+  - `[chromium-1440] paid-pack-journeys.spec.ts:127` "the free evaluation, then the FIDReC pack" (2.2 min).
+  - `locator.click: Timeout 30000ms exceeded` on "Prepare my FIDReC case", after going back from Stripe.
+  - The test's own diagnostic: `{"node":"S1-Tier0Draft","scrollY":7212,"viewport":0,"page":7212,"buttons":[-662]}`.
+    `viewport` is `window.innerHeight`: **0**, the 0 px window.
+  - No other test failed. The next test in the file ("the FIDReC pack bought first …") passed on chromium-1440.
+- Log and artifacts saved in `C:\guidebuoy-backups\gate-artifacts\48608867430\`.
+- Classification under 12.65 is with gb-assess-0a. A run whose only failure is the 0 px window counts as clean only if
+  the interrupted test passes in another run of the series. Run 2 waits for the verdict.
