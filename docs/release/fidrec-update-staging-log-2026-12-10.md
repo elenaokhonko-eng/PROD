@@ -131,7 +131,7 @@ In the checkout (touches no database). `load.ts` with the runbook's 42 manifests
 42 files. `seed.ts --sql-out seed.sql`: exit 0. `confirm.ts --require-ready --sql-out confirm.sql`: exit 0, 93 `READY`,
 20 `NOT IN USE`, no `WAIT`, `ERROR` or `STALE`; its last 25 lines are statement and term-request keys only (5 `READY`
 Visa statements, 18 `NOT IN USE` DBS term requests, 2 `NOT IN USE` Visa statements). Checkout still clean. SHA-256 of
-the 44 files: `C:\guidebuoy-backupsidrec-update-staging\sql-hashes-44.txt` (for production's step 4).
+the 44 files: `C:\guidebuoy-backups\fidrec-update-staging\sql-hashes-44.txt` (for production's step 4).
 
 ### 4.2 Apply — **STOPPED at file 3 of 44**
 
