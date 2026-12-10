@@ -250,3 +250,37 @@ Accepted defect 7 (Elena, 9 Dec). The deploy checkout is separate and unchanged.
   the single key).
 - Render, read by Elena in the dashboard (10 Dec): `FIDREC_UPDATE_SECTIONS_ENABLED` is `false` on both
   `guidebuoy-staging-web` and `guidebuoy-staging-worker`. **6.3 passed: the switch is off in all three places.**
+
+### 6.4 Before-picture — passed
+
+Playwright, by the operator, against `https://guidebuoy-staging-web.onrender.com` (web and worker on `fee7dcbe`, functions as
+in 6.1, switch off). Two fresh Clerk development test users (`+clerk_test@example.com`), deleted afterwards. The made-up
+case: Kallang Bank (fictional), documents from `scripts/generate-synthetic-case-documents.ts` at `31340f7d`
+(statement, police report, final reply); a story and intake answers written to match them. The flow follows the
+release's `paid-pack-journeys.spec.ts`; the operator's spec and config are kept in the checkout's git-ignored
+`tests/e2e/.auth/step6/` (checkout still clean).
+
+- **Stripe test mode, before each payment:** the Checkout session id starts `cs_test_` and the page shows the test
+  mode badge, for both payments (`bank-` and `fidrec-stripe-test-mode.json`, with a screenshot of each checkout page).
+- Case 1, the bank pack bought first: S$18 test payment, `self_serve_report` paid; bank pack generated.
+- Case 2, the free evaluation, then the FIDReC pack: S$188 test payment, `escalation_pack` paid; pack generated.
+  The first attempt stopped before payment at the free evaluation's confirm step: the story's S$4,600 and the
+  S$4,350 read as disputed payments differ, and the app asks to tick "Both figures are correct"; the operator's flow
+  did not tick it. Fixed in the flow (it ticks the box, as a person would; the story is unchanged), and the case run
+  again on a new account (14:16 to 14:21 UTC). Attempt 1's output is kept.
+- Saved in `C:\guidebuoy-backups\fidrec-update-staging\before\`: `free-evaluation.pdf` (3 pages), `bank-pack.pdf` (3), `fidrec-pack.pdf` (5),
+  their text (`.txt`) and section headings (`-headings.txt`), and each run's output.
+
+Section headings, before:
+
+- Free evaluation: GuideBuoy free evaluation; Free evaluation summary; Report it now; Evidence checklist; What you've
+  shown us; What's still missing; Facts you confirmed; The payments you dispute; How the rules may apply (bank account
+  payments S$4,000: the SRF applies; card payments S$600: card rules apply, not the SRF).
+- Bank pack: Executive summary; Timeline; Disputed transactions; How the rules may apply (the same two lines);
+  Requested resolution; Evidence checklist.
+- FIDReC pack: Executive summary; Filing with FIDReC; Chronology; Disputed transactions; The Complainant's position;
+  The institution's position; Points for the Complainant; Points for the institution; The institution's duties and
+  what the records show; Evidence index; How the rules may apply (the same two lines); Evidence checklist.
+
+For 6.6: a made-up pack cannot be generated twice on one case without a new purchase, so the after-picture is the same
+flow on two new accounts with the same documents, story and answers, not the same case ids.
