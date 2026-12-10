@@ -157,3 +157,15 @@ release's own `docs/release/fidrec-update-staging-needs.md` (section 5) gives th
 2 ABS; 0 verified). Drafts are read by nothing; the switch is off. Nothing undone.
 
 **Waiting:** the update session to correct steps 4.1 and 4.2 of its runbook; then Elena's go to resume 4.2.
+
+**The corrected order (update session, 10 Dec; checked by the operator against `31340f7d`):** `seed.sql`, then the 42
+load files, then `seed.sql` again, then `confirm.sql`. The seed inserts a bank term request only when its document
+already exists (`scripts/standards/seeds.ts`: "run the seed again after the manifests"; confirmations `README.md`, "Bank
+term requests"), and `confirm.sql` raises "term request ... is not loaded" without them. `seed.ts` with `--sql-out` and no
+`--psql` returns before it reads `--no-confirm`, so the `seed.sql` already written is the right file and the 44 hashes
+stand; 4.1 is not re-run. Expected: the first seed changes institutions and statements, 0 term requests; the second
+0 institutions, 0 statements, 0 citations, 6 term requests. The two ABS drafts need nothing (a re-run changes 0 rows);
+the load resumes at file 3. `fidrec-update-staging-needs.md` section 5 is wrong on one point: the seed does load the
+DBS term requests, on the run after the loads. The production plan's step 4 is corrected to the same order.
+
+Waiting for Elena's go to resume 4.2 in this order.
