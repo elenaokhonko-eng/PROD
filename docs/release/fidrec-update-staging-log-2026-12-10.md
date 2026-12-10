@@ -691,3 +691,14 @@ failure.**
   This meets run 1's condition (a), so **run 1 counts** (gb-assess-0a to confirm).
 - Counted so far: run 1 and run 2. Attempts used: 2 of 6.
 - Authenticated job log saved in `C:\guidebuoy-backups\gate-artifacts\48621050791\`.
+- gb-assess-0a confirmed: run 2 is a counted pass, condition (a) is met, and **run 1 counts**. Counted: runs 1 and 2.
+
+**Run 3** (attempt 3)
+- Refresh with the same three CI test accounts:
+  - dry run 19:39:29 to 19:40:53 UTC: 38 cases, rolled back, exit 0;
+  - apply 19:40:53 to 19:42:16 UTC: "Seeded 38 synthetic cases", exit 0.
+- Fixture secrets set, values not displayed: `HARBOR_STATE_CASES_JSON` at 19:42:17Z, `HARBOR_RELEASE_FIXTURES_JSON` at
+  19:42:19Z.
+- Key check 19:42:20 to 19:42:36 UTC: `/api/health/release`, signed in, returned 200 on `31340f7d`.
+- Release branch head: `31340f7d`.
+- Run ID `48631349075`, dispatched 19:42:40 UTC, `headSha` `31340f7db3ff463ab9577688ad30cff3b95a6eed`. Result: pending.
