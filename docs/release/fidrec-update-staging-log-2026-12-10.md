@@ -529,3 +529,46 @@ The release and its settings stay as they are: switch on, commit `31340f7d`.
   - Output kept in `step7-dbs-b-attempt3\`.
 - Attempt 4 started about 16:47 UTC. The line check now accepts "2 Oct 2026" or "2 to N Oct 2026", and every snapshot
   row must still be dated.
+- **Attempt 4, 16:4x UTC: passed. 7.1b complete; matches the expected result.** Health returned 200 on `31340f7d`.
+  Case `d61f95c7-f11d-422d-a5b3-255614a27f17`. FIDReC test only (bank pack skipped). FIDReC pack S$188 paid in Stripe
+  test mode (`cs_test`, badge). Clerk test user deleted. Outputs in `step7-dbs-b\`.
+  - Check before paying, passed. Payments line: "4 payments, S$4,600 in total, 2 to 3 Oct 2026". Free snapshot
+    transactions: `confirmed`, 4 rows dated 2026-10-02, 2026-10-02, 2026-10-03, 2026-10-03.
+  - At the FIDReC stage there was nothing left to tick: the rows were already ticked, and no date question was asked.
+  - Flags query: `has_sections = t`, **flags = 0**.
+  - Bank name as printed: DBS Bank (story) and DBS/POSB (terms).
+  - "not available in this pack": **0**. "not held": **0**.
+  - "What each framework says about customer fault" prints. 3 "version in force on" lines:
+    - DBS/POSB's Terms and Conditions Governing Accounts, version in force on 2 October 2026;
+    - DBS/POSB's Terms and Conditions Governing Electronic Services, version in force on 2 October 2026;
+    - DBS/POSB's DBS Credit Card Agreement, version in force on **3 October 2026**.
+  - Lines that print 3 Oct for the card charges (from the card statement's posting date, kept under option (a)):
+    - summary "between 2 and 3 Oct 2026";
+    - the chronology "4 payments, S$4,600 in total, 2 to 3 Oct 2026";
+    - the payments table, 3 Oct 2026 S$350 and S$250;
+    - the alert-threshold records for payments 3 and 4 "on 3 October 2026";
+    - the card agreement "version in force on 3 October 2026", and "The institution's own terms in force on
+      3 October 2026 use the term 'negligence'".
+  - No line compares the card charges with the 02 Oct alert times. The alerts file was not part of 7.1b, and no
+    20:05 or 20:07 time is printed.
+- Attempt 4's line check was changed by the operator after attempt 3: "2 Oct 2026" or "2 to N Oct 2026", every row
+  still dated. Reason: option (a) keeps the card rows on 3 Oct, so the line reads as a range. gb-assess-0a agreed. The
+  check Elena set ("every payment has a date") is unchanged.
+
+### Elena's decisions, 11 Dec (as relayed by gb-assess-0a, recorded in the requirements 15.11 at `b9f80aa2`)
+
+"Route R2: production gets 31340f7d with steps 0 to 7; the switch stays off until the patch. Update the production plan
+to match. On staging: let 7.1b finish and report it. Then the switch goes back off in all three places, on my go,
+before step 9. The three counted runs and my walkthrough are with the switch off, as production will be. 7.2 and 7.3
+move to the patch. The patch, first after this release: look into why fact-extract-v4 drops story dates (half a day)
+and report before choosing between a prompt line and Fix A. The card line "use the date the card was charged, not the
+posting date" goes into both prompts. Add the gate test for a story-only case. L-56, the bank report count, goes in the
+same patch. The patch gets its own three-run gate with the switch on, including 7.2 and 7.3."
+
+Elena to agent 1, 11 Dec: "Finish 7.1b and log it. Then stop. I am taking route R2: the switch goes back off on staging
+before the gate runs, on my go, and 7.2 and 7.3 move to the patch."
+
+- **Stopped after 7.1b.** The switch is still on in all three places on staging and goes off only on Elena's go.
+  7.2 and 7.3 are not run in this release.
+- Stripe feedback, as Elena approved: sent through the Stripe CLI (`stripe feedback`). The CLI printed nothing, not even
+  for `--help`, so receipt is not confirmed.
