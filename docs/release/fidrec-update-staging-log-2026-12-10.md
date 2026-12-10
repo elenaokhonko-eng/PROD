@@ -451,3 +451,21 @@ each one. The two queries above (flag dates and clause counts; the transactions 
 
 The DBS statement's text matches the Kallang statement used in step 6 except for the bank name in two lines: the
 heading and the account line. The two files' hashes differ (DBS `275f80a0c4b1ee05...`, Kallang `86098797beef917d...`).
+
+**Query 3 (asked by gb-assess-0a; read-only, rolled back).** Output saved as `diag-query-3-output.txt` in the step 7.1
+outputs folder.
+- (B) As `service_role`, for 2 Oct 2026: `mas.srf/4.2.1` 1, `mas.fsm-n05/9` 1, `bridge.mas_requirement` 1,
+  `bridge.mas_requirement.cards` 1. Verified versions: 42. The pack's role sees the corpus.
+- (A) Transactions candidates in `case_fact_candidates`: 4 readings per case, each the same across its 4 runs, model
+  `gpt-6-luna`.
+
+| Source (rows) | Step 6 after `1f6ef0cb`, `fact-extract-v3`, switch off | 7.1 DBS `6d2258c9`, `fact-extract-v4`, switch on |
+|---|---|---|
+| story (4) | all 2026-10-02 | all null |
+| document (3: 142.6, 2400, 1600) | 2026-10-01, 2026-10-02, 2026-10-02 | 2026-10-01, 2026-10-02, 2026-10-02 |
+| answer (4) | all 2026-10-02 | all null |
+| answer (2: 2400, 350) | 2026-10-02 | 2026-10-02 |
+
+  Same amounts in both cases. The stored fact (`confirmed`, 4 rows, no dates) matches the undated 4-row readings.
+  The extraction prompt changed from v3 to v4 between the runs, and the switch was turned on between them; that the
+  switch selects v4 is not yet checked.
