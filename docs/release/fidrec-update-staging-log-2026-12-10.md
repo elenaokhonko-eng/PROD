@@ -381,3 +381,14 @@ switch off, and whether "institution-account" needs anything. Step 7 waits.
 **6.6 passed, with the W-12 wording as an expected difference. Step 6 complete.**
 
 ## Step 7 — the switch on (Elena's go, 10 Dec)
+
+Runbook 6.6 names W-12 as an expected difference (update session, `c267e5aa`); the production plan's step 6 check
+names it too.
+
+- Precondition: the "terms not held" lines are approved (Elena, 9 Dec, 23:32; approvals file, Part 14). Holds.
+- Made-up documents for a named bank, from copies of the generator (deleted afterwards; checkout clean): 9 PDFs each
+  in `synthetic-DBS` and `synthetic-OCBC`. The alerts file: `page-limit-testeal-shape-v2-payment-alerts-screenshots.pdf`
+  (made up; its README says every value is invented).
+- **Edge secret:** `supabase secrets set FIDREC_UPDATE_SECTIONS_ENABLED=true`, 15:10:52 UTC, exit 0; listed with digest
+  `b5bea41b6c623f7c09f1bf24dcae58ebab3c0cdd90ad966bc43a45b44867e12b` (`true`).
+- Render web and worker: Elena sets `true` in the dashboard.
