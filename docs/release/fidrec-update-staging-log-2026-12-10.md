@@ -285,6 +285,18 @@ Section headings, before:
 For 6.6: a made-up pack cannot be generated twice on one case without a new purchase, so the after-picture is the same
 flow on two new accounts with the same documents, story and answers, not the same case ids.
 
+Checked by the update session (10 Dec): 6.3 and 6.4 match, with two differences from the runbook for Elena to accept:
+(1) fresh Clerk development test users rather than "one of the CI test identities"; (2) 6.6 on new accounts with the
+same documents, story and answers rather than "the same made-up case again", so the comparison is of sections and
+headings, which is what 6.6 checks.
+
+Documents used (SHA-256, first 16 characters; full list in `synthetic-hashes.txt`): `01-police-report.pdf`
+`acc5870c9b072754`, `02-bank-statement-oct-2026.pdf` `86098797beef917d`, `08-bank-final-reply.pdf` `83c35d54ec3f5ed1`.
+6.6 uses the same files.
+
+Corrected names (step 3) in the before-picture: the FIDReC pack cites `ABS MEDIA RELEASE ENHANCED SAFEGUARDS (2025)`
+(one closing bracket, the corrected key); no output cites FSM-N08, FSM-N06 or FSM-N13.
+
 ### 6.5 Deploy — Render refused the operator; Elena sets web and worker in the dashboard
 
 - Render API, `PATCH` of `guidebuoy-staging-web`'s branch to `release/fidrec-update-2026-12-09-b`: **403**, "Your API key
