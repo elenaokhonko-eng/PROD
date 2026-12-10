@@ -214,6 +214,11 @@ One row: `19 January 2022`, `hour_figures` = `{12}`.
 applied with psql in Docker, exit 0: **(0 rows)**. Output kept in `C:\guidebuoy-backups\fidrec-update-staging\step5-output.txt`.
 Checkout still clean.
 
+Checked by the update session (10 Dec): steps 4, 4a and 5 match. It regenerated `seed.sql`, `confirm.sql` and
+`coverage.sql` from a clean `31340f7d` with the same hashes; `seed.sql` holds 25 institutions, 45 statements, 50
+citations and 6 term requests; all 40 loader notices give their manifest's clause count; no `ERROR` in the 43 outputs.
+The production plan's step 4 change is right.
+
 ## Step 6 — waiting for Elena's go
 
 The switch is off.
