@@ -632,7 +632,8 @@ Render evidence). **Any other failure is real: stop, no rerun.**
 Before the first run: the OpenAI organisation's remaining limit (shared with production) is read in the OpenAI
 dashboard and reported; **stop** if it would not cover three runs and the walkthrough. Before each run: both OpenAI keys
 answer; the saved test cases are refreshed (dry run, then applied) and the two
-fixture secrets updated, as before the series of 8 Dec (12.70):
+fixture secrets updated, as before the series of 8 Dec (12.70). The refresh uses the three CI test accounts in the
+allowlist secret; never the gb.demo accounts (Elena, 11 Dec):
 
 ```powershell
 pnpm exec tsx scripts/seed-harbor-staging-fixtures.ts --out-dir $Work\seed          # dry run: rolled back
