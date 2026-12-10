@@ -357,9 +357,15 @@ Source: commit `aa6aea0` (30 Nov, "Packs say 'the institution'; the bank letter 
 in the approvals file under W-12/W-13b). It is in `31340f7d`, not in production's `af196a3` nor staging's former
 `fee7dcbe`, and it is not behind the switch. The runbook's 6.6 does not list it.
 
-Also seen, model-written: the FIDReC pack's duties section now says "For the institution-account payments" (before:
-"For the bank account payments"); the heading "Bank account payments (S$4,000)" is unchanged. Not fixed text (no such
-string in the code); likely the prompt's "say the institution" rule applied to "bank account".
+Also seen: the FIDReC pack's duties section says "For the institution-account payments" (three times; before: "For
+the bank account payments"). **Correction (update session, checked by the operator against `31340f7d`): a defect in
+`aa6aea0`'s code, not the model's wording.** `fidrec-pack.ts` applies `theInstitution()` (`pack-voice.ts` line 50) to
+the model's prose; its lookahead keeps "the bank account/statement/transfer/card" only when a space follows "bank", so
+the model's "the bank-account" becomes "the institution-account". It depends on how the model hyphenates, and would
+happen in production packs too. The heading "Bank account payments (S$4,000)" is fixed text and unchanged.
+
+The update session confirms the reading of `aa6aea0`: Elena's W-12 change of 30 Nov, in `31340f7d`, not in `af196a3`,
+`fee7dcbe` or `1cbaf198`, not behind the switch; the runbook's 6.6 should have named it.
 
 Stopped here; nothing undone. Elena decides whether the W-12 wording is accepted as part of this release with the
 switch off, and whether "institution-account" needs anything. Step 7 waits.
