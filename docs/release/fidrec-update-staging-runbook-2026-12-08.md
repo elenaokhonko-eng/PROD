@@ -334,15 +334,27 @@ whose hash differs from its manifest); the count is 42. `confirm.ts` prints 93 `
 statements, 6 term requests) and 20 `NOT IN USE` lines, and no `WAIT`, `ERROR` or `STALE`. **Stop** otherwise.
 **Report:** the count and `confirm.ts`'s last 25 lines.
 
-**4.2 Apply (Elena's go).** Each file is its own transaction. In this order:
+`seed.sql` is written once and applied twice in 4.2. It is the same file with or without `--no-confirm`: with
+`--sql-out` and no `--psql`, `seed.ts` returns after writing the file, before it reads that flag (`seed.ts:33`).
+
+**4.2 Apply (Elena's go).** Each file is its own transaction. In this order (corrected 10 Dec, after staging stopped at
+the third load file: a bank document is refused until its institution exists, and the institutions come from
+`seed.sql`):
 
 ```powershell
-Get-ChildItem "$SqlDir\load\*.sql" | Sort-Object Name | ForEach-Object { Invoke-StagingSqlFile $_.FullName }
-Invoke-StagingSqlFile "$SqlDir\seed.sql"
-Invoke-StagingSqlFile "$SqlDir\confirm.sql"
+Invoke-StagingSqlFile "$SqlDir\seed.sql"      # 1. institutions, statement drafts, rule citations
+Get-ChildItem "$SqlDir\load\*.sql" | Sort-Object Name | ForEach-Object { Invoke-StagingSqlFile $_.FullName }   # 2. the 42
+Invoke-StagingSqlFile "$SqlDir\seed.sql"      # 3. again: the DBS term requests, which wait for their documents
+Invoke-StagingSqlFile "$SqlDir\confirm.sql"   # 4. the recorded confirmations
 ```
 
-Each load file prints a notice `standards loader: <document> "<version>" (...): N row(s) changed, M clause(s)`.
+Why twice: the seed inserts a bank term request only once its document is loaded (`seeds.ts:227`), and `confirm.sql`
+raises `term request ... is not loaded` for a missing one (`confirm-sql.ts:175`). **Expected:** the seed's notice
+`standards seed: institutions N changed, statements N changed (drafts), rule citations N changed, term requests N
+changed`. The first run reports term requests 0. The second reports institutions 0, statements 0, rule citations 0,
+term requests 6: the six DBS requests `confirm.ts` lists as `READY`; the 18 `NOT IN USE` are not in `seed.sql`. Each
+load file prints a notice `standards loader: <document> "<version>" (...): N row(s) changed, M clause(s)`; a load
+file applied again to a draft changes 0 rows, so a stopped run resumes at the failed file.
 If one fails: **stop**; the files before it stay loaded (drafts, read by nothing); report the failing file's name and
 its `ERROR` line.
 
