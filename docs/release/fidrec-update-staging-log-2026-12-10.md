@@ -433,3 +433,21 @@ names it too.
 - The story and the typed answers were the same as in step 6 (bank name only). The uploaded documents were the DBS copies,
   not the Kallang ones. 7.1 therefore did not test the main path. gb-assess-0a is putting a rerun and the undated-payment
   reading to Elena.
+
+### 7.1 investigation (Elena, 10 Dec: read-only with gb-assess-0a; switch stays on; change nothing; 7.2 and 7.3 wait)
+
+Rule from Elena: run only the read-only queries gb-assess-0a asks for, each inside a rolled-back transaction, and log
+each one. The two queries above (flag dates and clause counts; the transactions fact) were both run that way.
+
+**Payment dates of the made-up DBS case (`6d2258c9`)**, as Elena asked:
+
+| Source | S$2,400 | S$1,600 | S$350 | S$250 |
+|---|---|---|---|---|
+| Story typed (same text as step 6, bank name only changed) | 2 Oct 2026 | 2 Oct 2026 | 2 Oct 2026 | 2 Oct 2026 |
+| Made-up DBS statement uploaded (`synthetic-DBS-bank-statement-oct-2026.pdf`) | 02 Oct 2026 | 02 Oct 2026 | not on this statement (card) | not on this statement (card) |
+| Stored transactions fact, free and fidrec snapshots (`confirmed`) | NULL | NULL | NULL | NULL |
+| FIDReC pack as printed | Not known | Not known | Not known | Not known |
+| Step 6 after case `1f6ef0cb`, stored fact (for comparison) | 2026-10-02 | 2026-10-02 | 2026-10-02 | 2026-10-02 |
+
+The DBS statement's text matches the Kallang statement used in step 6 except for the bank name in two lines: the
+heading and the account line. The two files' hashes differ (DBS `275f80a0c4b1ee05...`, Kallang `86098797beef917d...`).
