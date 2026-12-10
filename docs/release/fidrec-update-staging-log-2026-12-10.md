@@ -229,7 +229,19 @@ The production plan's step 4 change is right.
   `run_bank_pack_v1` v18/v18, true; `evidence_processed_v2` v27/v27, false; `bright-function` v55/v55, false;
   `run_case_decision_v1` v23/v23, false. As recorded. Saved copies present. The other five functions unchanged (10 in all).
 
-### 6.2 Deno type check — asked of the update session
+### 6.2 Deno type check — passed (run by the update session)
+
+The runbook's script, unchanged, on a fresh worktree of `31340f7d`, `denoland/deno:2.1.4`; it did not throw.
+
+| Function | Exit | Errors | Accepted |
+|---|---|---|---|
+| `run_fidrec_pack_v1` | 0 | 0 | 0 |
+| `run_bank_pack_v1` | 0 | 0 | 0 |
+| `bright-function` | 0 | 0 | 0 |
+| `evidence_processed_v2` | 1 | 24 | 24 |
+| `run_case_decision_v1` | 1 | 55 | 55 |
+
+Accepted defect 7 (Elena, 9 Dec). The deploy checkout is separate and unchanged.
 
 ### 6.3 The switch is off — Edge part passed; Render part waits for Elena
 
