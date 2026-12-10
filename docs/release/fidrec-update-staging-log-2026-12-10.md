@@ -219,6 +219,21 @@ Checked by the update session (10 Dec): steps 4, 4a and 5 match. It regenerated 
 citations and 6 term requests; all 40 loader notices give their manifest's clause count; no `ERROR` in the 43 outputs.
 The production plan's step 4 change is right.
 
-## Step 6 — waiting for Elena's go
+## Step 6 — Elena's go (10 Dec): 6.1 to 6.6 in order; 6.4 and 6.6 by the operator with Playwright (CI test identity, made-up Kallang Bank documents only; Stripe test mode confirmed on the checkout page before paying); 6.5 by the Render API, or Elena in the dashboard if Render refuses
 
-The switch is off.
+### 6.1 What staging runs now — passed
+
+- Render: `guidebuoy-staging-web` and `guidebuoy-staging-worker` both live on `fee7dcbe6e4cc5f24ad364c6c0c6578f6d5d360f`,
+  deploying from branch `main` (deployed 9 Dec 09:32 and 09:31 UTC). Undo target for web and worker.
+- Functions (`functions-at-step-6.json` against `functions-before.json`): `run_fidrec_pack_v1` v19/v19, verify_jwt true;
+  `run_bank_pack_v1` v18/v18, true; `evidence_processed_v2` v27/v27, false; `bright-function` v55/v55, false;
+  `run_case_decision_v1` v23/v23, false. As recorded. Saved copies present. The other five functions unchanged (10 in all).
+
+### 6.2 Deno type check — asked of the update session
+
+### 6.3 The switch is off — Edge part passed; Render part waits for Elena
+
+- Edge secrets (`supabase secrets list`, names and digests only): `FIDREC_UPDATE_SECTIONS_ENABLED` is not listed. Off.
+- Render: the API refuses this operator's key with 403 on environment-variable reads for both services (the list and
+  the single key). Elena reads `FIDREC_UPDATE_SECTIONS_ENABLED` on web and worker in the dashboard. Nothing further
+  in step 6 until she does.
