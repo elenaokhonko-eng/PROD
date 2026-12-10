@@ -290,6 +290,9 @@ Checked by the update session (10 Dec): 6.3 and 6.4 match, with two differences 
 same documents, story and answers rather than "the same made-up case again", so the comparison is of sections and
 headings, which is what 6.6 checks.
 
+**Elena's decision (10 Dec):** "I accept both departures: throwaway Clerk test accounts deleted after the run, and 6.6
+on new accounts with the same documents, story and answers."
+
 Documents used (SHA-256, first 16 characters; full list in `synthetic-hashes.txt`): `01-police-report.pdf`
 `acc5870c9b072754`, `02-bank-statement-oct-2026.pdf` `86098797beef917d`, `08-bank-final-reply.pdf` `83c35d54ec3f5ed1`.
 6.6 uses the same files.
@@ -304,3 +307,6 @@ Corrected names (step 3) in the before-picture: the FIDReC pack cites `ABS MEDIA
   `31340f7d` on web, then worker, in the dashboard.
 - The five functions are deployed by the operator after web and worker show live on `31340f7d` and a minute has
   passed, in the runbook's order.
+- Elena (10 Dec): web and worker set to `release/fidrec-update-2026-12-09-b` and deployed `31340f7d` in the dashboard.
+  At 14:31:56 UTC Render showed both on the new branch with the `31340f7d` builds in progress and `fee7dcbe` still
+  live; the operator waits for both to show live, then one minute.
