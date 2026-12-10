@@ -124,3 +124,36 @@ present); `regulatory_documents` 10, `regulatory_clauses` 175, `legacy_copied` 1
 `n06_wrong_title_left` 0, `n13_wrong_title_left` 0. Same as before the resize.
 
 ## Step 4 — Elena's go (10 Dec): load, then 4a and step 5 without waiting; stop on any difference
+
+### 4.1 Write the SQL — passed
+
+In the checkout (touches no database). `load.ts` with the runbook's 42 manifests: exit 0, 42 "SQL written to" lines,
+42 files. `seed.ts --sql-out seed.sql`: exit 0. `confirm.ts --require-ready --sql-out confirm.sql`: exit 0, 93 `READY`,
+20 `NOT IN USE`, no `WAIT`, `ERROR` or `STALE`; its last 25 lines are statement and term-request keys only (5 `READY`
+Visa statements, 18 `NOT IN USE` DBS term requests, 2 `NOT IN USE` Visa statements). Checkout still clean. SHA-256 of
+the 44 files: `C:\guidebuoy-backupsidrec-update-staging\sql-hashes-44.txt` (for production's step 4).
+
+### 4.2 Apply — **STOPPED at file 3 of 44**
+
+12:30:09 UTC. In the runbook's order (42 load files by name, then `seed.sql`, then `confirm.sql`):
+
+1. `abs.card_code.revised-2-july-2020.sql`: applied, draft, 13 rows changed, 11 clauses.
+2. `abs.media_2025_02_card_provisioning.17-february-2025.sql`: applied, draft, 11 rows changed, 9 clauses.
+3. `dbs.accounts.01-08-2026-reissued.sql`: **failed**; its transaction rolled back (read-only check after: no
+   `dbs.accounts` row in `standard_document_versions`). Files 4 to 44, `seed.sql` and `confirm.sql`: not run.
+
+psql's `ERROR` line was not kept (the helper threw before its output was saved; the log tool is refused to this
+operator). Nothing was re-run.
+
+**Cause (read-only evidence):** `public.standard_institutions` has **0 rows** on staging. Migration 2
+(`20261202120000_standards_review_links.sql`) adds a foreign key from `standard_documents.institution` to
+`standard_institutions(code)`; every DBS document has institution `dbs`; the institution rows are written by `seed.sql`,
+which the runbook's 4.2 runs **after** the load files. The two ABS documents have no institution, so they loaded. The
+release's own `docs/release/fidrec-update-staging-needs.md` (section 5) gives the order: first
+`seed.ts --no-confirm` ("bank documents are refused until their institution exists"), then `load.ts`, then
+`confirm.ts`. The runbook's 4.1 writes `seed.sql` without `--no-confirm`.
+
+**State now:** the eight migrations, the four row repairs, and two ABS versions as drafts (12 versions in all: 10 legacy,
+2 ABS; 0 verified). Drafts are read by nothing; the switch is off. Nothing undone.
+
+**Waiting:** the update session to correct steps 4.1 and 4.2 of its runbook; then Elena's go to resume 4.2.
