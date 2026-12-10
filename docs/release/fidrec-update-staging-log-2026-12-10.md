@@ -469,3 +469,18 @@ outputs folder.
   Same amounts in both cases. The stored fact (`confirmed`, 4 rows, no dates) matches the undated 4-row readings.
   The extraction prompt changed from v3 to v4 between the runs, and the switch was turned on between them; that the
   switch selects v4 is not yet checked.
+
+### 7.1b DBS case, the way the product intends (Elena's go, 10 Dec)
+
+Elena: "Go for a new 7.1 run with the bank statement and the card statement uploaded and the disputed rows ticked.
+Stripe in test mode as before. Log it as 7.1b; the first 7.1 stays in the log as it is. 7.2 and 7.3 wait."
+The release and its settings stay as they are: switch on, commit `31340f7d`.
+
+- Changes are in the operator's git-ignored spec only and are switched on by `STEP6_INTENDED=1`. The 7.1 copy of the spec
+  is kept as run.
+  - The DBS copies of `02-bank-statement-oct-2026.pdf` and `03-credit-card-statement.pdf` are uploaded together.
+  - The four disputed rows (S$2,400, S$1,600, S$350, S$250) are ticked one by one in the statements' list. "Tick all" is
+    not used, because it would also tick the GIRO and an unrelated card charge.
+  - Stop before paying unless the free evaluation's payments line shows "2 Oct 2026" and the free snapshot's
+    transactions rows are all dated.
+- Health check, then the free evaluation and FIDReC pack test only (no bank pack). Outputs go to `step7-dbs-b\`.
