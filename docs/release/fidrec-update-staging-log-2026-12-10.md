@@ -74,6 +74,13 @@ about local and remote history. "Would push these migrations", exactly the eight
 
 Seeds: none. Roles: none.
 
+## Check by the update session — passed (10 Dec)
+
+The update session checked `782fbb99` against the runbook (`d13be445`) and `31340f7d`. Precondition 4: it confirmed `af196a3d`
+is in `31340f7d`. 3.1: it took the CRLF hashes itself, and all eight are the same. 3.2: the list is exactly the eight
+migrations `31340f7d` adds on top of main `1cbaf198`. Step 2: the counts fit the runbook. One gap: the backup's time,
+which is the restore point, is still to be recorded. Elena gives it before her step 3 go.
+
 ## Step 3.3 — waiting for Elena's go
 
 One go for all eight. Not run.
