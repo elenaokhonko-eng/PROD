@@ -508,6 +508,16 @@ function's version and `verify_jwt`, before and after.
 **6.6 Check, switch still off.** Generate the same three outputs on the same made-up case again, into `$Work\after`.
 **Expected:** the same sections and headings in the same order as the before-picture; no new section, line or heading.
 The wording the model writes may differ. A cited FSM-N08 or ABS 2025 media release shows its corrected name (step 3).
+
+**Expected difference, switch off (Elena, 10 Dec): W-12, "the institution"** (`aa6aea0`, her rule of 30 Nov; in
+`31340f7d`, not in `af196a3` or `fee7dcbe`, and not behind the switch). In both packs GuideBuoy's own words say "the
+institution" where they said "the bank" or "the Complainant's bank", in the rules text, evidence lines, document names
+and chronology. The bank pack addresses the institution as "you" ("I reported the scam to you"). The model's prose in
+the FIDReC pack goes through the same replacement, so "the bank-account payments" written with a hyphen prints as "the
+institution-account payments". Elena accepts that as the rule working as she asked; no fix is planned. Quotations,
+"bank account", "bank statement", "bank transfer" and "bank card", and names with a capital Bank stay as written. The
+screens keep "your bank". Production's step 6 check expects the same.
+
 **Stop** on anything else. **Report:** the section headings of each, before and after.
 
 **Undo (Elena's go only):** redeploy web and worker at the commit recorded in 6.1 (`fee7dcbe`; Settings → Branch back
