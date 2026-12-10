@@ -284,3 +284,11 @@ Section headings, before:
 
 For 6.6: a made-up pack cannot be generated twice on one case without a new purchase, so the after-picture is the same
 flow on two new accounts with the same documents, story and answers, not the same case ids.
+
+### 6.5 Deploy — Render refused the operator; Elena sets web and worker in the dashboard
+
+- Render API, `PATCH` of `guidebuoy-staging-web`'s branch to `release/fidrec-update-2026-12-09-b`: **403**, "Your API key
+  lacks required permissions ... services.read_write". Nothing changed. As agreed, Elena sets the branch and deploys
+  `31340f7d` on web, then worker, in the dashboard.
+- The five functions are deployed by the operator after web and worker show live on `31340f7d` and a minute has
+  passed, in the runbook's order.
