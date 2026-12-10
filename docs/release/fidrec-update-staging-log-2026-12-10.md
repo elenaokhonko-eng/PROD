@@ -109,4 +109,8 @@ Ledger: exactly 13 rows. `on staging` for `20261120120000`, `20261121120000`, `2
 All as expected: 10 and 175 as in step 2; `legacy_copied` 10 equals step 2's `legacy_to_copy`; the four row repairs are
 done. The switch is still off; the new tables are read by nothing yet.
 
+Checked by the update session (10 Dec): matches the runbook's 3.3 and 3.4. The restore point (11:58:28 UTC) is before
+the push (12:16:09 UTC). It asks Elena which limit "EXCEEDING USAGE LIMITS" is before her go for step 4, the first step
+that writes a lot of data: if it is database size or egress, Supabase could restrict the project during the load.
+
 ## Step 4 — waiting for Elena's go
