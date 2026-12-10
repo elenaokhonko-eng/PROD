@@ -26,3 +26,18 @@ at `d13be445`. Release commit `31340f7db3ff463ab9577688ad30cff3b95a6eed` (`31340
 - Production's live commit, read from Render (Elena's go, 10 Dec): web `guidebuoy-prod-web` and worker
   `guidebuoy-prod-worker` both live on `af196a3d62ee1bc1bbe8bf75412cbcfc8bf7ac44` (deployed 9 Dec 10:32 and 10:34 UTC).
 - `git cat-file -e` and `git merge-base --is-ancestor af196a3d… 31340f7d…`: both exit 0. **Contained.**
+
+## Step 2 — the read-only count — passed
+
+Run with `Invoke-StagingQuery` (psql in Docker, `postgres:17-alpine`), inside `begin transaction read only` and rolled
+back; the output ends with `ROLLBACK`. First use of the Docker helper on staging: it reaches the same database as
+Elena's SQL editor (10 and 175).
+
+| regulatory_documents | regulatory_clauses | legacy_to_copy | misspelt_keys | both_spellings | n06_title_to_fix | n13_title_to_fix |
+|---|---|---|---|---|---|---|
+| 10 | 175 | 10 | 2 | 0 | 1 | 1 |
+
+- 10 and 175 as expected; `both_spellings` 0, so the key repair cannot hit a duplicate.
+- For step 3.4: `legacy_copied` must be 10; all four row repairs apply (two keys, both titles), so
+  `misspelt_keys_left`, `n06_wrong_title_left` and `n13_wrong_title_left` must each be 0.
+- Backup line: point in time not enabled (Elena, 9 Dec). Today's backup: see "Elena's checks" above.
