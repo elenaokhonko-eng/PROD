@@ -86,6 +86,27 @@ is in `31340f7d`. 3.1: it took the CRLF hashes itself, and all eight are the sam
 migrations `31340f7d` adds on top of main `1cbaf198`. Step 2: the counts fit the runbook. One gap: the backup's time,
 which is the restore point, is still to be recorded. Elena gives it before her step 3 go.
 
-## Step 3.3 — waiting for Elena's go
+## Step 3.3 — the eight applied — passed
 
-One go for all eight. Not run.
+Elena's go (10 Dec): "Go for step 3: push all eight migrations to staging in one command, then the 3.4 checks. Stop on
+any difference." Given after the checksums and the dry run's list, and after the restore point above.
+
+`supabase db push --db-url <staging>` from the checkout, 12:16:09 to 12:16:15 UTC (20:16 SGT), exit 0. It applied the
+dry run's eight, in the same order, `20261201120000_standards_corpus.sql` to
+`20261206120000_standards_scheme_statement_reviews.sql`. Seeds: none. Roles: none.
+
+## Step 3.4 — checks — passed
+
+Read-only, rolled back; output ends with `ROLLBACK`.
+
+Ledger: exactly 13 rows. `on staging` for `20261120120000`, `20261121120000`, `20261124120000`, `20261127120000`,
+`20261128120000`; `one of the eight` with `present = true` for all eight.
+
+| regulatory_documents | regulatory_clauses | legacy_copied | not_draft | misspelt_keys_left | n06_wrong_title_left | n13_wrong_title_left |
+|---|---|---|---|---|---|---|
+| 10 | 175 | 10 | 0 | 0 | 0 | 0 |
+
+All as expected: 10 and 175 as in step 2; `legacy_copied` 10 equals step 2's `legacy_to_copy`; the four row repairs are
+done. The switch is still off; the new tables are read by nothing yet.
+
+## Step 4 — waiting for Elena's go
