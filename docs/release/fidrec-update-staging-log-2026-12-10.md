@@ -418,3 +418,8 @@ names it too.
   "version in force on" line: the DBS/POSB terms are not quoted. No "not held" line (0 in all three PDFs).
 - Per Elena's rule, nothing more was changed and nothing undone. The switch stays on in all three places.
   7.2 and 7.3 not run.
+- Read-only check after the stop, asked by gb-assess-0a (`begin transaction read only ... rollback` on staging; nothing
+  changed): the date is empty on all 24 flags. For 15 Oct 2026, `get_clause_as_of_v1('mas.srf/4.2.1')` = 1,
+  `get_clause_as_of_v1('mas.eupg/4.7')` = 1, `get_statement_as_of_v1('bridge.mas_requirement')` = 1. `mas.srf` versions:
+  draft from 2024-12-16, verified from 2024-12-16. On this reading the corpus answers and the pack looked up the
+  clauses with no date. Not yet confirmed by gb-assess-0a.
