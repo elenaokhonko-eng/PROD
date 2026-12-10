@@ -243,9 +243,10 @@ The runbook's script, unchanged, on a fresh worktree of `31340f7d`, `denoland/de
 
 Accepted defect 7 (Elena, 9 Dec). The deploy checkout is separate and unchanged.
 
-### 6.3 The switch is off — Edge part passed; Render part waits for Elena
+### 6.3 The switch is off — passed
 
 - Edge secrets (`supabase secrets list`, names and digests only): `FIDREC_UPDATE_SECTIONS_ENABLED` is not listed. Off.
 - Render: the API refuses this operator's key with 403 on environment-variable reads for both services (the list and
-  the single key). Elena reads `FIDREC_UPDATE_SECTIONS_ENABLED` on web and worker in the dashboard. Nothing further
-  in step 6 until she does.
+  the single key).
+- Render, read by Elena in the dashboard (10 Dec): `FIDREC_UPDATE_SECTIONS_ENABLED` is `false` on both
+  `guidebuoy-staging-web` and `guidebuoy-staging-worker`. **6.3 passed: the switch is off in all three places.**
