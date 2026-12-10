@@ -511,3 +511,10 @@ The release and its settings stay as they are: switch on, commit `31340f7d`.
   - The test filter again did not apply. The bank pack test ran and passed: a second S$18 Stripe test-mode payment
     tonight. Its Clerk test user was deleted.
   - Stopped; waiting for Elena: tick "These dates are correct." (keep 3 Oct for the card rows) or "Change" them to 2 Oct.
+- Elena's decision, option (a): "at both questions the test person ticks 'These dates are correct.' Card rows stay dated
+  3 Oct as the statement shows. Rerun 7.1b with only the FIDReC test, check before paying that every payment has a date,
+  and log the result. If the pack is complete, go on to 7.2 and 7.3 on the same path. If anything differs, stop."
+- Attempt 3 started about 16:20 UTC.
+  - The spec now ticks each "These dates are correct." box.
+  - The bank pack test is skipped on this path, inside the spec, so no further bank payment.
+  - Attempt 2's output is kept in `step7-dbs-b-attempt2\`.
