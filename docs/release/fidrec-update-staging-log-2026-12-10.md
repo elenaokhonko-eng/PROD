@@ -41,3 +41,39 @@ Elena's SQL editor (10 and 175).
 - For step 3.4: `legacy_copied` must be 10; all four row repairs apply (two keys, both titles), so
   `misspelt_keys_left`, `n06_wrong_title_left` and `n13_wrong_title_left` must each be 0.
 - Backup line: point in time not enabled (Elena, 9 Dec). Today's backup: see "Elena's checks" above.
+
+## Step 3.1 — the eight hashes — passed
+
+`Get-FileHash -Algorithm SHA256` in the `core.autocrlf=true` checkout of `31340f7d`. All eight equal the runbook's.
+No other migration after `20261128120000` is in the checkout.
+
+```
+ea60e51f55044dafaf1835ffe9f16167ea63284762f46e514a4c33ad091653da  20261201120000_standards_corpus.sql
+3c409a4b4eb70de70d17674e0a297a9d79930daa0089c2a5b996370ca06e3ead  20261202120000_standards_review_links.sql
+24d27bce5e36615fa55ec3db9065512e7122f0cc80bafa21c7fdea1c2b72f565  20261203120000_standards_statement_exclusions.sql
+910d50f7e0fb2f5cc6eb0b96c7abc8957e91623ec681b57b6b7dc72a407c8051  20261204120000_standards_as_of_rule.sql
+58ba922195f323af6225cab7fa268b871a5a0dd5763afc0198bc2a13994086e2  20261204120100_standards_published_pages.sql
+19171cd94f1d51c89556e8777bea53073d3c9cde3c56329450e348180babc571  20261204120200_case_ip_locations.sql
+1ea7baea3b90a3775fdda4a7958bb8395f8a90d86a43fe2cf0846932b5658f97  20261205120000_standards_clause_nearest.sql
+1508d62a7f3bc1aae748dbac4f851a992d6e09f90c7115cdcd40271b149d4a2b  20261206120000_standards_scheme_statement_reviews.sql
+```
+
+## Step 3.2 — the dry run — passed
+
+`supabase db push --db-url <staging> --dry-run` (CLI 2.116.0, from the checkout), exit 0, no `--include-all`. No error
+about local and remote history. "Would push these migrations", exactly the eight, in this order:
+
+1. `20261201120000_standards_corpus.sql`
+2. `20261202120000_standards_review_links.sql`
+3. `20261203120000_standards_statement_exclusions.sql`
+4. `20261204120000_standards_as_of_rule.sql`
+5. `20261204120100_standards_published_pages.sql`
+6. `20261204120200_case_ip_locations.sql`
+7. `20261205120000_standards_clause_nearest.sql`
+8. `20261206120000_standards_scheme_statement_reviews.sql`
+
+Seeds: none. Roles: none.
+
+## Step 3.3 — waiting for Elena's go
+
+One go for all eight. Not run.
