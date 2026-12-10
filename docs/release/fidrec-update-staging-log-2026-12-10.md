@@ -683,3 +683,11 @@ failure.**
 - Key check 18:50:32 to 18:50:48 UTC: `/api/health/release`, signed in, returned 200 on `31340f7d`.
 - Release branch head: `31340f7d`.
 - Run ID `48621050791`, dispatched 18:50:52 UTC, `headSha` `31340f7db3ff463ab9577688ad30cff3b95a6eed`. Result: pending.
+
+**Run 2 result** (attempt 2): ID `48621050791`, `headSha` `31340f7d`, 18:50:51 to 19:38:18 UTC. **Conclusion: success.**
+- All 8 jobs succeeded.
+- Authenticated: 153 passed, 111 skipped, 0 failed. Preview five-service handshakes: 5 passed, 1 skipped.
+- `paid-pack-journeys.spec.ts:127 [chromium-1440]` "the free evaluation, then the FIDReC pack" **passed** (3.2 min).
+  This meets run 1's condition (a), so **run 1 counts** (gb-assess-0a to confirm).
+- Counted so far: run 1 and run 2. Attempts used: 2 of 6.
+- Authenticated job log saved in `C:\guidebuoy-backups\gate-artifacts\48621050791\`.
