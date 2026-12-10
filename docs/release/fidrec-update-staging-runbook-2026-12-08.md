@@ -620,7 +620,8 @@ step 9, so that the gate runs cover it. It does not go to production with this r
 
 ## 9. Three counted gate runs — Elena's go
 
-On staging with the release commit deployed and the switch on (steps 6 and 7 passed), before Elena's walkthrough.
+On staging with the release commit deployed and the switch off in all three places, after 7.1b (route R2, Elena,
+11 Dec; requirements 15.11), before Elena's walkthrough.
 The rule is 12.65 as amended on 8 Dec: three counted runs on `31340f7d`, one after the other, at most six attempts. A
 run is **void**, counted neither as a pass nor as a retry, only where its only failure is `ERR_NO_BUFFER_SPACE` or a
 browser failing to start before the page loaded, with no product check failed anywhere. A run whose only failure is
