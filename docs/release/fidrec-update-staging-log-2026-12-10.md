@@ -572,3 +572,7 @@ before the gate runs, on my go, and 7.2 and 7.3 move to the patch."
   7.2 and 7.3 are not run in this release.
 - Stripe feedback, as Elena approved: sent through the Stripe CLI (`stripe feedback`). The CLI printed nothing, not even
   for `--help`, so receipt is not confirmed.
+- gb-assess-0a checked 7.1b from the saved outputs: it matches (flags 0, 0 "not available", 0 "not held", three
+  "version in force on" lines; the 3 Oct card lines follow from option (a)). It also reviewed the production plan at
+  `db41e32d` and found it matches route R2, with no changes needed.
+- Next: switch off on staging in all three places, on Elena's go only.
