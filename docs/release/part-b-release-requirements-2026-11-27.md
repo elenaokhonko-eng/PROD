@@ -2559,6 +2559,30 @@ Elena, 18:40: "yes i will just bring fidrec update forward - strip it off of any
 **Also for the later list (agent, 8 Dec):** deploying an Edge function does not type-check it; two functions on production fail `deno check` today: `evidence_processed_v2` (24 errors) and
 `run_case_decision_v1` (55 errors), the same on main at `b5a93f3`. Both are in the update's deploy list.
 
+**Route R2: the release goes out with the switch off (Elena, 11 Dec).** Staging step 7.1 (10 Dec) found two defects;
+the options are in `fidrec-update-fix-options-2026-12-11.md`.
+1. **Story-only payments lose their dates with the switch on.** Under `fact-extract-v4` (switch on) the story and typed
+   answers gave the made-up case's four payments no dates; `fact-extract-v3` (switch off, production today) dated them
+   2 Oct 2026. With no payment date every standard prints "not available" and the customer-fault section does not
+   print (7.1: 24 flags). With the statement rows ticked the dates hold (7.1b).
+2. **Card payments are dated by the statement's posting date**, not the date the card was charged, under both prompts.
+   It causes two extra date questions before confirming. Already the case on production; not new with this release.
+
+Decisions:
+- **Production** gets `31340f7d` with steps 0 to 7 of its plan. Step 8, the switch on, waits for the patch. The
+  production plan is changed to match.
+- **Staging:** 7.1b finishes and is reported. Then the switch goes off in all three places, on Elena's go, before step 9.
+  The three counted gate runs and Elena's walkthrough are with the switch off, as production will be. 7.2 and 7.3 move
+  to the patch.
+- **The patch, first after this release:**
+  - why `fact-extract-v4` drops story dates: about half a day, reported to Elena before she chooses between a prompt
+    line and Fix A (the discovery date);
+  - the card line, in both prompts: use the date the card was charged, not the posting date;
+  - a gate test on a story-only case that reads the update's flags;
+  - L-56, the count check on an institution's report (accepted defect 5).
+  - The patch has its own three-run gate with the switch on, and includes staging checks 7.2 and 7.3.
+- The order after this release in point 6 above starts with this patch, which now holds L-56.
+
 ### 15.12 U-12 after the release: alert times read by code (agent's proposal, 9 Dec; Elena decides after the release)
 
 The first U-12 item after the release (15.11, accepted defect 4). Nothing here is built or approved.
