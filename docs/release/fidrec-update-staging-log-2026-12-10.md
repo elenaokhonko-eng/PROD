@@ -484,3 +484,18 @@ The release and its settings stay as they are: switch on, commit `31340f7d`.
   - Stop before paying unless the free evaluation's payments line shows "2 Oct 2026" and the free snapshot's
     transactions rows are all dated.
 - Health check, then the free evaluation and FIDReC pack test only (no bank pack). Outputs go to `step7-dbs-b\`.
+- **Attempt 1, 16:00 to 16:04 UTC: failed in the operator's script, not the product.** Health returned 200 on
+  `31340f7d`.
+  - The tick boxes only show as ticked once the save returns, so Playwright's `check()` stopped at the first row
+    ("Clicking the checkbox did not change its state").
+  - Free case `1725affc` stopped at the free confirm; no FIDReC payment.
+  - The test filter did not apply, so the bank pack test also ran. It made one S$18 Stripe test-mode payment
+    (`cs_test`, test-mode badge) on case `8e645abe`, then stopped at the same step. Both Clerk test users were deleted.
+  - Output kept in `step7-dbs-b-attempt1\`.
+  - Rows offered for ticking:
+    - bank statement: 1 Oct 2026 S$142.60; 2 Oct 2026 S$2,400; 2 Oct 2026 S$1,600;
+    - card statement: 24 Sep 2026 S$86.35; 3 Oct 2026 S$350; 3 Oct 2026 S$250. The card rows show the posting
+      date (03 Oct), not the transaction date (02 Oct).
+- Attempt 2 started about 16:08 UTC.
+  - Fix: click each box and wait until it shows ticked.
+  - Filter: the FIDReC test only.
