@@ -654,7 +654,8 @@ series. **Report:** each run's ID, result and, for a void or conditionally clean
 
 ## 10. Elena's walkthrough
 
-Real packs on staging with the switch on: a case outside the SRF, a card case and an SRF case. Also one made-up case:
+Real packs on staging with the switch off (route R2, Elena 11 Dec): a case outside the SRF, a card case and an SRF
+case. The made-up case below (L-56) is checked in the patch, with the switch on, not in this walkthrough:
 
 - **A made-up investigation report with an SMS table** (the bank's report listing the SMS it sent: number, date and time
   with the year, and the words of each SMS; every value made up, no real card or identity number). Before upload, count
