@@ -164,6 +164,7 @@ export function buildFactExtractionPrompt(sourceType: SourceType, sourceText: st
     "- Every value needs \"quote\": the exact words from the source (at most 25 words) that state it.",
     "- If the source does not clearly state a fact, set it to null (or an empty list). Never guess.",
     "- Dates as YYYY-MM-DD; amounts as numbers without currency symbols; enum fields use only the listed values.",
+    "- A card payment's date: use the date the card was charged, not the posting date.",
     "- instrument: sg_card for a credit, debit or charge card issued in Singapore; account_transfer for bank transfers",
     "  (including PayNow/FAST); ewallet for payments from an e-wallet such as GrabPay or PayLah!.",
     "- credentials: entered_on_fake_site_or_app when details were typed into a fake website or app; given_directly when",
