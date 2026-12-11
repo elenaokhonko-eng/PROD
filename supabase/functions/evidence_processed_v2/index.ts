@@ -12,9 +12,8 @@ import { readCreditLimit } from "../_shared/credit-limit.ts";
 import {
   backoffMs,
   dailyBreaker,
-  GEMINI_THINKING_BUDGET,
+  evidenceGenerationConfig,
   geminiUsage,
-  OUTPUT_CAPS,
   recordModelUsage,
   type UsageClient,
   usageEnvironment,
@@ -399,13 +398,8 @@ type ReadArgs = {
 async function readPart(args: ReadArgs, endpoint: string, prompt: string, base64: string) {
   const requestBody = JSON.stringify({
     contents: [{ role: "user", parts: [{ text: prompt }, { inline_data: { mime_type: args.mime_type, data: base64 } }] }],
-    generationConfig: {
-      temperature: 0.1,
-      response_mime_type: "application/json",
-      // Output and thinking caps (§5 B5): thinking tokens are billed as output.
-      max_output_tokens: OUTPUT_CAPS.evidence,
-      thinking_config: { thinking_budget: GEMINI_THINKING_BUDGET.evidence },
-    },
+    // L-55: the output cap and a thinking level, no temperature (model-usage.ts).
+    generationConfig: evidenceGenerationConfig(),
   });
   const j = await geminiGenerateContentWithRetry({ endpoint, requestBody, onAttempt: args.onAttempt });
   assertReadToTheEnd(j);
