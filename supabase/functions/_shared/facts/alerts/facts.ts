@@ -57,3 +57,11 @@ export function alertFileCandidates(reading: AlertFileReading, sourceRef: Record
     marker,
   ];
 }
+
+/** The dates of the payments the case's statements list: where the year of each alert comes from (U-27.4 rule 4). */
+export function statementPayments(candidates: ReadonlyArray<{ factKey: string; value: unknown; sourceType: string; sourceRef: Record<string, unknown> }>) {
+  return candidates
+    .filter((c) => c.factKey === "transactions" && c.sourceType === "document" &&
+      (c.sourceRef.documentType === "bank_statement" || c.sourceRef.documentType === "card_statement"))
+    .flatMap((c) => (Array.isArray(c.value) ? c.value : []).map((t) => ({ date: typeof t?.date === "string" ? t.date : null })));
+}

@@ -128,3 +128,11 @@ export function readAlertFile(input: {
     statement_check: { alerts: paymentAlerts.length, payments, agree: paymentAlerts.length === payments },
   };
 }
+
+/**
+ * DBS first (15.13); OCBC and UOB follow, each with its own patterns. A file is read by the DBS table only where its
+ * copied messages name DBS, POSB or digibank; any other file is read as before.
+ */
+export function isDbsAlertFile(pages: readonly PageReading[]): boolean {
+  return pages.some((p) => p.entries.some((e) => /\b(?:DBS|POSB|digibank)\b/i.test(`${e.sender}\n${e.subject}\n${e.text}`)));
+}
