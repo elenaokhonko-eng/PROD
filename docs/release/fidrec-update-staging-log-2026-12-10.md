@@ -702,3 +702,19 @@ failure.**
 - Key check 19:42:20 to 19:42:36 UTC: `/api/health/release`, signed in, returned 200 on `31340f7d`.
 - Release branch head: `31340f7d`.
 - Run ID `48631349075`, dispatched 19:42:40 UTC, `headSha` `31340f7db3ff463ab9577688ad30cff3b95a6eed`. Result: pending.
+
+**Run 3 result** (attempt 3): ID `48631349075`, `headSha` `31340f7d`, 19:42:39 to 20:30:26 UTC, run attempt 1.
+**Conclusion: success.**
+- All 8 jobs succeeded.
+- Authenticated: 153 passed, 111 skipped, 0 failed (no ✘). Preview five-service handshakes: 5 passed, 1 skipped.
+- `paid-pack-journeys.spec.ts:127 [chromium-1440]` passed again.
+- The operator's local `gh run watch` ended with "error connecting to api.github.com". That was the watcher's own
+  connection, not the run: GitHub records the run as completed, success.
+- Authenticated job log saved in `C:\guidebuoy-backups\gate-artifacts\48631349075\`.
+
+**Step 9 series, pending gb-assess-0a's check of run 3:** three counted runs on `31340f7d` with the switch off, in
+3 attempts of 6:
+- run 1 `48608867430`: 0 px window only; counts after `:127` passed in run 2;
+- run 2 `48621050791`: success;
+- run 3 `48631349075`: success.
+The release branch stayed at `31340f7d` throughout. Next is step 10, Elena's walkthrough, with the switch off.
