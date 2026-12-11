@@ -34,8 +34,9 @@ import type { RowPayment } from "../../../supabase/functions/_shared/statement-r
 import { completeAlertsOnly, documentTypeFromParts, inBatches, limitLines, mergeDocumentParts, paymentRows, PaymentsMissingError, readDocumentParts } from "./document-parts"
 
 // The extraction prompt follows the FIDReC update's switch (FIDREC_UPDATE_SECTIONS_ENABLED, the setting the pack functions
-// read; Elena, 24 Nov 2026). Off: exactly main's fact-extract-v3, so no case is re-extracted and no document is read as a
-// technical record. On: fact-extract-v4, and every case is extracted once more on its next read (model cost).
+// read; Elena, 24 Nov 2026). Off: main's fact-extract-v3 plus the card line, labelled v3.1 (Elena, 11 Dec), so every case is
+// read once more after the patch; no document is read as a technical record. On: fact-extract-v4, and every case is
+// extracted once more on its next read (model cost).
 export function factExtraction(env: Record<string, string | undefined> = process.env) {
   return fidrecUpdateSectionsEnabled((name) => env[name])
     ? { version: FACT_EXTRACTION_PROMPT_VERSION_V4, buildPrompt: buildFactExtractionPromptV4, parse: parseFactExtractionV4, documentTypeOf: documentTypeOfV4 }

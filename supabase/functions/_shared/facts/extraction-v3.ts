@@ -1,4 +1,4 @@
-// The fact-extraction prompt and parser exactly as on main (fact-extract-v3), used while the FIDReC update's switch
+// The fact-extraction prompt and parser as on main (fact-extract-v3, now v3.1 with the card line), used while the FIDReC update's switch
 // (FIDREC_UPDATE_SECTIONS_ENABLED) is off, so turning the update on is what moves cases to fact-extract-v4 (extraction.ts).
 // With the switch off nothing is re-extracted and no document is read as a technical record (Elena, 24 Nov 2026).
 // Frozen copy of supabase/functions/_shared/facts/extraction.ts at the head of PR #121 (release/part-b-fixes at ec84f58): do
@@ -32,7 +32,8 @@ import { normaliseDate, normaliseMoney, normaliseYesNo } from "./normalise.ts";
 
 // Not bumped for the issuer rule (Part B walk-through, 25 Nov): it reaches newly read sources only, and whether existing
 // cases are re-read is Elena's separate decision. A bump re-reads every source of every case.
-export const FACT_EXTRACTION_PROMPT_VERSION = "fact-extract-v3";
+// v3.1: main's v3 with one line added, a card payment's date is the day the card was charged (Elena, 11 Dec).
+export const FACT_EXTRACTION_PROMPT_VERSION = "fact-extract-v3.1";
 
 const ACCOUNT_TYPES: AccountType[] = ["savings_or_current", "debit_card", "credit_card", "ewallet", "investment", "other"];
 const SCAM_TYPES: readonly ScamType[] = SCAM_TYPE_OPTIONS;

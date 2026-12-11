@@ -9,7 +9,7 @@ import { buildFactExtractionPrompt as buildV3 } from '../../supabase/functions/_
 const CARD_LINE = 'use the date the card was charged, not the posting date'
 const statement = 'Trans date  Post date  Description  Amount\n02 Oct  03 Oct  SYNTHETIC MERCHANT  S$350.00'
 
-for (const [name, build] of [['fact-extract-v4', buildV4], ['fact-extract-v3', buildV3]] as const) {
+for (const [name, build] of [['fact-extract-v4', buildV4], ['fact-extract-v3.1', buildV3]] as const) {
   test(`${name}: every source gets the card-charged date line`, () => {
     for (const sourceType of ['story', 'answer', 'document'] as const) {
       const prompt = build(sourceType, statement)
