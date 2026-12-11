@@ -96,3 +96,27 @@ export function parseAlertTranscription(raw: string, page: number): PageReading 
   }
   return { page, ok: true, entries };
 }
+
+/**
+ * U-27.1: one call for each page, three at a time. `call` sends one request and returns the model's text. A call that
+ * fails leaves its page not transcribed; whole or nothing (file.ts) then decides for the file.
+ */
+export async function transcribeAlertPages(
+  pagesBase64: readonly string[],
+  mimeType: string,
+  call: (body: ReturnType<typeof alertTranscriptionRequest>) => Promise<string>,
+  concurrency = 3,
+): Promise<PageReading[]> {
+  const out: PageReading[] = new Array(pagesBase64.length);
+  for (let start = 0; start < pagesBase64.length; start += concurrency) {
+    await Promise.all(pagesBase64.slice(start, start + concurrency).map(async (base64, i) => {
+      const page = start + i + 1;
+      try {
+        out[page - 1] = parseAlertTranscription(await call(alertTranscriptionRequest({ base64, mimeType, page })), page);
+      } catch {
+        out[page - 1] = { page, ok: false, entries: [] };
+      }
+    }));
+  }
+  return out;
+}

@@ -5,6 +5,7 @@ import { assertCompleteText, partPageRanges } from "../_shared/read-parts.ts";
 // Only to cut a customer's PDF into parts: it opens files a bank protected without a password (requirements 13, C-1).
 import { PDFDocument } from "npm:@cantoo/pdf-lib@2.11.1";
 import { cutPdf } from "../_shared/pdf-parts.ts";
+import { ALERT_TRANSCRIPTION_MODEL, transcribeAlertPages } from "../_shared/facts/alerts/transcribe.ts";
 import { getDocumentProxy } from "npm:unpdf@1.9.1";
 import { amountMismatch, linesFromPieces, ownTextCoversPages } from "../_shared/pdf-text.ts";
 import { type Piece, readStatementRows, type RowPayment } from "../_shared/statement-rows.ts";
@@ -508,6 +509,18 @@ Return STRICT JSON only: {"raw_text": "<every line of these pages>"}`;
   const parsed = { ...results[0].parsed, raw_text: rawText, page_count: pageCount, pages_read: pagesRead, text_source: direct ? "pdf" : "model", statement_rows: own?.rows ?? null, ...(UPDATE_SECTIONS ? { statement_credit_limit: own?.creditLimit ?? null } : {}) };
   return { parsed, rawText, rawOutput: rawText };
 }
+/** U-27.1: each page of an alerts file on its own, to the transcription model at its lowest thinking level. */
+async function transcribeAlertFile(args: { geminiKey: string; bytes: Uint8Array; mime_type: string; onAttempt: (a: GeminiAttempt) => Promise<void> | void }) {
+  const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/${ALERT_TRANSCRIPTION_MODEL}:generateContent?key=${args.geminiKey}`;
+  const pages = args.mime_type === "application/pdf"
+    ? (await cutPdf(PDFDocument, args.bytes, (n: number) => Array.from({ length: n }, (_, i) => [i]))).parts.map((p: { bytes: Uint8Array }) => toBase64(p.bytes))
+    : [toBase64(args.bytes)];
+  return transcribeAlertPages(pages, args.mime_type, async (body) => {
+    const j = await geminiGenerateContentWithRetry({ endpoint, requestBody: JSON.stringify(body), onAttempt: args.onAttempt });
+    assertReadToTheEnd(j);
+    return String(j?.candidates?.[0]?.content?.parts?.[0]?.text ?? "");
+  });
+}
 // -------------------- Core Worker --------------------
 async function processOneDocument(args) {
   const {
@@ -582,6 +595,18 @@ async function processOneDocument(args) {
       const bytes = new Uint8Array(await dlRes.data.arrayBuffer());
       const fileName = String(doc.original_filename ?? doc.filename ?? doc.storage_path ?? "");
       mime_used = sniffMime(bytes, fileName, doc.mime_type ?? null);
+      const recordAttempt = (usedModel: string) => (a: GeminiAttempt) =>
+        recordModelUsage(supabase as unknown as UsageClient, usageEnvironment(Deno.env.toObject()), {
+          caller: "edge",
+          purpose: "evidence",
+          provider: "gemini",
+          model: usedModel,
+          usage: a.body ? geminiUsage(a.body) : undefined,
+          latencyMs: a.latencyMs,
+          httpStatus: a.status,
+          outcome: a.status === 200 ? "ok" : a.willRetry ? "retry" : "error",
+          caseId: doc.case_id,
+        });
       const gem = await runGemini({
         geminiKey,
         model,
@@ -589,21 +614,15 @@ async function processOneDocument(args) {
         bytes,
         declared_document_type: doc.document_type ?? null,
         file_name: fileName,
-        onAttempt: (a: GeminiAttempt) =>
-          recordModelUsage(supabase as unknown as UsageClient, usageEnvironment(Deno.env.toObject()), {
-            caller: "edge",
-            purpose: "evidence",
-            provider: "gemini",
-            model,
-            usage: a.body ? geminiUsage(a.body) : undefined,
-            latencyMs: a.latencyMs,
-            httpStatus: a.status,
-            outcome: a.status === 200 ? "ok" : a.willRetry ? "retry" : "error",
-            caseId: doc.case_id,
-          }),
+        onAttempt: recordAttempt(model),
       });
       parsed = gem.parsed;
       rawText = gem.rawText;
+      // U-27 (15.13): a file of alert screenshots is also copied page by page, one call each, into a fixed schema. Code
+      // reads the copies when the facts are read (alerts/file.ts); nothing here decides what they mean.
+      if (UPDATE_SECTIONS && normalizeEvidenceType(parsed.predicted_document_type) === "PAYMENT_ALERT_SCREENSHOTS") {
+        parsed.alert_transcription = await transcribeAlertFile({ geminiKey, bytes, mime_type: mime_used, onAttempt: recordAttempt(ALERT_TRANSCRIPTION_MODEL) });
+      }
       gemini_ran = true;
     }
 
