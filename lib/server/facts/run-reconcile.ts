@@ -31,6 +31,7 @@ const log = logger.withContext({ module: "facts-reconcile" })
 
 import { DISPUTED_PAYMENTS_KEY, METHOD_ANSWER_KEY, type MethodAnswers, methodAnswers, rowCandidate, textWithoutRows, tickedPayments, withMethods, withTickedPayments } from "./statement-payments"
 import type { RowPayment } from "../../../supabase/functions/_shared/statement-rows"
+import { completeRecordOnly, RECORD_UNREAD_MARKER } from "./record-lines"
 import { completeAlertsOnly, documentTypeFromParts, inBatches, limitLines, mergeDocumentParts, paymentRows, PaymentsMissingError, readDocumentParts } from "./document-parts"
 
 // The extraction prompt follows the FIDReC update's switch (FIDREC_UPDATE_SECTIONS_ENABLED, the setting the pack functions
@@ -463,14 +464,17 @@ export async function ensureReconciled(
       const kind = alerts ? "payment_alerts" : documentTypeFromParts(answers.map((a) => a?.document_type), source.text)
       const merged = mergeDocumentParts(answers.map((raw, i) =>
         extraction.parse({ ...raw, document_type: kind }, parts[i], { sourceType: source.sourceType, sourceRef: source.sourceRef })))
-      const parsed = completeAlertsOnly(merged, kind, source.text)
+      // L-56: the institution's record is used whole or not at all, and a record not read in full is marked for the pack.
+      const record = completeRecordOnly(completeAlertsOnly(merged, kind, source.text), kind, source.text)
+      const parsed = record.candidates
+      const unread = record.unread ? [{ factKey: RECORD_UNREAD_MARKER, value: {}, sourceType: source.sourceType, sourceRef: { ...source.sourceRef, documentType: kind } } as unknown as FactCandidate] : []
       // A source with no facts records a marker so it is not sent to the model again.
       // With the kind the document was read as, so that a file with payment lines can still be named to the person.
       const read_as = source.sourceType === "document" ? { documentType: extraction.documentTypeOf(kind, source.text) } : {}
-      return parsed.length ? parsed : [{ factKey: SCANNED_MARKER, value: {}, sourceType: source.sourceType, sourceRef: { ...source.sourceRef, ...read_as } } as unknown as FactCandidate]
+      return [...(parsed.length ? parsed : [{ factKey: SCANNED_MARKER, value: {}, sourceType: source.sourceType, sourceRef: { ...source.sourceRef, ...read_as } } as unknown as FactCandidate]), ...unread]
     })
     const stored = [...answerFacts, ...extracted.flat()]
-    const candidates = stored.filter((c) => (c.factKey as string) !== SCANNED_MARKER)
+    const candidates = stored.filter((c) => (c.factKey as string) !== SCANNED_MARKER && (c.factKey as string) !== RECORD_UNREAD_MARKER)
 
     if (stored.length) {
       const { error } = await service.from("case_fact_candidates").insert(

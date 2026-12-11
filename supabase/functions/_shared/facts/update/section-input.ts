@@ -111,6 +111,8 @@ export function sectionInputFromSnapshot(args: {
   policeReplyEvidenceIds?: readonly string[];
   /** E-2: a file of payment alert screenshots is among the ready documents. */
   alertFileUploaded?: boolean;
+  /** L-56: the reading marked the institution's record as not read in full (lib/server/facts/record-lines.ts). */
+  institutionRecordUnread?: boolean;
 }): SectionInput {
   const placed = withStatusEvidenceIds(args.facts, args.documents ?? []);
   const payments = disputedPayments(placed);
@@ -139,6 +141,7 @@ export function sectionInputFromSnapshot(args: {
     ipLocations: [...args.ipLocations],
     ...(alertEvents.length ? { alertEvents } : {}),
     ...(args.alertFileUploaded && !alertEvents.length ? { alertFileUnread: true } : {}),
+    ...(args.institutionRecordUnread ? { institutionRecordUnread: true } : {}),
     evidenceIds: evidenceIdsByFact(args.evidenceIndex),
     provider: args.provider,
     generatedOn: args.generatedOn,

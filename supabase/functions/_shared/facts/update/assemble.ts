@@ -46,6 +46,8 @@ export async function buildFidrecUpdate(args: {
   documents?: readonly IndexedDocumentText[];
   /** E-2: a file of payment alert screenshots is among the ready documents. */
   alertFileUploaded?: boolean;
+  /** L-56: a ready document's reading marked the institution's record as not read in full. */
+  institutionRecordUnread?: boolean;
   /** CR-1: the E-numbers of the documents read as the police's reply (fidrec-pack.ts `policeReplyEvidenceIds`). */
   policeReplyEvidenceIds?: readonly string[];
   /** R-numbers continue after the clauses the model's duties section was given (R1…Rn). */
