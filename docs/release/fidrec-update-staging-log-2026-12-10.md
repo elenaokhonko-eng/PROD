@@ -718,3 +718,5 @@ failure.**
 - run 2 `48621050791`: success;
 - run 3 `48631349075`: success.
 The release branch stayed at `31340f7d` throughout. Next is step 10, Elena's walkthrough, with the switch off.
+- gb-assess-0a confirmed: run 3 is a counted pass. **Step 9 is complete: three counted runs on `31340f7d` with the
+  switch off, in 3 attempts of 6.** Step 10, Elena's walkthrough, waits for her go.
