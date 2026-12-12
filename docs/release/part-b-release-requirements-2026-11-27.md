@@ -2868,6 +2868,7 @@ The person's screen answer (R-5, R-6) stays as the third source. Who wins where 
   - This takes the place of 15.10(c)'s widening of the records reader (decision 8).
 - **Request 10, the balance, and request 11, the meaning of codes:** the balance counts as provided only from the institution's own record or letter, not from the person's statement (decision 4). Request 11 is marked present where the record carries a legend or a line on completeness.
 - **The institution's investigation report:** read for parts only after L-56's count check exists, and after L-57's redaction (the report holds full card and identity numbers).
+  **Changed by Elena, 12 Dec, 20:21:** the investigation report is **in** U-26 ("bank investigation report is a must"); it does not wait for L-57. L-56's count check is in the patch, which comes first. Until L-57, U-26's own outputs carry the redaction rule of U-27.7: a card number appears only as its last four digits, an identity number as `[id]`, a one-time code as `[code]`, and code refuses any new row or printed line where one is left. L-57 (masking at upload, in storage and in what is sent to the model providers) stays after the client's case.
 
 #### 4. The matching
 
