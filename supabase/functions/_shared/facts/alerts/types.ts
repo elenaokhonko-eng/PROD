@@ -84,6 +84,8 @@ export interface AlertFileReading {
   entries: AlertEntry[];
   cut_off: number;
   no_time: number;
+  /** Payment alerts with no time of their own (a card alert, for one): counted for the count-only E-1 (12 Dec). */
+  payment_alerts_no_time: number;
   stitched: number;
   by_kind: Partial<Record<AlertKind, number>>;
   /** Recorded only; nothing prints from it (15.13, "What prints"). */

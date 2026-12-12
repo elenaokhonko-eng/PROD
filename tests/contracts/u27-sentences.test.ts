@@ -6,7 +6,7 @@ import test from 'node:test'
 import { alertFileLines, U27_SENTENCES } from '../../supabase/functions/_shared/facts/alerts/sentences.ts'
 
 const marker = (over: Record<string, unknown> = {}) => ({
-  used: true, reason: null, cut_off: 0, no_time: 0, stitched: 0, by_kind: {}, statement_check: null, ...over,
+  used: true, reason: null, cut_off: 0, no_time: 0, payment_alerts_no_time: 0, stitched: 0, by_kind: {}, statement_check: null, ...over,
 })
 
 test('both sentences are approved and carry no placeholder mark', () => {

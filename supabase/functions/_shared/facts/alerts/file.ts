@@ -41,7 +41,7 @@ const sameMessage = (a: TranscribedEntry, b: TranscribedEntry) =>
   wordsOf(a.subject) === wordsOf(b.subject) && a.source_kind === b.source_kind;
 
 const unused = (reason: AlertFileUnusedReason): AlertFileReading =>
-  ({ used: false, reason, entries: [], cut_off: 0, no_time: 0, stitched: 0, by_kind: {}, statement_check: null });
+  ({ used: false, reason, entries: [], cut_off: 0, no_time: 0, payment_alerts_no_time: 0, stitched: 0, by_kind: {}, statement_check: null });
 
 export function readAlertFile(input: {
   institution: "dbs";
@@ -127,6 +127,7 @@ export function readAlertFile(input: {
     entries,
     cut_off: all.filter((e) => !e.complete).length,
     no_time: entries.filter((e) => e.time_source === "none").length,
+    payment_alerts_no_time: entries.filter((e) => e.kind === "payment_alert" && !e.event_at).length,
     stitched,
     by_kind,
     statement_check: { alerts: paymentAlerts.length, payments, agree: paymentAlerts.length === payments },

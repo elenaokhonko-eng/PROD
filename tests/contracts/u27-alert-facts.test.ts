@@ -43,7 +43,7 @@ test('each entry quotes its own message, and no payment is made from an alert', 
 test('the marker records the counts for the sentences and the check, and nothing from the messages', () => {
   const marker = alertFileCandidates(reading(), sourceRef)[1]
   assert.deepEqual(marker.value, {
-    used: true, reason: null, cut_off: 2, no_time: 5, stitched: 2,
+    used: true, reason: null, cut_off: 2, no_time: 5, payment_alerts_no_time: 1, stitched: 2,
     by_kind: {
       payment_alert: 4, transaction_limit_change: 3, token_setup_code_sent: 1, digital_token_activated: 2, token_cooling_notice: 1,
       card_added_to_wallet: 1, card_multiple_transactions_notice: 1, card_blocked: 1, alert_sent: 2,

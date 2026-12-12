@@ -75,6 +75,13 @@ test('messages with no time of their own are kept and counted by kind, with no t
   })
 })
 
+test('payment alerts with no time of their own (a card alert) are counted apart, for the count-only E-1', () => {
+  assert.equal(read().payment_alerts_no_time, 1)
+  const failed: typeof MADE_UP_DBS_FILE = copy(MADE_UP_DBS_FILE)
+  failed[0] = { page: 1, ok: false, entries: [] }
+  assert.equal(read(failed).payment_alerts_no_time, 0)
+})
+
 test('the phone\'s date line is stored, never used as the institution\'s time', () => {
   const limit = read().entries.find((e) => e.page === 1 && e.order === 2)!
   assert.equal(limit.phone_time_line, 'Thu, 2 Oct')

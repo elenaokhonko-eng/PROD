@@ -31,6 +31,20 @@ export const ALERT_FILE_UNREAD_SENTENCE = "The times in the screenshots of payme
 export const alertCountSentence = (s: PaymentAlertSummary, at: (t: string) => string) =>
   `The screenshots of payment alerts hold ${alerts(s.count)}, the first at ${at(s.first)} and the last at ${at(s.last)}.`;
 
+/**
+ * E-1 with the payment alerts that carry no time of their own (a card alert, for one; U-27.7). The count-only forms are
+ * Elena's words of 12 Dec 2026, "payment alert(s)" as written, one form for every count. Where every payment alert
+ * carries a time, E-1 as approved. `timed` is the summary of the timed ones (paymentAlertSummary); null where none.
+ */
+export function alertCountLine(timed: PaymentAlertSummary | null, withoutTime: number, at: (t: string) => string): string | null {
+  if (withoutTime <= 0) return timed ? alertCountSentence(timed, at) : null;
+  const total = (timed?.count ?? 0) + withoutTime;
+  if (!timed) {
+    return `The screenshots of payment alerts hold ${total} payment alert(s). They carry no time of their own, so no first or last time is shown.`;
+  }
+  return `The screenshots of payment alerts hold ${total} payment alert(s). ${timed.count} of them carry a time: the first at ${at(timed.first)} and the last at ${at(timed.last)}.`;
+}
+
 /** E-3, 12 hours after a token was activated. Null where none falls in them: the screenshots are not the whole record. */
 export function alertsAfterActivationSentence(events: readonly AccessEvent[], activatedAt: string): string | null {
   const from = Date.parse(activatedAt);
