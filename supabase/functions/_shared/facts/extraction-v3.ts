@@ -29,6 +29,7 @@ import type { FactCandidate } from "./reconcile.ts";
 import { type EvidenceItem, isEvidenceItem } from "../evidence-minimums.ts";
 import { issuerInHeading, normaliseInstitution } from "./institutions.ts";
 import { normaliseDate, normaliseMoney, normaliseYesNo } from "./normalise.ts";
+import { storySentenceWithAmount } from "./story-amount.ts";
 
 // Not bumped for the issuer rule (Part B walk-through, 25 Nov): it reaches newly read sources only, and whether existing
 // cases are re-read is Elena's separate decision. A bump re-reads every source of every case.
@@ -290,8 +291,9 @@ export function parseFactExtraction(
   const transactionQuotes: string[] = [];
   for (const item of list(out.transactions)) {
     const t = item as Record<string, unknown>;
-    const quote = quoted(sourceText, t);
     const amount = normaliseMoney(typeof t.amount === "number" ? t.amount : String(t.amount ?? ""), typeof t.currency === "string" ? t.currency.toUpperCase() : "SGD");
+    // Fix (a) (Elena, 12 Dec): in the story, a reworded quote is kept by the sentence that holds the payment's amount.
+    const quote = quoted(sourceText, t) ?? (source.sourceType === "story" && amount ? storySentenceWithAmount(sourceText, amount.amount) : null);
     if (!quote || !amount || amount.amount <= 0) continue;
     // A total of several payments is the amount lost, never a payment (Part B walk-through, 25 Nov, PB-26: "three card
     // payments totalling S$2,549" in a police report replaced the statement's three payments).

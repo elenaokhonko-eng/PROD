@@ -1,5 +1,6 @@
 // P-1, Fix A (Elena, 12 Dec 2026; approvals file, Part 15): where no disputed payment has a date, the rules are read as
-// they stood on the date the person discovered the scam, and the FIDReC pack says so once, where the rules start.
+// they stood on the date the person discovered the scam, and the FIDReC pack says so once, where the rules start. The bank pack needs no
+// sentence: it reads no rule by payment date (Elena, 12 Dec).
 // Only the date a rule is read on falls back: a payment's own date is never filled, so a check that compares payment
 // times with alerts or reports, or prints a payment's date, sees no date, as before.
 //
@@ -10,10 +11,6 @@ import type { IsoDate, SectionInput } from "./contract.ts";
 /** Approved wording (P-1), FIDReC pack. */
 export const RULES_READ_ON_DISCOVERY_LINE = (date: string) =>
   `The payment dates are not confirmed by a statement. The rules below are read as they stood on ${date}, the date the Complainant discovered the scam.`;
-
-/** Approved wording (P-1), bank pack. Not printed: the bank pack reads no rule by payment date (see the patch report). */
-export const RULES_READ_ON_DISCOVERY_LINE_BANK = (date: string) =>
-  `The payment dates are not confirmed by a statement. The rules below are read as they stood on ${date}, the date I discovered the scam.`;
 
 const dayOf = (d: string | null | undefined): IsoDate | null =>
   typeof d === "string" && /^\d{4}-\d{2}-\d{2}/.test(d) ? d.slice(0, 10) : null;
