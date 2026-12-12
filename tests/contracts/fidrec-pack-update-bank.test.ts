@@ -42,14 +42,14 @@ const section8 = createFakeClauseProvider(lane4Corpus([
   statement('eupg.section8.outofscope', 'eupg', [['mas.eupg/5.2', H.eupg52]], { text: 'Synthetic wording of eupg.section8.outofscope.' }),
 ]))
 
-test('bank pack: every case with a disputed payment asks for the whole list of records (U-22)', async () => {
+const without = (...names: string[]) => RECORD_REQUESTS.filter((r) => !names.some((n) => r.startsWith(n)))
+test('bank pack: every case with a disputed payment asks for the records that apply to its kind of account (U-22, U-26 15.10(d))', async () => {
   const byId = Object.fromEntries(FIDREC_UPDATE_CASES.map((c) => [c.id, c]))
   const run = (c: FidrecUpdateCase, documentTypes: string[] = []) =>
     buildBankPackUpdate({ facts: snapshotFacts(c), documentTypes, provider: section8, generatedOn: GENERATED_ON })
-  // U-22: every case with a disputed payment asks for the whole list, whether or not it holds a record already.
-  for (const id of ['no-technical-records', 'card-only']) {
-    assert.deepEqual((await run(byId[id])).requests, [...RECORD_REQUESTS], id)
-  }
+  // U-22: every case with a disputed payment asks, whether or not it holds a record already; U-26: only what applies.
+  assert.deepEqual((await run(byId['no-technical-records'])).requests, without('Digital token', 'Card payments'), 'e-wallet: no token, no card')
+  assert.deepEqual((await run(byId['card-only'])).requests, without('Payments from my account', 'The balance'), 'card')
 })
 
 test('bank pack: Section 8 prints for a dispute reported on or after 16 June 2025, credit records only for credit cards', async () => {
@@ -70,7 +70,8 @@ test('bank pack: Section 8 prints for a dispute reported on or after 16 June 202
   // The report keeps them only with the switch on.
   const report = assembleBankPack({ prose: { title: 't', executive_summary: 's', requested_resolution: 'r' }, source: 'model', facts: at('2025-07-01'), findings: [], update: { ...none, section8: from } })
   assert.equal(report.update_section8?.length, 3)
-  assert.deepEqual(report.update_record_requests, [...RECORD_REQUESTS])
+  assert.deepEqual(report.update_record_requests, none.requests)
+  assert.deepEqual(none.requests, without('Payments from my account', 'The balance'), 'card-only')
 })
 
 test('bank pack: with the switch on, records stay out of the model input', () => {

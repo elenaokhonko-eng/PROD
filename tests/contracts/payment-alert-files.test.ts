@@ -79,7 +79,8 @@ test('no check of the bank’s record sees an alert entry; the record table does
 test('the bank pack still asks the bank for its record when only alerts are in the case', async () => {
   const paid = { transactions: { value: [{ date: '2026-08-14', amount: { amount: 11, currency: 'SGD', amountSgd: 11 }, instrument: 'account_transfer', payee: 'SAMPLE PAYEE 1' }], label: 'confirmed' } }
   const update = await buildBankPackUpdate({ facts: { ...(facts(events()) as object), ...paid } as never, documentTypes: ['PAYMENT_ALERT_SCREENSHOTS'], provider: createFakeClauseProvider(syntheticCorpus), generatedOn: '2026-11-30' })
-  assert.deepEqual(update.requests, [...RECORD_REQUESTS])
+  // U-26, 15.10(d): an account transfer, so no card request.
+  assert.deepEqual(update.requests, RECORD_REQUESTS.filter((r) => !r.startsWith('Card payments')))
 })
 
 test('the alerts file is never sent to the model that writes a pack', () => {

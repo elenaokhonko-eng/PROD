@@ -42,10 +42,11 @@ test('the period: with no block known, to the day of the report', () => {
 test('the opening line carries the two dates; without them it is left out, the requests still printing', async () => {
   const update = await build(facts())
   assert.equal(update.requestsOpening, 'Please give me your records for my account and card from 2 July 2025 to 6 July 2025, covering each point below. Where you hold no record for a point, or will not provide it, please say so for that point.')
-  assert.deepEqual(update.requests, [...RECORD_REQUESTS], 'the letter numbers them as it prints')
+  // U-26, 15.10(d): account transfers, so the card request is not listed; the rest in order, as approved.
+  assert.deepEqual(update.requests, RECORD_REQUESTS.filter((r) => !r.startsWith('Card payments')), 'the letter numbers them as it prints')
   const undated = await build(facts({ reported_to_bank: fact({ value: 'no' }) }))
   assert.equal(undated.requestsOpening, null)
-  assert.equal(undated.requests.length, 11)
+  assert.equal(undated.requests.length, 10)
 })
 
 test('W-13: the heading, and the letter prints it with the opening line', async () => {

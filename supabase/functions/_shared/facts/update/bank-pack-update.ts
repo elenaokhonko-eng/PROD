@@ -18,6 +18,7 @@ import { CREDIT_BUREAU_REPORT_SUGGESTION_PACK, suggestsCreditBureauReport } from
 import type { SnapshotFacts } from "../validate-output.ts";
 import type { ChargeOnDisputedAmount, ClauseCitation, ClauseProvider, IsoDate, SectionFlag } from "./contract.ts";
 import { clauseWords } from "./render.ts";
+import { accountKindsOf, RECORD_REQUESTS, requestsFor } from "./record-requests.ts";
 import { disputedPayments } from "./section-input.ts";
 import { formatDate, SectionWriter } from "./section-writer.ts";
 
@@ -26,19 +27,7 @@ import { formatDate, SectionWriter } from "./section-writer.ts";
 export const RECORD_REQUESTS_OPENING = (from: string, to: string) =>
   `Please give me your records for my account and card from ${from} to ${to}, covering each point below. Where you hold no record for a point, or will not provide it, please say so for that point.`;
 
-export const RECORD_REQUESTS: readonly string[] = [
-  "Logins: for each login, the date and time, the device ID, the IP address, whether it was through your app or a browser, and how it was authenticated (digital token, one-time password or another way).",
-  "Devices: for each device ID, the type of device, whether it is an installation of your app or a browser, and when it was first registered on my account.",
-  "Digital token: each activation or registration, with the date and time, the device ID, how it was verified, whether Singpass Face Verification was carried out, and where any activation code was sent.",
-  "Changes to my account: each payee added, transaction limit changed, notification setting changed and contact detail changed, with the date and time, the device ID and how it was authorised.",
-  "Alerts and codes: each alert, one-time code and approval request you sent, with the date and time, what it was about, how it was sent, and the phone number, email address or device it went to. Also the amount above which you sent me payment alerts at the time.",
-  "Payments from my account: for each disputed payment, the date and time, the device ID, the IP address, whether it was through your app or a browser, how it was authenticated and the result.",
-  "Card payments: for each disputed card payment, the date and time, the merchant, how the card details were entered, the authentication used (for example 3-D Secure with a one-time code or a digital token), the result, where any code was sent, and the device or token that approved it. For any card added to a mobile wallet: when, on which device, how it was verified and when it was removed.",
-  "Holds and blocks: whether any of the disputed payments was held, declined or flagged for review, and the date and time access to my account or card was blocked.",
-  "My report: the date and time you recorded my report of the disputed payments, and how I made it.",
-  "The balance of my account immediately before the first disputed payment.",
-  "The meaning of each column and code in the records you provide, and whether the records are complete for the dates above.",
-];
+export { RECORD_REQUESTS };
 
 /**
  * U-22: what each "the records do not show" line of the FIDReC pack is covered by, by request number. A test reads the
@@ -130,7 +119,8 @@ export async function buildBankPackUpdate(args: {
   const payments = disputedPayments(facts);
   const period = recordsPeriod(facts);
   const requestsOpening = period ? RECORD_REQUESTS_OPENING(formatDate(period.from), formatDate(period.to)) : null;
-  const requests = payments.length ? [...RECORD_REQUESTS] : [];
+  // U-26, 15.10(d): only the requests that apply to the kinds of account the payments were made from.
+  const requests = payments.length ? requestsFor(accountKindsOf(payments, usable<AccountType[]>(facts, "account_types") ?? [])) : [];
 
   const w = new SectionWriter("disputed_amount_charges", { provider: args.provider, evidenceIds: {} });
   const section8: BankPackUpdate["section8"] = [];
