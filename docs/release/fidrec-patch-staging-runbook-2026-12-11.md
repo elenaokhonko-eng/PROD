@@ -20,8 +20,9 @@ Staging project: `yqqkkftfddxuxmpxwbcj`. Web `guidebuoy-staging-web`, and the st
 
 | Item | What it does | Switch |
 |---|---|---|
+| Story payments, fix (a) | In the story only, a payment whose quote the model reworded is kept by the sentence holding its amount (whole amount, never a sentence stating a total). (`68a39b70`) | on and off |
 | Story dates, prompt line | Both prompts: "A payment's date: where the payment's own sentence gives no date, use the date an earlier sentence gives for these events." (`ec442fcc`) | on and off |
-| Story dates, Fix A (P-1) | Where no disputed payment has a date, the update's rules are read as they stood on the confirmed discovery date, and the FIDReC pack says once, first under "The institution's duties and what the records show": "The payment dates are not confirmed by a statement. The rules below are read as they stood on [date], the date the Complainant discovered the scam." A payment's own date is never filled; card scheme rows keep "The records provided do not show the date of this payment …". The bank pack's sentence is not printed (see "Open"). (`ec442fcc`) | on |
+| Story dates, Fix A (P-1) | Where no disputed payment has a date, the update's rules are read as they stood on the confirmed discovery date, and the FIDReC pack says once, first under "The institution's duties and what the records show": "The payment dates are not confirmed by a statement. The rules below are read as they stood on [date], the date the Complainant discovered the scam." A payment's own date is never filled; card scheme rows keep "The records provided do not show the date of this payment …". The bank pack needs no sentence (Elena, 12 Dec). (`ec442fcc`, `ad952877`) | on |
 | Card line | Both prompts: "A card payment's date: use the date the card was charged, not the posting date." (`92d8b56f`) | on and off |
 | `fact-extract-v3.1` | The switch-off prompt is labelled v3.1 (main's v3 with the card line and the prompt line). Every case is read once more on its next read after the deploy (model cost). (`1e53e2ec`) | off |
 | L-56 | An institution's record (`bank_access_record`) not read in full is left out, and the record table says: "The events listed in the institution's report are not shown: the report could not be read in full." (`f3b5e59a`) | on |
@@ -34,7 +35,10 @@ without the card line, 10 of 10); with it, 10 of 10 for both. A date in the paym
 run. Three of the 40 checking reads kept 2 or 3 of the story's 4 payments: the model returned all 4, and a quote it had
 reworded ("a charge of S$350 was made", where the story says "two charges of S$350 and S$250 were made") was not
 found in the story, so the reading left that payment out (1 of the first 40 reads; 0 of 20 under the original v3).
-See "Open".
+Fix (a) (Elena, 12 Dec; `68a39b70`): in the story, a quote not found is kept by the first sentence that holds the
+payment's amount and states no total, and that sentence is the quote. The 40 checking reads on `ad952877`: every read
+4 payments, all dated (US$0.0193; the model reworded no quote in that run). The four earlier reads that had lost
+payments, parsed again with fix (a): 4 payments each, all dated.
 
 ## Before anything is changed
 
@@ -106,7 +110,7 @@ taken out, the date found out given as 2 Oct 2026 where the app asks for it, no 
 - the update's sections print, the rules quoted as in force on 2 Oct 2026, and no flag whose date is empty;
 - a card payment, if any, keeps "The records provided do not show the date of this payment, so no edition of
   [scheme]'s rules is set beside it.";
-- the bank pack prints no Fix A sentence (until Elena decides, see "Open").
+- the bank pack prints no Fix A sentence.
 
 **Stop** on the sentence printed twice, on a payment given the discovery date, or on a flag with no date.
 **Report** in full.
@@ -157,13 +161,8 @@ decides on.
 
 ## Open (Elena's decisions before the patch's release commit is cut)
 
-1. **Payments left out when a quote is reworded** (the proof, above): fix in the patch, with (a) a quote accepted once
-   its amount is put back into the story's sentence, or (b) a prompt line asking for the story's words exactly; either
-   with a failing test first and the same 40 checking reads. Or leave it as an accepted defect.
-2. **The bank pack's Fix A sentence** (approved: "… the date I discovered the scam."): the bank pack reads no rule by
-   payment date (its Section 8 lines are read on the report date), so "the rules below" would name nothing there. Not
-   printed until Elena says where, or that it is not needed.
-3. **`deno check`** was not run by the agent: Deno is not installed on its machine. Step 2 runs it before deploying.
+1. Decided 12 Dec: reworded quotes, fix (a), built; the bank pack needs no Fix A sentence.
+2. **`deno check`** was not run by the agent: Deno is not installed on its machine. Step 2 runs it before deploying.
 
 ## Afterwards
 
