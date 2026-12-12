@@ -9,7 +9,7 @@
 //
 // Plain TypeScript for Deno and Node: relative imports with .ts extensions, no npm imports.
 
-import { ALERT_FILE_UNREAD_SENTENCE, alertCountSentence, paymentAlertSummary } from "./alerts.ts";
+import { ALERT_FILE_UNREAD_SENTENCE, alertCountLine, paymentAlertSummary } from "./alerts.ts";
 import { INSTITUTION_RECORD_UNREAD_SENTENCE } from "./record-unread.ts";
 import { fidrecRecordsSentence } from "../records-asked.ts";
 import { formatDate } from "./section-writer.ts";
@@ -136,7 +136,11 @@ export const createAccessRecords = (words: SourceWords = SOURCE_WORDS): SectionB
   // E-1, or E-2 where the screenshots could not be used.
   const screenshots = paymentAlertSummary(input.alertEvents ?? []);
   if (input.alertFileUnread) out.text(ALERT_FILE_UNREAD_SENTENCE, {});
-  else if (screenshots) out.text(alertCountSentence(screenshots, formatDateTime), { evidenceIds: evidence });
+  else {
+    // U-27.7: E-1, or its count-only forms where some payment alerts carry no time of their own (Elena, 12 Dec).
+    const count = alertCountLine(screenshots, input.paymentAlertsWithoutTime ?? 0, formatDateTime);
+    if (count) out.text(count, { evidenceIds: evidence });
+  }
   // D-1 to D-4: what the institution's own record shows about the device IDs in it.
   const devices = deviceFacts(factValue(input, "access_events") ?? [], input.alertEvents ?? []);
   if (devices) {

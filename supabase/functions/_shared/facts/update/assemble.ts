@@ -49,6 +49,8 @@ export async function buildFidrecUpdate(args: {
   alertFileUploaded?: boolean;
   /** L-56: a ready document's reading marked the institution's record as not read in full. */
   institutionRecordUnread?: boolean;
+  /** U-27.7: payment alerts with no time of their own, from the alerts file's marker. */
+  paymentAlertsWithoutTime?: number;
   /** CR-1: the E-numbers of the documents read as the police's reply (fidrec-pack.ts `policeReplyEvidenceIds`). */
   policeReplyEvidenceIds?: readonly string[];
   /** R-numbers continue after the clauses the model's duties section was given (R1…Rn). */

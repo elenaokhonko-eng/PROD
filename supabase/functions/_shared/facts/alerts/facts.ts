@@ -58,6 +58,19 @@ export function alertFileCandidates(reading: AlertFileReading, sourceRef: Record
   ];
 }
 
+/**
+ * U-27.7: the payment alerts with no time of their own, summed over the alerts file markers of the case's ready documents
+ * (rows of case_fact_candidates: their value and source_ref), as L-56 reads its marker. A row of another document, or
+ * one without a whole count, adds nothing.
+ */
+export function paymentAlertsWithoutTimeFrom(rows: ReadonlyArray<{ value: unknown; source_ref: unknown }>, documentIds: readonly string[]): number {
+  return rows.reduce((sum, r) => {
+    const id = (r.source_ref as { documentId?: unknown } | null)?.documentId;
+    const n = (r.value as { payment_alerts_no_time?: unknown } | null)?.payment_alerts_no_time;
+    return typeof id === "string" && documentIds.includes(id) && Number.isInteger(n) && (n as number) > 0 ? sum + (n as number) : sum;
+  }, 0);
+}
+
 /** The dates of the payments the case's statements list: where the year of each alert comes from (U-27.4 rule 4). */
 export function statementPayments(candidates: ReadonlyArray<{ factKey: string; value: unknown; sourceType: string; sourceRef: Record<string, unknown> }>) {
   return candidates
