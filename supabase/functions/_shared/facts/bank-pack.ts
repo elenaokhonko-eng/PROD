@@ -14,6 +14,7 @@ import { assessSrf, srfAssessmentText, srfFactsFromSnapshot } from "./rules/srf.
 import { buildTier0Input, SRF_VERDICT, TIER0_EXTRA_DATES, type Tier0Finding } from "./tier0.ts";
 import type { SnapshotFacts, ValidateOptions } from "./validate-output.ts";
 import type { BankPackUpdate } from "./update/bank-pack-update.ts";
+import type { RecordsRefusals } from "./update/records-refuse.ts";
 import { BANK_REQUEST_SENTENCE } from "./remedy.ts";
 import { factsForModel, withoutDeviceAnswers, redactServerOnly } from "./update/model-guard.ts";
 
@@ -237,6 +238,8 @@ export interface BankPackReport {
   /** Only with FIDREC_UPDATE_SECTIONS_ENABLED on (absent otherwise, so the report is as before): the requests for
    * missing technical records (brief v5, decision 9). */
   update_record_requests?: string[];
+  /** Only with the switch on: U-26 until L-57, what the refuse-only check held back (counts and document IDs, never text). */
+  update_records_refusals?: { quotes_dropped: number; rows_refused: number; lines_refused: number; document_ids: string[] };
   /** Only with the switch on: the line above those requests, with the period asked for (W-13b). */
   update_requests_opening?: string | null;
   /** Only with the switch on: B-12, under those requests. */
@@ -250,6 +253,10 @@ export interface BankPackReport {
   update_generated_on?: string;
 }
 
+/** U-26 until L-57: counts and document IDs only, never the held-back text. Absent where no count was made. */
+const refusalsField = (r: RecordsRefusals | undefined) =>
+  r ? { update_records_refusals: { quotes_dropped: r.quotesDropped, rows_refused: r.rowsRefused, lines_refused: r.linesRefused, document_ids: r.documentIds } } : {};
+
 export function assembleBankPack(args: {
   prose: BankPackProse;
   source: "model" | "fallback";
@@ -262,7 +269,7 @@ export function assembleBankPack(args: {
   const { shown, missing, differs } = evidenceLists(facts, args.findings, { voice: "complainant" });
   const loss = confirmedValue<Money>(facts, "total_loss");
   const printed = args.update
-    ? { remedy_sought: args.update.remedy, update_record_requests: args.update.requests, update_records_asked: args.update.recordsAsked, update_requests_opening: args.update.requestsOpening, update_section8: args.update.section8 }
+    ? { remedy_sought: args.update.remedy, update_record_requests: args.update.requests, ...refusalsField(args.update.recordsRefusals), update_records_asked: args.update.recordsAsked, update_requests_opening: args.update.requestsOpening, update_section8: args.update.section8 }
     : {};
   // Pinned records, kept exactly as read from the corpus: never reworded.
   const pinned = args.update

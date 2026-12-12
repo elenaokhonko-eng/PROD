@@ -52,6 +52,15 @@ test('bank pack: every case with a disputed payment asks for the records that ap
   assert.deepEqual((await run(byId['card-only'])).requests, without('Payments from my account', 'The balance'), 'card')
 })
 
+test('bank pack: every case counts what the U-26 refuse-only check held back, and every made-up case holds back nothing', async () => {
+  for (const c of FIDREC_UPDATE_CASES) {
+    const update = await buildBankPackUpdate({ facts: snapshotFacts(c), documentTypes: [], provider: section8, generatedOn: GENERATED_ON })
+    assert.deepEqual(update.recordsRefusals, { quotesDropped: 0, rowsRefused: 0, linesRefused: 0, documentIds: [] }, c.id)
+    const report = assembleBankPack({ prose: PROSE, source: 'model', facts: snapshotFacts(c), findings: [], update })
+    assert.deepEqual(report.update_records_refusals, { quotes_dropped: 0, rows_refused: 0, lines_refused: 0, document_ids: [] }, c.id)
+  }
+})
+
 test('bank pack: Section 8 prints for a dispute reported on or after 16 June 2025, credit records only for credit cards', async () => {
   const card = FIDREC_UPDATE_CASES.find((c) => c.id === 'card-only')!
   const at = (date: string) => ({ ...snapshotFacts(card), reported_to_bank: { value: { value: 'yes', date, reference: null, channel: null }, label: 'confirmed' } }) as SnapshotFacts

@@ -19,6 +19,7 @@ import type { SnapshotFacts } from "../validate-output.ts";
 import type { ChargeOnDisputedAmount, ClauseCitation, ClauseProvider, IsoDate, SectionFlag } from "./contract.ts";
 import { clauseWords } from "./render.ts";
 import { accountKindsOf, RECORD_REQUESTS, requestsFor } from "./record-requests.ts";
+import { emptyRefusals, guardLines, type RecordsRefusals } from "./records-refuse.ts";
 import { disputedPayments } from "./section-input.ts";
 import { formatDate, SectionWriter } from "./section-writer.ts";
 
@@ -88,6 +89,8 @@ export interface BankPackUpdate {
   requestsOpening: string | null;
   /** The records asked for, in order; the letter numbers them. */
   requests: string[];
+  /** U-26 until L-57: what the refuse-only check held back from the records lines (counts and document IDs only). */
+  recordsRefusals: RecordsRefusals;
   /** B-12: what has come of asking for these records; null unless the person said. */
   recordsAsked: string | null;
   /** A-18: the optional credit bureau report, suggested in a credit card case where none was provided; else null. */
@@ -120,7 +123,10 @@ export async function buildBankPackUpdate(args: {
   const period = recordsPeriod(facts);
   const requestsOpening = period ? RECORD_REQUESTS_OPENING(formatDate(period.from), formatDate(period.to)) : null;
   // U-26, 15.10(d): only the requests that apply to the kinds of account the payments were made from.
-  const requests = payments.length ? requestsFor(accountKindsOf(payments, usable<AccountType[]>(facts, "account_types") ?? [])) : [];
+  const recordsRefusals = emptyRefusals();
+  const requests = payments.length
+    ? guardLines(requestsFor(accountKindsOf(payments, usable<AccountType[]>(facts, "account_types") ?? [])), recordsRefusals)
+    : [];
 
   const w = new SectionWriter("disputed_amount_charges", { provider: args.provider, evidenceIds: {} });
   const section8: BankPackUpdate["section8"] = [];
@@ -148,7 +154,7 @@ export async function buildBankPackUpdate(args: {
       ? CREDIT_BUREAU_REPORT_SUGGESTION_PACK
       : null;
 
-  return { requestsOpening: requests.length ? requestsOpening : null, requests, creditBureauSuggestion,
+  return { requestsOpening: requests.length ? requestsOpening : null, requests, recordsRefusals, creditBureauSuggestion,
     recordsAsked: letterRecordsSentence(usable<ReportedEvent>(facts, "access_record_requested"), formatDate),
     remedy: [
       ...remedyLines("me", usable<Transaction[]>(facts, "transactions") ?? [], usable<ChargeOnDisputedAmount[]>(facts, "charges_on_disputed_amount") ?? []),
