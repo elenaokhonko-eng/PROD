@@ -33,8 +33,12 @@ function yearFor(day: number, month: number, statementDays: number[]): number {
   return best;
 }
 
+/** Line breaks and runs of spaces are the screenshot's layout, not words (the proof of 12 Dec). Words are compared. */
+export const wordsOf = (s: string) => s.replace(/\s+/g, " ").trim();
+
 const sameMessage = (a: TranscribedEntry, b: TranscribedEntry) =>
-  a.text === b.text && a.sender === b.sender && a.subject === b.subject && a.source_kind === b.source_kind;
+  wordsOf(a.text) === wordsOf(b.text) && wordsOf(a.sender) === wordsOf(b.sender) &&
+  wordsOf(a.subject) === wordsOf(b.subject) && a.source_kind === b.source_kind;
 
 const unused = (reason: AlertFileUnusedReason): AlertFileReading =>
   ({ used: false, reason, entries: [], cut_off: 0, no_time: 0, stitched: 0, by_kind: {}, statement_check: null });

@@ -97,24 +97,40 @@ export function parseAlertTranscription(raw: string, page: number): PageReading 
   return { page, ok: true, entries };
 }
 
+export interface TranscribeOptions {
+  /** Calls at a time; 3 by default, as the upload reader runs. */
+  concurrency?: number;
+  /** A pause before each batch of calls after the first (the proof of 12 Dec: calls refused when sent close together). */
+  gapMs?: number;
+  /** Told of each page not transcribed and why: the call's error message, or a broken answer. */
+  onFailure?: (page: number, reason: string) => void;
+  sleep?: (ms: number) => Promise<void>;
+}
+
 /**
- * U-27.1: one call for each page, three at a time. `call` sends one request and returns the model's text. A call that
- * fails leaves its page not transcribed; whole or nothing (file.ts) then decides for the file.
+ * U-27.1: one call for each page, three at a time unless told otherwise. `call` sends one request and returns the
+ * model's text. A call that fails leaves its page not transcribed; whole or nothing (file.ts) then decides for the file.
  */
 export async function transcribeAlertPages(
   pagesBase64: readonly string[],
   mimeType: string,
   call: (body: ReturnType<typeof alertTranscriptionRequest>) => Promise<string>,
-  concurrency = 3,
+  options: TranscribeOptions = {},
 ): Promise<PageReading[]> {
+  const concurrency = Math.max(1, options.concurrency ?? 3);
+  const gapMs = options.gapMs ?? 0;
+  const sleep = options.sleep ?? ((ms: number) => new Promise<void>((r) => setTimeout(r, ms)));
   const out: PageReading[] = new Array(pagesBase64.length);
   for (let start = 0; start < pagesBase64.length; start += concurrency) {
+    if (start > 0 && gapMs > 0) await sleep(gapMs);
     await Promise.all(pagesBase64.slice(start, start + concurrency).map(async (base64, i) => {
       const page = start + i + 1;
       try {
         out[page - 1] = parseAlertTranscription(await call(alertTranscriptionRequest({ base64, mimeType, page })), page);
-      } catch {
+        if (!out[page - 1].ok) options.onFailure?.(page, "answer not in the fixed schema");
+      } catch (error) {
         out[page - 1] = { page, ok: false, entries: [] };
+        options.onFailure?.(page, error instanceof Error ? error.message : String(error));
       }
     }));
   }

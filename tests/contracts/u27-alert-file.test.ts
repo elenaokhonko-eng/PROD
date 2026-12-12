@@ -35,6 +35,22 @@ test('overlapping screenshots: the same run at the end of one and the start of t
   assert.equal(r.entries.filter((e) => e.kind === 'payment_alert' && e.channel === 'paynow').length, 3)
 })
 
+test('overlapping screenshots copied with different line breaks are still stitched: line breaks are layout, not words', () => {
+  // The proof of 12 Dec: the model kept the screenshot's line breaks on one page and not on the next, and the shared run
+  // was counted twice (18 in place of 16).
+  const pages: typeof MADE_UP_DBS_FILE = copy(MADE_UP_DBS_FILE)
+  for (const e of pages[0].entries) e.text = e.text.replace(/ (?=from A\/C|TRADING|10:02|hotline)/g, '\n')
+  const r = read(pages)
+  assert.equal(r.stitched, 2)
+  assert.equal(r.entries.length, read().entries.length)
+})
+
+test('a word that differs is not stitched, even inside the same line breaks', () => {
+  const pages: typeof MADE_UP_DBS_FILE = copy(MADE_UP_DBS_FILE)
+  pages[0].entries[4].text = pages[0].entries[4].text.replace('S$2,400.00', 'S$2,401.00')
+  assert.ok(read(pages).stitched < 2)
+})
+
 test('pages out of order: entries are sorted by the institution\'s time, the year taken from the statements', () => {
   const timed = read().entries.filter((e) => e.time_source === 'in_message').map((e) => e.event_at)
   assert.deepEqual(timed, [

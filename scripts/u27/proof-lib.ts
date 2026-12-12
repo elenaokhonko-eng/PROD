@@ -1,6 +1,7 @@
 // U-27.6 (requirements 15.13): the ten-read proof's verdict. It passes only where all ten reads give the same count,
 // the same first and last time, and the same page, order and text for every entry. Nothing here calls a model.
 
+import { wordsOf } from '../../supabase/functions/_shared/facts/alerts/file'
 import type { AlertFileReading, PageReading } from '../../supabase/functions/_shared/facts/alerts/types'
 
 export const READS = 10
@@ -26,7 +27,8 @@ export function summary(read: ProofRead) {
 }
 
 const copied = (pages: PageReading[]) =>
-  pages.flatMap((p) => p.entries.map((e) => `${e.page}|${e.order}|${e.complete}|${e.text}`)).sort()
+  // The words of each entry; line breaks are the screenshot's layout (12 Dec), compared as the reading compares them.
+  pages.flatMap((p) => p.entries.map((e) => `${e.page}|${e.order}|${e.complete}|${wordsOf(e.text)}`)).sort()
 
 export function verdict(reads: ProofRead[]): { pass: boolean; reasons: string[] } {
   const reasons: string[] = []

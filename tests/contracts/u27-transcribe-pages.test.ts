@@ -35,6 +35,50 @@ test('at most three calls at a time', async () => {
   assert.ok(most <= 3, `most at once: ${most}`)
 })
 
+test('each page not transcribed is reported with its reason: the call\'s error, or a broken answer', async () => {
+  const failures: Array<[number, string]> = []
+  await transcribeAlertPages(['p1', 'p2', 'p3'], 'image/png', async (body: any) => {
+    const page = Number(/page (\d+)/.exec(body.contents[0].parts[0].text)![1])
+    if (page === 2) throw new Error('Gemini failed: 429 RESOURCE_EXHAUSTED')
+    if (page === 3) return '{"entries": [{"page": 3}]}'
+    return JSON.stringify({ entries: [entry(page)] })
+  }, { onFailure: (page, reason) => failures.push([page, reason]) })
+  assert.deepEqual(failures.sort(), [[2, 'Gemini failed: 429 RESOURCE_EXHAUSTED'], [3, 'answer not in the fixed schema']])
+})
+
+test('spacing: one call at a time with a pause before each call after the first', async () => {
+  const events: string[] = []
+  let running = 0
+  let most = 0
+  await transcribeAlertPages(['p1', 'p2', 'p3'], 'application/pdf', async (body: any) => {
+    running++
+    most = Math.max(most, running)
+    const page = Number(/page (\d+)/.exec(body.contents[0].parts[0].text)![1])
+    events.push(`call ${page}`)
+    await new Promise((r) => setTimeout(r, 2))
+    running--
+    return JSON.stringify({ entries: [entry(page)] })
+  }, { concurrency: 1, gapMs: 4000, sleep: async (ms) => { events.push(`wait ${ms}`) } })
+  assert.equal(most, 1)
+  assert.deepEqual(events, ['call 1', 'wait 4000', 'call 2', 'wait 4000', 'call 3'])
+})
+
+test('with no options, three calls at a time and no pause, as the upload reader runs', async () => {
+  let waited = false
+  let most = 0
+  let running = 0
+  await transcribeAlertPages(['p1', 'p2', 'p3', 'p4'], 'application/pdf', async (body: any) => {
+    running++
+    most = Math.max(most, running)
+    await new Promise((r) => setTimeout(r, 5))
+    running--
+    const page = Number(/page (\d+)/.exec(body.contents[0].parts[0].text)![1])
+    return JSON.stringify({ entries: [entry(page)] })
+  }, { sleep: async () => { waited = true } })
+  assert.equal(most, 3)
+  assert.equal(waited, false)
+})
+
 test('a failed call or a broken answer leaves that page not transcribed, and the others as read', async () => {
   const pages = await transcribeAlertPages(['p1', 'p2', 'p3'], 'image/png', async (body: any) => {
     const page = Number(/page (\d+)/.exec(body.contents[0].parts[0].text)![1])

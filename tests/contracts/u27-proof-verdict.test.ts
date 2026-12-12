@@ -26,6 +26,12 @@ test('one read with one word different fails, even with the same count and times
   assert.deepEqual(r.reasons, ['page, order or text differs between reads'])
 })
 
+test('reads that differ only in line breaks or spaces pass: line breaks are layout, not words', () => {
+  const wrapped: PageReading[] = JSON.parse(JSON.stringify(MADE_UP_DBS_FILE))
+  for (const p of wrapped) for (const e of p.entries) e.text = e.text.replace(/ (?=from|to|hotline)/g, '\n')
+  assert.deepEqual(verdict([...Array.from({ length: READS - 1 }, () => one()), one(wrapped)]), { pass: true, reasons: [] })
+})
+
 test('one read with a page not transcribed fails', () => {
   const failed: PageReading[] = JSON.parse(JSON.stringify(MADE_UP_DBS_FILE))
   failed[2] = { page: 3, ok: false, entries: [] }
