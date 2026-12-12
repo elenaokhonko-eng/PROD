@@ -18,8 +18,14 @@ Branch on GitHub at `f3b5e59a` (12 Dec): `92d8b56f` card line, `1e53e2ec` v3.1 l
   `completeAlertsOnly` as `completeRecordOnly(completeAlertsOnly(...))`; the import line (about 34); the switch-off
   comment (38–40); the return (about 474); the marker filter (about 477), which excludes `SCANNED_MARKER` and
   `RECORD_UNREAD_MARKER`.
-- `supabase/functions/_shared/facts/update/contract.ts`: **one** optional field on `SectionInput`,
-  `institutionRecordUnread?: boolean` (about line 878), already committed. Agent 2 does not touch the file again.
+- `supabase/functions/_shared/facts/update/contract.ts`: **two** optional fields on `SectionInput`,
+  `institutionRecordUnread?: boolean` (L-56, `f3b5e59a`) and, right after it, `rulesReadOn?: IsoDate` (P-1 Fix A,
+  `ec442fcc`). Additive only. Agent 2 does not touch the file again.
+- Fix A (`ec442fcc`): the new `update/rules-date.ts`; `rules/customer-conduct.ts`, `customer-fault-definitions.ts`,
+  `dispute-charges-checks.ts`, `duty-time-checks.ts` (`groupDate` now takes `(input, payments)`),
+  `industry-practice-checks.ts`, `mas-notice-checks.ts`; `fidrec-pack.ts`; `lib/server/facts/fidrec-pack-order.ts` and
+  `fidrec-pack-pdf.ts`; and the story-date line in the shared-rules block of `extraction.ts` and `extraction-v3.ts`,
+  right after the card line. U-27 does not call `groupDate`.
 - `supabase/functions/_shared/facts/update/record-unread.ts` (new): the L-56 sentence and `RECORD_UNREAD_MARKER`.
 - `update/assemble.ts`, `update/section-input.ts`, `update/registry.ts`: the L-56 flag and its one printed line in the
   access-records table.
