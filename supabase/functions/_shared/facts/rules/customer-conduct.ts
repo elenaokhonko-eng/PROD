@@ -36,6 +36,7 @@ import {
   readDateFor,
   recognitionAnswerFor,
 } from "../update/contract.ts";
+import { rulesDate } from "../update/rules-date.ts";
 import {
   afterTheEventsLine,
   datePart,
@@ -378,8 +379,9 @@ export interface CustomerConductOptions {
 async function buildConduct(input: SectionInput, options: CustomerConductOptions): Promise<SectionResult> {
   const out = new SectionWriter("customer_conduct_comparison", input);
   const generatedOn = input.generatedOn;
-  const accountDate = earliestDate(input.payments.filter(isAccountPayment).map((p) => p.date));
-  const cardDate = earliestDate(input.payments.filter(isCardPayment).map((p) => p.date));
+  // P-1, Fix A: a group of undated payments reads its rules on the discovery date (update/rules-date.ts).
+  const accountDate = rulesDate(input, input.payments.filter(isAccountPayment).map((p) => p.date));
+  const cardDate = rulesDate(input, input.payments.filter(isCardPayment).map((p) => p.date));
   const anyDate = earliestDate([accountDate, cardDate]);
   const markers = conductMarkers(input);
 
@@ -462,16 +464,15 @@ async function buildConduct(input: SectionInput, options: CustomerConductOptions
 
   // The institution's own terms in force on the payment date (4e), per product.
   const accountTypes = factValue(input, "account_types") ?? [];
-  const byProduct = new Map<TermProduct, IsoDate[]>();
+  const byProduct = new Map<TermProduct, Array<IsoDate | null>>();
   for (const p of input.payments) {
     for (const product of productsForPayment(p, accountTypes)) {
-      const d = datePart(p.date);
-      byProduct.set(product, [...(byProduct.get(product) ?? []), ...(d ? [d] : [])]);
+      byProduct.set(product, [...(byProduct.get(product) ?? []), datePart(p.date)]);
     }
   }
   const printed = new Set<string>();
   for (const [product, dates] of byProduct) {
-    const onDate = earliestDate(dates);
+    const onDate = rulesDate(input, dates);
     if (!onDate) continue;
     const resolved = await resolveTermRequest(options.termRequests ?? NO_TERM_REQUESTS, input.provider, {
       institution: input.institution?.code ?? null,

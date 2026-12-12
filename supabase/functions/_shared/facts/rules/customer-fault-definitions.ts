@@ -10,6 +10,7 @@
 
 import type { IsoDate, SectionBuilder, SectionInput, SectionResult, StatementKey, StatementLine } from "../update/contract.ts";
 import { documentDatedAfterEvents, NAMED_CLAUSE_KEYS, readDateFor } from "../update/contract.ts";
+import { rulesDates } from "../update/rules-date.ts";
 import { SectionWriter } from "../update/section-writer.ts";
 import {
   approvedWithAnothersToken,
@@ -94,8 +95,9 @@ async function buildDefinitions(input: SectionInput, options: CustomerFaultDefin
   const out = new SectionWriter("customer_fault_definitions", input);
   const account = input.payments.filter(isAccountPayment);
   const card = input.payments.filter(isCardPayment);
-  const accountDates = distinctDates(account.map((p) => p.date));
-  const cardDates = distinctDates(card.map((p) => p.date));
+  // P-1, Fix A: a group of undated payments reads its rules on the discovery date (update/rules-date.ts).
+  const accountDates = rulesDates(input, account.map((p) => p.date));
+  const cardDates = rulesDates(input, card.map((p) => p.date));
 
   // EUPG: the account statements, then the card exclusion.
   if (accountDates.length) for (const key of ACCOUNT_STATEMENT_KEYS.eupg) await printOnDates(out, key, accountDates);
@@ -141,15 +143,15 @@ async function buildDefinitions(input: SectionInput, options: CustomerFaultDefin
 
   // The institution's own terms (4e), per product the payments were made on, as of the earliest payment on it.
   const accountTypes = factValue(input, "account_types") ?? [];
-  const byProduct = new Map<TermProduct, IsoDate[]>();
+  const byProduct = new Map<TermProduct, Array<IsoDate | null>>();
   for (const p of input.payments) {
     for (const product of productsForPayment(p, accountTypes)) {
-      byProduct.set(product, [...(byProduct.get(product) ?? []), ...(p.date ? [p.date] : [])]);
+      byProduct.set(product, [...(byProduct.get(product) ?? []), p.date]);
     }
   }
   const institutionName = input.institution?.name ?? "The institution";
   for (const [product, dates] of byProduct) {
-    const onDate = distinctDates(dates)[0];
+    const onDate = rulesDates(input, dates)[0];
     if (!onDate) continue;
     const resolved = await resolveTermRequest(options.termRequests ?? NO_TERM_REQUESTS, input.provider, {
       institution: input.institution?.code ?? null,

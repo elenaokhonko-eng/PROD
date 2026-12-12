@@ -10,6 +10,7 @@
 // Plain TypeScript for Deno and Node: relative imports with .ts extensions, no npm imports.
 
 import { ALERT_FILE_UNREAD_SENTENCE, alertCountSentence, paymentAlertSummary } from "./alerts.ts";
+import { INSTITUTION_RECORD_UNREAD_SENTENCE } from "./record-unread.ts";
 import { fidrecRecordsSentence } from "../records-asked.ts";
 import { formatDate } from "./section-writer.ts";
 import { formatMoney } from "../display.ts";
@@ -130,6 +131,8 @@ export const createAccessRecords = (words: SourceWords = SOURCE_WORDS): SectionB
       ...(words.institution && words.screenshot ? { source: e.fromAlerts ? words.screenshot : words.institution } : {}),
     }, [...evidence, ...(device?.evidenceIds ?? [])]);
   }
+  // L-56, where the institution's own record could not be used.
+  if (input.institutionRecordUnread) out.text(INSTITUTION_RECORD_UNREAD_SENTENCE, {});
   // E-1, or E-2 where the screenshots could not be used.
   const screenshots = paymentAlertSummary(input.alertEvents ?? []);
   if (input.alertFileUnread) out.text(ALERT_FILE_UNREAD_SENTENCE, {});

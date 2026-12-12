@@ -19,6 +19,7 @@ import {
   type IsoDate,
   type SectionInput,
 } from "./contract.ts";
+import { rulesReadOnFrom } from "./rules-date.ts";
 
 /** The labels a section may read a fact under (one rule for every section; review fix list, Lane 6). */
 export const SECTION_FACT_LABELS = ["confirmed", "claimant_only"] as const;
@@ -111,11 +112,15 @@ export function sectionInputFromSnapshot(args: {
   policeReplyEvidenceIds?: readonly string[];
   /** E-2: a file of payment alert screenshots is among the ready documents. */
   alertFileUploaded?: boolean;
+  /** L-56: the reading marked the institution's record as not read in full (lib/server/facts/record-lines.ts). */
+  institutionRecordUnread?: boolean;
 }): SectionInput {
   const placed = withStatusEvidenceIds(args.facts, args.documents ?? []);
   const payments = disputedPayments(placed);
   const institutions = (usable(args.facts, "institution_names") as Institution[] | null) ?? [];
   const first = institutions[0] ?? null;
+  // P-1, Fix A: where no disputed payment has a date, the rules are read on the discovery date.
+  const rulesReadOn = rulesReadOnFrom(payments, usable(args.facts, "date_discovered"));
   const instruments = [...new Set(payments.map((p) => p.instrument).filter((i): i is Instrument => i !== null))];
   // The snapshot holds the contract's facts under the same keys and in the same { value, label } shape.
   const facts: ContractFacts = {};
@@ -139,6 +144,8 @@ export function sectionInputFromSnapshot(args: {
     ipLocations: [...args.ipLocations],
     ...(alertEvents.length ? { alertEvents } : {}),
     ...(args.alertFileUploaded && !alertEvents.length ? { alertFileUnread: true } : {}),
+    ...(args.institutionRecordUnread ? { institutionRecordUnread: true } : {}),
+    ...(rulesReadOn ? { rulesReadOn } : {}),
     evidenceIds: evidenceIdsByFact(args.evidenceIndex),
     provider: args.provider,
     generatedOn: args.generatedOn,

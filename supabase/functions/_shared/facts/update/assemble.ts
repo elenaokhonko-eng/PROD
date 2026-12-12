@@ -6,7 +6,7 @@
 
 import { SRF_TERM_CLAUSE_KEY, srfTermSentence } from "../remedy.ts";
 import { assessSrf, srfFactsFromSnapshot } from "../rules/srf.ts";
-import { SectionWriter } from "./section-writer.ts";
+import { formatDate, SectionWriter } from "./section-writer.ts";
 import type { FidrecPromptUpdate } from "../fidrec-pack.ts";
 import type { SnapshotFacts } from "../validate-output.ts";
 import type { TermRequestSource } from "../rules/institution-terms.ts";
@@ -15,9 +15,10 @@ import { serverOnlyValues } from "./model-guard.ts";
 import { buildUpdateSections } from "./registry.ts";
 import { clauseWords, type RenderedUpdate, renderUpdateSections } from "./render.ts";
 import { type IndexedDocumentText, sectionInputFromSnapshot } from "./section-input.ts";
+import { RULES_READ_ON_DISCOVERY_LINE, rulesDate } from "./rules-date.ts";
 
 export interface FidrecUpdate {
-  rendered: RenderedUpdate & { generatedOn: IsoDate; remedySrfLine: string | null };
+  rendered: RenderedUpdate & { generatedOn: IsoDate; remedySrfLine: string | null; rulesDateLine: string | null };
   prompt: FidrecPromptUpdate;
   results: SectionResult[];
 }
@@ -46,6 +47,8 @@ export async function buildFidrecUpdate(args: {
   documents?: readonly IndexedDocumentText[];
   /** E-2: a file of payment alert screenshots is among the ready documents. */
   alertFileUploaded?: boolean;
+  /** L-56: a ready document's reading marked the institution's record as not read in full. */
+  institutionRecordUnread?: boolean;
   /** CR-1: the E-numbers of the documents read as the police's reply (fidrec-pack.ts `policeReplyEvidenceIds`). */
   policeReplyEvidenceIds?: readonly string[];
   /** R-numbers continue after the clauses the model's duties section was given (R1…Rn). */
@@ -66,7 +69,7 @@ export async function buildFidrecUpdate(args: {
   // B-3a, read from the clause itself where the SRF applies, and pinned like every clause the pack prints (3.2 rule 4).
   let remedySrfLine: string | null = null;
   if (assessSrf(srfFactsFromSnapshot(args.facts)).portions.some((p) => p.kind === "srf" && p.assessment === "likely_in_scope")) {
-    const firstPayment = input.payments.map((p) => p.date).filter(Boolean).sort()[0] ?? args.generatedOn;
+    const firstPayment = rulesDate(input, input.payments.map((p) => p.date)) ?? args.generatedOn;
     const writer = new SectionWriter("disputed_amount_charges", input);
     remedySrfLine = srfTermSentence(await writer.clause(SRF_TERM_CLAUSE_KEY, firstPayment));
     const cited = writer.result().citations[0];
@@ -87,5 +90,7 @@ export async function buildFidrecUpdate(args: {
       });
     }
   }
-  return { rendered: { ...rendered, generatedOn: args.generatedOn, remedySrfLine }, prompt, results };
+  // P-1, Fix A: said once, where the rules start (lib/server/facts/fidrec-pack-order.ts).
+  const rulesDateLine = input.rulesReadOn ? RULES_READ_ON_DISCOVERY_LINE(formatDate(input.rulesReadOn)) : null;
+  return { rendered: { ...rendered, generatedOn: args.generatedOn, remedySrfLine, rulesDateLine }, prompt, results };
 }

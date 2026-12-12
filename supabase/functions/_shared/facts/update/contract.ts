@@ -875,6 +875,10 @@ export interface SectionInput {
   alertEvents?: AccessEvent[];
   /** E-2: screenshots of alerts were uploaded and none of their entries could be used. */
   alertFileUnread?: boolean;
+  /** L-56: the institution's record of logins, devices and alerts was not read in full, so its entries were left out. */
+  institutionRecordUnread?: boolean;
+  /** P-1, Fix A: no disputed payment has a date, so the rules are read on this day, the discovery date (update/rules-date.ts). */
+  rulesReadOn?: IsoDate;
   /** The evidence IDs (E1…) of the documents behind each fact, from the pack's evidence index. */
   evidenceIds: { [K in ContractFactKey]?: string[] };
   provider: ClauseProvider;

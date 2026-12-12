@@ -139,6 +139,8 @@ export async function fidrecPackBody(builder: PackDocument, pack: FidrecPackWith
 
   // The time-stamped points, the duties and how the rules may apply, under one heading.
   await builder.addSubHeading("The institution’s duties and what the records show")
+  // P-1, Fix A: no payment has a date, so the rules below are read on the discovery date. Said once.
+  if (pack.rules_date_line) await builder.addParagraph(pack.rules_date_line)
   const times = byId(DUTY_TIMES)?.lines ?? []
   await writeLines(builder, times)
   if (pack.duties_note) await builder.addParagraph(pack.duties_note)

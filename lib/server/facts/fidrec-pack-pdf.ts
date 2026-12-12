@@ -22,6 +22,7 @@ type PinnedUpdateCitation = { id: string; clauseRef: string | null; clauseKey: s
 export type FidrecPackWithUpdate = Omit<FidrecPackJson, "arguments_for_claimant" | "arguments_for_institution"> & {
   update_sections?: PrintedUpdateSection[]
   update_citations?: PinnedUpdateCitation[]
+  rules_date_line?: string
   arguments_for_claimant?: Array<{ text: string; evidence_ids: string[]; clause_ids?: string[] }>
   arguments_for_institution?: Array<{ text: string; evidence_ids: string[]; clause_ids?: string[] }>
 }

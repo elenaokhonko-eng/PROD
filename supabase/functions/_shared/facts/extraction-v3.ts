@@ -1,4 +1,4 @@
-// The fact-extraction prompt and parser exactly as on main (fact-extract-v3), used while the FIDReC update's switch
+// The fact-extraction prompt and parser as on main (fact-extract-v3, now v3.1 with the card line), used while the FIDReC update's switch
 // (FIDREC_UPDATE_SECTIONS_ENABLED) is off, so turning the update on is what moves cases to fact-extract-v4 (extraction.ts).
 // With the switch off nothing is re-extracted and no document is read as a technical record (Elena, 24 Nov 2026).
 // Frozen copy of supabase/functions/_shared/facts/extraction.ts at the head of PR #121 (release/part-b-fixes at ec84f58): do
@@ -32,7 +32,9 @@ import { normaliseDate, normaliseMoney, normaliseYesNo } from "./normalise.ts";
 
 // Not bumped for the issuer rule (Part B walk-through, 25 Nov): it reaches newly read sources only, and whether existing
 // cases are re-read is Elena's separate decision. A bump re-reads every source of every case.
-export const FACT_EXTRACTION_PROMPT_VERSION = "fact-extract-v3";
+// v3.1: main's v3 with two lines added: a card payment's date is the day the card was charged (Elena, 11 Dec), and a
+// payment's date may come from an earlier sentence that dates the events (proof run, 12 Dec).
+export const FACT_EXTRACTION_PROMPT_VERSION = "fact-extract-v3.1";
 
 const ACCOUNT_TYPES: AccountType[] = ["savings_or_current", "debit_card", "credit_card", "ewallet", "investment", "other"];
 const SCAM_TYPES: readonly ScamType[] = SCAM_TYPE_OPTIONS;
@@ -164,6 +166,8 @@ export function buildFactExtractionPrompt(sourceType: SourceType, sourceText: st
     "- Every value needs \"quote\": the exact words from the source (at most 25 words) that state it.",
     "- If the source does not clearly state a fact, set it to null (or an empty list). Never guess.",
     "- Dates as YYYY-MM-DD; amounts as numbers without currency symbols; enum fields use only the listed values.",
+    "- A card payment's date: use the date the card was charged, not the posting date.",
+    "- A payment's date: where the payment's own sentence gives no date, use the date an earlier sentence gives for these events.",
     "- instrument: sg_card for a credit, debit or charge card issued in Singapore; account_transfer for bank transfers",
     "  (including PayNow/FAST); ewallet for payments from an e-wallet such as GrabPay or PayLah!.",
     "- credentials: entered_on_fake_site_or_app when details were typed into a fake website or app; given_directly when",

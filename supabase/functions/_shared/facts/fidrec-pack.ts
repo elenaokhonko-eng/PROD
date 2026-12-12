@@ -894,6 +894,8 @@ export interface FidrecPackReport {
    * with FIDREC_UPDATE_SECTIONS_ENABLED on; absent otherwise, so the report is exactly as before.
    */
   update_sections?: PrintedSection[];
+  /** P-1, Fix A: no payment has a date, so the rules are read on the discovery date; said once where the rules start. */
+  rules_date_line?: string;
   /** Pinned citations (3.2 rule 4): each clause the sections cited, with its id, text hash and version. */
   update_citations?: PinnedCitation[];
   /** The statement revisions the sections printed (3.2 rule 4). */
@@ -926,7 +928,7 @@ export function assembleFidrecPack(args: {
   finalReplyUsed: boolean;
   clauses?: readonly RegulatoryClause[];
   /** The rendered update sections, when FIDREC_UPDATE_SECTIONS_ENABLED is on. Absent: the report is unchanged. */
-  update?: (RenderedUpdate & { generatedOn: string; remedySrfLine?: string | null }) | null;
+  update?: (RenderedUpdate & { generatedOn: string; remedySrfLine?: string | null; rulesDateLine?: string | null }) | null;
   /** CR-1, switch on only: the E-numbers of the documents read as the police's reply (`policeReplyEvidenceIds`). */
   policeReplyEvidenceIds?: readonly string[];
   /** U-3: the credit limit the card statements show (`cardStatementLimit`). */
@@ -960,7 +962,9 @@ export function assembleFidrecPack(args: {
   ];
   const loss = confirmedValue<Money>(facts, "total_loss");
   const srf = assessSrf(srfFactsFromSnapshot(facts));
-  const printed = args.update ? { update_sections: args.update.sections } : {};
+  const printed = args.update
+    ? { update_sections: args.update.sections, ...(args.update.rulesDateLine ? { rules_date_line: args.update.rulesDateLine } : {}) }
+    : {};
   // Pinned records, kept exactly as read from the corpus: never reworded.
   const pinned = args.update
     ? {
