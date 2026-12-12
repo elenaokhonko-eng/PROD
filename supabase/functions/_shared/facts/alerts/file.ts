@@ -4,11 +4,30 @@
 import { readDbsMessage } from "./dbs.ts";
 import type { AlertEntry, AlertFileReading, AlertFileUnusedReason, AlertKind, PageReading, TranscribedEntry } from "./types.ts";
 
-/** What the copying was told to redact and must not hold: a one-time code, a full card number, an identity number. */
+/**
+ * An identity number after its label (13 Dec): an optional "no", "number" or "num", up to 12 characters that are not
+ * letters or digits, then up to 2 letters, 6 to 12 digits and up to 1 letter.
+ */
+const ID_LABEL_ANY_CASE =
+  /\b(?:passport|identity card|ID no|ID number)(?:\s*(?:no\.?|number|num))?[^A-Za-z\d\n]{0,12}[A-Za-z]{0,2}\d{6,12}[A-Za-z]?\b/i;
+/** The same, for labels matched only as written, so ordinary words (fin, ic) cannot set it off. */
+const ID_LABEL_AS_WRITTEN =
+  /\b(?:NRIC|FIN|IC|KTP|HKID|MyKad)(?:\s*(?:[Nn]o\.?|[Nn]umber|[Nn]um))?[^A-Za-z\d\n]{0,12}[A-Za-z]{0,2}\d{6,12}[A-Za-z]?\b/;
+
+/**
+ * What the copying was told to redact and must not hold: a one-time code, a full card number, an identity number.
+ * It refuses; it never masks (masking is L-57). Widened on 13 Dec, for U-26 as well, to passport numbers and other
+ * identity formats: a Singapore passport (E or K, 7 digits, a letter), a MyKad with dashes, a Hong Kong identity
+ * number, and any passport or identity number after its label.
+ */
 export function leftoverSensitive(text: string): boolean {
   return /\b(?:\d[ -]?){12,18}\d\b/.test(text) ||
-    /\b[STFGM]\d{7}[A-Z]\b/.test(text) ||
-    /\b(?:OTP|code|enter|PIN|passcode)\b[^\d\n]{0,20}\d{4,8}\b/i.test(text);
+    /\b[STFGMEK]\d{7}[A-Z]\b/.test(text) ||
+    /\b(?:OTP|code|enter|PIN|passcode)\b[^\d\n]{0,20}\d{4,8}\b/i.test(text) ||
+    /\b\d{6}-\d{2}-\d{4}\b/.test(text) ||
+    /\b[A-Z]{1,2}\d{6}\s?\(\s?[\dA]\s?\)/.test(text) ||
+    ID_LABEL_ANY_CASE.test(text) ||
+    ID_LABEL_AS_WRITTEN.test(text);
 }
 
 const pad = (n: number) => String(n).padStart(2, "0");
