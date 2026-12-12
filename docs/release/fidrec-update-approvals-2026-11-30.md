@@ -457,3 +457,11 @@ Fix A is built together with the prompt line if the story-date proof confirms it
 **U27-2. No statement gives the year** (Elena: "yes this is ok"): "The times in the screenshots of payment alerts are not shown: the messages carry no year, and no statement in the case gives one."
 
 U27-1 and U27-2 replace the two placeholders of requirements 15.13; the "[PLACEHOLDER U-27, NOT APPROVED]" mark is removed. A count-only form of E-1 for card alerts with no time is not approved; agent 1 proposes it first if it is needed.
+
+**E-1, count-only forms for payment alerts with no time of their own (approved by Elena, 12 Dec, evening):**
+- **Only alerts with no time:** "The screenshots of payment alerts hold [n] payment alert(s). They carry no time of their own, so no first or last time is shown."
+- **Some timed, some not:** "The screenshots of payment alerts hold [n] payment alert(s). [k] of them carry a time: the first at [time] and the last at [time]."
+
+Built by agent 1 on `feat/u27-alert-transcription` (`98a905fc`, `6ad95462`). E-1 as approved earlier stays for a file where every payment alert carries a time.
+
+**The card-line fallback** (the card line applied only to uploaded documents) was not needed: with the approved prompt line, the story-date proof gave 10 of 10 dated reads under both prompts (patch runbook, "The proof, 12 Dec").
