@@ -12,6 +12,7 @@
 // channel, block or alerts were unavailable. No line says whether a requirement was met.
 
 import type { InstitutionType } from "../keys.ts";
+import { rulesDate } from "../update/rules-date.ts";
 import { CLAUSE_KEYS, deviceOwnership, NAMED_CLAUSE_KEYS, recognitionAnswerFor } from "../update/contract.ts";
 import type { AccessEvent, AccessEventKind, CaseInstitution, ContractFact, DeviceRecognition, SectionBuilder, SectionInput, SectionResult } from "../update/contract.ts";
 import { deviceRecognitionSentence, formatDateTime as formatTime } from "../update/section-writer.ts";
@@ -88,14 +89,14 @@ export function createMasNoticeChecks(options: MasNoticeCheckOptions = {}): Sect
     if (!cls) return w.result();
     const route = routes[cls];
     const clauseKey = route.customerInformationClause;
-    const onDate = earliestDate(input.payments.map((p) => p.date));
+    const onDate = rulesDate(input, input.payments.map((p) => p.date));
     if (!clauseKey) {
       // Not located yet: nothing to set the records beside. The run shows which notice is waiting.
       await w.clauseText(route.documents[0], onDate);
       return w.result();
     }
-    if (account.length) await w.statementOn(LINK_STATEMENT_KEYS.masRequirement, earliestDate(account.map((p) => p.date)));
-    if (card.length) await w.statementOn(CARD_OPENING_STATEMENT_KEY, earliestDate(card.map((p) => p.date)));
+    if (account.length) await w.statementOn(LINK_STATEMENT_KEYS.masRequirement, rulesDate(input, account.map((p) => p.date)));
+    if (card.length) await w.statementOn(CARD_OPENING_STATEMENT_KEY, rulesDate(input, card.map((p) => p.date)));
 
     // Link statements follow account lines only; with account payments the opening has already printed the bridge.
     const group: PaymentGroup = account.length ? "account" : "card";

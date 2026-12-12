@@ -11,6 +11,7 @@
 
 import { alertsAfterActivationSentence, alertSpanSentence, paymentAlertSummary } from "../update/alerts.ts";
 import { ACCESS_EVENT_WORDS } from "../update/contract.ts";
+import { rulesDate } from "../update/rules-date.ts";
 import { deviceNaming } from "../update/devices.ts";
 import type { InstitutionType } from "../keys.ts";
 import {
@@ -255,12 +256,13 @@ async function row(ctx: Context, r: Row): Promise<void> {
   }
 }
 
-const groupDate = (payments: readonly DisputedPayment[]) => earliestDate(payments.map((p) => p.date));
+// P-1, Fix A: a group of undated payments reads its rules on the discovery date (update/rules-date.ts).
+const groupDate = (input: SectionInput, payments: readonly DisputedPayment[]) => rulesDate(input, payments.map((p) => p.date));
 const NO_ACCESS_RECORD = "The records provided include no record from the institution of logins, devices and alerts.";
 
 async function coolingOff(ctx: Context, account: DisputedPayment[]): Promise<void> {
   const { input, access } = ctx;
-  const onDate = groupDate(account);
+  const onDate = groupDate(ctx.input, account);
   const ev = evidenceFor(input, "access_events");
   const base = { clauses: DUTY_TIME_CLAUSES.coolingOff, group: "account" as const, payments: account, onDate };
   if (!access) return row(ctx, { ...base, record: NO_ACCESS_RECORD, outcome: "not_shown", evidenceIds: [] });
@@ -409,7 +411,7 @@ async function twelveHourBlocks(ctx: Context, account: DisputedPayment[], card: 
 
 async function eventAlerts(ctx: Context, account: DisputedPayment[]): Promise<void> {
   const { input, access } = ctx;
-  const onDate = groupDate(account);
+  const onDate = groupDate(ctx.input, account);
   const base = { clauses: DUTY_TIME_CLAUSES.eventAlerts, group: "account" as const, payments: account, onDate };
   if (!access) return row(ctx, { ...base, record: NO_ACCESS_RECORD, outcome: "not_shown", evidenceIds: [] });
   const ev = evidenceFor(input, "access_events");
@@ -451,7 +453,7 @@ async function furtherLogins(ctx: Context, account: DisputedPayment[]): Promise<
     }
     ctx.w.text(parts.join(" "), { evidenceIds: ev });
   }
-  if (ctx.institutionType === "bank") await ctx.w.statementOn("srf.newdevice.bank", groupDate(account), evidenceFor(input, "access_events"));
+  if (ctx.institutionType === "bank") await ctx.w.statementOn("srf.newdevice.bank", groupDate(ctx.input, account), evidenceFor(input, "access_events"));
 }
 
 async function paymentAlerts(ctx: Context, group: PaymentGroup, payments: DisputedPayment[]): Promise<void> {
@@ -459,7 +461,7 @@ async function paymentAlerts(ctx: Context, group: PaymentGroup, payments: Disput
   const threshold = factValue(input.facts, "transaction_alert_threshold");
   const ev = evidenceFor(input, "transactions", "access_events", "transaction_alert_threshold");
   for (const p of payments) {
-    const base = { clauses: DUTY_TIME_CLAUSES.paymentAlerts, group, payments: [p], onDate: p.date ?? groupDate(payments) };
+    const base = { clauses: DUTY_TIME_CLAUSES.paymentAlerts, group, payments: [p], onDate: p.date ?? groupDate(ctx.input, payments) };
     const amount = p.amount.amountSgd;
     const limit = threshold?.amount.amountSgd ?? null;
     if (!threshold || limit === null || amount === null) {
@@ -493,7 +495,7 @@ const capital = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
 
 async function reportingChannel(ctx: Context, group: PaymentGroup, payments: DisputedPayment[]): Promise<void> {
   const { input, access } = ctx;
-  const base = { clauses: DUTY_TIME_CLAUSES.reportingChannel, group, payments, onDate: groupDate(payments) };
+  const base = { clauses: DUTY_TIME_CLAUSES.reportingChannel, group, payments, onDate: groupDate(ctx.input, payments) };
   const ev = evidenceFor(input, "reported_to_bank", "access_events", "transactions");
   const report = factValue(input.facts, "reported_to_bank");
   if (!report || report.value !== "yes" || !report.date) {
@@ -536,7 +538,7 @@ async function fraudSurveillance(ctx: Context, account: DisputedPayment[]): Prom
   const { input, access } = ctx;
   const { counted, excluded } = drainPayments(input, account);
   const ev = evidenceFor(input, "balance_before_first_disputed_payment", "transactions", "access_events");
-  const onDate = groupDate(counted.length ? counted : account);
+  const onDate = groupDate(ctx.input, counted.length ? counted : account);
   const blocked = access ? byTime(access).find((e) => e.kind === "account_blocked") ?? null : null;
 
   // E-5: what the screenshots show, after the record's own line.
@@ -648,7 +650,7 @@ export function drainResult(
 
 async function investigationTime(ctx: Context, account: DisputedPayment[]): Promise<void> {
   const { input } = ctx;
-  const base = { clauses: DUTY_TIME_CLAUSES.investigationTime, group: "account" as const, payments: account, onDate: groupDate(account) };
+  const base = { clauses: DUTY_TIME_CLAUSES.investigationTime, group: "account" as const, payments: account, onDate: groupDate(ctx.input, account) };
   const ev = evidenceFor(input, "reported_to_bank", "bank_reply");
   const report = factValue(input.facts, "reported_to_bank");
   const reply = factValue(input.facts, "bank_reply");
@@ -672,7 +674,7 @@ async function investigationTime(ctx: Context, account: DisputedPayment[]): Prom
 
 async function writtenOutcome(ctx: Context, account: DisputedPayment[]): Promise<void> {
   const { input } = ctx;
-  const base = { clauses: DUTY_TIME_CLAUSES.writtenOutcome, group: "account" as const, payments: account, onDate: groupDate(account) };
+  const base = { clauses: DUTY_TIME_CLAUSES.writtenOutcome, group: "account" as const, payments: account, onDate: groupDate(ctx.input, account) };
   const ev = evidenceFor(input, "bank_reply", "institution_fault_label");
   const reply = factValue(input.facts, "bank_reply");
   if (!reply || reply.status !== "final_reply") {
@@ -695,7 +697,7 @@ async function writtenOutcome(ctx: Context, account: DisputedPayment[]): Promise
 
 async function informationOnEnquiry(ctx: Context, account: DisputedPayment[]): Promise<void> {
   const { input, access } = ctx;
-  const base = { clauses: DUTY_TIME_CLAUSES.informationOnEnquiry, group: "account" as const, payments: account, onDate: groupDate(account) };
+  const base = { clauses: DUTY_TIME_CLAUSES.informationOnEnquiry, group: "account" as const, payments: account, onDate: groupDate(ctx.input, account) };
   const ev = evidenceFor(input, "access_record_requested", "access_events");
   const asked = factValue(input.facts, "access_record_requested");
   if (!asked || asked.value === "unsure") {
@@ -713,7 +715,7 @@ async function informationOnEnquiry(ctx: Context, account: DisputedPayment[]): P
 
 async function holderReportingTime(ctx: Context, account: DisputedPayment[]): Promise<void> {
   const { input, access } = ctx;
-  const base = { clauses: DUTY_TIME_CLAUSES.holderReportingTime, group: "account" as const, payments: account, onDate: groupDate(account) };
+  const base = { clauses: DUTY_TIME_CLAUSES.holderReportingTime, group: "account" as const, payments: account, onDate: groupDate(ctx.input, account) };
   const ev = evidenceFor(input, "access_events", "reported_to_bank", "reported_to_police");
   const report = factValue(input.facts, "reported_to_bank");
   const firstAlert = access ? byTime(access).find((e) => e.kind === "alert_sent") ?? null : null;

@@ -32,7 +32,8 @@ import { normaliseDate, normaliseMoney, normaliseYesNo } from "./normalise.ts";
 
 // Not bumped for the issuer rule (Part B walk-through, 25 Nov): it reaches newly read sources only, and whether existing
 // cases are re-read is Elena's separate decision. A bump re-reads every source of every case.
-// v3.1: main's v3 with one line added, a card payment's date is the day the card was charged (Elena, 11 Dec).
+// v3.1: main's v3 with two lines added: a card payment's date is the day the card was charged (Elena, 11 Dec), and a
+// payment's date may come from an earlier sentence that dates the events (proof run, 12 Dec).
 export const FACT_EXTRACTION_PROMPT_VERSION = "fact-extract-v3.1";
 
 const ACCOUNT_TYPES: AccountType[] = ["savings_or_current", "debit_card", "credit_card", "ewallet", "investment", "other"];
@@ -166,6 +167,7 @@ export function buildFactExtractionPrompt(sourceType: SourceType, sourceText: st
     "- If the source does not clearly state a fact, set it to null (or an empty list). Never guess.",
     "- Dates as YYYY-MM-DD; amounts as numbers without currency symbols; enum fields use only the listed values.",
     "- A card payment's date: use the date the card was charged, not the posting date.",
+    "- A payment's date: where the payment's own sentence gives no date, use the date an earlier sentence gives for these events.",
     "- instrument: sg_card for a credit, debit or charge card issued in Singapore; account_transfer for bank transfers",
     "  (including PayNow/FAST); ewallet for payments from an e-wallet such as GrabPay or PayLah!.",
     "- credentials: entered_on_fake_site_or_app when details were typed into a fake website or app; given_directly when",

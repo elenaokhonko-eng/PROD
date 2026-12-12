@@ -39,6 +39,7 @@ import {
   type SectionResult,
 } from "../update/contract.ts";
 import { formatCalendarDays, formatDate, formatMoney } from "../update/section-writer.ts";
+import { rulesDate } from "../update/rules-date.ts";
 import { addCalendarDays, calendarDaysBetween, ComparisonWriter, evidenceFor, factValue, type PaymentGroup, paymentsIn } from "./link-statements.ts";
 
 /** EUPG 1.5: Section 8 applies from 16 June 2025 (Lane 1's finding; Decision 8). */
@@ -305,7 +306,7 @@ export function createDisputeChargesChecks(options: DisputeChargesCheckOptions =
     ];
 
     if (report?.value !== "yes" || !report.date) {
-      const onDate = [...payments.map((p) => p.date)].filter((d): d is string => Boolean(d)).sort()[0] ?? null;
+      const onDate = rulesDate(input, payments.map((p) => p.date));
       for (const r of rows) {
         await w.compare({ ...base, ...r, onDate: onDate && onDate < SECTION_8_FROM ? SECTION_8_FROM : onDate, record: "The records provided do not show when the complainant reported the disputed transactions to the institution.", outcome: "not_shown", evidenceIds: ev });
       }
