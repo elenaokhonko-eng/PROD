@@ -443,3 +443,17 @@ Elena: "yes should be part of the defect as placeholder words that will have to 
 - A fourth form, "[heading] link not held", cannot print with the data loaded and is not approved.
 - **Who sees N-1 and N-2:** every OCBC and UOB case, until their terms are confirmed (requirements 15.11, accepted defect 3); a DBS case only for a payment dated before DBS's first verified version for that product; and every case against a bank whose terms are not held at all.
 - **"Placeholder" applies to OCBC and UOB.** For a bank whose terms GuideBuoy does not hold, the lines keep printing after the defect is fixed, until that bank's terms are held. Elena decides then whether the wording stays.
+
+## Part 15. The patch and U-27 (approved by Elena, 12 Dec, 19:09)
+
+**P-1. A story with no payment date at all: Fix A** (Elena: "I agree with Fix A"). When no payment date is known, the rules are read as they stood on the confirmed date the person discovered the scam. Printed once:
+- FIDReC pack: "The payment dates are not confirmed by a statement. The rules below are read as they stood on [date], the date the Complainant discovered the scam."
+- Bank pack: "The payment dates are not confirmed by a statement. The rules below are read as they stood on [date], the date I discovered the scam."
+
+Fix A is built together with the prompt line if the story-date proof confirms its cause (requirements 15.11, route R2 note; fix options note of 11 Dec).
+
+**U27-1. Cut-off messages** (Elena: "just use one sentence but put a (s) nxt to message - simple"): "[n] message(s) are cut off at the edge of a screenshot and are not counted." One form for every count; no separate singular sentence.
+
+**U27-2. No statement gives the year** (Elena: "yes this is ok"): "The times in the screenshots of payment alerts are not shown: the messages carry no year, and no statement in the case gives one."
+
+U27-1 and U27-2 replace the two placeholders of requirements 15.13; the "[PLACEHOLDER U-27, NOT APPROVED]" mark is removed. A count-only form of E-1 for card alerts with no time is not approved; agent 1 proposes it first if it is needed.
