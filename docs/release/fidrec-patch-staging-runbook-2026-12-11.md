@@ -1,7 +1,7 @@
 # FIDReC patch: staging runbook (the switch on, the checks moved from the update, the three-run gate)
 
 Prepared 11 Dec 2026 by the agent (gb-assess-0a) on `fix/fidrec-patch-story-dates`, from Elena's decisions of 11 Dec
-(route R2, requirements 15.11). It follows the update's staging runbook
+(route R2, requirements 15.11); completed 12 Dec with the patch as built (P-1, Fix A, and the checking reads). It follows the update's staging runbook
 (`fidrec-update-staging-runbook-2026-12-08.md`): the same three rules, the same setup and helpers, the same staging
 project. Where this runbook says "as in the update's runbook", that runbook's text applies word for word.
 
@@ -20,11 +20,21 @@ Staging project: `yqqkkftfddxuxmpxwbcj`. Web `guidebuoy-staging-web`, and the st
 
 | Item | What it does | Switch |
 |---|---|---|
-| Story dates | The fix for v4 dropping a story's payment dates, once the proof run has shown the cause (prompt line or, on Elena's decision, Fix A or B). | on |
-| Card line | Both prompts: "A card payment's date: use the date the card was charged, not the posting date." | on and off |
-| `fact-extract-v3.1` | The switch-off prompt is labelled v3.1. Every case is read once more on its next read after the deploy (model cost). | off |
-| L-56 | An institution's record (`bank_access_record`) not read in full is left out, and the record table says: "The events listed in the institution's report are not shown: the report could not be read in full." | on |
-| Story-only gate test | A signed-in gate test on a made-up case with a story and no statement. | on (gate) |
+| Story dates, prompt line | Both prompts: "A payment's date: where the payment's own sentence gives no date, use the date an earlier sentence gives for these events." (`ec442fcc`) | on and off |
+| Story dates, Fix A (P-1) | Where no disputed payment has a date, the update's rules are read as they stood on the confirmed discovery date, and the FIDReC pack says once, first under "The institution's duties and what the records show": "The payment dates are not confirmed by a statement. The rules below are read as they stood on [date], the date the Complainant discovered the scam." A payment's own date is never filled; card scheme rows keep "The records provided do not show the date of this payment …". The bank pack's sentence is not printed (see "Open"). (`ec442fcc`) | on |
+| Card line | Both prompts: "A card payment's date: use the date the card was charged, not the posting date." (`92d8b56f`) | on and off |
+| `fact-extract-v3.1` | The switch-off prompt is labelled v3.1 (main's v3 with the card line and the prompt line). Every case is read once more on its next read after the deploy (model cost). (`1e53e2ec`) | off |
+| L-56 | An institution's record (`bank_access_record`) not read in full is left out, and the record table says: "The events listed in the institution's report are not shown: the report could not be read in full." (`f3b5e59a`) | on |
+| Story-only gate test | `paid-pack-journeys.spec.ts`: the FIDReC pack bought first on a fresh CI account, a made-up story whose date is only in an earlier sentence, no dated answer, the statement's rows not ticked. Checks the confirmed payment is dated 3 Oct 2026 and, switch on, that no update flag was read without a date. (`6bba12f6`) | on and off (gate) |
+
+**The proof, 12 Dec** (made-up Kallang Bank story, `gpt-6-luna`, the staging key never shown; outputs in
+`C:\guidebuoy-backups\proof-story-dates-2026-12-12`, outside the repo; US$0.0468 for 100 reads). A date only in an
+earlier sentence than the payment: before the prompt line, v4 dated 5 of 10 reads and v3.1 4 of 10 (the original v3,
+without the card line, 10 of 10); with it, 10 of 10 for both. A date in the payment's own sentence: 10 of 10 in every
+run. Three of the 40 checking reads kept 2 or 3 of the story's 4 payments: the model returned all 4, and a quote it had
+reworded ("a charge of S$350 was made", where the story says "two charges of S$350 and S$250 were made") was not
+found in the story, so the reading left that payment out (1 of the first 40 reads; 0 of 20 under the original v3).
+See "Open".
 
 ## Before anything is changed
 
@@ -60,6 +70,7 @@ Then the functions of step 1, each with its recorded `verify_jwt`. **Report:** t
 identity, never `userGolden`): free evaluation and FIDReC pack. **Expected:**
 - the fact readings carry `prompt_version` `fact-extract-v3.1` (query: `select distinct prompt_version from
   case_fact_candidates where case_id = '<case id>'`);
+- the story's payments are dated (the prompt line reaches the switch-off prompt too);
 - the card statement's two rows are dated 2 Oct 2026 (the day charged), not 3 Oct (posting), and the two date-check
   questions the posting date caused in the update's 7.1b are not asked;
 - the packs' sections and headings as in the update's 6.6 after-picture.
@@ -82,9 +93,23 @@ statement rows ticked as the product intends. **Expected:** every payment from t
 (the fix); card rows dated 2 Oct; DBS's terms in force on the payment dates quoted; no "not held" line; flags = 0.
 **Stop** on any flag or any undated payment.
 
-**5.2 A story-only case (no statement).** The same story, no documents. **Expected:** what the chosen fix gives, as
-the agent reports it with the patch: with the prompt line, every story payment dated 2 Oct 2026. A story that gives
-no date at all is Elena's decision between Fix A and Fix B, and is checked as she decides. **Report** in full.
+**5.2 A story-only case (no statement).** The same story, no documents. **Expected:** every story payment dated
+2 Oct 2026 (the prompt line); no "Fix A" sentence (the payments are dated); no flag whose date is empty (the flag
+query's `on_date`). **Stop** on an undated payment. **Report** in full.
+
+**5.2b A story with no payment date at all (Fix A, P-1).** A new made-up case: the story of 5.2 with every date
+taken out, the date found out given as 2 Oct 2026 where the app asks for it, no documents. **Expected:**
+- the payments undated in the confirmed facts;
+- the FIDReC pack prints, once and first under "The institution's duties and what the records show": "The payment
+  dates are not confirmed by a statement. The rules below are read as they stood on 2 October 2026, the date the
+  Complainant discovered the scam.";
+- the update's sections print, the rules quoted as in force on 2 Oct 2026, and no flag whose date is empty;
+- a card payment, if any, keeps "The records provided do not show the date of this payment, so no edition of
+  [scheme]'s rules is set beside it.";
+- the bank pack prints no Fix A sentence (until Elena decides, see "Open").
+
+**Stop** on the sentence printed twice, on a payment given the discovery date, or on a flag with no date.
+**Report** in full.
 
 **5.3 An OCBC or UOB case (moved from the update's 7.2, accepted defect 3).** As written in the update's runbook 7.2,
 unchanged: the "terms in force on [date] are not held" lines, no OCBC or UOB clause quoted, every flag
@@ -112,8 +137,9 @@ The rule is 12.65 as amended on 8 Dec, word for word as in the update's runbook 
 `<patch commit>`, one after the other, at most six attempts; void and clean-only-if kinds as there; **any other
 failure is real: stop, no rerun.** Before each run: both OpenAI keys answer (signed-in `/api/health/release` 200), the
 saved test cases are refreshed (dry run, then applied) and the two fixture secrets updated. The refresh uses the three
-CI test accounts in the allowlist secret; never the gb.demo accounts (Elena, 11 Dec). The refresh now includes the
-story-only fixture case, so the series runs the story-only gate test.
+CI test accounts in the allowlist secret; never the gb.demo accounts (Elena, 11 Dec). The story-only gate test needs
+no saved case: it makes its own fresh account and Stripe test payment, and runs once per release commit (the
+`chromium-1440` project, paid stages on), with the other paid-pack journeys.
 
 ```powershell
 gh workflow run harbor-release-gates.yml --ref <patch release branch>
@@ -128,6 +154,16 @@ branch does not move during the series.
 The switch to `false` in all three places, wait one minute; then web, worker and functions back to step 1's record.
 Cases read with v3.1 or v4 keep their readings; reading them again under the update's prompts is a model cost Elena
 decides on.
+
+## Open (Elena's decisions before the patch's release commit is cut)
+
+1. **Payments left out when a quote is reworded** (the proof, above): fix in the patch, with (a) a quote accepted once
+   its amount is put back into the story's sentence, or (b) a prompt line asking for the story's words exactly; either
+   with a failing test first and the same 40 checking reads. Or leave it as an accepted defect.
+2. **The bank pack's Fix A sentence** (approved: "… the date I discovered the scam."): the bank pack reads no rule by
+   payment date (its Section 8 lines are read on the report date), so "the rules below" would name nothing there. Not
+   printed until Elena says where, or that it is not needed.
+3. **`deno check`** was not run by the agent: Deno is not installed on its machine. Step 2 runs it before deploying.
 
 ## Afterwards
 
