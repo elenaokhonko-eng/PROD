@@ -194,6 +194,22 @@ export const OUTPUT_CAPS = {
 } as const;
 export const GEMINI_THINKING_BUDGET = { evidence: 1_024, router: 256, transcription: 0 } as const;
 
+/**
+ * L-55 (requirements 15.13, U-27.2): gemini-3.8-flash takes a thinking level, not a budget; "low" is its lowest (it has
+ * no "minimal" and no off setting). Temperature is ignored from Gemini 3.6, so none is sent. The budget above stays for
+ * the cost estimate of the alert proof and for the router routes, which L-55 does not change.
+ */
+export const GEMINI_THINKING_LEVEL = { evidence: "low" } as const;
+
+/** The upload check's generation config (evidence_processed_v2): JSON out, capped, at the thinking level above. */
+export function evidenceGenerationConfig() {
+  return {
+    response_mime_type: "application/json",
+    max_output_tokens: OUTPUT_CAPS.evidence,
+    thinking_config: { thinking_level: GEMINI_THINKING_LEVEL.evidence },
+  };
+}
+
 /** Truncated exponential backoff with full jitter, honouring Retry-After (seconds) when the provider sends one (§5 B8). */
 export function backoffMs(attempt: number, retryAfterHeader: string | null, baseMs = 500, maxMs = 8_000): number {
   const retryAfter = retryAfterHeader ? Number(retryAfterHeader) : NaN;

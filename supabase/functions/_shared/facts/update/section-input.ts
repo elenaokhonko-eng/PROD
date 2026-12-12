@@ -114,6 +114,8 @@ export function sectionInputFromSnapshot(args: {
   alertFileUploaded?: boolean;
   /** L-56: the reading marked the institution's record as not read in full (lib/server/facts/record-lines.ts). */
   institutionRecordUnread?: boolean;
+  /** U-27.7: payment alerts with no time of their own, from the alerts file's marker (run_fidrec_pack_v1). */
+  paymentAlertsWithoutTime?: number;
 }): SectionInput {
   const placed = withStatusEvidenceIds(args.facts, args.documents ?? []);
   const payments = disputedPayments(placed);
@@ -143,7 +145,9 @@ export function sectionInputFromSnapshot(args: {
     instruments,
     ipLocations: [...args.ipLocations],
     ...(alertEvents.length ? { alertEvents } : {}),
-    ...(args.alertFileUploaded && !alertEvents.length ? { alertFileUnread: true } : {}),
+    // U-27.7: a file read in full that holds only alerts with no time of their own is not "not read in full".
+    ...(args.alertFileUploaded && !alertEvents.length && !args.paymentAlertsWithoutTime ? { alertFileUnread: true } : {}),
+    ...(args.paymentAlertsWithoutTime ? { paymentAlertsWithoutTime: args.paymentAlertsWithoutTime } : {}),
     ...(args.institutionRecordUnread ? { institutionRecordUnread: true } : {}),
     ...(rulesReadOn ? { rulesReadOn } : {}),
     evidenceIds: evidenceIdsByFact(args.evidenceIndex),

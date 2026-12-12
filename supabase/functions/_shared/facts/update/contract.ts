@@ -879,6 +879,8 @@ export interface SectionInput {
   institutionRecordUnread?: boolean;
   /** P-1, Fix A: no disputed payment has a date, so the rules are read on this day, the discovery date (update/rules-date.ts). */
   rulesReadOn?: IsoDate;
+  /** U-27.7: payment alerts in the screenshots with no time of their own (a card alert, for one), for E-1's count-only forms. */
+  paymentAlertsWithoutTime?: number;
   /** The evidence IDs (E1…) of the documents behind each fact, from the pack's evidence index. */
   evidenceIds: { [K in ContractFactKey]?: string[] };
   provider: ClauseProvider;

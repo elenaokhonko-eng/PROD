@@ -57,6 +57,7 @@ import { verdictFailures } from "../_shared/facts/update/model-guard.ts";
 import { ipLocationFromRow } from "../_shared/facts/update/section-input.ts";
 import { fidrecUpdateSectionsEnabled } from "../_shared/facts/update/switch.ts";
 import { institutionRecordUnreadFrom, RECORD_UNREAD_MARKER } from "../_shared/facts/update/record-unread.ts";
+import { ALERT_FILE_MARKER, paymentAlertsWithoutTimeFrom } from "../_shared/facts/alerts/facts.ts";
 import { ipsInAccessEvents, lookupIpLocations } from "../_shared/ip-location/lookup.ts";
 import { DBIP_LITE } from "../_shared/ip-location/providers.ts";
 import { rangeRecordFromRow } from "../_shared/ip-location/sql-database.ts";
@@ -264,6 +265,12 @@ Deno.serve(async (req) => {
         : { data: [], error: null };
       if (unreadErr) return json({ ok: false, error: "facts_unavailable", code: unreadErr.code ?? null }, 500);
       const institutionRecordUnread = institutionRecordUnreadFrom(unreadRows ?? [], caseDocuments.map((d) => d.id));
+      // U-27.7: the alerts file's counts, from the same run: payment alerts with no time of their own, for E-1.
+      const { data: alertRows, error: alertErr } = runId
+        ? await supabase.from("case_fact_candidates").select("value, source_ref").eq("run_id", runId).eq("fact_key", ALERT_FILE_MARKER)
+        : { data: [], error: null };
+      if (alertErr) return json({ ok: false, error: "facts_unavailable", code: alertErr.code ?? null }, 500);
+      const paymentAlertsWithoutTime = paymentAlertsWithoutTimeFrom(alertRows ?? [], caseDocuments.map((d) => d.id));
       try {
         update = await buildFidrecUpdate({
           facts,
@@ -274,6 +281,7 @@ Deno.serve(async (req) => {
           policeReplyEvidenceIds: policeReplyIds,
           alertFileUploaded: caseDocuments.some((d) => d.evidenceType === PAYMENT_ALERTS_EVIDENCE_TYPE),
           institutionRecordUnread,
+          paymentAlertsWithoutTime,
           institutionCode: await institutionCode(supabase, facts),
           ipLocations: await caseIpLocations(supabase, case_id, facts),
           provider: createDbClauseProvider(async (fn, args) => await supabase.rpc(fn, args)),
