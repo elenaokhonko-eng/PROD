@@ -1,7 +1,7 @@
 # Staging walkthrough: U-27 with W-2 to W-4, switch on (about 45 minutes)
 
-For Elena, 14 Dec 2026, prepared by agent 2. Release `release/u27-w24-2026-12-14` (`a8579559`, or the commit that
-replaces it if the type-check errors are fixed first): `feat/u27-alert-transcription` with W-2 to W-4 (`3af4ce2b`).
+For Elena, 14 Dec 2026, prepared by agent 2. Release `release/u27-w24-2026-12-14-b` (`d35fbbcb`):
+`feat/u27-alert-transcription` with the type-only fix (`d8805324`) and W-2 to W-4 (`3af4ce2b`).
 **W-1 is not in this release**, so nothing here checks the back button.
 
 **Start only when agent 1 says:** the release is deployed on staging, the coverage check (U-13) has returned no rows on

@@ -3035,3 +3035,9 @@ this release: the only change it sees, two new exports in `_shared/model-usage.t
 - **`run_case_extract_v4`'s 104 errors are accepted** as its known count. Follow-up: clear them, or check them, when
   that function is next changed.
 - Replay baseline at `a8579559` (agent 2): the ten run-3 readings give 10 of 10 the same as saved, verdict pass.
+- **Result (14 Dec):** fixed. `d8805324` on `feat/u27-alert-transcription`, two lines of `evidence_processed_v2/index.ts`:
+  a parameter type narrowed to what is passed, and an `as` assertion on the same object; both are removed before the
+  code runs, so nothing runs differently (agent 2, from the diff). At `d8805324` (agent 2's own run): `deno check` 0, 0,
+  0, 24 (the same 24 lines), 55; `tsc` 0; contracts 1661, 1652 pass, 0 fail, 9 skipped; the ten run-3 readings 10 of 10
+  as saved, verdict pass. New release branch `release/u27-w24-2026-12-14-b` at `d35fbbcb` (`d8805324` with `3af4ce2b`
+  merged), locked; it differs from `a8579559` only by the fix. `a8579559` is not used.
