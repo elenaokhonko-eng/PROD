@@ -1,5 +1,7 @@
 import type { Metadata } from 'next'
+import { Suspense } from 'react'
 import { SignUp } from '@clerk/nextjs'
+import { SignedInElsewhere } from '@/components/auth/signed-in-elsewhere'
 import { NO_CARD_LINE } from '@/lib/harbor/cta'
 import { SAFETY_NOTICE_SHORT } from '@/lib/safety-notice'
 import { FunnelStep } from '@/components/analytics/funnel-step'
@@ -24,14 +26,19 @@ export default async function SignUpPage({ searchParams }: { searchParams: Promi
       <div className="flex flex-col items-center gap-4">
         {/* CR-2: someone who already has an account and signs in from here still goes where they were going (for
             example the pack step), and otherwise to My cases. */}
-        <SignUp
-          routing="path"
-          path="/sign-up"
-          signInUrl="/sign-in"
-          forceRedirectUrl={signedUpRedirect(redirectUrl)}
-          signInForceRedirectUrl={redirectUrl ? safeNextPath(redirectUrl) : undefined}
-          signInFallbackRedirectUrl="/app"
-        />
+        {/* W-1 (walkthrough, 13 Dec): a signed-in person is taken on, never shown the form. */}
+        <Suspense fallback={null}>
+          <SignedInElsewhere>
+            <SignUp
+              routing="path"
+              path="/sign-up"
+              signInUrl="/sign-in"
+              forceRedirectUrl={signedUpRedirect(redirectUrl)}
+              signInForceRedirectUrl={redirectUrl ? safeNextPath(redirectUrl) : undefined}
+              signInFallbackRedirectUrl="/app"
+            />
+          </SignedInElsewhere>
+        </Suspense>
         <p className="max-w-sm text-center text-sm leading-6 text-muted-foreground">
           {NO_CARD_LINE} {SAFETY_NOTICE_SHORT}
         </p>

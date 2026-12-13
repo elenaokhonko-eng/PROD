@@ -18,6 +18,7 @@ import { DecisionProgress } from '@/components/state-machine/layer2/decision-pro
 import { ReportDrafting } from '@/components/state-machine/layer2/report-drafting'
 import { ReportFailed } from '@/components/state-machine/layer2/report-failed'
 import { ReportView } from '@/components/state-machine/layer2/report-view'
+import { useIntakeAnswers } from '@/hooks/state-machine/layer1/use-intake-answers'
 import { BankPackDownloads, bankSectionOnPage, PackFactsLink } from '@/components/state-machine/facts/pack-page-actions'
 import { StateMachineErrorCard } from '@/components/state-machine/error-card'
 import { useStateMachine } from '@/hooks/state-machine/use-state-machine'
@@ -88,6 +89,10 @@ export default function DashboardClient({ caseId, initialCaseSnapshot, priceLabe
   // steps; an unfinished free evaluation shows no pack card until it is finished, and its results offer the packs (12.6).
   // Only the address says so; nothing is remembered or bought until the button is pressed.
   const askedPack = parsePack(searchParams.get('pack'))
+  // W-1 (walkthrough, 13 Dec): "Back to your answers" opens the saved answers. It is in the address, so the
+  // browser's back button closes it again.
+  const reviewingAnswers = searchParams.get('answers') === '1'
+  const savedAnswers = useIntakeAnswers(caseId, reviewingAnswers)
   const { getToken } = useAuth()
   const [checkoutError, setCheckoutError] = useState<string | null>(null)
   const [checkoutProduct, setCheckoutProduct] = useState<ProductKey | null>(null)
@@ -648,17 +653,23 @@ export default function DashboardClient({ caseId, initialCaseSnapshot, priceLabe
               ),
             }}
           />
+        ) : reviewingAnswers && (node === 'S1-GapLoop' || node === 'S1-EvidenceUpload') && savedAnswers.isPending ? (
+          <StateMachineLoading title="Loading your case" />
         ) : node === 'S1-IntakeForm' ||
           node === 'S1-GapLoop' ||
           node === 'S1-EvidenceUpload' ? (
           <Layer1Shell
-            node={node}
+            node={reviewingAnswers && node !== 'S1-IntakeForm' ? 'S1-IntakeForm' : node}
             confirmFactsHref={`/app/case/${caseId}/facts?stage=free`}
             intake={{
               paid: paidPack,
               isSubmitting: submitIntake.isPending,
               submitError: submitIntake.error?.message ?? null,
-              onSubmit: handleIntakeSubmit,
+              initialAnswers: reviewingAnswers ? savedAnswers.data : undefined,
+              // Saving again only updates the answers (no reading of the story), then returns to the upload screen.
+              onSubmit: reviewingAnswers
+                ? (answers) => void handleIntakeSubmit(answers).then(() => router.back())
+                : handleIntakeSubmit,
             }}
             gapLoop={{
               questions: validationErrorMessage ? [] : gapQuestions,
@@ -684,6 +695,7 @@ export default function DashboardClient({ caseId, initialCaseSnapshot, priceLabe
               deletingDocumentId,
               onSkip: () => void handleSkipEvidence(),
               isSkipping: skippingEvidence,
+              onBackToAnswers: () => router.push(`/app/case/${caseId}/dashboard?answers=1`),
             }}
           />
         ) : node === 'S1-Tier0Draft' ? (

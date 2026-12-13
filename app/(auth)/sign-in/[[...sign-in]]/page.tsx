@@ -1,5 +1,7 @@
 import type { Metadata } from 'next'
+import { Suspense } from 'react'
 import { SignIn } from '@clerk/nextjs'
+import { SignedInElsewhere } from '@/components/auth/signed-in-elsewhere'
 
 // Brief W1 §F and §L3: plain wording, email code or Google only, its own title (noindex comes from the root layout).
 export const metadata: Metadata = { title: { absolute: 'Sign in · GuideBuoy' } }
@@ -14,7 +16,12 @@ export default function SignInPage() {
       </section>
       {/* CR-2: signed in with nowhere particular to go means My cases, not the public home page. A redirect_url in
           the address still comes first. */}
-      <SignIn routing="path" path="/sign-in" signUpUrl="/sign-up" fallbackRedirectUrl="/app" />
+      {/* W-1 (walkthrough, 13 Dec): a signed-in person is taken on, never shown the form. */}
+      <Suspense fallback={null}>
+        <SignedInElsewhere>
+          <SignIn routing="path" path="/sign-in" signUpUrl="/sign-up" fallbackRedirectUrl="/app" />
+        </SignedInElsewhere>
+      </Suspense>
     </div>
   )
 }

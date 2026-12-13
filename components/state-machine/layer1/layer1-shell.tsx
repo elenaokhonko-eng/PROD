@@ -79,6 +79,8 @@ export interface Layer1ShellProps {
     /** Upload step only: go on without documents. */
     onSkip?: () => void
     isSkipping?: boolean
+    /** W-1 (walkthrough, 13 Dec): "Back to your answers", to check or change them from the upload screen. */
+    onBackToAnswers?: () => void
   }
 
   draft?: {
@@ -94,6 +96,15 @@ export interface Layer1ShellProps {
 
   /** Where the user confirms their facts before the free evaluation is generated (S1-Tier0DraftPending). */
   confirmFactsHref?: string
+}
+
+/** W-1 (walkthrough, 13 Dec), wording approved by Elena on 13 Dec. */
+function BackToAnswers({ onClick }: { onClick: () => void }) {
+  return (
+    <button type="button" className="min-h-11 text-sm underline" onClick={onClick}>
+      Back to your answers
+    </button>
+  )
 }
 
 export function Layer1Shell({ node, error, intake, gapLoop, evidence, draft, confirmFactsHref }: Layer1ShellProps) {
@@ -157,6 +168,8 @@ export function Layer1Shell({ node, error, intake, gapLoop, evidence, draft, con
       }
       if (evidence) {
         return (
+          <>
+          {evidence.onBackToAnswers ? <BackToAnswers onClick={evidence.onBackToAnswers} /> : null}
           <EvidenceQuestionsWorkspace
             questions={
               <GapQuestionPanel
@@ -178,6 +191,7 @@ export function Layer1Shell({ node, error, intake, gapLoop, evidence, draft, con
               />
             }
           />
+          </>
         )
       }
       return (
@@ -195,6 +209,7 @@ export function Layer1Shell({ node, error, intake, gapLoop, evidence, draft, con
       if (!evidence) return <MissingPropsFallback prop="evidence" />
       return (
         <div className="mx-auto max-w-3xl space-y-6">
+          {evidence.onBackToAnswers ? <BackToAnswers onClick={evidence.onBackToAnswers} /> : null}
           <EvidenceUploadPanel
             documents={evidence.documents}
             isUploading={evidence.isUploading}
