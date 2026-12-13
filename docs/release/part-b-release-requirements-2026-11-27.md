@@ -3041,3 +3041,23 @@ this release: the only change it sees, two new exports in `_shared/model-usage.t
   0, 24 (the same 24 lines), 55; `tsc` 0; contracts 1661, 1652 pass, 0 fail, 9 skipped; the ten run-3 readings 10 of 10
   as saved, verdict pass. New release branch `release/u27-w24-2026-12-14-b` at `d35fbbcb` (`d8805324` with `3af4ce2b`
   merged), locked; it differs from `a8579559` only by the fix. `a8579559` is not used.
+
+### 15.20 U-27 with W-2 to W-4 on staging, switch on (14 Dec; agent 1 ran each step, agent 2 checked each)
+
+On Elena's overnight go and her type-check decision (15.19). Release `release/u27-w24-2026-12-14-b` at `d35fbbcb`,
+locked. Step files: `C:\guidebuoy-backups\release-2026-12-14-staging\` (outside the repo). Times UTC, 13 Dec.
+
+| Step | Result |
+|---|---|
+| Functions | Undo copies of the five kept. `run_bank_pack_v1` v22, `run_fidrec_pack_v1` v23 (`verify_jwt` on), `bright-function` v59, `evidence_processed_v2` v31 (off), each one up; `run_case_decision_v1` stays v26: "No change found", because its only changed file since `31340f7d` (`update/contract.ts`, three optional interface fields) is types only (agent 2, from its module graph). The other functions unchanged. |
+| Web and worker | Both from `31340f7d` to `d35fbbcb`, by commit: worker 17:13:17, web 17:16:15. Health 200. |
+| U-13 | Coverage file from `d35fbbcb`, dated 14 Dec SGT (sha256 `c7672ca4…94876`): `(0 rows)`, read only, rolled back, 17:22, before the switch. |
+| The switch | Render refused agent 1's key (403) on the staging worker, nothing set. Elena set both Render services to `true` (live again on `d35fbbcb` 17:34:42 and 17:34:51); the Edge secret set at 17:35:09 (digest of `true`). On in all three places. |
+| Fixtures | 38 made-up cases for userA, userB and deletionUser, dry run then apply, before each attempt; the two fixture secrets set each time. |
+| Gate attempt 1 | Run 49141543908: **clean**, 8 of 8 jobs. Counted run 1. |
+| Gate attempt 2 | Run 49147169727: one failure, `paid-pack-journeys.spec.ts:130` "the free evaluation, then the FIDReC pack", chromium-1440, "outside of the viewport", the test's record `viewport` 0, button at -662. **Counted run 2 under 12.65** (the 0 px window, Elena's change of 8 Dec): the test passed in attempt 1; the five-service handshake step it cut off passed in attempt 1; the same 268 tests otherwise. Classified separately by agents 1 and 2. |
+| Gate attempt 3 | Run 49153000677: **clean**, 8 of 8 jobs. Counted run 3. |
+
+**Result: the gate passed, three counted runs in three of six attempts.** Staging is ready for Elena's walkthrough
+(`u27-w24-staging-walkthrough-2026-12-14.md`). The 0 px window appeared this time on the free evaluation page, which
+W-3 changed; it was seen on this test before W-3 (8 Dec) and passed in attempts 1 and 3, so noted only (L-33, L-34).
