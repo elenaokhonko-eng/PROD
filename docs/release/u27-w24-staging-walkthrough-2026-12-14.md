@@ -4,13 +4,14 @@ For Elena, 14 Dec 2026, prepared by agent 2. Release `release/u27-w24-2026-12-14
 replaces it if the type-check errors are fixed first): `feat/u27-alert-transcription` with W-2 to W-4 (`3af4ce2b`).
 **W-1 is not in this release**, so nothing here checks the back button.
 
-**Start only when agent 1 says:** the release is deployed on staging, the switch is on in all three places, the three
-gate runs have passed, and no fixture refresh is running.
+**Start only when agent 1 says:** the release is deployed on staging, the coverage check (U-13) has returned no rows on
+staging, the switch is on in all three places, the three gate runs have passed, and no fixture refresh is running.
 
 - Staging: https://guidebuoy-staging-web.onrender.com. Packs are bought in Stripe test mode, with card
   `4242 4242 4242 4242`, any future expiry date, and any CVC.
 - Accounts: cases A and C on CI test account **userA**, cases B and D on **userB**. Never deletionUser (the gate
-  deletes its data), never the gb.demo accounts. Agent 1 tells you how to sign in as each.
+  deletes its data), never the gb.demo accounts. ⚑ You sign in to userA and userB yourself, from wherever you keep the 2 Nov CI accounts' sign-ins. If you have
+  none, you decide how (for example, a password reset to your own inbox). Agents never see or pass on sign-ins.
 - Made-up files: `C:\guidebuoy-backups\u27\made-up\made-up-dbs-alerts-u27.pdf` (the alert screenshots) and
   `C:\guidebuoy-backups\fidrec-update-staging\synthetic-DBS\02-bank-statement-oct-2026.pdf` (a made-up statement for the
   same account). The statement is needed: the alert messages carry no year, and the year comes from a statement in
