@@ -465,3 +465,20 @@ U27-1 and U27-2 replace the two placeholders of requirements 15.13; the "[PLACEH
 Built by agent 1 on `feat/u27-alert-transcription` (`98a905fc`, `6ad95462`). E-1 as approved earlier stays for a file where every payment alert carries a time.
 
 **The card-line fallback** (the card line applied only to uploaded documents) was not needed: with the approved prompt line, the story-date proof gave 10 of 10 dated reads under both prompts (patch runbook, "The proof, 12 Dec").
+
+## Part 16. U-26 wording, and the walkthrough fixes W-1 to W-4 (Elena, 13 Dec)
+
+**U-26 (on hold in the backlog as PB-012; built on `feat/u26-records-table`):**
+- The parts: 53, word for word from W-13b, with 5.1 split into Alerts sent, One-time codes sent and Approval requests sent; 9.1 "When the report was recorded"; 9.2 "How the report was made".
+- Q6, screen: "When did you file with FIDReC?"
+- Sentence 1, pack: "[The institution's letter of [date] / The records provided] (E#) could not be read in full, so [it is / they are] not used for this row."
+- Sentence 2, screen: "From your bank's letter of [date]: [answer]. You can change this if it is not right."
+- Sentence 3, pack: "[Short name]: stated in the institution's letter of [date] (E#), not in the records provided."
+- Sentence 4, screen: "This reply is dated after you filed with FIDReC on [date]. It will be used when you make the pack again."
+- Sentence 5, pack: "The sentence in [the institution's letter of [date]] (E#) that answers this request is not quoted, because it contains a card number, an identity number or a one-time code." The row keeps the answer code decided and names the document; only the quotation goes.
+
+**Walkthrough fixes (next release, with the patch and U-27; requirements 15.16):**
+- W-1, the in-app back button on "Upload supporting evidence": "Back to your answers".
+- W-2, under "Check or change your facts" on the Bank dispute pack and FIDReC pack pages: "Your pack was made from the facts you confirmed on [date]. Changing your facts now does not change this pack."
+- W-3, the free evaluation's buttons are renamed "Download PDF" and "Download Word", the same as the packs.
+- W-4, on the FIDReC pack page the Bank dispute pack section is replaced by "Your Bank dispute pack" with "Download PDF" and "Download Word"; no "Generated" line. (Agent 2, 13 Dec: the section never generated a second pack; it only downloads the stored one.)
