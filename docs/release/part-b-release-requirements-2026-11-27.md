@@ -2959,3 +2959,7 @@ The person's screen answer (R-5, R-6) stays as the third source. Who wins where 
 11. **Order:** as already set (10 and 12 Dec): patch, U-27, U-26, the client's case; L-57 after. U-26 carries the U-27.7 refuse-only rule until L-57 (`8b9a72e5`, widened check `2f203ab1`).
 
 **Estimate (agent 2, 13 Dec):** about 15 working days, DBS only; about 1 day done. Other institutions extra.
+
+**Later on 13 Dec (Elena):** sentence 1 approved as written; the parts are 53 (5.1 split into alerts, one-time codes and approval requests; 9.1 and 9.2 reworded); when a deciding sentence is dropped by the refuse-only check, the row keeps the answer code decided and names the document, and only the quotation goes (built on `feat/u26-records-table` at `347f01fe`).
+
+**Changed by Elena, 13 Dec, 18:16: U-26 moves to the product backlog.** It is not part of this release or the next one. The order is now: this release (`31340f7d`, route R2, switch off), then the patch, then the backlog. Elena's client's case does not wait for U-26: she prepares the comparison of records requested against records provided herself, outside the platform, for the client's adjudication submission. The branch `feat/u26-records-table` is kept as it is; the answers and approvals above stand.
