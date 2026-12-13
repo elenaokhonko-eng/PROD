@@ -74,8 +74,10 @@ test('the heading lines never repeat a payment, and keep the column titles below
 test('the reading uses the parts reader and still checks each part against its own lines', () => {
   const runner = readFileSync('lib/server/facts/run-reconcile.ts', 'utf8')
   assert.match(runner, /readDocumentParts\(source\.text, DOCUMENT_PART_CHARS, MODEL_CONCURRENCY/)
-  assert.match(runner, /parseFactExtraction\(\{ \.\.\.raw, document_type: kind \}, parts\[i\]/)
-  assert.match(runner, /readDocumentParts\([^\n]*\{ listed, keep \}\)/)
+  // The parser is the one the FIDReC update's switch picks (factExtraction).
+  assert.match(runner, /extraction\.parse\(\{ \.\.\.raw, document_type: kind \}, parts\[i\]/)
+  assert.match(runner, /const checks = alerts \? [^\n]* : \{ listed, keep \}/)
+  assert.match(runner, /readDocumentParts\(source\.text, [^\n]*, read, checks\)/)
 })
 
 // E-wallet wording approved by Elena, 28 Nov 2026. The old choice only said an e-wallet was involved, so an old tick

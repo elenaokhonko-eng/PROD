@@ -2,6 +2,7 @@ import { paymentColumns } from '@/lib/facts'
 import { PDFDocument, rgb } from "pdf-lib"
 import { PdfFonts, type FontWeight } from "@/lib/server/pdf-fonts"
 import { AUTOMATED_OUTPUT_NOTICE } from "@/lib/legal/automated-output-notice"
+import type { PackDocument } from "@/lib/server/pack-document"
 import type { FidrecSubmissionPack } from "@/lib/types/fidrec-case-pack"
 
 const MARGIN = 50
@@ -60,7 +61,7 @@ async function wrapParagraph(text: string, measure: Measure, maxWidth: number): 
   return lines
 }
 
-export class PdfBuilder {
+export class PdfBuilder implements PackDocument {
   private doc = PDFDocument.create()
   private fonts: PdfFonts | null = null
   private page: any = null
@@ -158,6 +159,9 @@ export class PdfBuilder {
     }
     this.y -= 4
   }
+
+  /** Nothing to add: the notice for an editable copy belongs to the Word file. */
+  async addFormatNotice() {}
 
   async bytes(): Promise<Uint8Array> {
     const doc = await this.doc

@@ -3,16 +3,17 @@ import type { SupabaseClient } from "@supabase/supabase-js"
 import {
   answerCandidates,
   type AnswerRow,
-  buildFactExtractionPrompt,
+  buildFactExtractionPrompt as buildFactExtractionPromptV4,
   carryOverStatus,
   type CurrentFinding,
-  documentTypeOf,
-  FACT_EXTRACTION_PROMPT_VERSION,
+  documentTypeOf as documentTypeOfV4,
+  FACT_EXTRACTION_PROMPT_VERSION as FACT_EXTRACTION_PROMPT_VERSION_V4,
+  fidrecUpdateSectionsEnabled,
   MAX_PAYMENTS,
   type FactCandidate,
   type FactKey,
   type FindingStatus,
-  parseFactExtraction,
+  parseFactExtraction as parseFactExtractionV4,
   reconcile,
   type Resolution,
   type SourceType,
@@ -23,12 +24,23 @@ import { ModelServiceUnavailable } from "@/lib/server/ai/quota-refusal"
 import { isEvidenceItem } from "@/lib/billing/evidence-minimums"
 import { ModelBudgetExceeded, OUTPUT_CAPS } from "@/lib/server/model-usage"
 import { logger } from "@/lib/logger"
+import { safeErrorText } from "@/lib/server/safe-error"
+import * as extractionV3 from "../../../supabase/functions/_shared/facts/extraction-v3"
 
 const log = logger.withContext({ module: "facts-reconcile" })
 
 import { DISPUTED_PAYMENTS_KEY, METHOD_ANSWER_KEY, type MethodAnswers, methodAnswers, rowCandidate, textWithoutRows, tickedPayments, withMethods, withTickedPayments } from "./statement-payments"
 import type { RowPayment } from "../../../supabase/functions/_shared/statement-rows"
-import { documentTypeFromParts, inBatches, limitLines, mergeDocumentParts, paymentRows, PaymentsMissingError, readDocumentParts } from "./document-parts"
+import { completeAlertsOnly, documentTypeFromParts, inBatches, limitLines, mergeDocumentParts, paymentRows, PaymentsMissingError, readDocumentParts } from "./document-parts"
+
+// The extraction prompt follows the FIDReC update's switch (FIDREC_UPDATE_SECTIONS_ENABLED, the setting the pack functions
+// read; Elena, 24 Nov 2026). Off: exactly main's fact-extract-v3, so no case is re-extracted and no document is read as a
+// technical record. On: fact-extract-v4, and every case is extracted once more on its next read (model cost).
+export function factExtraction(env: Record<string, string | undefined> = process.env) {
+  return fidrecUpdateSectionsEnabled((name) => env[name])
+    ? { version: FACT_EXTRACTION_PROMPT_VERSION_V4, buildPrompt: buildFactExtractionPromptV4, parse: parseFactExtractionV4, documentTypeOf: documentTypeOfV4 }
+    : { version: extractionV3.FACT_EXTRACTION_PROMPT_VERSION, buildPrompt: extractionV3.buildFactExtractionPrompt, parse: extractionV3.parseFactExtraction, documentTypeOf: extractionV3.documentTypeOf }
+}
 
 const STORY_LIMIT = 20_000
 // "All transactions must be pulled" (Elena, 27 Nov 2026): the whole of a long statement is read, and the answer has
@@ -70,9 +82,16 @@ const MAX_AUTOMATIC_READINGS = 3
 // For the life of the case. A case ID listed in FACT_CALL_CEILING_RAISED_CASE_IDS is allowed as many again.
 const FACT_CALL_CEILING = 300
 
+// A card authentication record and a credit bureau report list approvals and balances, not payments: payments are read
+// from statements only (12.44), so their dated lines do not count (Elena, 30 Nov 2026).
+// A file of alert screenshots reports events, not statement rows (U-12).
+const NOT_PAYMENT_LISTS: ReadonlySet<string> = new Set(["CARD_AUTHENTICATION_RECORD", "CREDIT_BUREAU_REPORT", "PAYMENT_ALERT_SCREENSHOTS"])
+
 // Rows the code reads cost no AI call and do not count; the limit then applies to the payments ticked (12.16).
 const paymentLineCount = (sources: readonly Source[]) =>
-  sources.filter((s) => s.sourceType === "document" && !s.rows).reduce((sum, s) => sum + limitLines(s.text), 0)
+  sources
+    .filter((s) => s.sourceType === "document" && !s.rows && !NOT_PAYMENT_LISTS.has(s.evidenceType ?? ""))
+    .reduce((sum, s) => sum + limitLines(s.text), 0)
 
 /** Whether the files read so far hold more payment lines than a case may have. No AI call. */
 export async function overPaymentLimit(service: SupabaseClient, caseId: string): Promise<boolean> {
@@ -86,6 +105,8 @@ interface Source {
   sourceRef: Record<string, unknown>
   // Payment rows ordinary code read from the file's own columns, when it could.
   rows?: RowPayment[]
+  /** What the upload check read the document as (case_documents.verified_document_type). */
+  evidenceType?: string | null
 }
 
 interface StoredFindingRow {
@@ -127,7 +148,7 @@ async function loadSources(service: SupabaseClient, caseId: string) {
       .order("revision", { ascending: false }).limit(1).maybeSingle(),
     service.from("case_response_revisions").select("id, question_key, response_value, created_at").eq("case_id", caseId)
       .order("created_at", { ascending: true }),
-    service.from("case_documents").select("id, original_filename, processing_status, content_latest_id, complainant_item").eq("case_id", caseId),
+    service.from("case_documents").select("id, original_filename, processing_status, content_latest_id, complainant_item, verified_document_type").eq("case_id", caseId),
     service.from("case_document_extractions").select("id, document_id, extracted_text, created_at").eq("case_id", caseId)
       .order("created_at", { ascending: false }),
   ])
@@ -189,6 +210,7 @@ async function loadSources(service: SupabaseClient, caseId: string) {
       sourceType: "document",
       text,
       ...(rows?.length ? { rows } : {}),
+      evidenceType: (doc.verified_document_type as string | null) ?? null,
       sourceRef: {
         sourceKey,
         documentId: doc.id,
@@ -210,7 +232,7 @@ async function loadSources(service: SupabaseClient, caseId: string) {
 
   const inputHash = await sha256Hex(
     [
-      FACT_EXTRACTION_PROMPT_VERSION,
+      factExtraction().version,
       ...sources.map((s) => s.sourceKey).sort(),
       ...[...latestAnswers.values()].map((a) => a.revisionId).sort(),
     ].join("\n"),
@@ -313,7 +335,8 @@ export async function ensureReconciled(
 
   // A run from an earlier extraction prompt is neither reused nor its candidates: the prompt decides what a document
   // may contradict (finding A7), so old candidates would skip the relevance filter.
-  const sameExtraction = lastRun?.prompt_version === FACT_EXTRACTION_PROMPT_VERSION
+  const extraction = factExtraction()
+  const sameExtraction = lastRun?.prompt_version === extraction.version
   if (lastRun && sameExtraction && lastRun.input_hash === inputHash) {
     const rows = await loadCurrentFindings(service, caseId, lastRun.id as string)
     return { runId: lastRun.id as string, findings: rows.map(toCurrent), documentsProcessing, documents, ticked, methods }
@@ -352,7 +375,7 @@ export async function ensureReconciled(
   const model = getOpenAiModel()
   const { data: run, error: runError } = await service
     .from("case_fact_reconcile_runs")
-    .insert({ case_id: caseId, input_hash: inputHash, story_revision: storyRevision, model, prompt_version: FACT_EXTRACTION_PROMPT_VERSION })
+    .insert({ case_id: caseId, input_hash: inputHash, story_revision: storyRevision, model, prompt_version: extraction.version })
     .select("id")
     .single()
   if (runError || !run) throw new FactsUnavailableError("Failed to start reconcile run")
@@ -384,7 +407,7 @@ export async function ensureReconciled(
       .select("value")
       .eq("case_id", caseId)
       .eq("fact_key", SAVED_ANSWER)
-      .eq("prompt_version", FACT_EXTRACTION_PROMPT_VERSION)
+      .eq("prompt_version", extraction.version)
     if (savedError) throw new FactsUnavailableError("Failed to load saved answers")
     const saved = new Map((savedRows ?? []).map((r) => {
       const value = r.value as { key: string; answer: Record<string, unknown> }
@@ -396,7 +419,7 @@ export async function ensureReconciled(
       if (cached) return cached
       const keys = new Map<string, string>()
       const read = async (text: string) => {
-        const prompt = buildFactExtractionPrompt(source.sourceType, text)
+        const prompt = extraction.buildPrompt(source.sourceType, text)
         const key = await sha256Hex(`${model}\n${prompt}`)
         keys.set(text, key)
         return saved.get(key) ?? ((await extractJson(prompt, `facts_${source.sourceType}`)) as Record<string, unknown>)
@@ -406,7 +429,7 @@ export async function ensureReconciled(
         if (!saved.has(key)) answered.push({ key, answer, source })
       }
       const listed = (answer: Record<string, unknown>, part: string, index: number, total: number) => {
-        const candidates = parseFactExtraction(answer, part, { sourceType: source.sourceType, sourceRef: source.sourceRef })
+        const candidates = extraction.parse(answer, part, { sourceType: source.sourceType, sourceRef: source.sourceRef })
         const count = candidates.filter((c) => c.factKey === "transactions").reduce((sum, c) => sum + (c.value as unknown[]).length, 0)
         // Counts only: enough to see where payments went missing, with nothing from the document.
         console.log(`[facts] case ${caseId} part ${index + 1} of ${total}: ${paymentRows(part)} payment lines, ${count} payments, ${((answer.transactions ?? []) as unknown[]).length} answered`)
@@ -418,26 +441,31 @@ export async function ensureReconciled(
         const kind = head.answers[0]?.document_type
         if (kind === "bank_statement" || kind === "card_statement") {
           const others = mergeDocumentParts(head.answers.map((raw, i) =>
-            parseFactExtraction({ ...raw, transactions: [], document_type: kind }, head.parts[i], { sourceType: source.sourceType, sourceRef: source.sourceRef })))
+            extraction.parse({ ...raw, transactions: [], document_type: kind }, head.parts[i], { sourceType: source.sourceType, sourceRef: source.sourceRef })))
           return [...others, rowCandidate(source, kind, source.rows)]
         }
       }
+      const alerts = source.evidenceType === "PAYMENT_ALERT_SCREENSHOTS" && extraction.version !== extractionV3.FACT_EXTRACTION_PROMPT_VERSION
       let parts: string[]
       let answers: Array<Record<string, unknown>>
       if (source.sourceType === "document") {
-        ;({ parts, answers } = await readDocumentParts(source.text, DOCUMENT_PART_CHARS, MODEL_CONCURRENCY, read, { listed, keep }))
+        // U-12: an alerts file's lines hold dates and amounts and none is a payment, so no payment is "lost" from it.
+        const checks = alerts ? { keep, described: "a list of alert messages, not a statement" } : { listed, keep }
+        ;({ parts, answers } = await readDocumentParts(source.text, DOCUMENT_PART_CHARS, MODEL_CONCURRENCY, read, checks))
       } else {
         parts = [source.text]
         answers = [await read(source.text)]
         keep(source.text, answers[0])
       }
       // One kind for the whole document, usually the first part's; later pages are read as that kind.
-      const kind = documentTypeFromParts(answers.map((a) => a?.document_type), source.text)
-      const parsed = mergeDocumentParts(answers.map((raw, i) =>
-        parseFactExtraction({ ...raw, document_type: kind }, parts[i], { sourceType: source.sourceType, sourceRef: source.sourceRef })))
+      // The upload check's own decision, not one part's answer, says that a file is alerts.
+      const kind = alerts ? "payment_alerts" : documentTypeFromParts(answers.map((a) => a?.document_type), source.text)
+      const merged = mergeDocumentParts(answers.map((raw, i) =>
+        extraction.parse({ ...raw, document_type: kind }, parts[i], { sourceType: source.sourceType, sourceRef: source.sourceRef })))
+      const parsed = completeAlertsOnly(merged, kind, source.text)
       // A source with no facts records a marker so it is not sent to the model again.
       // With the kind the document was read as, so that a file with payment lines can still be named to the person.
-      const read_as = source.sourceType === "document" ? { documentType: documentTypeOf(kind, source.text) } : {}
+      const read_as = source.sourceType === "document" ? { documentType: extraction.documentTypeOf(kind, source.text) } : {}
       return parsed.length ? parsed : [{ factKey: SCANNED_MARKER, value: {}, sourceType: source.sourceType, sourceRef: { ...source.sourceRef, ...read_as } } as unknown as FactCandidate]
     })
     const stored = [...answerFacts, ...extracted.flat()]
@@ -453,7 +481,7 @@ export async function ensureReconciled(
           source_type: c.sourceType,
           source_ref: c.sourceRef,
           model: (c.sourceRef as { sourceKey?: string }).sourceKey ? model : null,
-          prompt_version: FACT_EXTRACTION_PROMPT_VERSION,
+          prompt_version: extraction.version,
         })),
       )
       if (error) throw new FactsUnavailableError("Failed to store candidates")
@@ -513,7 +541,8 @@ export async function ensureReconciled(
     await service.from("case_fact_reconcile_runs").update({ status: "completed", completed_at: now }).eq("id", runId)
     return { runId, findings: (inserted as StoredFindingRow[]).map(toCurrent), documentsProcessing, documents, ticked, methods }
   } catch (error) {
-    log.error("Fact reconciliation failed", { caseId, runId, error: error instanceof Error ? error.message : String(error) })
+    // Scrubbed: a document's values (record lines with device references and IP addresses) never reach the logs.
+    log.error("Fact reconciliation failed", { caseId, runId, error: safeErrorText(error) })
     if (answered.length) {
       const { error: keepError } = await service.from("case_fact_candidates").insert(
         answered.map(({ key, answer, source }) => ({
@@ -524,7 +553,7 @@ export async function ensureReconciled(
           source_type: source.sourceType,
           source_ref: { sourceKey: source.sourceKey },
           model,
-          prompt_version: FACT_EXTRACTION_PROMPT_VERSION,
+          prompt_version: extraction.version,
         })),
       )
       if (keepError) log.error("Could not keep what a failed run read", { caseId, runId })

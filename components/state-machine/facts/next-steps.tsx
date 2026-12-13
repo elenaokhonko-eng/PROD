@@ -145,7 +145,7 @@ export function NextSteps({ caseId, priceLabels }: { caseId: string; priceLabels
                 <p>{card.detail}</p>
                 {note ? (
                   <p className="text-muted-foreground">{note}</p>
-                ) : card.product === 'fidrec_pack' ? (
+                ) : card.product === 'fidrec_pack' && !rec?.filed ? (
                   <p className="text-muted-foreground">{FIDREC_TIMING}</p>
                 ) : null}
                 <p className="text-muted-foreground">{CONSULTATION}</p>

@@ -1,0 +1,30 @@
+{
+  "$comment": "Set aside by the platform on 1 Dec 2026: no pack section reads these. They are not loaded and nothing waits on them. This is not a person's review of any of them. To bring one back into use, remove its line.",
+  "marked_by": "platform",
+  "marked_on": "2026-12-01",
+  "reason": "No pack section reads it.",
+  "term_requests": [
+    { "institution": "dbs", "product": "account", "purpose": "customer_security_duty" },
+    { "institution": "dbs", "product": "account", "purpose": "liability_unauthorised" },
+    { "institution": "dbs", "product": "account", "purpose": "notification_deadline" },
+    { "institution": "dbs", "product": "account", "purpose": "conclusive_evidence" },
+    { "institution": "dbs", "product": "digital_banking", "purpose": "customer_security_duty" },
+    { "institution": "dbs", "product": "digital_banking", "purpose": "liability_unauthorised" },
+    { "institution": "dbs", "product": "digital_banking", "purpose": "notification_deadline" },
+    { "institution": "dbs", "product": "digital_banking", "purpose": "conclusive_evidence" },
+    { "institution": "dbs", "product": "credit_card", "purpose": "customer_security_duty" },
+    { "institution": "dbs", "product": "credit_card", "purpose": "liability_unauthorised" },
+    { "institution": "dbs", "product": "credit_card", "purpose": "notification_deadline" },
+    { "institution": "dbs", "product": "credit_card", "purpose": "dispute_chargeback" },
+    { "institution": "dbs", "product": "credit_card", "purpose": "conclusive_evidence" },
+    { "institution": "dbs", "product": "debit_card", "purpose": "customer_security_duty" },
+    { "institution": "dbs", "product": "debit_card", "purpose": "liability_unauthorised" },
+    { "institution": "dbs", "product": "debit_card", "purpose": "notification_deadline" },
+    { "institution": "dbs", "product": "debit_card", "purpose": "dispute_chargeback" },
+    { "institution": "dbs", "product": "debit_card", "purpose": "conclusive_evidence" }
+  ],
+  "statements": [
+    { "statement_key": "visa.parties", "revision": 1 },
+    { "statement_key": "visa.resolve", "revision": 1 }
+  ]
+}

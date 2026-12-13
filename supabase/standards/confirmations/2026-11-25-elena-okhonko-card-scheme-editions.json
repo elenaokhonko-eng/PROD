@@ -1,0 +1,55 @@
+{
+  "$comment": "From the confirmation workbook as Elena completed it on 25 November: the eight card scheme editions she marked 'Verified'. Not recorded then because card scheme statements were not loaded (U-7, C-1). The manifests are unchanged since 24 November. Each edition is verified only with the statement reviews of 9 December (2026-12-09-elena-okhonko-card-scheme-reviews.json).",
+  "by": "Elena Okhonko",
+  "at": "2026-11-25T19:46:00+08:00",
+  "versions": [
+    {
+      "manifest": "mastercard.chargeback_guide.2025-05-13.json",
+      "content_sha256": "6526537019edd3cf0878ed7ac551d4849e4bd84b5dc6dc9b1804e52abb490fde",
+      "clauses_sha256": "de332ff43dbc01ad6e2659ff932b65bbc04a11ba2565e8082fd3e66acccaacbe",
+      "note": "Marked Verified in the confirmation workbook."
+    },
+    {
+      "manifest": "mastercard.chargeback_guide.2026-01-27.json",
+      "content_sha256": "0ee8df05c7145122ba5b31ff3a5ca99f791f573cd2854bc053609ad3971459df",
+      "clauses_sha256": "999945949fb78577ceafea757c510c501bf65aba30564e9816f87cce6eb99294",
+      "note": "Marked Verified in the confirmation workbook."
+    },
+    {
+      "manifest": "mastercard.chargeback_guide.2026-05-19.json",
+      "content_sha256": "77f7db1b7edaf18204a706d6322a0b07d2638323087e9b42ea7926298dbeb5c3",
+      "clauses_sha256": "d69c3e376f27f324f3cbdf7c43c48c42faf83428b6cec5023090bc81df972971",
+      "note": "Marked Verified in the confirmation workbook."
+    },
+    {
+      "manifest": "visa.core_rules.2025-06-07.json",
+      "content_sha256": "ff84c7733476465dc90cd200cbdf71355f21dbab4d3289b6a76ad214d2f9a2ea",
+      "clauses_sha256": "3be6929da41ff0b3646707d586c375ac806148efd0f4585370f4146572f900b5",
+      "note": "Marked Verified in the confirmation workbook."
+    },
+    {
+      "manifest": "visa.core_rules.2025-10-18.json",
+      "content_sha256": "24c8d00c6e8a4f19bcd2e74e8beb19695c6ce40fc020563142e43612db0006ea",
+      "clauses_sha256": "28a98e7c8bcb1ae8e36fb9df80b2b117afd6dfeec17413eff2032f1a6317f5c2",
+      "note": "Marked Verified in the confirmation workbook."
+    },
+    {
+      "manifest": "visa.core_rules.2025-11-24.json",
+      "content_sha256": "346469a884e26fdc18168ae3fc7f55d80959aa7dd85795f872cf81eba422daae",
+      "clauses_sha256": "50eb9ce46e8a2fb6dd83bca823ead3b08e459c6edde053896022d7a89a79cffa",
+      "note": "Marked Verified in the confirmation workbook."
+    },
+    {
+      "manifest": "visa.core_rules.2026-04-18.json",
+      "content_sha256": "9a567b666256c932a0a1af50ba0ebde83da09817b4f8378d7aaacc5fb0f2bda3",
+      "clauses_sha256": "236e4526f3f905e74ce041670b281cde38c4b6f45ba2e9602c1975831b976680",
+      "note": "Marked Verified in the confirmation workbook."
+    },
+    {
+      "manifest": "visa.core_rules.2026-10-24.json",
+      "content_sha256": "84d9e2418470c99d09b1ef3a7ebf2255ccc64c43acd4a45ae79928a4064a28f7",
+      "clauses_sha256": "aa2d45494e09644d93a0699717c56ab825e6abc896de698537157b59f401ea88",
+      "note": "Marked Verified in the confirmation workbook."
+    }
+  ]
+}

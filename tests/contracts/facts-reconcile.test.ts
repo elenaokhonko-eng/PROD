@@ -216,6 +216,40 @@ test('the same payment from the story and an answer, matched by the statement, a
   assert.equal(f.values[0].sources.length, 3)
 })
 
+// F-1 (requirements 14.2, Elena, 7 Dec 2026): when sources agree on a payment and one has no date, the version with
+// the date is kept, and a statement's version is preferred over the story's. Synthetic payments only.
+const paid = (date: string | null, amount: number, payee: string | null): Transaction => ({
+  date, amount: sgd(amount), channel: null, payee, last4: null, instrument: 'account_transfer',
+})
+
+test('F-1: a story read without the date agrees with the statement, and the statement\'s dated payment is kept', async () => {
+  for (const order of ['story first', 'statement first'] as const) {
+    const fromStory = candidate('transactions', [paid(null, 1500, 'Payment to a stranger')], story)
+    const fromStatement = candidate('transactions', [paid('2026-10-03', 1500, 'FAST TRANSFER TO TEST PAYEE LTD')], doc('statement'))
+    const f = await findingFor('transactions', order === 'story first' ? [fromStory, fromStatement] : [fromStatement, fromStory])
+    assert.equal(f.findingType, 'agreed', order)
+    assert.deepEqual(f.values[0].value, [paid('2026-10-03', 1500, 'FAST TRANSFER TO TEST PAYEE LTD')], order)
+  }
+})
+
+test('F-1: where only the story gives the date, the dated version is kept', async () => {
+  const f = await findingFor('transactions', [
+    candidate('transactions', [paid(null, 800, 'TEST PAYEE')], doc('statement')),
+    candidate('transactions', [paid('2026-10-04', 800, 'the second payment')], story),
+  ])
+  assert.equal(f.findingType, 'agreed')
+  assert.deepEqual(f.values[0].value, [paid('2026-10-04', 800, 'the second payment')])
+})
+
+test('F-1: where both give a date, the statement\'s version is kept, payment by payment', async () => {
+  const f = await findingFor('transactions', [
+    candidate('transactions', [paid('2026-10-03', 2400, 'first'), paid(null, 600, 'second')], story),
+    candidate('transactions', [paid('2026-10-03', 2400, 'TEST PAYEE A'), paid('2026-10-05', 600, 'TEST PAYEE B')], doc('statement')),
+  ])
+  assert.equal(f.findingType, 'agreed')
+  assert.deepEqual(f.values[0].value, [paid('2026-10-03', 2400, 'TEST PAYEE A'), paid('2026-10-05', 600, 'TEST PAYEE B')])
+})
+
 test('dependency rule: a bank reply implies the bank was told, so "No" becomes a conflict (Elena, 5 Nov)', async () => {
   const f = await findingFor('reported_to_bank', [
     candidate('reported_to_bank', event('no'), answer('previous_contact')),

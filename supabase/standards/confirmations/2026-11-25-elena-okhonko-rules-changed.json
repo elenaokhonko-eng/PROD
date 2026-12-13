@@ -1,0 +1,15 @@
+{
+  "$comment": "From the Rules sheet of the confirmation workbook: the five server rules Elena marked 'Change', or whose wording she asked to extend, on 25 Nov 2026. Each was read against the text of the documents it cites and reworded as she asked; the new wording is in rules/srf.ts and rules/fidrec.ts on this branch (the four mobile operators; civil claims, Response to Consultation 6.11(d); MAS's reply of 7 January 2025 on 3DS; the three answers on where the complaint stands; Rule 5(iv) and the police investigation section).",
+  "by": "Elena Okhonko",
+  "at": "2026-11-25T20:58:00+08:00",
+  "rule_reviews": [
+    { "manifest": "abs.card_code.2020-07-02.json", "rule_id": "srf.card_rules", "outcome": "reworded" },
+    { "manifest": "mas.srf.2024-12-16.json", "rule_id": "srf.telco_sms", "outcome": "reworded" },
+    { "manifest": "mas.srf_response.2024-10-24.json", "rule_id": "srf.telco_sms", "outcome": "reworded" },
+    { "manifest": "mas.srf.2024-12-16.json", "rule_id": "srf.other_remedies", "outcome": "reworded" },
+    { "manifest": "mas.eupg.2024-12-16.json", "rule_id": "srf.other_remedies", "outcome": "reworded" },
+    { "manifest": "mas.srf_response.2024-10-24.json", "rule_id": "srf.other_remedies", "outcome": "reworded" },
+    { "manifest": "fidrec.tor.2025-07-01.json", "rule_id": "fidrec.earliest_filing_days_after_complaint", "outcome": "reworded" },
+    { "manifest": "fidrec.tor.2025-07-01.json", "rule_id": "fidrec.excluded_under_investigation", "outcome": "reworded" }
+  ]
+}

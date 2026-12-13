@@ -490,6 +490,7 @@ export default function DashboardClient({ caseId, initialCaseSnapshot, priceLabe
             pack={(fidrecReport.report_json ?? {}) as FidrecPackJson}
             createdAt={fidrecReport.created_at}
             onDownload={() => window.location.assign(`/api/cases/${caseId}/fidrec-pack/pdf`)}
+            onDownloadWord={() => window.location.assign(`/api/cases/${caseId}/fidrec-pack/docx`)}
           />
         </section>
       ) : null}
@@ -510,6 +511,11 @@ export default function DashboardClient({ caseId, initialCaseSnapshot, priceLabe
             onDownload={
               reportQuery.data.report_type === 'bank_pack_v1'
                 ? () => window.location.assign(`/api/cases/${caseId}/bank-pack/pdf`)
+                : undefined
+            }
+            onDownloadWord={
+              reportQuery.data.report_type === 'bank_pack_v1'
+                ? () => window.location.assign(`/api/cases/${caseId}/bank-pack/docx`)
                 : undefined
             }
           />
@@ -587,7 +593,7 @@ export default function DashboardClient({ caseId, initialCaseSnapshot, priceLabe
           (node === 'S1-Journey' && (paymentStatusQuery.isPending || fidrecTimelineQuery.isPending)) ? (
           <StateMachineLoading title="Loading your case" />
         ) : node === 'S1-Journey' ? (
-          <JourneyQuestions timeline={paidPack ? fidrecTimelineQuery.data ?? null : null} isSaving={journeySaving} errorMessage={journeyError} onSave={(answers) => void handleJourneySave(answers)} />
+          <JourneyQuestions timeline={paidPack ? fidrecTimelineQuery.data ?? null : null} askRecords={capabilityBilling?.updateSections === true} isSaving={journeySaving} errorMessage={journeyError} onSave={(answers) => void handleJourneySave(answers)} />
         ) : node === 'S1-Tier0DraftPending' ? (
           // Q2 option (a): the evidence list stays visible while the facts are confirmed.
           <div className="space-y-8">

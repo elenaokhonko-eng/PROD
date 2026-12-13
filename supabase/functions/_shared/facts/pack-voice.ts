@@ -38,7 +38,37 @@ const RULES_PAIRS: ReadonlyArray<readonly [string, string]> = [
   ["Your payments", "The Complainant’s payments"],
 ];
 
-export const rulesInPackVoice = (text: string): string => RULES_PAIRS.reduce((out, [screen, pack]) => out.split(screen).join(pack), text);
+// "The institution", not "the bank", throughout a pack (Elena, 30 Nov 2026, 14:51); the screens keep "your bank". Only
+// GuideBuoy's own words change: a quotation stays as its source wrote it, and so do "bank statement", "bank account",
+// "bank transfer" and "bank card", the central bank, and any name that spells Bank with a capital.
+const QUOTED = /("[^"]*"|“[^”]*”)/g;
+
+export function theInstitution(text: string): string {
+  return text.split(QUOTED).map((part, i) =>
+    i % 2 ? part : part
+      .replace(/\b([Tt])he Complainant[’']s bank\b/g, "$1he institution")
+      .replace(/\b([Tt])he bank\b(?! (?:statement|account|transfer|card)s?\b)/g, "$1he institution")
+      .replace(/\by(our bank)\b(?! (?:statement|account|transfer|card)s?\b)/g, "the institution")
+      .replace(/\bY(our bank)\b(?! (?:statement|account|transfer|card)s?\b)/g, "The institution")
+  ).join("");
+}
+
+/** The words a person or a document gave, in a fact's value: every piece of text that is more than one word. */
+export function givenWords(value: unknown): string[] {
+  if (typeof value === "string") return /\s/.test(value.trim()) ? [value.trim()] : [];
+  if (Array.isArray(value)) return value.flatMap(givenWords);
+  return value && typeof value === "object" ? Object.values(value).flatMap(givenWords) : [];
+}
+
+/** `change` applied around the given words, which are copied as they were. */
+export function keepingGivenWords(text: string, given: readonly string[], change: (own: string) => string): string {
+  // The longest first, so that one inside another is not cut in two.
+  const found = [...new Set(given)].sort((a, b) => b.length - a.length).filter((g) => text.includes(g));
+  const masked = found.reduce((out, g, i) => out.split(g).join(`\u0000${i}\u0000`), text);
+  return found.reduce((out, g, i) => out.split(`\u0000${i}\u0000`).join(g), change(masked));
+}
+
+export const rulesInPackVoice = (text: string): string => theInstitution(RULES_PAIRS.reduce((out, [screen, pack]) => out.split(screen).join(pack), text));
 
 export const PACK_FACT_LABELS: Partial<Record<FactKey, string>> = {
   phishing_channel: "How the scammer first contacted the Complainant",
@@ -51,6 +81,19 @@ export const PACK_FACT_LABELS: Partial<Record<FactKey, string>> = {
   reported_to_police: "Whether the Complainant reported this to the police",
   fidrec_filed: "Whether the Complainant has filed with FIDReC",
   date_discovered: "When the Complainant found out",
+  // Part 4 of the approvals document, A-1 to A-12 (Elena, 1 Dec 2026).
+  access_events: "The institution's record of logins, devices and alerts",
+  card_auth_events: "The institution's record of how the card payments were approved",
+  device_recognition: "Which devices in the records are the Complainant's",
+  access_record_requested: "Whether the Complainant asked the institution for its records of logins and devices",
+  card_dispute_requested: "Whether the Complainant asked the institution to dispute the card payments",
+  card_dispute_response: "What the institution did about disputing the card payments",
+  institution_fault_label: "The word the institution used to describe the Complainant's actions",
+  balance_before_first_disputed_payment: "The Complainant's balance before the first disputed payment",
+  transaction_alert_threshold: "The amount above which the institution sends a payment alert",
+  disputed_amount_payment_requests: "The institution's requests to pay the disputed amount",
+  fidrec_dispute_dates: "Dates of the Complainant's dispute with FIDReC",
+  credit_account_status: "The card account's status in a credit bureau report or the institution's letter",
 };
 
 export const PACK_PROOF: Partial<Record<FactKey, string>> = {
@@ -58,6 +101,11 @@ export const PACK_PROOF: Partial<Record<FactKey, string>> = {
   reported_to_bank: "the bank's acknowledgement by email or SMS, or a note of the Complainant's call with its date and case reference",
   written_complaint_sent: "a copy of the complaint the Complainant sent, with proof of when it was sent",
   credentials_or_otp_shared: "screenshots of the fake website or app, or of the message the Complainant replied to",
+  // A-13 and A-14.
+  access_events:
+    "the institution's own record of logins, devices and alerts for the dates of the payments; the Complainant can ask the institution for it in writing",
+  card_auth_events:
+    "the institution's record of how each card payment was authenticated, including the device or token that approved it; the Complainant can ask the institution for it in writing",
 };
 
 // "The money was taken from [account]." (12.17 O-6; the words approved by Elena, 30 Nov 2026). The server writes it, so

@@ -34,6 +34,8 @@ export interface Recommendation {
   guidance: string[];
   deadline: { date: string; daysLeft: number; soon: boolean } | null;
   notes: string[];
+  /** The case is filed with FIDReC: nothing may tell the person to file or that time is running out. */
+  filed: boolean;
 }
 
 export interface RecommendFacts {
@@ -77,10 +79,12 @@ export function recommend(facts: RecommendFacts, options: RecommendOptions): Rec
     options.today,
   );
   const pos = position(facts, fidrec);
+  // Elena, 1 Dec 2026: a filed case is never told to file or that time is running out.
+  const filed = facts.fidrecFiled?.value === "yes";
   const finalReplyReceived = facts.bankReply?.status === "final_reply";
 
   const fidrecReason = "reason" in fidrec ? fidrec.reason : null;
-  const fidrecState: ProductState = fidrec.available
+  const fidrecState: ProductState = filed || fidrec.available
     ? { product: "fidrec_pack", state: "available" }
     : fidrecReason === "fidrec_too_early"
       ? { product: "fidrec_pack", state: "available_from", date: "availableFrom" in fidrec ? fidrec.availableFrom : null }
@@ -142,20 +146,20 @@ export function recommend(facts: RecommendFacts, options: RecommendOptions): Rec
     guidance.push("If you haven't yet, report it to your bank's 24-hour fraud hotline, the police and ScamShield (helpline 1799).");
   }
 
-  const deadline = fidrec.available && fidrec.route === "final_reply"
+  const deadline = !filed && fidrec.available && fidrec.route === "final_reply"
     ? { date: fidrec.deadline, daysLeft: fidrec.daysLeft, soon: fidrec.deadlineSoon }
     : null;
 
   const notes: string[] = [];
   // Rules review, 25 Nov (wording approved by Elena): the four-week route is not the only one before a final reply.
   // The 28-day check itself is unchanged.
-  if (fidrecReason === "fidrec_too_early" && "availableFrom" in fidrec && fidrec.availableFrom) {
+  if (!filed && fidrecReason === "fidrec_too_early" && "availableFrom" in fidrec && fidrec.availableFrom) {
     notes.push("FIDReC's rules also allow filing earlier if the institution has already answered and the matter is not resolved (Rule 13(1)(i)).");
   }
   // Rules review, 25 Nov (row 22, wording approved by Elena): when the six months after a final reply have passed, what
   // makes a letter a final reply under FIDReC's rules, and how to ask the bank. FIDReC decides; the free evaluation
   // does not. Shown in the signed-in free evaluation only (this module is not used by public pages).
-  if (finalReplyReceived && facts.bankReply?.date && addMonths(facts.bankReply.date, FIDREC_RULES.filingWindowMonthsAfterFinalReply.value) < options.today) {
+  if (!filed && finalReplyReceived && facts.bankReply?.date && addMonths(facts.bankReply.date, FIDREC_RULES.filingWindowMonthsAfterFinalReply.value) < options.today) {
     // The date fact first, then the Rule 13(2) passage (wording approved by Elena, 27 Nov).
     const ended = addMonths(facts.bankReply.date, FIDREC_RULES.filingWindowMonthsAfterFinalReply.value);
     notes.push(`The final reply you told us about is dated ${formatDate(facts.bankReply.date)}. Six months from that date ended on ${formatDate(ended)} (Rule 13(1)(ii)).`);
@@ -173,5 +177,5 @@ export function recommend(facts: RecommendFacts, options: RecommendOptions): Rec
     }
   }
 
-  return { position: pos, recommended, optional, products, reasons, guidance, deadline, notes };
+  return { position: pos, recommended, optional, products, reasons, guidance, deadline, notes, filed };
 }

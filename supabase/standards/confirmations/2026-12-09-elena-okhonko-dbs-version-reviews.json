@@ -1,0 +1,151 @@
+{
+  "$comment": "From Elena's DBS versions sheet (dbs-version-review.html), answers saved 9 December 2026 at 16:22: each confirmed request read against each version of its document. All 16 rows answered 'Unchanged', no notes. Row 12 named the debit card agreement by its earlier file name, dbs.debit_card_agreement.undated.json; same content and clause hashes.",
+  "by": "Elena Okhonko",
+  "at": "2026-12-09T16:22:23+08:00",
+  "term_reviews": [
+    {
+      "manifest": "dbs.accounts.2025-07-28.json",
+      "institution": "dbs",
+      "product": "account",
+      "purpose": "fault_definition",
+      "clauses_sha256": "12673d4185680d8af9940f0a566e535e24fa034df4f36f28c48529ed7d353cef",
+      "outcome": "unchanged",
+      "note": "Row 1 of the DBS versions sheet."
+    },
+    {
+      "manifest": "dbs.accounts.2026-08-01.json",
+      "institution": "dbs",
+      "product": "account",
+      "purpose": "fault_definition",
+      "clauses_sha256": "24133361b7e4c5a939c8661dea8d204052f27a20b16070f0aa81037637c1545d",
+      "outcome": "unchanged",
+      "note": "Row 2 of the DBS versions sheet."
+    },
+    {
+      "manifest": "dbs.accounts.2026-09-29.json",
+      "institution": "dbs",
+      "product": "account",
+      "purpose": "fault_definition",
+      "clauses_sha256": "77e586424271dc400d9097a8487848981553f621bd33bd52dd3c42796a627d76",
+      "outcome": "unchanged",
+      "note": "Row 3 of the DBS versions sheet."
+    },
+    {
+      "manifest": "dbs.accounts.2026-10-01.json",
+      "institution": "dbs",
+      "product": "account",
+      "purpose": "fault_definition",
+      "clauses_sha256": "5e3149a03accf67d7d32e868b004ccab3543131432a86640cc8d70df37ba7c82",
+      "outcome": "unchanged",
+      "note": "Row 4 of the DBS versions sheet."
+    },
+    {
+      "manifest": "dbs.accounts.2026-11-01.json",
+      "institution": "dbs",
+      "product": "account",
+      "purpose": "fault_definition",
+      "clauses_sha256": "83556954204d129a9c88f877dbe54c8c1b7960ddebb65e4568456c3826c2133e",
+      "outcome": "unchanged",
+      "note": "Row 5 of the DBS versions sheet."
+    },
+    {
+      "manifest": "dbs.accounts.2026-12-01.json",
+      "institution": "dbs",
+      "product": "account",
+      "purpose": "fault_definition",
+      "clauses_sha256": "43ad72090b27ebf70d12b413f6b4d16dd7c3208dc5402923ccdb717380c8b91b",
+      "outcome": "unchanged",
+      "note": "Row 6 of the DBS versions sheet."
+    },
+    {
+      "manifest": "dbs.electronic_services.2024-12-17.json",
+      "institution": "dbs",
+      "product": "digital_banking",
+      "purpose": "fault_definition",
+      "clauses_sha256": "a2bd99024b481a41ca3abac77e9e85329a0fb885f72dceadcd0bbcdce15b8754",
+      "outcome": "unchanged",
+      "note": "Row 7 of the DBS versions sheet."
+    },
+    {
+      "manifest": "dbs.electronic_services.2025-11-15.json",
+      "institution": "dbs",
+      "product": "digital_banking",
+      "purpose": "fault_definition",
+      "clauses_sha256": "f554bb0f2cb5955b05c8d5fe5462f80f59c2d72dd2af4dfe167ff06519ed04ab",
+      "outcome": "unchanged",
+      "note": "Row 8 of the DBS versions sheet."
+    },
+    {
+      "manifest": "dbs.credit_card_agreement.2025-05-01.json",
+      "institution": "dbs",
+      "product": "credit_card",
+      "purpose": "fault_definition",
+      "clauses_sha256": "53184f6ce6c71114d272a490933493f19530f218cc5fb0248cc67b9a6a2aceb8",
+      "outcome": "unchanged",
+      "note": "Row 9 of the DBS versions sheet."
+    },
+    {
+      "manifest": "dbs.credit_card_agreement.2025-12-01.json",
+      "institution": "dbs",
+      "product": "credit_card",
+      "purpose": "fault_definition",
+      "clauses_sha256": "9bf2bc69981b6913f25d1b058ea5d050d0c7655c7b9593f0c31d72119282800e",
+      "outcome": "unchanged",
+      "note": "Row 10 of the DBS versions sheet."
+    },
+    {
+      "manifest": "dbs.credit_card_agreement.2026-06-30.json",
+      "institution": "dbs",
+      "product": "credit_card",
+      "purpose": "fault_definition",
+      "clauses_sha256": "a968fdee1efe1481d6aa88b8f16d130f49e58f060381755223f9125853ff0639",
+      "outcome": "unchanged",
+      "note": "Row 11 of the DBS versions sheet."
+    },
+    {
+      "manifest": "dbs.debit_card_agreement.2020-10-31.json",
+      "institution": "dbs",
+      "product": "debit_card",
+      "purpose": "fault_definition",
+      "clauses_sha256": "c76d8c4f0de62a1a87f050335b76bc7c1f9ae5274b9d3e9ea648c452f1a4a81c",
+      "outcome": "unchanged",
+      "note": "Row 12 of the DBS versions sheet."
+    },
+    {
+      "manifest": "dbs.wallet_provisioning.2025-06-13.json",
+      "institution": "dbs",
+      "product": "credit_card",
+      "purpose": "wallet_provisioning",
+      "clauses_sha256": "dc2f6e10ac6e8dd8566a4e5fca91b5873f6c1d8e8e63af8272b43341379a39d8",
+      "outcome": "unchanged",
+      "note": "Row 13 of the DBS versions sheet."
+    },
+    {
+      "manifest": "dbs.wallet_provisioning.2026-11-24.json",
+      "institution": "dbs",
+      "product": "credit_card",
+      "purpose": "wallet_provisioning",
+      "clauses_sha256": "13d560b9b66832a5bc69959e23b89867c922d9aff2fac15e35f49e4cbdded1a0",
+      "outcome": "unchanged",
+      "note": "Row 14 of the DBS versions sheet."
+    },
+    {
+      "manifest": "dbs.wallet_provisioning.2025-06-13.json",
+      "institution": "dbs",
+      "product": "debit_card",
+      "purpose": "wallet_provisioning",
+      "clauses_sha256": "dc2f6e10ac6e8dd8566a4e5fca91b5873f6c1d8e8e63af8272b43341379a39d8",
+      "outcome": "unchanged",
+      "note": "Row 15 of the DBS versions sheet."
+    },
+    {
+      "manifest": "dbs.wallet_provisioning.2026-11-24.json",
+      "institution": "dbs",
+      "product": "debit_card",
+      "purpose": "wallet_provisioning",
+      "clauses_sha256": "13d560b9b66832a5bc69959e23b89867c922d9aff2fac15e35f49e4cbdded1a0",
+      "outcome": "unchanged",
+      "note": "Row 16 of the DBS versions sheet."
+    }
+  ]
+}

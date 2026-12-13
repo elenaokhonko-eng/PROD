@@ -3,8 +3,8 @@
 
 import type { FactKey, ReportedEvent, Transaction } from "./keys.ts";
 import { FACT_LABELS } from "./keys.ts";
-import { PACK_FACT_LABELS, PACK_PROOF } from "./pack-voice.ts";
-import { displayFactValue, documentedPayments, formatDate, formatMoney, paymentsByDocument } from "./display.ts";
+import { givenWords, keepingGivenWords, PACK_FACT_LABELS, PACK_PROOF, theInstitution } from "./pack-voice.ts";
+import { displayFactValue, documentedPayments, formatDate, formatMoney, packDeviceValue, paymentsByDocument } from "./display.ts";
 import { matchTransactions } from "./reconcile.ts";
 import type { FindingValue } from "./reconcile.ts";
 import { documentedFacts, type FactLabel, type Resolution } from "./snapshot.ts";
@@ -34,6 +34,13 @@ const PROOF: Partial<Record<FactKey, string>> = {
   scam_type: "screenshots of the scam message, email, website or advert",
   phishing_channel: "a screenshot of the first message, or your call log",
   credentials_or_otp_shared: "screenshots of the fake website or app, or of the message you replied to",
+  // Brief v5, 3d.
+  access_events:
+    "the institution's own record of logins, devices and alerts for the dates of the payments; you can ask the institution for it in writing",
+  card_auth_events:
+    "the institution's record of how each card payment was authenticated, including the device or token that approved it; you can ask the institution for it in writing",
+  // EUPG Section 8 (decision 8): DRAFT wording for Elena.
+  credit_bureau_reports: "a credit bureau report covering the months after the disputed payments",
 };
 
 // The value boxes the user's answer used, so their documents can be named.
@@ -53,7 +60,37 @@ export const DOCUMENT_LABELS: Record<string, string> = {
   card_statement: "your card statement (uploaded)",
   bank_correspondence: "a letter or email from your bank (uploaded)",
   scam_message: "the scam message (uploaded)",
+  // Brief v5, 3a.
+  bank_access_record: "the institution's record of logins, devices and alerts (uploaded)",
+  card_authentication_record: "the institution's record of how card payments were authenticated (uploaded)",
+  // Decision 8: approved by Elena, 24 Nov.
+  credit_bureau_report: "your credit bureau report (uploaded)",
+  // CR-1: wording W-11, approved by Elena, 30 Nov 2026.
+  police_reply: "the police's reply on the investigation (uploaded)",
+  // E-6.
+  payment_alerts: "screenshots of payment alerts (uploaded)",
 };
+
+// Decision 8: a credit bureau report is optional. It is never required to buy or generate a pack and is not part of
+// the evidence check; the checklist only suggests it in credit card cases. Wording approved by Elena, 24 Nov.
+export const CREDIT_BUREAU_REPORT_SUGGESTION =
+  "If your bank reported the disputed amount to a credit bureau, a copy of your credit bureau report can show it. This is optional.";
+
+// A-18 (Elena, 1 Dec 2026): the same in a pack.
+export const CREDIT_BUREAU_REPORT_SUGGESTION_PACK =
+  "If the institution reported the disputed amount to a credit bureau, a copy of the Complainant's credit bureau report can show it. This is optional.";
+
+// CR-1 (25 Nov 2026): the police's reply on the outcome of the investigation is optional. It is never required to buy or
+// generate a pack and is not part of the evidence check; the FIDReC pack's evidence checklist lists it, as optional,
+// when none was provided. Wording W-11 on screen; A-15 in a pack.
+export const POLICE_REPLY_SUGGESTION =
+  "The police's reply on the outcome of the investigation: if the police have replied to you by email or letter about the investigation, you can add a copy. This is optional.";
+export const POLICE_REPLY_SUGGESTION_PACK =
+  "The police's reply on the outcome of the investigation: if the police have replied to the Complainant by email or letter about the investigation, a copy can be added. This is optional.";
+
+export function suggestsCreditBureauReport(accountTypes: readonly string[] | null | undefined): boolean {
+  return Boolean(accountTypes?.includes("credit_card"));
+}
 
 // A document counted only because the person said what it is: every label says so, never what the pipeline read it as
 // (PB-22, review condition of 25 Nov: nothing has verified what it is).
@@ -90,7 +127,10 @@ export function documentsShowing(key: FactKey, findings: readonly EvidenceFindin
 
 // "No" (not told, no complaint) or "no reply yet" needs no document.
 function claimsSomething(key: FactKey, value: unknown): boolean {
-  if (key === "reported_to_bank" || key === "reported_to_police" || key === "written_complaint_sent") {
+  if (
+    key === "reported_to_bank" || key === "reported_to_police" || key === "written_complaint_sent" ||
+    key === "access_record_requested" || key === "card_dispute_requested"
+  ) {
     return (value as ReportedEvent | null)?.value === "yes";
   }
   if (key === "bank_reply") return !["none", "not_final"].includes(String((value as { status?: string } | null)?.status));
@@ -217,18 +257,21 @@ function shownByStatements(key: FactKey, facts: Facts, findings: readonly Eviden
 
 // A pack names documents without "your" (option A).
 const documentsInPackVoice = (line: string) =>
-  line
+  theInstitution(line
     .replace(/\bYour (police report|bank statement|card statement)/g, "The $1")
     .replace(/\byour (police report|bank statement|card statement)/g, "the $1")
     .replace(/from your bank/g, "from the bank")
-    .replace(/by the complainant/g, "by the Complainant");
+    // A-16 and A-17: who set an alert amount, and who states a credit bureau report.
+    .replace(/\(set by you\)/g, "(set by the Complainant)")
+    .replace(/\(your own statement\)/g, "(the Complainant's own statement)")
+    .replace(/by the complainant/g, "by the Complainant"));
 
 // A document's name in a pack's evidence list, which goes to FIDReC (Elena, 29 Nov 2026).
 export const labelInPackVoice = (label: string) =>
-  label
+  theInstitution(label
     .replace(/from your bank/g, "from the bank")
     .replace(/\byour /g, "the ")
-    .replace(/by the complainant/g, "by the Complainant");
+    .replace(/by the complainant/g, "by the Complainant"));
 
 // What a document shows, the statements' own total included: the model and the output check are told the same as the
 // checklist (staging, 30 Nov 2026: a pack said "no document" for a total its checklist called shown).
@@ -280,7 +323,7 @@ export function evidenceLists(
       documents = [DOCUMENT_LABELS.police_report];
     }
     if (!documents.length) documents = shownByStatements(key, facts, findings);
-    const value = displayFactValue(key, fact.value);
+    const value = voice === "complainant" && key === "device_recognition" ? packDeviceValue(fact.value) : displayFactValue(key, fact.value);
     if (documents.length) shown.push(`${label}: ${value}. Shown by ${documents.join(", ")}.`);
     else if (claimsSomething(key, fact.value)) {
       missing.push(proof ? `${label}: ${value}. No document yet; for example ${proof}.` : noDocumentSentence(label, value));
@@ -292,7 +335,10 @@ export function evidenceLists(
     }
   }
   if (voice === "you") return { shown, missing, differs };
-  return { shown: shown.map(documentsInPackVoice), missing: missing.map(documentsInPackVoice), differs: differs.map(documentsInPackVoice) };
+  // A value's own words (a reason a letter gives, a payee) are not GuideBuoy's to reword.
+  const given = Object.values(facts).flatMap((fact) => givenWords(fact?.value));
+  const inPack = (line: string) => keepingGivenWords(line, given, documentsInPackVoice);
+  return { shown: shown.map(inPack), missing: missing.map(inPack), differs: differs.map(inPack) };
 }
 
 // "Report it now" (C4): shown when the bank or the police have not been told. Generic and sourced; no bank's phone

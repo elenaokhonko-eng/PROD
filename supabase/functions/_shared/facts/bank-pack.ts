@@ -7,12 +7,15 @@
 import { bankReplySentence } from "./approved-wording.ts";
 import { differenceNote } from "./difference.ts";
 import { formatDate, formatFactValue, formatMoney, paymentsByDocument, summariseTransactions, transactionRows } from "./display.ts";
-import { type EvidenceFinding, evidenceLists } from "./free-sections.ts";
+import { CREDIT_BUREAU_REPORT_SUGGESTION, type EvidenceFinding, evidenceLists } from "./free-sections.ts";
 import type { BankReply, FactKey, Money, ReportedEvent, Transaction } from "./keys.ts";
 import { ACCOUNT_SENTENCE_RULE, moneyTakenFrom, withAccountSentence, withCapitalComplainant, withoutAccountFact } from "./pack-voice.ts";
 import { assessSrf, srfAssessmentText, srfFactsFromSnapshot } from "./rules/srf.ts";
 import { buildTier0Input, SRF_VERDICT, TIER0_EXTRA_DATES, type Tier0Finding } from "./tier0.ts";
 import type { SnapshotFacts, ValidateOptions } from "./validate-output.ts";
+import type { BankPackUpdate } from "./update/bank-pack-update.ts";
+import { BANK_REQUEST_SENTENCE } from "./remedy.ts";
+import { factsForModel, withoutDeviceAnswers, redactServerOnly } from "./update/model-guard.ts";
 
 export const BANK_PACK_VERSION = "bank_pack_v1";
 export const BANK_PACK_MIN_WORDS = 120;
@@ -25,6 +28,7 @@ const NOT_YET_COMPLAINED = /\b(?:have not|haven['’]t|did not|didn['’]t)\b[^.
 export const BANK_PACK_CHECKS: ValidateOptions = {
   extraDates: TIER0_EXTRA_DATES,
   firstPerson: true,
+  toInstitution: true,
   forbidden: [
     { pattern: SRF_VERDICT, detail: "the rules section is written by the server" },
     { pattern: NOT_YET_COMPLAINED, detail: "this document is itself the written complaint; rewrite without saying whether one was sent" },
@@ -54,9 +58,24 @@ export const mapBankPackProse = (prose: BankPackProse, fn: (text: string) => str
 
 export const bankPackTexts = (prose: BankPackProse) => [prose.title, prose.executive_summary, prose.requested_resolution];
 
-/** The free evaluation's input without its FIDReC signal: the confirmed facts, which facts lack a document, the story. */
-export function buildBankPackInput(args: { facts: SnapshotFacts; findings: readonly Tier0Finding[]; storyText: string | null }) {
-  const { fidrec_check: _fidrec, ...input } = buildTier0Input({ ...args, fidrecCheck: null });
+/**
+ * The free evaluation's input without its FIDReC signal: the confirmed facts, which facts lack a document, the story.
+ * With the update's sections on (`redact` given), the record facts are left out and record values in the story are
+ * replaced (condition B); otherwise unchanged.
+ */
+export function buildBankPackInput(args: {
+  facts: SnapshotFacts;
+  findings: readonly Tier0Finding[];
+  storyText: string | null;
+  update?: { redact: readonly string[] } | null;
+}) {
+  const update = args.update ?? null;
+  const { fidrec_check: _fidrec, ...input } = buildTier0Input({
+    facts: update ? factsForModel(args.facts) : withoutDeviceAnswers(args.facts),
+    findings: args.findings,
+    storyText: update && args.storyText !== null ? redactServerOnly(args.storyText, update.redact) : args.storyText,
+    fidrecCheck: null,
+  });
   return withoutAccountFact(input, moneyTakenFrom(args.facts, "me") !== null);
 }
 
@@ -65,7 +84,8 @@ export function bankPackSystem(previousFailures: string | null): string {
 
 GROUND RULES
 Use only facts explicitly present in the provided JSON. Do not infer, assume, invent facts, or introduce external knowledge. If something is missing, leave it out or say it is not known. Never write "the user", "the claimant", "the complainant" or "the customer".
-Do not say whether the bank is liable, whether a refund is likely, or whether any rule was breached. Do not assert what the bank or the scammer did unless the confirmed facts say so. Do not say who added a payee unless the facts say so.
+The letter is to the institution: address the institution as "you"; never write "the bank".
+Do not say whether you (the institution) are liable, whether a refund is likely, or whether any rule was breached. Do not assert what the institution or the scammer did unless the confirmed facts say so. Do not say who added a payee unless the facts say so.
 Do not use the word "unauthorised"; say "disputed payments" or "payments made as a result of the scam". If a password or one-time code was shared, say neutrally that you were deceived into giving the details.
 Do not assess or mention the Shared Responsibility Framework (SRF), IMDA, telcos or mobile operators: GuideBuoy adds that section separately from fixed rules.
 
@@ -85,7 +105,7 @@ Return STRICT JSON only, with exactly these keys:
 {
 "title": "a short, plain title for the complaint",
 "executive_summary": "the complaint: what happened, in order (how the contact started, what I did, the payments, what I did afterwards)",
-"requested_resolution": "what I ask the bank to do: review the disputed payments and restore my funds; give me the findings of its investigation; and confirm which alerts, checks or holds applied to these payments"
+"requested_resolution": "what I ask you to do: review the disputed payments and restore my funds; give me the findings of your investigation; and confirm which alerts, checks or holds applied to these payments"
 }
 Write ${BANK_PACK_MIN_WORDS + 80} to ${BANK_PACK_MAX_WORDS - 200} words in total, in plain prose.${previousFailures ? `
 
@@ -107,7 +127,7 @@ const LETTER_LABELS: Partial<Record<FactKey, string>> = {
   transactions: "The payments I dispute",
   total_loss: "Amount lost",
   date_discovered: "When I found out",
-  reported_to_bank: "When I told the bank",
+  reported_to_bank: "When I told you",
   bank_case_reference: "Case reference",
   written_complaint_sent: "Written complaint",
   reported_to_police: "Police report",
@@ -129,15 +149,13 @@ export function bankPackFallback(facts: SnapshotFacts): BankPackProse {
       "I am writing to complain about payments made from my account as a result of a scam. These are the facts as I have confirmed them:",
       ...lines,
     ].join("\n"),
-    requested_resolution:
-      "I ask the bank to review the disputed payments and restore my funds, to give me the findings of its investigation, " +
-      "and to confirm which alerts, checks or holds applied to these payments.",
+    requested_resolution: BANK_REQUEST_SENTENCE,
   };
 }
 
 type ReportedKey = "reported_to_bank" | "written_complaint_sent" | "reported_to_police";
 const REPORTED_EVENTS: Array<[ReportedKey, string]> = [
-  ["reported_to_bank", "I reported the scam to the bank"],
+  ["reported_to_bank", "I reported the scam to you"],
   ["written_complaint_sent", "I sent a written complaint"],
   ["reported_to_police", "I reported the scam to the police"],
 ];
@@ -177,7 +195,7 @@ export function bankPackTimeline(facts: SnapshotFacts): Array<{ date?: string; e
   const replyItem = reply && reply.status !== "none" && reply.status !== "not_final"
     ? {
       ...(reply.date ? { date: reply.date } : {}),
-      event: acknowledged ? "My bank acknowledged my report." : bankReplySentence(reply.status === "final_reply", formatDate(reply.date)),
+      event: acknowledged ? "You acknowledged my report." : bankReplySentence(reply.status === "final_reply", formatDate(reply.date)),
     }
     : null;
   if (replyItem) items.push(replyItem);
@@ -207,11 +225,29 @@ export interface BankPackReport {
   timeline: Array<{ date?: string; event: string }>;
   disputed_transactions: Array<Record<string, string>>;
   total_loss: string | null;
-  evidence_checklist: Array<{ label: string; present: boolean; differs?: boolean }>;
+  evidence_checklist: Array<{ label: string; present: boolean; differs?: boolean; optional?: boolean }>;
+  /** The same list for the screen, which speaks to "you" (Elena, 1 Dec 2026). Only printed packs use the other. */
+  screen_checklist: Array<{ label: string; present: boolean; differs?: boolean; optional?: boolean }>;
   /** How the rules may apply, per portion of the loss: the free evaluation's server-written section (rules/srf.ts). */
   rules_assessment: string;
+  /** Only with the switch on: "Remedy sought", which stands in place of "Requested resolution" (U-2). */
+  remedy_sought?: string[];
   /** "model" or "fallback" (the fixed-wording version). */
   prose_source: "model" | "fallback";
+  /** Only with FIDREC_UPDATE_SECTIONS_ENABLED on (absent otherwise, so the report is as before): the requests for
+   * missing technical records (brief v5, decision 9). */
+  update_record_requests?: string[];
+  /** Only with the switch on: the line above those requests, with the period asked for (W-13b). */
+  update_requests_opening?: string | null;
+  /** Only with the switch on: B-12, under those requests. */
+  update_records_asked?: string | null;
+  /** Only with the switch on: what EUPG Section 8 says, for a dispute reported on or after 16 June 2025 (Decision 8). */
+  update_section8?: BankPackUpdate["section8"];
+  /** Only with the switch on: pinned citations and statement revisions (3.2 rule 4), and run flags. */
+  update_citations?: BankPackUpdate["citations"];
+  update_statements?: BankPackUpdate["statements"];
+  update_flags?: BankPackUpdate["flags"];
+  update_generated_on?: string;
 }
 
 export function assembleBankPack(args: {
@@ -219,11 +255,32 @@ export function assembleBankPack(args: {
   source: "model" | "fallback";
   facts: SnapshotFacts;
   findings: readonly EvidenceFinding[];
+  /** The update's lines, when FIDREC_UPDATE_SECTIONS_ENABLED is on. Absent: the report is unchanged. */
+  update?: BankPackUpdate | null;
 }): BankPackReport {
   const { facts } = args;
   const { shown, missing, differs } = evidenceLists(facts, args.findings, { voice: "complainant" });
   const loss = confirmedValue<Money>(facts, "total_loss");
-  return withCapitalComplainant<BankPackReport>({
+  const printed = args.update
+    ? { remedy_sought: args.update.remedy, update_record_requests: args.update.requests, update_records_asked: args.update.recordsAsked, update_requests_opening: args.update.requestsOpening, update_section8: args.update.section8 }
+    : {};
+  // Pinned records, kept exactly as read from the corpus: never reworded.
+  const pinned = args.update
+    ? {
+      update_citations: args.update.citations,
+      update_statements: args.update.statements,
+      update_flags: args.update.flags,
+      update_generated_on: args.update.generatedOn,
+    }
+    : {};
+  // The screen's list, in the screen's words; added after the pack's wording rules so they stay as written.
+  const screen = evidenceLists(facts, args.findings);
+  const screenChecklist = [
+    ...screen.shown.map((label) => ({ label, present: true, ...(screen.differs.includes(label) ? { differs: true } : {}) })),
+    ...screen.missing.map((label) => ({ label, present: false })),
+    ...(args.update?.creditBureauSuggestion ? [{ label: CREDIT_BUREAU_REPORT_SUGGESTION, present: false, optional: true }] : []),
+  ];
+  const report = withCapitalComplainant<Omit<BankPackReport, "screen_checklist">>({
     report_version: BANK_PACK_VERSION,
     ...args.prose,
     executive_summary: withAccountSentence(args.prose.executive_summary, moneyTakenFrom(facts, "me")),
@@ -234,8 +291,12 @@ export function assembleBankPack(args: {
     evidence_checklist: [
       ...shown.map((label) => ({ label, present: true, ...(differs.includes(label) ? { differs: true } : {}) })),
       ...missing.map((label) => ({ label, present: false })),
+      // A-18, switch on only.
+      ...(args.update?.creditBureauSuggestion ? [{ label: args.update.creditBureauSuggestion, present: false, optional: true }] : []),
     ],
     rules_assessment: srfAssessmentText(assessSrf(srfFactsFromSnapshot(facts)), "complainant"),
     prose_source: args.source,
   });
+  // The update's lines are the person's own requests and reviewed statements: neither is reworded.
+  return { ...report, screen_checklist: screenChecklist, ...printed, ...pinned };
 }

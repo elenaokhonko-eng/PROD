@@ -115,8 +115,8 @@ export function routeStops(live: boolean): RouteStop[] {
   ]
 }
 
-// §E4, Pricing. The GST line is the brief's (Terms 6.2: not registered for GST). The refunds line summarises Terms 6.4;
-// approved by Elena on 24 Nov 2026.
+// §E4, Pricing. The GST line is the brief's (Terms 6.2: not registered for GST). No screen offers a refund (Elena, 30 Nov 2026,
+// 15:28), so the line below the GST line says what happens when a pack goes wrong; approved by Elena, 30 Nov 2026, 15:32.
 export const GST_LINE = 'Prices in Singapore dollars. No GST is added.'
-export const REFUNDS_LINE =
-  'Paid packs are made for your case on demand, so they aren’t normally refundable once made. If a pack fails, has an error caused by our systems, or you were charged twice, email info@guidebuoyai.sg within 14 days and we’ll put it right or refund you.'
+export const PACK_PROBLEMS_LINE =
+  'Paid packs are made for your case on demand. If a pack fails or has an error caused by our systems, or you were charged twice, email info@guidebuoyai.sg within 14 days and we’ll put it right.'

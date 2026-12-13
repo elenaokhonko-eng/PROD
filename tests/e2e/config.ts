@@ -111,6 +111,8 @@ export function createHarborConfig(lane: HarborLane) {
   return defineConfig({
     testDir,
     testMatch: matchForLane(lane),
+    // The Linux public job leaves out the screenshot comparisons: their reference images were made on Windows.
+    ...(lane === 'public' && process.env.HARBOR_PUBLIC_SKIP_VISUAL === '1' ? { testIgnore: ['**/visual-baselines.spec.ts'] } : {}),
     outputDir: resolve(rootDir, 'test-results', lane),
     timeout: liveLane ? 60_000 : 120_000,
     expect: { timeout: 30_000 },
@@ -135,6 +137,7 @@ export function createHarborConfig(lane: HarborLane) {
       ['html', { open: 'never', outputFolder: resolve(rootDir, 'playwright-report', lane) }],
       [resolve(testDir, 'reporters', 'harbor-evidence-reporter.ts'), reporterOptions],
       ...(process.env.CI ? ([['github']] as const) : []),
+      ...(process.env.HARBOR_FAILURE_DIAGNOSTICS === '1' ? ([[resolve(testDir, 'reporters', 'failure-diagnostics-reporter.ts')]] as const) : []),
     ],
     use: {
       baseURL,

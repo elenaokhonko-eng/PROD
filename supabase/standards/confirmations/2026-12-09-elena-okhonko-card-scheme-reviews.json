@@ -1,0 +1,407 @@
+{
+  "$comment": "From Elena's card scheme statement review page (card-scheme-statement-review.html), answers saved 9 December 2026 at 01:34: each statement read against each edition's wording of the clauses it rests on. All 42 rows answered 'Unchanged', no notes. Approval of the statements is a separate step and is not recorded here.",
+  "by": "Elena Okhonko",
+  "at": "2026-12-09T01:34:12+08:00",
+  "statement_reviews": [
+    {
+      "manifest": "mastercard.chargeback_guide.2025-05-13.json",
+      "statement_key": "mc.dispute.permitted",
+      "revision": 1,
+      "text_sha256": "e0053916f8807db02d93918a4cd98eda4245ce4eb5f857d979cecf664636e77e",
+      "outcome": "unchanged",
+      "note": "Row 1a of the card scheme statement review."
+    },
+    {
+      "manifest": "mastercard.chargeback_guide.2026-01-27.json",
+      "statement_key": "mc.dispute.permitted",
+      "revision": 1,
+      "text_sha256": "e0053916f8807db02d93918a4cd98eda4245ce4eb5f857d979cecf664636e77e",
+      "outcome": "unchanged",
+      "note": "Row 1b of the card scheme statement review."
+    },
+    {
+      "manifest": "mastercard.chargeback_guide.2026-05-19.json",
+      "statement_key": "mc.dispute.permitted",
+      "revision": 1,
+      "text_sha256": "e0053916f8807db02d93918a4cd98eda4245ce4eb5f857d979cecf664636e77e",
+      "outcome": "unchanged",
+      "note": "Row 1c of the card scheme statement review."
+    },
+    {
+      "manifest": "mastercard.chargeback_guide.2025-05-13.json",
+      "statement_key": "mc.report",
+      "revision": 1,
+      "text_sha256": "9a7d333b58ad07068e5e8b408da1ad1c241633ac27a5803bfd41f02c0bc40e68",
+      "outcome": "unchanged",
+      "note": "Row 2a of the card scheme statement review."
+    },
+    {
+      "manifest": "mastercard.chargeback_guide.2026-01-27.json",
+      "statement_key": "mc.report",
+      "revision": 1,
+      "text_sha256": "9a7d333b58ad07068e5e8b408da1ad1c241633ac27a5803bfd41f02c0bc40e68",
+      "outcome": "unchanged",
+      "note": "Row 2b of the card scheme statement review."
+    },
+    {
+      "manifest": "mastercard.chargeback_guide.2026-05-19.json",
+      "statement_key": "mc.report",
+      "revision": 1,
+      "text_sha256": "9a7d333b58ad07068e5e8b408da1ad1c241633ac27a5803bfd41f02c0bc40e68",
+      "outcome": "unchanged",
+      "note": "Row 2c of the card scheme statement review."
+    },
+    {
+      "manifest": "mastercard.chargeback_guide.2025-05-13.json",
+      "statement_key": "mc.authenticated",
+      "revision": 1,
+      "text_sha256": "63a092205c0439f65f3fd0a76d0bb7453aea9730089cc8ca9a5089d8f20ad983",
+      "outcome": "unchanged",
+      "note": "Row 3a of the card scheme statement review."
+    },
+    {
+      "manifest": "mastercard.chargeback_guide.2026-01-27.json",
+      "statement_key": "mc.authenticated",
+      "revision": 1,
+      "text_sha256": "63a092205c0439f65f3fd0a76d0bb7453aea9730089cc8ca9a5089d8f20ad983",
+      "outcome": "unchanged",
+      "note": "Row 3b of the card scheme statement review."
+    },
+    {
+      "manifest": "mastercard.chargeback_guide.2026-05-19.json",
+      "statement_key": "mc.authenticated",
+      "revision": 1,
+      "text_sha256": "63a092205c0439f65f3fd0a76d0bb7453aea9730089cc8ca9a5089d8f20ad983",
+      "outcome": "unchanged",
+      "note": "Row 3c of the card scheme statement review."
+    },
+    {
+      "manifest": "mastercard.chargeback_guide.2025-05-13.json",
+      "statement_key": "mc.pin",
+      "revision": 1,
+      "text_sha256": "f68b6d2bcb85ebf109a9ea140db858e4f95b46831c8ddacdd09977d7ce7e95a7",
+      "outcome": "unchanged",
+      "note": "Row 4a of the card scheme statement review."
+    },
+    {
+      "manifest": "mastercard.chargeback_guide.2026-01-27.json",
+      "statement_key": "mc.pin",
+      "revision": 1,
+      "text_sha256": "f68b6d2bcb85ebf109a9ea140db858e4f95b46831c8ddacdd09977d7ce7e95a7",
+      "outcome": "unchanged",
+      "note": "Row 4b of the card scheme statement review."
+    },
+    {
+      "manifest": "mastercard.chargeback_guide.2026-05-19.json",
+      "statement_key": "mc.pin",
+      "revision": 1,
+      "text_sha256": "f68b6d2bcb85ebf109a9ea140db858e4f95b46831c8ddacdd09977d7ce7e95a7",
+      "outcome": "unchanged",
+      "note": "Row 4c of the card scheme statement review."
+    },
+    {
+      "manifest": "mastercard.chargeback_guide.2025-05-13.json",
+      "statement_key": "mc.cardholder",
+      "revision": 1,
+      "text_sha256": "dbaa0bce15479411ecf73a26f83794ea49d5fa4eb7c4898d3f099dbd18fc7495",
+      "outcome": "unchanged",
+      "note": "Row 5 of the card scheme statement review."
+    },
+    {
+      "manifest": "mastercard.chargeback_guide.2026-01-27.json",
+      "statement_key": "mc.cardholder",
+      "revision": 1,
+      "text_sha256": "dbaa0bce15479411ecf73a26f83794ea49d5fa4eb7c4898d3f099dbd18fc7495",
+      "outcome": "unchanged",
+      "note": "Row 5 of the card scheme statement review."
+    },
+    {
+      "manifest": "mastercard.chargeback_guide.2026-05-19.json",
+      "statement_key": "mc.cardholder",
+      "revision": 1,
+      "text_sha256": "dbaa0bce15479411ecf73a26f83794ea49d5fa4eb7c4898d3f099dbd18fc7495",
+      "outcome": "unchanged",
+      "note": "Row 5 of the card scheme statement review."
+    },
+    {
+      "manifest": "visa.core_rules.2025-06-07.json",
+      "statement_key": "visa.dispute.permitted",
+      "revision": 1,
+      "text_sha256": "42c4aa1b0babd8849ee76f067f3a136fa406d87110bca278c997a357fa7ab4dd",
+      "outcome": "unchanged",
+      "note": "Row 8a of the card scheme statement review."
+    },
+    {
+      "manifest": "visa.core_rules.2025-10-18.json",
+      "statement_key": "visa.dispute.permitted",
+      "revision": 1,
+      "text_sha256": "42c4aa1b0babd8849ee76f067f3a136fa406d87110bca278c997a357fa7ab4dd",
+      "outcome": "unchanged",
+      "note": "Row 8b of the card scheme statement review."
+    },
+    {
+      "manifest": "visa.core_rules.2025-11-24.json",
+      "statement_key": "visa.dispute.permitted",
+      "revision": 1,
+      "text_sha256": "42c4aa1b0babd8849ee76f067f3a136fa406d87110bca278c997a357fa7ab4dd",
+      "outcome": "unchanged",
+      "note": "Row 8c of the card scheme statement review."
+    },
+    {
+      "manifest": "visa.core_rules.2026-04-18.json",
+      "statement_key": "visa.dispute.permitted",
+      "revision": 1,
+      "text_sha256": "42c4aa1b0babd8849ee76f067f3a136fa406d87110bca278c997a357fa7ab4dd",
+      "outcome": "unchanged",
+      "note": "Row 8d of the card scheme statement review."
+    },
+    {
+      "manifest": "visa.core_rules.2026-10-24.json",
+      "statement_key": "visa.dispute.permitted",
+      "revision": 1,
+      "text_sha256": "42c4aa1b0babd8849ee76f067f3a136fa406d87110bca278c997a357fa7ab4dd",
+      "outcome": "unchanged",
+      "note": "Row 8e of the card scheme statement review."
+    },
+    {
+      "manifest": "visa.core_rules.2025-06-07.json",
+      "statement_key": "visa.report",
+      "revision": 1,
+      "text_sha256": "b8c29862dbe2708c27d1d1de0fe0448a099205ec674573f117dee9d85214d0f2",
+      "outcome": "unchanged",
+      "note": "Row 9a of the card scheme statement review."
+    },
+    {
+      "manifest": "visa.core_rules.2025-10-18.json",
+      "statement_key": "visa.report",
+      "revision": 1,
+      "text_sha256": "b8c29862dbe2708c27d1d1de0fe0448a099205ec674573f117dee9d85214d0f2",
+      "outcome": "unchanged",
+      "note": "Row 9b of the card scheme statement review."
+    },
+    {
+      "manifest": "visa.core_rules.2025-11-24.json",
+      "statement_key": "visa.report",
+      "revision": 1,
+      "text_sha256": "b8c29862dbe2708c27d1d1de0fe0448a099205ec674573f117dee9d85214d0f2",
+      "outcome": "unchanged",
+      "note": "Row 9c of the card scheme statement review."
+    },
+    {
+      "manifest": "visa.core_rules.2026-04-18.json",
+      "statement_key": "visa.report",
+      "revision": 1,
+      "text_sha256": "b8c29862dbe2708c27d1d1de0fe0448a099205ec674573f117dee9d85214d0f2",
+      "outcome": "unchanged",
+      "note": "Row 9d of the card scheme statement review."
+    },
+    {
+      "manifest": "visa.core_rules.2026-10-24.json",
+      "statement_key": "visa.report",
+      "revision": 1,
+      "text_sha256": "b8c29862dbe2708c27d1d1de0fe0448a099205ec674573f117dee9d85214d0f2",
+      "outcome": "unchanged",
+      "note": "Row 9e of the card scheme statement review."
+    },
+    {
+      "manifest": "visa.core_rules.2025-06-07.json",
+      "statement_key": "visa.3ds.authenticated",
+      "revision": 1,
+      "text_sha256": "45bb29b669d06a3411c3453ccf3da4bbe8869b2aa33dd612621cba47ef5978bf",
+      "outcome": "unchanged",
+      "note": "Row 10a of the card scheme statement review."
+    },
+    {
+      "manifest": "visa.core_rules.2025-10-18.json",
+      "statement_key": "visa.3ds.authenticated",
+      "revision": 1,
+      "text_sha256": "45bb29b669d06a3411c3453ccf3da4bbe8869b2aa33dd612621cba47ef5978bf",
+      "outcome": "unchanged",
+      "note": "Row 10b of the card scheme statement review."
+    },
+    {
+      "manifest": "visa.core_rules.2025-11-24.json",
+      "statement_key": "visa.3ds.authenticated",
+      "revision": 1,
+      "text_sha256": "45bb29b669d06a3411c3453ccf3da4bbe8869b2aa33dd612621cba47ef5978bf",
+      "outcome": "unchanged",
+      "note": "Row 10b of the card scheme statement review."
+    },
+    {
+      "manifest": "visa.core_rules.2026-04-18.json",
+      "statement_key": "visa.3ds.authenticated",
+      "revision": 1,
+      "text_sha256": "45bb29b669d06a3411c3453ccf3da4bbe8869b2aa33dd612621cba47ef5978bf",
+      "outcome": "unchanged",
+      "note": "Row 10c of the card scheme statement review."
+    },
+    {
+      "manifest": "visa.core_rules.2026-10-24.json",
+      "statement_key": "visa.3ds.authenticated",
+      "revision": 1,
+      "text_sha256": "45bb29b669d06a3411c3453ccf3da4bbe8869b2aa33dd612621cba47ef5978bf",
+      "outcome": "unchanged",
+      "note": "Row 10d of the card scheme statement review."
+    },
+    {
+      "manifest": "visa.core_rules.2025-06-07.json",
+      "statement_key": "visa.3ds.attempted",
+      "revision": 1,
+      "text_sha256": "c9400df2be328d876552cdb4fb218144ef2e117076f8711c45dca67363122dda",
+      "outcome": "unchanged",
+      "note": "Row 11a of the card scheme statement review."
+    },
+    {
+      "manifest": "visa.core_rules.2025-10-18.json",
+      "statement_key": "visa.3ds.attempted",
+      "revision": 1,
+      "text_sha256": "c9400df2be328d876552cdb4fb218144ef2e117076f8711c45dca67363122dda",
+      "outcome": "unchanged",
+      "note": "Row 11b of the card scheme statement review."
+    },
+    {
+      "manifest": "visa.core_rules.2025-11-24.json",
+      "statement_key": "visa.3ds.attempted",
+      "revision": 1,
+      "text_sha256": "c9400df2be328d876552cdb4fb218144ef2e117076f8711c45dca67363122dda",
+      "outcome": "unchanged",
+      "note": "Row 11b of the card scheme statement review."
+    },
+    {
+      "manifest": "visa.core_rules.2026-04-18.json",
+      "statement_key": "visa.3ds.attempted",
+      "revision": 1,
+      "text_sha256": "c9400df2be328d876552cdb4fb218144ef2e117076f8711c45dca67363122dda",
+      "outcome": "unchanged",
+      "note": "Row 11c of the card scheme statement review."
+    },
+    {
+      "manifest": "visa.core_rules.2026-10-24.json",
+      "statement_key": "visa.3ds.attempted",
+      "revision": 1,
+      "text_sha256": "c9400df2be328d876552cdb4fb218144ef2e117076f8711c45dca67363122dda",
+      "outcome": "unchanged",
+      "note": "Row 11d of the card scheme statement review."
+    },
+    {
+      "manifest": "visa.core_rules.2025-06-07.json",
+      "statement_key": "visa.token.authenticated",
+      "revision": 1,
+      "text_sha256": "d5164c6bd658609d93a6be7151493961c3df36896ce62c6d723d4ef628510575",
+      "outcome": "unchanged",
+      "note": "Row 12a of the card scheme statement review."
+    },
+    {
+      "manifest": "visa.core_rules.2025-10-18.json",
+      "statement_key": "visa.token.authenticated",
+      "revision": 1,
+      "text_sha256": "d5164c6bd658609d93a6be7151493961c3df36896ce62c6d723d4ef628510575",
+      "outcome": "unchanged",
+      "note": "Row 12b of the card scheme statement review."
+    },
+    {
+      "manifest": "visa.core_rules.2025-11-24.json",
+      "statement_key": "visa.token.authenticated",
+      "revision": 1,
+      "text_sha256": "d5164c6bd658609d93a6be7151493961c3df36896ce62c6d723d4ef628510575",
+      "outcome": "unchanged",
+      "note": "Row 12b of the card scheme statement review."
+    },
+    {
+      "manifest": "visa.core_rules.2026-04-18.json",
+      "statement_key": "visa.token.authenticated",
+      "revision": 1,
+      "text_sha256": "d5164c6bd658609d93a6be7151493961c3df36896ce62c6d723d4ef628510575",
+      "outcome": "unchanged",
+      "note": "Row 12c of the card scheme statement review."
+    },
+    {
+      "manifest": "visa.core_rules.2026-10-24.json",
+      "statement_key": "visa.token.authenticated",
+      "revision": 1,
+      "text_sha256": "d5164c6bd658609d93a6be7151493961c3df36896ce62c6d723d4ef628510575",
+      "outcome": "unchanged",
+      "note": "Row 12d of the card scheme statement review."
+    },
+    {
+      "manifest": "visa.core_rules.2025-06-07.json",
+      "statement_key": "visa.no3ds",
+      "revision": 1,
+      "text_sha256": "c94b198a07a77ce796fc6ade777efbb53d2174694f7e2a76bd9c120bf4a21afd",
+      "outcome": "unchanged",
+      "note": "Row 13a of the card scheme statement review."
+    },
+    {
+      "manifest": "visa.core_rules.2025-10-18.json",
+      "statement_key": "visa.no3ds",
+      "revision": 1,
+      "text_sha256": "c94b198a07a77ce796fc6ade777efbb53d2174694f7e2a76bd9c120bf4a21afd",
+      "outcome": "unchanged",
+      "note": "Row 13b of the card scheme statement review."
+    },
+    {
+      "manifest": "visa.core_rules.2025-11-24.json",
+      "statement_key": "visa.no3ds",
+      "revision": 1,
+      "text_sha256": "c94b198a07a77ce796fc6ade777efbb53d2174694f7e2a76bd9c120bf4a21afd",
+      "outcome": "unchanged",
+      "note": "Row 13c of the card scheme statement review."
+    },
+    {
+      "manifest": "visa.core_rules.2026-04-18.json",
+      "statement_key": "visa.no3ds",
+      "revision": 1,
+      "text_sha256": "c94b198a07a77ce796fc6ade777efbb53d2174694f7e2a76bd9c120bf4a21afd",
+      "outcome": "unchanged",
+      "note": "Row 13d of the card scheme statement review."
+    },
+    {
+      "manifest": "visa.core_rules.2026-10-24.json",
+      "statement_key": "visa.no3ds",
+      "revision": 1,
+      "text_sha256": "c94b198a07a77ce796fc6ade777efbb53d2174694f7e2a76bd9c120bf4a21afd",
+      "outcome": "unchanged",
+      "note": "Row 13e of the card scheme statement review."
+    },
+    {
+      "manifest": "visa.core_rules.2025-06-07.json",
+      "statement_key": "visa.cardholder",
+      "revision": 1,
+      "text_sha256": "943e48b2207163d080d082084410f1fc6b0885655ede3f3323fca8d6b8ed7752",
+      "outcome": "unchanged",
+      "note": "Row 14a of the card scheme statement review."
+    },
+    {
+      "manifest": "visa.core_rules.2025-10-18.json",
+      "statement_key": "visa.cardholder",
+      "revision": 1,
+      "text_sha256": "943e48b2207163d080d082084410f1fc6b0885655ede3f3323fca8d6b8ed7752",
+      "outcome": "unchanged",
+      "note": "Row 14a of the card scheme statement review."
+    },
+    {
+      "manifest": "visa.core_rules.2025-11-24.json",
+      "statement_key": "visa.cardholder",
+      "revision": 1,
+      "text_sha256": "943e48b2207163d080d082084410f1fc6b0885655ede3f3323fca8d6b8ed7752",
+      "outcome": "unchanged",
+      "note": "Row 14a of the card scheme statement review."
+    },
+    {
+      "manifest": "visa.core_rules.2026-04-18.json",
+      "statement_key": "visa.cardholder",
+      "revision": 1,
+      "text_sha256": "943e48b2207163d080d082084410f1fc6b0885655ede3f3323fca8d6b8ed7752",
+      "outcome": "unchanged",
+      "note": "Row 14b of the card scheme statement review."
+    },
+    {
+      "manifest": "visa.core_rules.2026-10-24.json",
+      "statement_key": "visa.cardholder",
+      "revision": 1,
+      "text_sha256": "943e48b2207163d080d082084410f1fc6b0885655ede3f3323fca8d6b8ed7752",
+      "outcome": "unchanged",
+      "note": "Row 14b of the card scheme statement review."
+    }
+  ]
+}

@@ -21,7 +21,10 @@ export interface OutputFailure {
 // text is regenerated with the violation fed back (free-evaluation hardening, 8 Nov).
 export const HARD_CHECKS = ["amount", "date", "institution", "reference", "citation_missing", "evidence_id_unknown", "clause_unknown", "contradiction", "unqualified", "forbidden"] as const;
 export const SOFT_CHECKS = ["person", "internal", "length"] as const;
-export type OutputCheck = (typeof HARD_CHECKS)[number] | (typeof SOFT_CHECKS)[number];
+// Asked once more, never a reason to withhold the output: after the second attempt the output is delivered as it is
+// and the run records the check (the FIDReC pack's empty duties, Elena, 8 Dec 2026).
+export const RETRY_ONCE_CHECKS = ["duties_missing"] as const;
+export type OutputCheck = (typeof HARD_CHECKS)[number] | (typeof SOFT_CHECKS)[number] | (typeof RETRY_ONCE_CHECKS)[number];
 export const isHardCheck = (check: OutputCheck) => (HARD_CHECKS as readonly string[]).includes(check);
 
 export interface ValidateOptions {
@@ -38,6 +41,9 @@ export interface ValidateOptions {
   // Text about the claimant in the third person ("the complainant"), such as the FIDReC pack: a fact without a document
   // is attributed with "The complainant states that" rather than "You told us that".
   thirdPerson?: boolean;
+  // A letter to the institution, which it calls "you" (Elena, 30 Nov 2026): what it says of "you" is said of the bank,
+  // and is checked as that.
+  toInstitution?: boolean;
   // Topics this output may not cover, e.g. an SRF verdict the server writes itself.
   forbidden?: Array<{ pattern: RegExp; detail: string }>;
   // Text shown to the person: no internal names or input field names, and a sensible length in words.
@@ -253,8 +259,18 @@ function documentedElsewhere(facts: SnapshotFacts, key: FactKey, documented: rea
   return key === "reported_to_police" && facts.police_report_number?.label === "confirmed" && documented.includes("police_report_number");
 }
 
+// The checks know the institution by name or as "the bank"; a letter calls it "you".
+const namingTheInstitution = (text: string) =>
+  text
+    .replace(/\byou are\b/gi, "the bank is")
+    .replace(/\byou were\b/gi, "the bank was")
+    .replace(/\byou have\b/gi, "the bank has")
+    .replace(/\byour\b/gi, "the bank's")
+    .replace(/\byou\b/gi, "the bank");
+
 export function validateOutput(output: unknown, facts: SnapshotFacts, options: ValidateOptions = {}): OutputFailure[] {
-  const text = collectStrings(output).join("\n");
+  const written = collectStrings(output).join("\n");
+  const text = options.toInstitution ? namingTheInstitution(written) : written;
   const failures: OutputFailure[] = [];
 
   const amounts = allowedAmounts(facts, options.extraAmounts ?? []);
@@ -355,6 +371,7 @@ const RETRY_INSTRUCTIONS: Partial<Record<OutputCheck, (detail: string) => string
   citation_missing: (detail) => `add the missing citation, using only the IDs provided, and keep the point (${detail})`,
   evidence_id_unknown: (detail) => `correct the evidence number to one in evidence_index, and keep the point (${detail})`,
   clause_unknown: (detail) => `cite only clauses in regulatory_clauses; correct the citation and keep the point (${detail})`,
+  duties_missing: (detail) => `set out in institution_duties each duty the clauses in regulatory_clauses give the institution that bears on what happened, citing the clause and evidence IDs (${detail})`,
 };
 
 export function describeFailures(failures: readonly OutputFailure[]): string {

@@ -10,6 +10,7 @@ import { loadProductReadiness } from "@/lib/billing/product-readiness"
 import { bankPackEnabled, paidStagesState } from "@/lib/billing/paid-stages"
 import { createUserClient } from "@/lib/supabase/server"
 import { createServiceClient } from "@/lib/supabase/service"
+import { fidrecUpdateSectionsEnabled } from "../../../../../supabase/functions/_shared/facts/update/switch"
 
 export const dynamic = "force-dynamic"
 
@@ -76,7 +77,10 @@ export async function GET(
   }
 
   return NextResponse.json(
-    buildCaseCapabilityBillingResponse({
+    {
+      // Which of the FIDReC update's screen questions to ask (U-4).
+      updateSections: fidrecUpdateSectionsEnabled((name) => process.env[name]),
+      ...buildCaseCapabilityBillingResponse({
       caseId,
       entitlement: entitlementResult.data as CaseEntitlementCapabilityRow | null,
       purchases: (purchasesResult.data ?? []) as CasePurchaseCapabilityRow[],
@@ -84,7 +88,8 @@ export async function GET(
       readiness,
       paidStages,
       bankPackEnabled: bankPackEnabled(),
-    }),
+      }),
+    },
     { headers: { "Cache-Control": "no-store" } },
   )
 }

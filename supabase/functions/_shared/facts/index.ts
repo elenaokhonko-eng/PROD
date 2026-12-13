@@ -18,5 +18,7 @@ export * from "./rules/srf.ts";
 export * from "./rules/instrument-scope.ts";
 export * from "./bank-pack.ts";
 export * from "./fidrec-pack.ts";
+// The FIDReC update's switch: one helper for the web app and the pack functions.
+export * from "./update/switch.ts";
 export * from "./approved-wording.ts";
 export * from "./pack-voice.ts";

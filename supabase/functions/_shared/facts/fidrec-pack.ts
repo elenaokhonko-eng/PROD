@@ -9,9 +9,12 @@ import { APPROVED } from "./approved-wording.ts";
 import { differenceNote } from "./difference.ts";
 import { formatDate, formatMoney } from "./display.ts";
 import { DOCUMENT_CONFIDENCE_THRESHOLD } from "./extraction.ts";
-import { COMPLAINANT_ITEM_LABELS, DOCUMENT_LABELS, documentsShowing, type EvidenceFinding, evidenceLists, labelInPackVoice } from "./free-sections.ts";
-import type { BankReply, FactKey, Instrument, Money, ReportedEvent, Transaction } from "./keys.ts";
-import { ACCOUNT_SENTENCE_RULE, moneyTakenFrom, withAccountSentence, withCapitalComplainant, withoutAccountFact } from "./pack-voice.ts";
+import { COMPLAINANT_ITEM_LABELS, DOCUMENT_LABELS, documentsShowing, type EvidenceFinding, evidenceLists, labelInPackVoice, CREDIT_BUREAU_REPORT_SUGGESTION, POLICE_REPLY_SUGGESTION, POLICE_REPLY_SUGGESTION_PACK, suggestsCreditBureauReport } from "./free-sections.ts";
+import { isCreditBureauReportType } from "./rules/dispute-charges-checks.ts";
+import { creditLimitLine, remedyLines } from "./remedy.ts";
+import type { ChargeOnDisputedAmount } from "./update/contract.ts";
+import { type AccountType, type BankReply, FACT_LABELS, type FactKey, type Instrument, type Money, type ReportedEvent, type Transaction } from "./keys.ts";
+import { ACCOUNT_SENTENCE_RULE, moneyTakenFrom, withAccountSentence, givenWords, keepingGivenWords, theInstitution, withCapitalComplainant, withoutAccountFact } from "./pack-voice.ts";
 import { appliesToCase, appliesToLabel, instrumentsOf } from "./rules/instrument-scope.ts";
 import { type FidrecPackCheck, fidrecPackCheck, FIDREC_RULES } from "./rules/fidrec.ts";
 import { FINAL_REPLY_EXPIRED_NOTE } from "./recommend.ts";
@@ -19,6 +22,9 @@ import { assessSrf, type SrfAssessment, srfAssessmentText, srfFactsFromSnapshot 
 import { bankPackTransactions, paymentTimelineItem, withDisplayDates } from "./bank-pack.ts";
 import { buildTier0Input, SRF_VERDICT, TIER0_EXTRA_DATES, type Tier0Finding } from "./tier0.ts";
 import { addMonths, normaliseDate } from "./normalise.ts";
+import { factsForModel, isServerOnlyDocument, redactServerOnly, withoutDeviceAnswers } from "./update/model-guard.ts";
+import type { PinnedCitation, PinnedStatement, PrintedSection, RenderedUpdate } from "./update/render.ts";
+import { POLICE_REPLY_DOCUMENT_TYPE, POLICE_REPLY_EVIDENCE_TYPE } from "./update/contract.ts";
 import {
   DATE_PATTERN,
   MONEY_PATTERN,
@@ -51,6 +57,8 @@ export function fidrecPackChecks(extraDates: string[], documents: DocumentQuotab
 export interface FidrecArgument {
   text: string;
   evidence_ids: string[];
+  /** Only with the update's sections on (FIDREC_UPDATE_SECTIONS_ENABLED; brief 4h): the clause IDs (R…) it cites. */
+  clause_ids?: string[];
 }
 
 /** A duty the institution had, from a retrieved clause (R1…), set against what the evidence (E1…) shows. */
@@ -82,24 +90,29 @@ function parseDuties(value: unknown): FidrecDuty[] {
   });
 }
 
-function parseArguments(value: unknown): FidrecArgument[] | null {
+function parseArguments(value: unknown, clauseIds = false): FidrecArgument[] | null {
   if (!Array.isArray(value)) return null;
   const out: FidrecArgument[] = [];
+  const idList = (v: unknown) =>
+    [...new Set((Array.isArray(v) ? v.filter((id): id is string => typeof id === "string") : []).map((id) => id.trim().toUpperCase()))];
   for (const item of value) {
     const row = (item ?? {}) as Record<string, unknown>;
     const text = typeof row.text === "string" ? row.text.trim() : "";
     if (!text) continue;
     const ids = Array.isArray(row.evidence_ids) ? row.evidence_ids.filter((id): id is string => typeof id === "string") : [];
-    out.push({ text, evidence_ids: [...new Set(ids.map((id) => id.trim().toUpperCase()))] });
+    const argument: FidrecArgument = { text, evidence_ids: [...new Set(ids.map((id) => id.trim().toUpperCase()))] };
+    if (clauseIds) argument.clause_ids = idList(row.clause_ids);
+    out.push(argument);
   }
   return out;
 }
 
-export function parseFidrecPackProse(parsed: unknown): FidrecPackProse | null {
+/** With `{ clauseIds: true }` (the update's sections on) each argument also keeps the clause IDs it cites. */
+export function parseFidrecPackProse(parsed: unknown, options: { clauseIds?: boolean } = {}): FidrecPackProse | null {
   const row = (parsed ?? {}) as Record<string, unknown>;
   const text = (key: string) => (typeof row[key] === "string" ? (row[key] as string).trim() : "");
-  const forClaimant = parseArguments(row.arguments_for_claimant);
-  const forInstitution = parseArguments(row.arguments_for_institution);
+  const forClaimant = parseArguments(row.arguments_for_claimant, options.clauseIds === true);
+  const forInstitution = parseArguments(row.arguments_for_institution, options.clauseIds === true);
   const prose = {
     title: text("title"),
     executive_summary: text("executive_summary"),
@@ -165,9 +178,28 @@ export function evidenceIdFailures(prose: FidrecPackProse, index: readonly Evide
   return failures;
 }
 
+/** With the update's sections on: an argument cites only clause IDs the pack prints (R…). */
+export function argumentClauseIdFailures(prose: FidrecPackProse, knownClauseIds: readonly string[]): OutputFailure[] {
+  const known = new Set(knownClauseIds);
+  return [...prose.arguments_for_claimant, ...prose.arguments_for_institution].flatMap((argument) => {
+    const unknown = (argument.clause_ids ?? []).filter((id) => !known.has(id));
+    return unknown.length ? [{ check: "reference" as const, detail: `clause IDs not in the pack: ${unknown.join(", ")}` }] : [];
+  });
+}
+
 // The duties section may name the SRF, the E-Payments Guidelines and the MAS notices: that is its job. It may not
 // decide the dispute: FIDReC does.
 export const DUTY_CONCLUSION = /\b(?:is|was|are|were)\s+(?:therefore\s+)?liable\b|\bmust\s+(?:refund|reimburse|repay|compensate)\b|\bis entitled to (?:a )?(?:refund|reimbursement)\b/i;
+
+/**
+ * Clauses were given and the model set out no duty (requirements 4.8: 18 of 73 staging packs). A retry-once check
+ * (Elena, 8 Dec 2026): the model is asked once more with this named; a second empty answer is delivered, and the pack
+ * prints the approved "No duty could be set out" sentence. With no clause given there is nothing to ask for.
+ */
+export function dutiesMissing(prose: FidrecPackProse, clauses: readonly RegulatoryClause[]): OutputFailure[] {
+  if (!clauses.length || prose.institution_duties.length) return [];
+  return [{ check: "duties_missing", detail: `${clauses.length} clause(s) given, no duty set out` }];
+}
 
 export function dutyFailures(
   prose: FidrecPackProse,
@@ -293,6 +325,8 @@ function chosenValues(finding: Tier0Finding): StoredValue[] {
 // The evidence pipeline's document types (evidence_processed_v2), named by kind.
 const EVIDENCE_KIND_LABELS: Record<string, string> = {
   PHISHING_EMAIL_COPY_OR_DESCRIPTION: "the scam message (uploaded)",
+  // E-6.
+  PAYMENT_ALERT_SCREENSHOTS: "screenshots of payment alerts (uploaded)",
   BANK_ACCOUNT_STATEMENT_SHOWING_TRANSACTIONS: "your bank statement (uploaded)",
   CREDIT_CARD_STATEMENT_SHOWING_TRANSACTIONS: "your card statement (uploaded)",
   SMS_LOG_ALL_TRANSACTION_NOTIFICATIONS: "your SMS alerts (uploaded)",
@@ -308,6 +342,8 @@ const EVIDENCE_KIND_LABELS: Record<string, string> = {
   RAW_BANK_ACCOUNT_LOGIN_AND_IP_DATA: "the bank's login, device and IP records (uploaded)",
   TIMELINE_NOTES: "your timeline notes (uploaded)",
   CYBER_EXPERT_REPORT: "a technical expert's report (uploaded)",
+  // CR-1: typed only with FIDREC_UPDATE_SECTIONS_ENABLED on; the same label as the facts extraction's police_reply.
+  [POLICE_REPLY_EVIDENCE_TYPE]: DOCUMENT_LABELS[POLICE_REPLY_DOCUMENT_TYPE],
 };
 
 export interface CaseDocument {
@@ -366,6 +402,37 @@ export function buildEvidenceIndex(findings: readonly Tier0Finding[], documents:
     if (label && entry) entry.label = label;
   }
   return [...byDocument.values()].map((entry) => ({ ...entry, label: labelInPackVoice(entry.label) }));
+}
+
+/**
+ * CR-1: the E-numbers of the documents in the index read as the police's reply on the investigation, by the evidence
+ * pipeline's type or by the facts extraction (a reply fact taken from it, or its kind's label), in index order.
+ */
+export function policeReplyEvidenceIds(index: readonly EvidenceIndexEntry[], documents: readonly CaseDocument[] = []): string[] {
+  const label = DOCUMENT_LABELS[POLICE_REPLY_DOCUMENT_TYPE];
+  return index
+    .filter((e) =>
+      e.facts.includes("police_investigation_reply") || e.label === label ||
+      documents.some((d) => d.id === e.documentId && d.evidenceType === POLICE_REPLY_EVIDENCE_TYPE)
+    )
+    .map((e) => e.id);
+}
+
+/**
+ * CR-1: the evidence checklist's line for the police's reply, with the update's sections on. Optional: shown when a
+ * reply was provided (unless the confirmed facts already list it), suggested as optional when none was. It never
+ * blocks generation (evidence-minimums.ts does not list it).
+ */
+export function policeReplyChecklistItem(
+  shown: readonly string[],
+  provided: boolean,
+  suggestion: string = POLICE_REPLY_SUGGESTION_PACK,
+): { label: string; present: boolean; optional?: boolean } | null {
+  const factLabel = FACT_LABELS.police_investigation_reply;
+  if (!provided) return { label: suggestion, present: false, optional: true };
+  if (shown.some((s) => s.startsWith(`${factLabel}:`))) return null;
+  // W-11, approved by Elena, 30 Nov 2026.
+  return { label: `${factLabel}: shown by ${DOCUMENT_LABELS[POLICE_REPLY_DOCUMENT_TYPE]}.`, present: true };
 }
 
 // Requirements 8.1: every document is read in full. This is the most all of them together may hold; beyond it the pack
@@ -447,6 +514,44 @@ export function fidrecRouteFromFacts(facts: SnapshotFacts, today: string): Fidre
   );
 }
 
+/**
+ * What the model is given about the update's server-written sections (switch on only; brief 4h): their names and the
+ * clause IDs they cite, never their lines. `redact` holds the case's record values (update/model-guard.ts
+ * serverOnlyValues), replaced in every text the model is given.
+ */
+export interface FidrecPromptUpdate {
+  sections: Array<{ id: string; title: string }>;
+  clauses: Array<{ id: string; reference: string }>;
+  redact: readonly string[];
+}
+
+/**
+ * The evidence the model is given words from. With the update's sections on, the institution's technical records are
+ * left out (condition B), so they are not counted as documents that had to be read in full.
+ */
+export function modelEvidenceIndex(
+  index: readonly EvidenceIndexEntry[],
+  documents: readonly CaseDocument[],
+  update: Pick<FidrecPromptUpdate, "redact"> | null = null,
+): readonly EvidenceIndexEntry[] {
+  if (!update) return index;
+  return index.filter((e) => documents.some((d) => d.id === e.documentId && !isServerOnlyDocument(d.evidenceType)));
+}
+
+/**
+ * The documents' excerpts for the model. With the update's sections on, the institution's technical records are left
+ * out and record values in the other documents are replaced (condition B); otherwise exactly documentExcerpts.
+ */
+export function modelDocumentExcerpts(
+  index: readonly EvidenceIndexEntry[],
+  documents: readonly CaseDocument[],
+  update: Pick<FidrecPromptUpdate, "redact"> | null = null,
+) {
+  if (!update) return documentExcerpts(index, documents);
+  const redacted = documents.map((d) => ({ ...d, text: d.text === null ? null : redactServerOnly(d.text, update.redact) }));
+  return documentExcerpts(modelEvidenceIndex(index, documents, update), redacted);
+}
+
 export function buildFidrecPackInput(args: {
   facts: SnapshotFacts;
   findings: readonly Tier0Finding[];
@@ -457,16 +562,27 @@ export function buildFidrecPackInput(args: {
   clauses?: readonly RegulatoryClause[];
   /** Every date the text may state: the confirmed facts', the documents' and the filing deadline. */
   allowedDates?: readonly string[];
+  /** The update's sections, when FIDREC_UPDATE_SECTIONS_ENABLED is on. Absent: the input is unchanged. */
+  update?: FidrecPromptUpdate | null;
 }) {
-  const { fidrec_check: _fidrec, ...input } = buildTier0Input({ facts: args.facts, findings: args.findings, storyText: args.storyText, fidrecCheck: null });
+  const update = args.update ?? null;
+  const redact = (text: string | null) => (update && text !== null ? redactServerOnly(text, update.redact) : text);
+  const { fidrec_check: _fidrec, ...input } = buildTier0Input({
+    facts: update ? factsForModel(args.facts) : withoutDeviceAnswers(args.facts),
+    findings: args.findings,
+    storyText: redact(args.storyText),
+    fidrecCheck: null,
+  });
+  const finalReply = redact(args.finalReplyText);
   return {
     ...withoutAccountFact(input, moneyTakenFrom(args.facts, "complainant") !== null),
     // The institution's own words, from a qualifying final-reply letter only; null when there is none.
-    final_reply_letter: args.finalReplyText ?? null,
+    final_reply_letter: finalReply ?? null,
     evidence_index: args.evidenceIndex.map((e) => ({ id: e.id, document: e.label, supports: e.facts })),
     documents: args.documents ?? [],
     allowed_dates: [...new Set(args.allowedDates ?? [])].sort(),
     regulatory_clauses: (args.clauses ?? []).map((c) => ({ id: c.id, source: c.source, clause: c.clause_ref, title: c.title, text: c.text, dates: c.dates, applies_to: c.applies_to })),
+    ...(update ? { server_sections: update.sections, server_clauses: update.clauses } : {}),
   };
 }
 
@@ -497,7 +613,34 @@ export function plainWords(text: string, who: "Complainant" | "me" = "Complainan
   });
 }
 
-export function fidrecPackSystem(previousFailures: string | null): string {
+/**
+ * Brief 4h, with the update's sections on: the model may cite the sections' clause IDs; the institution's arguments
+ * include the credentials or code used and its customer-fault term where the facts support it; the complainant's may
+ * point to the sequence and definitions sections, never restating them as a verdict. Records are not in the input.
+ */
+export const FIDREC_UPDATE_PROMPT = `SERVER-WRITTEN SECTIONS
+server_sections names the sections GuideBuoy writes itself from the institution's records and the documents: the institution's records of logins, devices, IP addresses and card authentication, the sequence the records show, the time-stamped points, the MAS notices, industry practice, card scheme rules, what each framework says about customer fault, and the conduct the records show. They are printed beside your text; do not repeat or summarise them. The institution's records themselves are not in the input; any detail from them is shown as [record detail]. Never write a device, token, IP address or location.
+server_clauses lists the clause IDs (R…) those sections cite. An argument may cite them in clause_ids, and only those or the IDs in regulatory_clauses.
+The arguments for the institution must include, where the confirmed facts support it, that the correct credentials or a one-time code were used, and that the customer-fault term it relies on appears in its terms or the code.
+The arguments for the complainant may point to the sequence section and the customer-fault definitions section by name. They may not restate them as a finding.
+Never state, as a finding, that anyone breached, violated, failed to meet or did not comply with a duty or a rule, is liable, or was negligent, grossly negligent or reckless. The documents' own terms may appear only inside quotation marks, as the document's or the institution's words.`;
+
+export function fidrecPackSystem(previousFailures: string | null, options: { updateSections?: boolean } = {}): string {
+  const base = fidrecPackSystemBase(previousFailures);
+  if (!options.updateSections) return base;
+  return base
+    .replace(
+      " Use what the documents show, including the institution's own records of logins, devices, IP addresses, alerts and limits.",
+      " Use what the documents show.",
+    )
+    .replace("\n\nOUTPUT\n", `\n\n${FIDREC_UPDATE_PROMPT}\n\nOUTPUT\n`)
+    .replace(
+      '"arguments_for_claimant": [{ "text": "one point", "evidence_ids": ["E1"] }],\n"arguments_for_institution": [{ "text": "one point", "evidence_ids": ["E2"] }],',
+      '"arguments_for_claimant": [{ "text": "one point", "evidence_ids": ["E1"], "clause_ids": [] }],\n"arguments_for_institution": [{ "text": "one point", "evidence_ids": ["E2"], "clause_ids": [] }],',
+    );
+}
+
+function fidrecPackSystemBase(previousFailures: string | null): string {
   return `You are preparing a complaint for FIDReC, Singapore's dispute resolution centre for financial services, on behalf of someone who lost money to a scam. The reader is FIDReC's case officer. Write in the third person: "the Complainant" and "the institution". Be factual, neutral and precise. It is not legal advice and makes no legal conclusion.
 
 GROUND RULES
@@ -608,8 +751,11 @@ function summariseValue(value: unknown): string {
   return String(value ?? "not known").replace(/_/g, " ");
 }
 
+/** The chronology's own line for the report to the institution; with the update on, step 9 says it instead (G-4). */
+export const REPORTED_TO_INSTITUTION_EVENT = "The complainant reported the scam to the institution";
+
 const EVENTS: Array<[FactKey, string]> = [
-  ["reported_to_bank", "The complainant reported the scam to the institution"],
+  ["reported_to_bank", REPORTED_TO_INSTITUTION_EVENT],
   ["written_complaint_sent", "The complainant sent a written complaint"],
   ["reported_to_police", "The complainant reported the scam to the police"],
 ];
@@ -657,8 +803,24 @@ export function finalReplyBasis(
 }
 
 /** How and when FIDReC can be approached, with the fee: fixed wording from the Terms of Reference (rules/fidrec.ts). */
-export function fidrecRouteText(route: FidrecPackCheck, finalReply: FinalReplyBasis | null = null, today?: string): string {
+export function fidrecRouteText(
+  route: FidrecPackCheck,
+  finalReply: FinalReplyBasis | null = null,
+  today?: string,
+  /** U-1, with the update's switch on only: what the person says about having filed with FIDReC. */
+  filing: ReportedEvent | null = null,
+): string {
   const fee = `If the case goes to adjudication, FIDReC charges individuals a S$${FIDREC_RULES.adjudicationFeeSgd.individual} case fee.`;
+  // U-1: a complaint already filed is told neither that the six months have ended nor that FIDReC must still receive
+  // it. B-1, B-2 and B-2a (Elena, 1 Dec 2026) state the filing.
+  const filed = filing?.value === "yes";
+  // B-2a: filed, with no date given.
+  const filedLine = !filed
+    ? null
+    : filing?.date
+    ? `The Complainant states the complaint was filed with FIDReC on ${formatDate(filing.date)}${filing.reference ? `, reference ${filing.reference}` : ""}.`
+    : "The Complainant states the complaint has been filed with FIDReC.";
+  const lines = (...parts: Array<string | null>) => parts.filter(Boolean).join(" ");
   // Part B walk-through (25 Nov). PB-24: a confirmed final reply read from a letter carries no "qualifies" answer, so
   // the route fell back to "the complaint is not resolved" and the deadline a customer acts on was left out; it is now
   // counted from any confirmed final reply. PB-13 (wording chosen by Elena, 25 Nov): the line says whose date it is
@@ -669,6 +831,7 @@ export function fidrecRouteText(route: FidrecPackCheck, finalReply: FinalReplyBa
     const dated = finalReply.letterEvidenceId
       ? `The institution's letter dated ${formatDate(finalReply.date)} says it is its final reply (${finalReply.letterEvidenceId}).`
       : `The Complainant states the final reply is dated ${formatDate(finalReply.date)}.`;
+    if (filed) return lines(dated, filedLine, fee);
     // CR-2 (27 Nov): after the six months, both dates, the rules and the passage on what a final reply is, each once.
     if (today && deadline < today) {
       return `${dated} Six months from that date ended on ${formatDate(deadline)} (Rule 13(1)(ii); Rule 5(vi)). ${FINAL_REPLY_EXPIRED_NOTE} ${fee}`;
@@ -676,11 +839,12 @@ export function fidrecRouteText(route: FidrecPackCheck, finalReply: FinalReplyBa
     return `${dated} Counted from that date, FIDReC must receive the complaint by ${formatDate(deadline)} (six months after the final reply). ${fee}`;
   }
   if (route.available && route.route === "final_reply") {
+    if (filed) return lines("The institution gave its final reply.", filedLine, fee);
     return `The institution gave its final reply. FIDReC must receive the complaint by ${formatDate(route.deadline)} (six months after the final reply). ${fee}`;
   }
-  if (route.available && route.route === "answered") return `The institution has answered the complaint and the matter is not resolved (Rule 13(1)(i)). ${fee}`;
-  if (route.available) return `The complainant complained in writing more than four weeks ago and the complaint is not resolved. ${fee}`;
-  return fee;
+  if (route.available && route.route === "answered") return lines("The institution has answered the complaint and the matter is not resolved (Rule 13(1)(i)).", filedLine, fee);
+  if (route.available) return lines("The complainant complained in writing more than four weeks ago and the complaint is not resolved.", filedLine, fee);
+  return lines(filedLine, fee);
 }
 
 // PB-23 (Part B walk-through, 25 Nov; wording chosen by Elena): an investment scam met the SRF's phishing duties
@@ -714,12 +878,30 @@ export interface FidrecPackReport {
   disputed_transactions: Array<Record<string, string>>;
   total_loss: string | null;
   evidence_index: Array<{ id: string; document: string }>;
-  evidence_checklist: Array<{ label: string; present: boolean; differs?: boolean }>;
+  evidence_checklist: Array<{ label: string; present: boolean; differs?: boolean; optional?: boolean }>;
+  /** Only with the switch on: "Remedy sought" (U-2) and the credit limit line (U-3). */
+  remedy_sought?: string[];
+  credit_limit_line?: string | null;
+  /** The same list for the screen, which speaks to "you" (Elena, 1 Dec 2026). Only printed packs use the other. */
+  screen_checklist: Array<{ label: string; present: boolean; differs?: boolean; optional?: boolean }>;
   route: string;
   rules_assessment: string;
   /** Whether the institution's position was written from its final-reply letter. */
   final_reply_used: boolean;
   prose_source: "model" | "fallback";
+  /**
+   * The update's server-written sections, printed between the existing sections and the arguments (brief 4i). Only
+   * with FIDREC_UPDATE_SECTIONS_ENABLED on; absent otherwise, so the report is exactly as before.
+   */
+  update_sections?: PrintedSection[];
+  /** Pinned citations (3.2 rule 4): each clause the sections cited, with its id, text hash and version. */
+  update_citations?: PinnedCitation[];
+  /** The statement revisions the sections printed (3.2 rule 4). */
+  update_statements?: PinnedStatement[];
+  /** Where a section printed a fallback: clause not held, statement under review, nearest version held. */
+  update_flags?: RenderedUpdate["flags"];
+  /** The day the sections were generated (the as-of date for documents read on any date, Decision 6). */
+  update_generated_on?: string;
 }
 
 // PB-12 (Part B walk-through, 25 Nov): points ended "(E1). (E1)": the model's own citation, then the IDs the page adds.
@@ -743,6 +925,14 @@ export function assembleFidrecPack(args: {
   route: FidrecPackCheck;
   finalReplyUsed: boolean;
   clauses?: readonly RegulatoryClause[];
+  /** The rendered update sections, when FIDREC_UPDATE_SECTIONS_ENABLED is on. Absent: the report is unchanged. */
+  update?: (RenderedUpdate & { generatedOn: string; remedySrfLine?: string | null }) | null;
+  /** CR-1, switch on only: the E-numbers of the documents read as the police's reply (`policeReplyEvidenceIds`). */
+  policeReplyEvidenceIds?: readonly string[];
+  /** U-3: the credit limit the card statements show (`cardStatementLimit`). */
+  creditLimit?: number | null;
+  /** The kinds of the case's documents (`verified_document_type`), for A-18. */
+  documentTypes?: ReadonlyArray<string | null>;
   /** Singapore date (YYYY-MM-DD), to say whether the six months after the final reply have passed. */
   today?: string;
 }): FidrecPackReport {
@@ -752,28 +942,82 @@ export function assembleFidrecPack(args: {
     voice: "complainant",
     evidenceId: (documentId) => args.evidenceIndex.find((e) => e.documentId === documentId)?.id ?? null,
   });
+  // CR-1: the police's reply in the list of documents to provide, as optional; switch on only.
+  const policeProvided = (args.policeReplyEvidenceIds?.length ?? 0) > 0 || Boolean(facts.police_investigation_reply?.value);
+  const policeReply = args.update ? policeReplyChecklistItem(shown, policeProvided) : null;
+  // The screen's list, in the screen's words. A-18 shows there too, with the switch on only.
+  const screen = evidenceLists(facts, args.findings);
+  const screenPolice = args.update ? policeReplyChecklistItem(screen.shown, policeProvided, POLICE_REPLY_SUGGESTION) : null;
+  const screenBureau = args.update && suggestsCreditBureauReport(confirmedValue<string[]>(facts, "account_types")) &&
+      !(args.documentTypes ?? []).some(isCreditBureauReportType)
+    ? { label: CREDIT_BUREAU_REPORT_SUGGESTION, present: false, optional: true }
+    : null;
+  const screenChecklist = [
+    ...screen.shown.map((label) => ({ label, present: true, ...(screen.differs.includes(label) ? { differs: true } : {}) })),
+    ...screen.missing.map((label) => ({ label, present: false })),
+    ...(screenPolice ? [screenPolice] : []),
+    ...(screenBureau ? [screenBureau] : []),
+  ];
   const loss = confirmedValue<Money>(facts, "total_loss");
   const srf = assessSrf(srfFactsFromSnapshot(facts));
-  return withCapitalComplainant<FidrecPackReport>({
+  const printed = args.update ? { update_sections: args.update.sections } : {};
+  // Pinned records, kept exactly as read from the corpus: never reworded.
+  const pinned = args.update
+    ? {
+      update_citations: args.update.citations,
+      update_statements: args.update.statements,
+      update_flags: args.update.flags,
+      update_generated_on: args.update.generatedOn,
+    }
+    : {};
+  // "The institution", not "the bank", in what was written for the pack; quotations stay as written.
+  const prose = mapFidrecPackProse(args.prose, theInstitution);
+  const report = withCapitalComplainant<Omit<FidrecPackReport, "screen_checklist">>({
     report_version: FIDREC_PACK_VERSION,
-    ...args.prose,
-    executive_summary: withAccountSentence(args.prose.executive_summary, moneyTakenFrom(facts, "complainant")),
-    arguments_for_claimant: args.prose.arguments_for_claimant.map(withoutTrailingCitation),
-    arguments_for_institution: args.prose.arguments_for_institution.map(withoutTrailingCitation),
-    institution_duties: args.prose.institution_duties.map(withoutTrailingCitation),
+    ...prose,
+    executive_summary: withAccountSentence(prose.executive_summary, moneyTakenFrom(facts, "complainant")),
+    arguments_for_claimant: prose.arguments_for_claimant.map(withoutTrailingCitation),
+    arguments_for_institution: prose.arguments_for_institution.map(withoutTrailingCitation),
+    institution_duties: prose.institution_duties.map(withoutTrailingCitation),
     regulatory_sources: (args.clauses ?? [])
       .filter((c) => args.prose.institution_duties.some((d) => d.clause_ids.includes(c.id)))
       .map((c) => ({ id: c.id, source: c.source, clause_ref: c.clause_ref, title: c.title })),
-    timeline: withDisplayDates(fidrecChronology(facts)),
+    timeline: withDisplayDates(fidrecChronology(facts)).map((item) => ({
+      ...item,
+      event: keepingGivenWords(item.event, Object.values(facts).flatMap((fact) => givenWords(fact?.value)), theInstitution),
+    })),
     disputed_transactions: bankPackTransactions(facts, args.findings),
     // A difference the person confirmed is stated beside the amount (12.11).
     total_loss: [loss ? formatMoney(loss) : null, differenceNote(facts, "claimant")].filter(Boolean).join(". ") || null,
     evidence_index: args.evidenceIndex.map((e) => ({ id: e.id, document: e.label })),
-    evidence_checklist: [...shown.map((label) => ({ label, present: true, ...(differs.includes(label) ? { differs: true } : {}) })), ...missing.map((label) => ({ label, present: false }))],
+    evidence_checklist: [
+      ...shown.map((label) => ({ label, present: true, ...(differs.includes(label) ? { differs: true } : {}) })),
+      ...missing.map((label) => ({ label, present: false })),
+      ...(policeReply ? [policeReply] : []),
+    ],
     duties_note: args.clauses && !args.clauses.length ? NO_CLAUSE_MATCHED_NOTE : srfDutiesNote(srf),
-    route: fidrecRouteText(args.route, finalReplyBasis(facts, args.findings, args.evidenceIndex), args.today),
+    route: fidrecRouteText(
+      args.route,
+      finalReplyBasis(facts, args.findings, args.evidenceIndex),
+      args.today,
+      args.update ? confirmedValue<ReportedEvent>(facts, "fidrec_filed") : null,
+    ),
     rules_assessment: srfAssessmentText(srf, "complainant"),
     final_reply_used: args.finalReplyUsed,
     prose_source: args.source,
   });
+  // The update's sections arrive already in the pack's voice, with their quotations untouched (update/render.ts).
+  // Added after the pack's wording rules: the screen's words stay the screen's.
+  const payments = confirmedValue<Transaction[]>(facts, "transactions") ?? [];
+  const srfApplies = srf.portions.some((p) => p.kind === "srf" && p.assessment === "likely_in_scope");
+  const remedy = args.update
+    ? {
+      remedy_sought: [
+        ...remedyLines("complainant", payments, confirmedValue<ChargeOnDisputedAmount[]>(facts, "charges_on_disputed_amount") ?? []),
+        ...(srfApplies && args.update.remedySrfLine ? [args.update.remedySrfLine] : []),
+      ],
+      credit_limit_line: creditLimitLine(args.creditLimit ?? null, payments, confirmedValue<AccountType[]>(facts, "account_types") ?? []),
+    }
+    : {};
+  return { ...report, screen_checklist: screenChecklist, ...remedy, ...printed, ...pinned };
 }

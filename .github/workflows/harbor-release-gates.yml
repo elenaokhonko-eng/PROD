@@ -171,6 +171,7 @@ jobs:
       USAGE_LIMIT_PRE_SIGN_IN_REQUESTS_PER_IP_PER_HOUR: '100000'
       USAGE_LIMIT_PRE_SIGN_IN_REQUESTS_PER_IP_PER_DAY: '100000'
       USAGE_LIMIT_MODEL_REQUESTS_PER_IP_PER_HOUR: '100000'
+      HARBOR_FAILURE_DIAGNOSTICS: '1'
     steps:
       - uses: actions/checkout@v4
         with:
@@ -190,13 +191,15 @@ jobs:
           key: playwright-${{ runner.os }}-${{ hashFiles('pnpm-lock.yaml') }}
       - run: pnpm exec playwright install chromium webkit
       - run: pnpm build
-      - name: Production public UI
+      - name: Reviewed screenshots
         env:
           HARBOR_E2E_WEB_SERVER_COMMAND: pnpm start
         # One worker: with Playwright's default of two, the Windows runner ran out of socket buffers
         # (net::ERR_NO_BUFFER_SPACE), failing a page load and skipping the paid journeys (24 Nov 2026, three runs).
         # No retries: a real failure still fails the job.
-        run: pnpm exec playwright test --config=playwright.config.ts --workers=1
+        # Elena, 30 Nov 2026: only the screenshot comparisons stay on Windows, where their reference images were made;
+        # every other public test runs on Linux (playwright-public-linux).
+        run: pnpm exec playwright test --config=playwright.config.ts public/visual-baselines --workers=1
       - name: Upload public browser evidence
         if: always()
         uses: actions/upload-artifact@v4
@@ -258,12 +261,64 @@ jobs:
           retention-days: 14
           if-no-files-found: error
 
+  playwright-public-linux:
+    name: Playwright public UI (Linux)
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    if: >-
+      github.event_name != 'pull_request' || github.event.action != 'synchronize' ||
+      contains(github.event.pull_request.labels.*.name, 'full-ci')
+    env:
+      # CI-only: Clerk keyless mode must never inject its claim overlay into tests.
+      NEXT_PUBLIC_CLERK_KEYLESS_DISABLED: '1'
+      # The tests' own server sees every request from one address: per-IP model limits are the spec's in production only.
+      USAGE_LIMIT_PRE_SIGN_IN_REQUESTS_PER_IP_PER_HOUR: '100000'
+      USAGE_LIMIT_PRE_SIGN_IN_REQUESTS_PER_IP_PER_DAY: '100000'
+      USAGE_LIMIT_MODEL_REQUESTS_PER_IP_PER_HOUR: '100000'
+      HARBOR_FAILURE_DIAGNOSTICS: '1'
+      HARBOR_PUBLIC_SKIP_VISUAL: '1'
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ env.HARBOR_RELEASE_SHA }}
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 10.18.3
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - name: Cache Playwright browsers
+        uses: actions/cache@v4
+        with:
+          path: ${{ runner.os == 'Windows' && '~\AppData\Local\ms-playwright' || '~/.cache/ms-playwright' }}
+          key: playwright-${{ runner.os }}-${{ hashFiles('pnpm-lock.yaml') }}
+      - run: pnpm exec playwright install --with-deps chromium webkit
+      - run: pnpm build
+      - name: Production public UI
+        env:
+          HARBOR_E2E_WEB_SERVER_COMMAND: pnpm start
+        # No retries: a real failure fails the job.
+        run: pnpm exec playwright test --config=playwright.config.ts --workers=1
+      - name: Upload public browser evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: playwright-public-linux-${{ env.HARBOR_RELEASE_SHA }}
+          path: |
+            test-results/public/
+            test-results/evidence/public-*.json
+            playwright-report/public/
+          retention-days: 14
+          if-no-files-found: error
+
   playwright-preview:
     name: Playwright preview handshakes
     runs-on: ubuntu-latest
     timeout-minutes: 30
     environment: harbor-preview
-    needs: [static-gates, migration-rls, playwright-public, playwright-synthetic]
+    needs: [static-gates, migration-rls, playwright-public, playwright-public-linux, playwright-synthetic]
     # Live staging jobs hold the harbor-preview secrets, so they run only for release/* pull requests from this
     # repository and for main. Other branches and forks skip them.
     if: >-

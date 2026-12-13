@@ -101,7 +101,7 @@ test('C6 / E12: the FIDReC fee for an individual is S$50 at adjudication (ToR An
   const card = readFileSync('components/state-machine/facts/next-steps.tsx', 'utf8')
   assert.match(card, /if your case goes to adjudication, FIDReC charges individuals a S\$\$\{FIDREC_RULES\.adjudicationFeeSgd\.individual\} case fee\./)
   assert.equal(card.match(/within 6 months of your bank’s final reply/g)?.length, 1, 'the general timing is written once, shown only without a case note')
-  assert.match(card, /\{note \? \([\s\S]*?\) : card\.product === 'fidrec_pack' \? \([\s\S]*?\{FIDREC_TIMING\}/)
+  assert.match(card, /\{note \? \([\s\S]*?\) : card\.product === 'fidrec_pack' && !rec\?\.filed \? \([\s\S]*?\{FIDREC_TIMING\}/)
   assert.deepEqual(offenders(/S\$250/), [])
   assert.doesNotMatch(readFileSync('supabase/functions/_shared/facts/rules/fidrec.ts', 'utf8'), /refundableSgd/)
 })

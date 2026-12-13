@@ -36,6 +36,8 @@ export interface PackReadinessInput {
 }
 
 export interface CaseCapabilityBillingResponse {
+  /** Set by the route: the FIDReC update's switch, for the screen questions it adds. */
+  updateSections?: boolean
   version: 1
   caseId: string
   generatedAt: string

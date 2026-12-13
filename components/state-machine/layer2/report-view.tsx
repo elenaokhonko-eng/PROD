@@ -23,11 +23,13 @@ export interface ReportViewProps {
   report: ReportRow
   decision?: CaseDecisionRunRow | null
   onDownload?: () => void
+  /** The editable copy; offered for the bank pack only. */
+  onDownloadWord?: () => void
   /** Optional — extra controls the driver wants to inject (e.g. "Add more evidence"). */
   actionsSlot?: React.ReactNode
 }
 
-export function ReportView({ report, onDownload, actionsSlot }: ReportViewProps) {
+export function ReportView({ report, onDownload, onDownloadWord, actionsSlot }: ReportViewProps) {
   const json: ReportJson = report.report_json ?? {}
   // Items 14 and 18: a bank pack's section is there even when nothing is confirmed for it.
   const bankPack = report.report_type === 'bank_pack_v1'
@@ -45,6 +47,8 @@ export function ReportView({ report, onDownload, actionsSlot }: ReportViewProps)
       })
     : null
 
+  // The screen speaks to "you"; only the printed pack says "the Complainant".
+  const checklist = json.screen_checklist ?? json.evidence_checklist
   return (
     <div className="space-y-4">
       <div className="flex flex-wrap items-start justify-between gap-3">
@@ -54,12 +58,18 @@ export function ReportView({ report, onDownload, actionsSlot }: ReportViewProps)
             {createdAt ? `Generated ${createdAt}` : 'Generation date unavailable'}
           </p>
         </div>
-        <div className="flex gap-2">
+        <div className="flex flex-wrap gap-2">
           {actionsSlot}
           {onDownload ? (
             <Button variant="outline" className="min-h-11" onClick={onDownload}>
               <Download className="mr-2 h-4 w-4" aria-hidden />
               Download PDF
+            </Button>
+          ) : null}
+          {onDownloadWord ? (
+            <Button variant="outline" className="min-h-11" onClick={onDownloadWord}>
+              <Download className="mr-2 h-4 w-4" aria-hidden />
+              Download Word
             </Button>
           ) : null}
         </div>
@@ -69,6 +79,12 @@ export function ReportView({ report, onDownload, actionsSlot }: ReportViewProps)
       <p className="rounded-lg border border-primary/20 bg-primary/5 p-4 text-sm text-muted-foreground" role="note">
         {PAID_PACK_NOTICE}
       </p>
+
+      {json.remedy_sought?.length ? (
+        <Section title="Remedy sought">
+          <Prose>{json.remedy_sought.join('\n')}</Prose>
+        </Section>
+      ) : null}
 
       {json.executive_summary ? (
         <Section title="Executive summary">
@@ -112,16 +128,16 @@ export function ReportView({ report, onDownload, actionsSlot }: ReportViewProps)
         </Section>
       ) : null}
 
-      {json.requested_resolution ? (
+      {json.requested_resolution && !json.remedy_sought?.length ? (
         <Section title="Requested resolution">
           <Prose>{json.requested_resolution}</Prose>
         </Section>
       ) : null}
 
-      {Array.isArray(json.evidence_checklist) && json.evidence_checklist.length > 0 ? (
+      {Array.isArray(checklist) && checklist.length > 0 ? (
         <Section title="Evidence checklist">
           <ul className="space-y-1.5">
-            {json.evidence_checklist.map((item, i) => (
+            {checklist.map((item, i) => (
               <li key={i} className="flex items-center gap-2 text-sm">
                 {item.present && !item.differs ? (
                   <Check className="h-4 w-4 text-harbor-sage" aria-hidden />

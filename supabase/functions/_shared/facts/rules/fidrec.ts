@@ -22,11 +22,28 @@ export const FIDREC_RULES = {
   awardCapSgd: { value: 150_000, cite: "Rule 29(1); Rule 21(2)" },
   // F7: settled, decided by a court, or already decided by FIDReC (Rule 5(viii)-(x)).
   excludedResolved: { cite: "Rule 5(viii)-(x)" },
+  // CR-1 (Elena, 25 Nov 2026): cases under investigation by a law enforcement agency (Rule 5(iv)). The FIDReC pack's
+  // "Police investigation" section quotes it (rules/police-investigation.ts).
+  excludedUnderInvestigation: { cite: "Rule 5(iv)" },
   // F9: the complainant's case fee if the dispute goes to adjudication (Annex 1, 6.6 "Other Claims"): S$50 for an
   // individual, S$250 for a charity or small business. The S$250 fee with a possible S$200 refund (6.4-6.5) is only
   // for motor accident claims under the FIDReC-NIMA Scheme, which GuideBuoy does not handle.
   adjudicationFeeSgd: { individual: 50, charityOrSmallBusiness: 250, cite: "Annex 1, 6.6" },
 } as const;
+
+// The same citations as clause keys in the versioned corpus (fidrec.tor, Terms of Reference v2.2): what
+// standard_rule_citations records (brief section 2; 3.2 rule 7). A sub-rule such as 13(1)(ii) resolves to its rule.
+export const FIDREC_CLAUSE_KEYS: { readonly [K in keyof typeof FIDREC_RULES]: readonly string[] } = {
+  earliestFilingDaysAfterComplaint: ["fidrec.tor/13", "fidrec.tor/4"],
+  filingWindowMonthsAfterFinalReply: ["fidrec.tor/13", "fidrec.tor/5"],
+  finalReplyDefinition: ["fidrec.tor/13"],
+  complainFirst: ["fidrec.tor/4"],
+  subscriberRequired: ["fidrec.tor/4"],
+  awardCapSgd: ["fidrec.tor/29", "fidrec.tor/21"],
+  excludedResolved: ["fidrec.tor/5"],
+  excludedUnderInvestigation: ["fidrec.tor/5"],
+  adjudicationFeeSgd: ["fidrec.tor/annex1-6.6"],
+};
 
 export type FidrecAvailability =
   | { available: true; route: "final_reply"; deadline: string; daysLeft: number; deadlineSoon: boolean }

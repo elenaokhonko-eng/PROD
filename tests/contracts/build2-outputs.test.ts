@@ -1,3 +1,4 @@
+import { checklistStatus } from '../../lib/types/report'
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import test from 'node:test'
@@ -17,9 +18,12 @@ test('O-1: a document showing another value is marked "Differs:", never "Shown:"
   assert.equal(lists.differs.length, 1)
   assert.ok(lists.shown.includes(lists.differs[0]))
   for (const pack of ['bank-pack', 'fidrec-pack']) assert.match(readFileSync(`supabase/functions/_shared/facts/${pack}.ts`, 'utf8'), /differs: true/, pack)
-  for (const file of ['lib/server/facts/bank-pack-pdf.ts', 'lib/server/facts/fidrec-pack-pdf.ts', 'components/state-machine/layer2/report-view.tsx', 'components/state-machine/layer3/fidrec-pack-view.tsx']) {
-    assert.match(readFileSync(file, 'utf8'), /Differs/, file)
+  // The two files and the FIDReC screen share one label rule (A-19); the bank pack screen writes its own.
+  assert.equal(checklistStatus({ present: true, differs: true }), 'Differs')
+  for (const file of ['lib/server/facts/bank-pack-pdf.ts', 'lib/server/facts/fidrec-pack-pdf.ts', 'components/state-machine/layer3/fidrec-pack-view.tsx']) {
+    assert.match(readFileSync(file, 'utf8'), /checklistStatus\(item\)/, file)
   }
+  assert.match(readFileSync('components/state-machine/layer2/report-view.tsx', 'utf8'), /Differs/)
 })
 
 test('O-5: an acknowledgement is stated as one, entries are in date order, and an undated entry says so', () => {
@@ -32,11 +36,11 @@ test('O-5: an acknowledgement is stated as one, entries are in date order, and a
   assert.deepEqual(timeline, [
     { date: '2026-10-02', event: 'I reported the scam to the police' },
     { date: '2026-10-05', event: 'I found out about the scam' },
-    { date: '2026-10-06', event: 'My bank acknowledged my report.' },
-    { event: 'Date not given: I reported the scam to the bank' },
+    { date: '2026-10-06', event: 'You acknowledged my report.' },
+    { event: 'Date not given: I reported the scam to you' },
   ])
   const interim = bankPackTimeline({ bank_reply: confirmed({ status: 'interim', date: '2026-10-09' }) } as any)
-  assert.deepEqual(interim, [{ event: 'My bank replied on 9 Oct 2026.' }])
+  assert.deepEqual(interim, [{ event: 'You replied on 9 Oct 2026.' }])
   const fidrec = fidrecChronology({ reported_to_bank: confirmed(event(null)), bank_reply: confirmed({ status: 'final_reply', date: '2026-10-09' }) } as any)
   assert.ok(fidrec.some((item) => !item.date && item.event.startsWith('Date not given: ')))
 })

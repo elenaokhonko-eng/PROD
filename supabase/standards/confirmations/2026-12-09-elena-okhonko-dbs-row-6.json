@@ -1,0 +1,23 @@
+{
+  "$comment": "Row 6 of Elena's DBS term review page, which she answered 'Wrong' (proposed: defines 'recklessness'). Her correction, 9 December 2026: clause 5 uses both 'negligence' and 'recklessness' and defines neither; record uses without defining: negligence, recklessness. Her note on the page is kept word for word.",
+  "by": "Elena Okhonko",
+  "at": "2026-12-09T01:41:00+08:00",
+  "term_confirmations": [
+    {
+      "institution": "dbs",
+      "product": "digital_banking",
+      "purpose": "fault_definition",
+      "request_sha256": "22821bb3913dad819df27a9d596433c75ca399e8b34ddea0cda9a3d046bc5787",
+      "outcome": "uses_undefined",
+      "term": "negligence, recklessness",
+      "clauses": [
+        {
+          "manifest": "dbs.electronic_services.2025-11-15.json",
+          "clause_key": "dbs.electronic_services/5",
+          "text_sha256": "ed706fef5033b445debabf8dfbbf1c4ded948326a32dc02d129b368be78681e0"
+        }
+      ],
+      "note": "clause 5.7 does not define recklessness - it illustrates that any unauthorised transactions which were a result of fraud or otherwise, recklessness or mistake, we will not be liable to you for such losses. recklessness would include any failure by you to comply with this Agreement.  so they are not defining the definition here for recklessness. they are outlining all the conditions under which the bank won't be liable for any customer losses. "
+    }
+  ]
+}

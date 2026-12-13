@@ -68,6 +68,8 @@ export interface CheckedResult<T> extends Omit<SummaryResult, "summary"> {
   output: T;
   /** The references any attempt was rejected for. Kept in memory for classifying; never logged as they are. */
   rejectedReferences?: string[];
+  /** Retry-once checks the delivered output still fails (RETRY_ONCE_CHECKS); empty when none, or none were given. */
+  retryChecks?: OutputCheck[];
 }
 
 /**
@@ -88,10 +90,18 @@ export interface CheckedLadderInput<T> {
   extraChecks?: (output: T) => OutputFailure[];
   /** Where a reference the check refuses comes from, in approved words; null if it has no source. */
   describeReference?: (reference: string) => string | null;
+  /**
+   * Checks asked once more and never a reason to withhold the output (the FIDReC pack's empty duties, Elena, 8 Dec
+   * 2026). An output that passes every other check but fails one of these is kept, and the model is asked again with
+   * the failure named. The second answer is used if it passes the other checks; otherwise the kept one is delivered,
+   * and `retryChecks` says what it still fails.
+   */
+  retryChecks?: (output: T) => OutputFailure[];
 }
 
 export async function produceChecked<T>(input: CheckedLadderInput<T>): Promise<CheckedResult<T>> {
   const { facts, options, generate, mapText, texts, sanitize = (s) => s, extraChecks = () => [], describeReference = () => null } = input;
+  const retryChecks = input.retryChecks ?? (() => []);
   const check = (output: T) => [...validateOutput(texts(output), facts, options), ...extraChecks(output)];
   const firedChecks: OutputCheck[][] = [];
   let previous: string | null = null;
@@ -105,13 +115,27 @@ export async function produceChecked<T>(input: CheckedLadderInput<T>): Promise<C
     firedChecks,
     hardChecks,
     rejectedReferences: [...rejected],
+    retryChecks: [],
   });
+  const deliver = (output: T, attempts: number, retry: readonly OutputFailure[]): CheckedResult<T> => ({
+    output: mapText(output, harmoniseDates),
+    source: "model",
+    attempts,
+    fallbackReason: null,
+    firedChecks,
+    hardChecks: [],
+    rejectedReferences: [...rejected],
+    retryChecks: [...new Set(retry.map((f) => f.check))],
+  });
+  // A first answer that failed only a retry-once check, delivered if the second is no better.
+  let kept: { output: T; retry: OutputFailure[] } | null = null;
   for (let attempt = 1; attempt <= 2; attempt++) {
     let output: T;
     try {
       output = mapText(await generate(previous), sanitize);
     } catch (error) {
       if (!(error instanceof ProviderFailure)) throw error;
+      if (kept) return deliver(kept.output, attempt, kept.retry);
       return fallback(attempt, error.kind, []);
     }
     let failures = check(output);
@@ -127,12 +151,20 @@ export async function produceChecked<T>(input: CheckedLadderInput<T>): Promise<C
         described.reduce((out, d) => replaceReference(out, d.reference, d.description), repair(text, found, facts, options)));
       failures = check(output);
     }
+    const retry = retryChecks(output);
+    if (retry.length) firedChecks[firedChecks.length - 1].push(...retry.map((f) => f.check));
     if (!failures.length) {
-      return { output: mapText(output, harmoniseDates), source: "model", attempts: attempt, fallbackReason: null, firedChecks, hardChecks: [], rejectedReferences: [...rejected] };
+      if (retry.length && attempt < 2) {
+        kept = { output, retry };
+        previous = describeFailures(retry);
+        continue;
+      }
+      return deliver(output, attempt, retry);
     }
     lastFailures = failures;
-    previous = describeFailures(failures);
+    previous = describeFailures([...failures, ...retry]);
   }
+  if (kept) return deliver(kept.output, 2, kept.retry);
   return fallback(2, "checks", [...new Set(lastFailures.map((f) => f.check).filter(isHardCheck))]);
 }
 

@@ -8,6 +8,7 @@ import { cutPdf } from "../_shared/pdf-parts.ts";
 import { getDocumentProxy } from "npm:unpdf@1.9.1";
 import { amountMismatch, linesFromPieces, ownTextCoversPages } from "../_shared/pdf-text.ts";
 import { type Piece, readStatementRows, type RowPayment } from "../_shared/statement-rows.ts";
+import { readCreditLimit } from "../_shared/credit-limit.ts";
 import {
   backoffMs,
   dailyBreaker,
@@ -25,6 +26,12 @@ import {
   HarborEdgeAuthError,
   verifyHarborEdgeRequest,
 } from "../_shared/edge-auth.ts";
+import { fidrecUpdateSectionsEnabled } from "../_shared/facts/update/switch.ts";
+// The FIDReC update's switch (FIDREC_UPDATE_SECTIONS_ENABLED; Elena, 24 Nov 2026). Off: the document types and
+// definitions are exactly main's, so no document is classified as a card authentication record, a credit bureau
+// report or the police's reply on the investigation, and the login-record definition is main's.
+const UPDATE_SECTIONS = fidrecUpdateSectionsEnabled((name) => Deno.env.get(name));
+const UPDATE_EVIDENCE_TYPES = new Set(["CARD_AUTHENTICATION_RECORD", "CREDIT_BUREAU_REPORT", "POLICE_INVESTIGATION_OUTCOME", "PAYMENT_ALERT_SCREENSHOTS"]);
 // ==================== EVIDENCE TYPES (EXACTLY YOUR LIST) ====================
 const EVIDENCE_TYPES = [
   "PHISHING_EMAIL_COPY_OR_DESCRIPTION",
@@ -42,11 +49,20 @@ const EVIDENCE_TYPES = [
   "BANK_SRF_INVESTIGATION_REPORT_OR_OFFICIAL_RESPONSE",
   "BANK_EMAILS_OR_COMMUNICATIONS_ADDITIONAL",
   "RAW_BANK_ACCOUNT_LOGIN_AND_IP_DATA",
+  // FIDReC update (brief v5, 3a): the facts extraction types it card_authentication_record.
+  "CARD_AUTHENTICATION_RECORD",
+  // Decision 8 (24 Nov): optional; the facts extraction types it credit_bureau_report. Not critical, never required.
+  "CREDIT_BUREAU_REPORT",
+  // CR-1 (25 Nov): optional; the facts extraction types it police_reply. Not critical, never required.
+  "POLICE_INVESTIGATION_OUTCOME",
+  // U-12 (30 Nov): the facts extraction types it payment_alerts. Events only, never payments.
+  "PAYMENT_ALERT_SCREENSHOTS",
   "TIMELINE_NOTES",
   "CYBER_EXPERT_REPORT",
   "OTHER"
 ];
-const ALLOWED_TYPES = new Set(EVIDENCE_TYPES);
+const ACTIVE_EVIDENCE_TYPES = UPDATE_SECTIONS ? EVIDENCE_TYPES : EVIDENCE_TYPES.filter((t) => !UPDATE_EVIDENCE_TYPES.has(t));
+const ALLOWED_TYPES = new Set(ACTIVE_EVIDENCE_TYPES);
 function normalizeEvidenceType(t) {
   const s = String(t ?? "OTHER").trim().toUpperCase();
   return ALLOWED_TYPES.has(s) ? s : "OTHER";
@@ -77,18 +93,28 @@ function normalizeEvidenceType(t) {
     "USER_LOGS": "RAW_BANK_ACCOUNT_LOGIN_AND_IP_DATA",
     "LOGIN_LOGS": "RAW_BANK_ACCOUNT_LOGIN_AND_IP_DATA",
     "IP_LOGS": "RAW_BANK_ACCOUNT_LOGIN_AND_IP_DATA",
+    "BANK_ACCESS_RECORD": "RAW_BANK_ACCOUNT_LOGIN_AND_IP_DATA",
+    "CARD_AUTHENTICATION_RECORD": "CARD_AUTHENTICATION_RECORD",
+    "CARD_AUTH_RECORD": "CARD_AUTHENTICATION_RECORD",
+    "PAYMENT_ALERT_SCREENSHOTS": "PAYMENT_ALERT_SCREENSHOTS",
+    "PAYMENT_ALERTS": "PAYMENT_ALERT_SCREENSHOTS",
+    "CREDIT_BUREAU_REPORT": "CREDIT_BUREAU_REPORT",
+    "CREDIT_REPORT": "CREDIT_BUREAU_REPORT",
+    "POLICE_REPLY": "POLICE_INVESTIGATION_OUTCOME",
+    "POLICE_INVESTIGATION_OUTCOME": "POLICE_INVESTIGATION_OUTCOME",
     // very ambiguous legacy bucket; keep conservative
     "FRAUD_SCREENSHOTS": "PHISHING_EMAIL_COPY_OR_DESCRIPTION"
   };
-  return legacyMap[s] ?? null;
+  const mapped = legacyMap[s] ?? null;
+  return mapped && ALLOWED_TYPES.has(mapped) ? mapped : null;
 }
 function mapToDutyCategory(type) {
   if (type === "SMS_LOG_ALL_TRANSACTION_NOTIFICATIONS" || type === "SMS_LOG_TOKEN_BINDING_NOTIFICATIONS" || type === "SMS_LOG_BANK_ACCOUNT_LIMIT_NOTIFICATIONS" || type === "SMS_LOG_CREDIT_CARD_BLOCKING_NOTIFICATIONS") return "FI_NOTIFICATION_DUTY";
   if (type === "BANK_SCAM_FRAUD_HOTLINE_CALL_LOG" || type === "BANK_SCAM_FRAUD_HOTLINE_CALL_RECORDING") return "FI_RESPONSE_DUTY";
   if (type === "BANK_SRF_INVESTIGATION_REPORT_OR_OFFICIAL_RESPONSE" || type === "BANK_DISPUTED_TRANSACTIONS_OFFICIAL_RESPONSE_COPY") return "FI_INVESTIGATION_DUTY";
-  if (type === "RAW_BANK_ACCOUNT_LOGIN_AND_IP_DATA") return "FI_MONITORING_DUTY";
+  if (type === "RAW_BANK_ACCOUNT_LOGIN_AND_IP_DATA" || type === "CARD_AUTHENTICATION_RECORD") return "FI_MONITORING_DUTY";
   if (type === "PHISHING_EMAIL_COPY_OR_DESCRIPTION") return "SCAM_ORIGIN_EVIDENCE";
-  if (type === "POLICE_REPORT_OF_FRAUD_SCAM") return "LAW_ENFORCEMENT_EVIDENCE";
+  if (type === "POLICE_REPORT_OF_FRAUD_SCAM" || type === "POLICE_INVESTIGATION_OUTCOME") return "LAW_ENFORCEMENT_EVIDENCE";
   if (type === "TIMELINE_NOTES") return "USER_ASSERTION_EVIDENCE";
   if (type === "CYBER_EXPERT_REPORT") return "EXPERT_EVIDENCE";
   return "GENERAL";
@@ -99,6 +125,7 @@ function computeTierFlags(type) {
     "CREDIT_CARD_STATEMENT_SHOWING_TRANSACTIONS",
     "POLICE_REPORT_OF_FRAUD_SCAM",
     "RAW_BANK_ACCOUNT_LOGIN_AND_IP_DATA",
+    "CARD_AUTHENTICATION_RECORD",
     "TRANSACTIONS_DISPUTE_REPORT_RAISED_WITH_BANK"
   ].includes(type);
   const escalation_grade = [
@@ -245,9 +272,20 @@ async function loadContentRow(args) {
   };
 }
 function evidenceTypesBullets() {
-  return EVIDENCE_TYPES.join("\n");
+  return ACTIVE_EVIDENCE_TYPES.join("\n");
 }
 function evidenceDefinitionsBlock() {
+  return UPDATE_SECTIONS ? evidenceDefinitionsUpdate() : evidenceDefinitionsMain();
+}
+// Main's definitions, used with the switch off (the same lines as on main).
+function evidenceDefinitionsMain() {
+  return evidenceDefinitionsUpdate()
+    .split("\n")
+    .filter((line) => !/^- (?:CARD_AUTHENTICATION_RECORD|CREDIT_BUREAU_REPORT|POLICE_INVESTIGATION_OUTCOME|PAYMENT_ALERT_SCREENSHOTS):/.test(line))
+    .map((line) => line.startsWith("- RAW_BANK_ACCOUNT_LOGIN_AND_IP_DATA:") ? "- RAW_BANK_ACCOUNT_LOGIN_AND_IP_DATA: raw login logs, IP logs, session/device information." : line)
+    .join("\n");
+}
+function evidenceDefinitionsUpdate() {
   // Keep it short but explicit so Gemini is less likely to confuse SMS types.
   return `
 - PHISHING_EMAIL_COPY_OR_DESCRIPTION: phishing email content or a written description of it.
@@ -264,7 +302,11 @@ function evidenceDefinitionsBlock() {
 - BANK_DISPUTED_TRANSACTIONS_OFFICIAL_RESPONSE_COPY: bank’s official dispute outcome response.
 - BANK_SRF_INVESTIGATION_REPORT_OR_OFFICIAL_RESPONSE: bank SRF investigation report or official SRF response.
 - BANK_EMAILS_OR_COMMUNICATIONS_ADDITIONAL: other bank emails/comms not covered above.
-- RAW_BANK_ACCOUNT_LOGIN_AND_IP_DATA: raw login logs, IP logs, session/device information.
+- RAW_BANK_ACCOUNT_LOGIN_AND_IP_DATA: the institution's own record of logins and sessions, devices registered, digital-token activation, IP addresses, payee/limit/contact-detail changes, alerts or SMS sent, or the account block. A record listing these, even inside a letter; a letter that only describes them in prose is BANK_EMAILS_OR_COMMUNICATIONS_ADDITIONAL.
+- PAYMENT_ALERT_SCREENSHOTS: screenshots of the alert messages (SMS, app or email notifications) a bank sent about payments or account activity. Not a statement and not the bank's own record.
+- CARD_AUTHENTICATION_RECORD: the institution's own record of how card payments were authenticated: per payment the time, merchant, entry mode, authentication method and result (3-D Secure, OTP, in-app approval, digital token, wallet device), where a code was sent, the device or token that approved it, or a card added to a mobile wallet. Not a card statement.
+- CREDIT_BUREAU_REPORT: a report from a licensed credit bureau about the account holder's credit record. Not a bank or card statement.
+- POLICE_INVESTIGATION_OUTCOME: an email or letter from the police to the complainant about the investigation of their police report (its outcome or progress). Not the police report itself.
 - TIMELINE_NOTES: user timeline notes/narrative.
 - CYBER_EXPERT_REPORT: report by cyber/security expert.
 `.trim();
@@ -387,7 +429,7 @@ async function filesOfParts(bytes: Uint8Array, mime_type: string) {
 }
 
 /** The PDF's own text, or null for a scan, an unreadable file or a library failure (the AI reading then stands alone). */
-async function textFromPdf(bytes: Uint8Array): Promise<{ text: string; rows: RowPayment[] | null } | null> {
+async function textFromPdf(bytes: Uint8Array): Promise<{ text: string; rows: RowPayment[] | null; creditLimit: number | null } | null> {
   try {
     const pdf = await getDocumentProxy(bytes.slice());
     const pages: string[] = [];
@@ -403,7 +445,8 @@ async function textFromPdf(bytes: Uint8Array): Promise<{ text: string; rows: Row
     if (!ownTextCoversPages(pages)) return null;
     // Payment rows read by ordinary code, by where each cell sits (requirements 12.2); null leaves them to the AI.
     const reading = readStatementRows(cells);
-    return { text: pages.join("\n"), rows: "payments" in reading ? reading.payments : null };
+    // U-3: the limit in a card statement's heading; used only where the document is a card statement.
+    return { text: pages.join("\n"), rows: "payments" in reading ? reading.payments : null, creditLimit: UPDATE_SECTIONS ? readCreditLimit(cells) : null };
   } catch (error) {
     console.warn(`[evidence_processed_v2] direct text not available: ${safeErrorText(error)}`);
     return null;
@@ -468,7 +511,7 @@ Return STRICT JSON only: {"raw_text": "<every line of these pages>"}`;
     }
   }
   const rawText = direct ?? aiText;
-  const parsed = { ...results[0].parsed, raw_text: rawText, page_count: pageCount, pages_read: pagesRead, text_source: direct ? "pdf" : "model", statement_rows: own?.rows ?? null };
+  const parsed = { ...results[0].parsed, raw_text: rawText, page_count: pageCount, pages_read: pagesRead, text_source: direct ? "pdf" : "model", statement_rows: own?.rows ?? null, ...(UPDATE_SECTIONS ? { statement_credit_limit: own?.creditLimit ?? null } : {}) };
   return { parsed, rawText, rawOutput: rawText };
 }
 // -------------------- Core Worker --------------------

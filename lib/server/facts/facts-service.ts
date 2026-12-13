@@ -1,6 +1,7 @@
 import type { SupabaseClient } from "@supabase/supabase-js"
 
 import {
+  answerDevices,
   APPROVED,
   buildSnapshot,
   type CurrentFinding,
@@ -8,19 +9,26 @@ import {
   type FactKey,
   displayFactValue,
   factLabel,
+  linkRecordsToTransactions,
   MULTI_SELECT_FACT_KEYS,
   openCount,
+  PAID_STAGE_ONLY_FACT_KEYS,
+  type RecordedDevice,
   relevantFindings,
   type Resolution,
   sha256Hex,
   type SnapshotBlock,
+  type SnapshotResult,
   type Stage,
+  type Transaction,
   validateFactValue,
+  fidrecUpdateSectionsEnabled,
   CONFIRMED_DIFFERENCE,
   type LossDifference,
   CONFIRMED_DATES,
   type DateCheck,
 } from "@/lib/facts"
+import type { AccessEvent, CardAuthEvent, DeviceRecognition } from "../../../supabase/functions/_shared/facts/update/contract"
 import { notReadAsStatements, statementChecks, type StatementCheck } from "./document-parts"
 import { documentKeys, sameDocuments } from "./documents-behind"
 import { methodQuestions, type MethodQuestion, otherPayments, type OtherPayment, paymentChoice, paymentsPreListed, withMethods } from "./statement-payments"
@@ -39,6 +47,65 @@ function sourceLabel(source: { sourceType: string; sourceRef: Record<string, unk
   return typeof name === "string" && name ? name : "An uploaded document"
 }
 
+// The FIDReC update's facts belong to the paid stages (brief 3b): the free stage neither shows nor freezes them, so
+// device identifiers and IP addresses never reach the free evaluation.
+//
+// The update's facts, the device question ("Is this one of your devices?") included, sit behind the update's switch
+// (FIDREC_UPDATE_SECTIONS_ENABLED, the one setting the pack functions read; Elena, 24 Nov 2026). With the switch off the
+// paid stages leave them out as the free stage does: no device question on any screen, no new card or count, nothing
+// that blocks confirmation, and the paid snapshot (and its hash) as on main. `updateFacts` defaults to on so callers
+// that pass nothing behave as before; every call in this file passes the switch.
+export function findingsForStage<T extends { factKey: FactKey }>(findings: readonly T[], stage: Stage, options: { updateFacts?: boolean } = {}): T[] {
+  if (stage === "free" || options.updateFacts === false) return findings.filter((f) => !PAID_STAGE_ONLY_FACT_KEYS.has(f.factKey))
+  return [...findings]
+}
+
+/** The FIDReC update switch as the web app reads it: the same setting and helper as the pack functions. */
+export function updateFactsOn(env: Record<string, string | undefined> = process.env): boolean {
+  return fidrecUpdateSectionsEnabled((name) => env[name])
+}
+
+// The snapshot a stage freezes. Record lines are linked to the confirmed payments where exactly one fits, so the
+// snapshot (and its hash) is the same every time it is built from the same findings.
+export function stageSnapshot(
+  findings: readonly CurrentFinding[],
+  stage: Stage,
+  options: {
+    updateFacts?: boolean
+    ticked?: Parameters<typeof buildSnapshot>[2]
+    tickedDates?: readonly string[] | null
+    payments?: NonNullable<Parameters<typeof buildSnapshot>[3]>["payments"]
+  } = {},
+): SnapshotResult {
+  const snapshot = buildSnapshot(findingsForStage(findings, stage, options), stage, options.ticked, { tickedDates: options.tickedDates ?? undefined, payments: options.payments })
+  const facts = snapshot.facts
+  const transactions = facts.transactions?.label === "confirmed" ? (facts.transactions.value as Transaction[] | null) : null
+  const access = facts.access_events?.label === "confirmed" ? (facts.access_events.value as AccessEvent[] | null) : null
+  const card = facts.card_auth_events?.label === "confirmed" ? (facts.card_auth_events.value as CardAuthEvent[] | null) : null
+  if (transactions?.length && (access?.length || card?.length)) {
+    const linked = linkRecordsToTransactions(transactions, access ?? [], card ?? [])
+    if (access?.length) facts.access_events = { ...facts.access_events!, value: linked.access }
+    if (card?.length) facts.card_auth_events = { ...facts.card_auth_events!, value: linked.card }
+  }
+  return snapshot
+}
+
+/** "Is this one of your devices?": the devices the records show, and the answers given so far. */
+export interface DeviceStep {
+  findingId: string
+  status: CurrentFinding["status"]
+  devices: RecordedDevice[]
+  answers: DeviceRecognition[] | null
+}
+
+function deviceStep(findings: readonly CurrentFinding[]): DeviceStep | null {
+  const finding = findings.find((f) => f.factKey === "device_recognition")
+  const devices = finding?.values[0]?.value as RecordedDevice[] | undefined
+  if (!finding || !devices?.length) return null
+  const answers = finding.resolution?.kind === "value" ? (finding.resolution.value as DeviceRecognition[]) : null
+  return { findingId: finding.id, status: finding.status, devices, answers }
+}
+
 export interface FactsView {
   stage: Stage
   runId: string
@@ -54,6 +121,8 @@ export interface FactsView {
     values: Array<{ display: string; value: unknown; sources: Array<{ sourceType: string; label: string; quotes: string[] }> }>
   }>
   latestSnapshot: { id: string; createdAt: string; unchanged: boolean } | null
+  // Answered on its own screen, not as a finding card; still counted in openCount until answered.
+  devices: DeviceStep | null
   // Answers that cannot all be true together, with the facts involved so the page can point at them; the facts
   // cannot be confirmed until one is changed (walkthrough 7 Nov).
   consistencyIssues: Array<{ message: string; factKeys: FactKey[] }>
@@ -162,14 +231,16 @@ export async function loadFactsView(
   extractJson?: ExtractJson,
   options: { automatic?: boolean } = {},
 ): Promise<FactsView> {
-  const { runId, findings, documentsProcessing, documents, ticked, methods } = await ensureReconciled(service, caseId, extractJson, options)
+  const { runId, findings: all, documentsProcessing, documents, ticked, methods } = await ensureReconciled(service, caseId, extractJson, options)
+  const updateFacts = updateFactsOn()
+  const findings = findingsForStage(all, stage, { updateFacts })
   const allCandidates = await candidatesOf(service, runId)
   const candidates = allCandidates.filter((c) => c.source_type === "document")
   const payments = paymentChoice(allCandidates, ticked, findings)
   const relevant = relevantFindings(findings, stage)
   const latest = await latestSnapshotFor(service, caseId, stage)
   const carried = await carriedTicks(service, caseId)
-  const snapshot = buildSnapshot(findings, stage, tickedIn(carried), { tickedDates: tickedDatesIn(carried), payments })
+  const snapshot = stageSnapshot(findings, stage, { updateFacts, ticked: tickedIn(carried), tickedDates: tickedDatesIn(carried), payments })
   const unchanged = Boolean(
     latest &&
       !snapshot.blocks.length &&
@@ -182,7 +253,7 @@ export async function loadFactsView(
     runId,
     openCount: openCount(findings, stage),
     documentsProcessing,
-    findings: relevant.map((f) => ({
+    findings: relevant.filter((f) => f.factKey !== "device_recognition").map((f) => ({
       id: f.id,
       factKey: f.factKey,
       label: factLabel(f.factKey),
@@ -201,6 +272,7 @@ export async function loadFactsView(
     })),
     latestSnapshot: latest ? { id: latest.id, createdAt: latest.created_at, unchanged } : null,
     consistencyIssues: consistencyMessages(snapshot.blocks),
+    devices: deviceStep(relevant),
     dates: snapshot.dates,
     notCompared: snapshot.notCompared,
     difference: snapshot.difference
@@ -261,6 +333,9 @@ export async function resolveFinding(
 
   const findingType = row.finding_type as CurrentFinding["findingType"]
   if (!ALLOWED[findingType].includes(input.kind)) throw new ResolutionRejectedError("resolution_not_allowed")
+  // Device answers: one per device the finding lists ("not sure" is an answer), checked against that list.
+  const isDevices = row.fact_key === "device_recognition"
+  if (isDevices && input.kind !== "value") throw new ResolutionRejectedError("resolution_not_allowed")
 
   const note = typeof input.note === "string" && input.note.trim() ? input.note.trim().slice(0, 500) : undefined
   let resolution: Resolution
@@ -290,7 +365,8 @@ export async function resolveFinding(
       break
     }
     case "value": {
-      const value = validateFactValue(row.fact_key as FactKey, input.value)
+      const recorded = isDevices ? ((row.values as Array<{ value: unknown }>)[0]?.value as RecordedDevice[] | undefined) ?? [] : []
+      const value = isDevices ? answerDevices(recorded, input.value) : validateFactValue(row.fact_key as FactKey, input.value)
       if (value === null) throw new ResolutionRejectedError("invalid_value")
       resolution = { kind: "value", value, note }
       status = "resolved"
@@ -348,7 +424,7 @@ export async function createSnapshot(
   // A tick given now, or the one already saved for these same figures.
   const carried = await carriedTicks(service, caseId)
   const payments = paymentChoice(await candidatesOf(service, runId), chosen, findings)
-  const snapshot = buildSnapshot(findings, stage, ticked ?? tickedIn(carried), { tickedDates: tickedDates ?? tickedDatesIn(carried), payments })
+  const snapshot = stageSnapshot(findings, stage, { updateFacts: updateFactsOn(), ticked: ticked ?? tickedIn(carried), tickedDates: tickedDates ?? tickedDatesIn(carried), payments })
   if (snapshot.blocks.length) return { ok: false, reason: "facts_unconfirmed", blocks: snapshot.blocks }
 
   const hash = await snapshotHash(snapshot.facts)
@@ -383,7 +459,7 @@ export async function loadCurrentSnapshot(
   if (!latest || latest.id !== snapshotId) return null
   const { runId, findings, ticked: chosen } = await ensureReconciled(service, caseId, extractJson)
   const payments = paymentChoice(await candidatesOf(service, runId), chosen, findings)
-  const current = buildSnapshot(findings, stage, tickedIn(latest.facts), { tickedDates: tickedDatesIn(latest.facts), payments })
+  const current = stageSnapshot(findings, stage, { updateFacts: updateFactsOn(), ticked: tickedIn(latest.facts), tickedDates: tickedDatesIn(latest.facts), payments })
   if (current.blocks.length || (await snapshotHash(current.facts)) !== latest.hash) return null
   if (!(await sameDocumentsBehind(service, latest.run_id, runId))) return null
   return { id: latest.id, facts: latest.facts as Record<string, unknown> }

@@ -1,5 +1,6 @@
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
-import { createClient } from "https://esm.sh/@supabase/supabase-js@2.49.1";
+import { PAYMENT_ALERTS_EVIDENCE_TYPE } from "../_shared/facts/update/alerts.ts";
+import { createClient, type SupabaseClient } from "https://esm.sh/@supabase/supabase-js@2.49.1";
 import {
   authorizeHarborEdgeRequest,
   HarborEdgeAuthError,
@@ -14,8 +15,8 @@ import {
   buildEvidenceIndex,
   buildFidrecPackInput,
   type CaseDocument,
-  documentExcerpts,
   documentQuotables,
+  dutiesMissing,
   dutyFailures,
   numberClauses,
   regulatoryQuery,
@@ -27,6 +28,7 @@ import {
   type EvidenceFinding,
   evidenceIdFailures,
   allDocumentsRead,
+  modelEvidenceIndex,
   listLengthFailures,
   factDates,
   fidrecPackChecks,
@@ -36,13 +38,27 @@ import {
   fidrecRouteFromFacts,
   mapFidrecPackProse,
   parseFidrecPackProse,
+  policeReplyEvidenceIds,
   plainWords,
   produceChecked,
   tidyPackTitle,
   referenceKinds,
   qualifyingFinalReplyDocumentId,
   type SnapshotFacts,
+  argumentClauseIdFailures,
+  modelDocumentExcerpts,
 } from "../_shared/facts/index.ts";
+import { buildFidrecUpdate, type FidrecUpdate } from "../_shared/facts/update/assemble.ts";
+import { cardStatementLimit } from "../_shared/facts/remedy.ts";
+import { creditBureauReportReadFrom } from "../_shared/facts/rules/dispute-charges-checks.ts";
+import type { AccessEvent, IpLocation } from "../_shared/facts/update/contract.ts";
+import { createDbClauseProvider, createDbTermRequestSource } from "../_shared/facts/update/db-clause-provider.ts";
+import { verdictFailures } from "../_shared/facts/update/model-guard.ts";
+import { ipLocationFromRow } from "../_shared/facts/update/section-input.ts";
+import { fidrecUpdateSectionsEnabled } from "../_shared/facts/update/switch.ts";
+import { ipsInAccessEvents, lookupIpLocations } from "../_shared/ip-location/lookup.ts";
+import { DBIP_LITE } from "../_shared/ip-location/providers.ts";
+import { rangeRecordFromRow } from "../_shared/ip-location/sql-database.ts";
 
 // The FIDReC pack (S$188), generated once the person has paid and confirmed the FIDReC facts (stage2-plan §3a,
 // milestone 3; design C4). Called by the case owner through /api/edge/fidrec-pack, like run_bank_pack_v1. The model
@@ -63,6 +79,9 @@ const FIDREC_PACK_BUDGET_MS = 140_000;
 const EMBEDDING_MODEL = "text-embedding-3-small";
 const CLAUSE_COUNT = 12;
 const CLAUSE_SIMILARITY = 0.25;
+// The FIDReC update's server-written sections (Elena's condition A): off unless FIDREC_UPDATE_SECTIONS_ENABLED is
+// "true". With it off, nothing below differs from the pack before the update.
+const UPDATE_SECTIONS = fidrecUpdateSectionsEnabled((name) => Deno.env.get(name));
 
 Deno.serve(async (req) => {
   try {
@@ -196,12 +215,20 @@ Deno.serve(async (req) => {
     }));
 
     const evidenceIndex = buildEvidenceIndex(findings ?? [], caseDocuments);
-    const excerpts = documentExcerpts(evidenceIndex, caseDocuments);
-    // Requirements 8.1: never written from part of the documents.
-    if (!allDocumentsRead(evidenceIndex, excerpts, caseDocuments)) {
-      console.warn(`FIDReC pack not completed: documents_too_long ${case_id}`);
-      return json({ ok: false, reason: "output_validation_failed", error: "The FIDReC pack could not be completed", fault: "documents_too_long", checks: [] }, 422);
+    // U-3 (switch on only): the credit limit a card statement shows.
+    let creditLimit: number | null = null;
+    if (UPDATE_SECTIONS && contentIds.length) {
+      const { data: limits, error: limitsErr } = await supabase
+        .from("case_documents_content").select("id, content_json->statement_credit_limit").in("id", contentIds);
+      if (limitsErr) return json({ ok: false, error: "documents_unavailable", code: limitsErr.code ?? null }, 500);
+      const limitOf = new Map((limits ?? []).map((c) => [String((c as { id: unknown }).id), (c as { statement_credit_limit?: unknown }).statement_credit_limit]));
+      creditLimit = cardStatementLimit((documentRows ?? []).map((d) => {
+        const limit = limitOf.get(String(d.content_latest_id));
+        return { evidenceType: (d.verified_document_type as string | null) ?? null, creditLimit: typeof limit === "number" ? limit : null };
+      }));
     }
+    // CR-1 (switch on only): the documents read as the police's reply, for the "Police investigation" section.
+    const policeReplyIds = UPDATE_SECTIONS ? policeReplyEvidenceIds(evidenceIndex, caseDocuments) : [];
 
     const usageEnv = usageEnvironment(Deno.env.toObject());
     const usageClient = supabase as unknown as UsageClient;
@@ -224,6 +251,50 @@ Deno.serve(async (req) => {
       return json({ ok: false, reason: "output_validation_failed", error: "The FIDReC pack could not be completed", checks: [] }, 422);
     }
 
+    // The update's server-written sections (switch on only), read from the corpus through the as-of functions. A
+    // failure stops the pack rather than leaving a section out: one pack per case.
+    let update: FidrecUpdate | null = null;
+    if (UPDATE_SECTIONS) {
+      try {
+        update = await buildFidrecUpdate({
+          facts,
+          evidenceIndex,
+          creditBureauReportRead: creditBureauReportReadFrom(caseDocuments),
+          // Each account status cites only the document it was read from (server-side matching on the quote).
+          documents: evidenceIndex.map((e) => ({ id: e.id, text: caseDocuments.find((d) => d.id === e.documentId)?.text ?? null })),
+          policeReplyEvidenceIds: policeReplyIds,
+          alertFileUploaded: caseDocuments.some((d) => d.evidenceType === PAYMENT_ALERTS_EVIDENCE_TYPE),
+          institutionCode: await institutionCode(supabase, facts),
+          ipLocations: await caseIpLocations(supabase, case_id, facts),
+          provider: createDbClauseProvider(async (fn, args) => await supabase.rpc(fn, args)),
+          termRequests: createDbTermRequestSource(async (institution, product, purpose) => {
+            const { data, error } = await supabase
+              .from("institution_term_requests")
+              .select("*")
+              .eq("institution", institution)
+              .eq("product", product)
+              .eq("purpose", purpose)
+              .maybeSingle();
+            if (error) throw new Error(`term request read failed (${error.code ?? "unknown"})`);
+            return (data as Record<string, unknown> | null) ?? null;
+          }),
+          generatedOn: today,
+          firstClauseNumber: clauses.length + 1,
+        });
+      } catch (error) {
+        console.error(`FIDReC pack update sections failed: ${safeErrorText(error)}`);
+        return json({ ok: false, error: "update_sections_unavailable" }, 500);
+      }
+    }
+
+    // With the update on, the institution's technical records stay out of the excerpts and record values are
+    // replaced in every other text (condition B); otherwise exactly the excerpts as before.
+    const excerpts = modelDocumentExcerpts(evidenceIndex, caseDocuments, update?.prompt ?? null);
+    // Requirements 8.1: never written from part of the documents the model is to be given.
+    if (!allDocumentsRead(modelEvidenceIndex(evidenceIndex, caseDocuments, update?.prompt ?? null), excerpts, caseDocuments)) {
+      console.warn(`FIDReC pack not completed: documents_too_long ${case_id}`);
+      return json({ ok: false, reason: "output_validation_failed", error: "The FIDReC pack could not be completed", fault: "documents_too_long", checks: [] }, 422);
+    }
     const quotables = documentQuotables(excerpts);
     const checkDates = [...(route.route === "final_reply" ? [route.deadline] : []), ...quotables.dates, ...clauses.flatMap((c) => c.dates)];
     const input = buildFidrecPackInput({
@@ -235,6 +306,7 @@ Deno.serve(async (req) => {
       documents: excerpts,
       clauses,
       allowedDates: [...factDates(facts), ...checkDates],
+      update: update?.prompt ?? null,
     });
     const checks = {
       ...fidrecPackChecks(checkDates, quotables),
@@ -258,7 +330,20 @@ ${JSON.stringify(input, null, 2)}`;
         story: (storyRow?.story_text as string | null) ?? "",
         voice: "complainant",
       }),
-      extraChecks: (prose) => [...listLengthFailures(prose), ...evidenceIdFailures(prose, evidenceIndex), ...dutyFailures(prose, clauses, facts, checks)],
+      extraChecks: (prose) => [
+        ...listLengthFailures(prose),
+        ...evidenceIdFailures(prose, evidenceIndex),
+        ...dutyFailures(prose, clauses, facts, checks),
+        // The verdict guard (brief section 4, 4h) and the clause IDs the arguments may cite: switch on only.
+        ...(update
+          ? [
+            ...verdictFailures([...fidrecPackTexts(prose), ...prose.institution_duties.map((d) => d.text)]),
+            ...argumentClauseIdFailures(prose, [...clauses.map((c) => c.id), ...update.rendered.citations.map((c) => c.id)]),
+          ]
+          : []),
+      ],
+      // Clauses given and no duty set out: asked once more, then delivered with the approved sentence (Elena, 8 Dec).
+      retryChecks: (prose) => dutiesMissing(prose, clauses),
       generate: (previousFailures) =>
         chatJson(
           {
@@ -267,7 +352,7 @@ ${JSON.stringify(input, null, 2)}`;
             model: FIDREC_PACK_MODEL,
             secondaryModel: FIDREC_PACK_SECONDARY_MODEL,
             maxTokens: OUTPUT_CAPS.fidrec_pack,
-            system: fidrecPackSystem(previousFailures),
+            system: fidrecPackSystem(previousFailures, { updateSections: update !== null }),
             user,
             deadline,
             // Whole documents take longer to read than excerpts did.
@@ -282,7 +367,7 @@ ${JSON.stringify(input, null, 2)}`;
                 outcome: call.kind === "ok" ? "ok" : call.kind === "refusal" ? "refused" : "error",
               }),
           },
-          parseFidrecPackProse,
+          (parsed) => parseFidrecPackProse(parsed, { clauseIds: update !== null }),
         ),
     });
 
@@ -301,6 +386,11 @@ ${JSON.stringify(input, null, 2)}`;
       evidence_documents: evidenceIndex.length,
       clauses_retrieved: clauses.length,
       duties: result.output.institution_duties.length,
+      retry_checks: result.retryChecks ?? [],
+      // Counts only (switch on): sections printed, clauses pinned, run flags.
+      ...(update
+        ? { update_sections: update.rendered.sections.length, update_citations: update.rendered.citations.length, update_flags: update.rendered.flags.length }
+        : {}),
       model: FIDREC_PACK_MODEL,
       release: typeof body.release === "string" ? body.release.slice(0, 40) : null,
       // Where a rejected reference came from, never the reference itself.
@@ -311,6 +401,12 @@ ${JSON.stringify(input, null, 2)}`;
       }),
     };
     if (result.source === "fallback") console.warn(`FIDReC pack not completed: ${JSON.stringify(review)}`);
+    // Delivered with clauses and no duty after the second attempt: logged as its own event, counts and IDs only.
+    if (result.source === "model" && result.retryChecks?.includes("duties_missing")) {
+      console.warn(`FIDReC pack delivered with no duty: ${JSON.stringify({ case_id, clauses_retrieved: clauses.length, attempts: result.attempts })}`);
+      const { error: noDutyErr } = await supabase.from("analytics_events").insert({ event_name: "fidrec_pack_no_duty_after_retry", event_data: review });
+      if (noDutyErr) console.error(`FIDReC pack review log failed: ${noDutyErr.code ?? "unknown"}`);
+    }
     const { error: reviewErr } = await supabase.from("analytics_events").insert({
       event_name: result.source === "fallback" ? "fidrec_pack_fixed_wording" : "fidrec_pack_generated",
       event_data: review,
@@ -336,6 +432,10 @@ ${JSON.stringify(input, null, 2)}`;
       route,
       finalReplyUsed: Boolean(finalReplyText),
       clauses,
+      update: update?.rendered ?? null,
+      policeReplyEvidenceIds: policeReplyIds,
+      documentTypes: caseDocuments.map((d) => d.evidenceType),
+      creditLimit,
       today,
     });
     const { data: committed, error: commitErr } = await supabase.rpc("commit_fidrec_pack_v1", {
@@ -398,6 +498,86 @@ async function retrieveClauses(
     source: (r.document_id && titles.get(r.document_id)) || "Regulatory source",
     dates: (r.document_id && dates.get(r.document_id)) || [],
   })), instruments, CLAUSE_COUNT));
+}
+
+type ServiceClient = SupabaseClient;
+
+// The update's sections (switch on only): the institution's code as the corpus knows it, for its own terms.
+async function institutionCode(supabase: ServiceClient, facts: SnapshotFacts): Promise<string | null> {
+  const fact = facts.institution_names;
+  const name = fact && (fact.label === "confirmed" || fact.label === "claimant_only")
+    ? ((fact.value as Array<{ name?: string }> | null) ?? [])[0]?.name ?? null
+    : null;
+  if (!name) return null;
+  const { data, error } = await supabase.rpc("standard_institution_code_v1", { p_name: name });
+  if (error) throw new Error(`institution code failed (${error.code ?? "unknown"})`);
+  return typeof data === "string" && data ? data : null;
+}
+
+// The update's sections (switch on only): the stored lookup for each IP address in the access record; an address not
+// yet looked up is looked up in the latest DB-IP Lite copy held in our own database (never a third party) and kept
+// with the case, with the database date (Decision 10). No address is logged.
+async function caseIpLocations(supabase: ServiceClient, caseId: string, facts: SnapshotFacts): Promise<IpLocation[]> {
+  const fact = facts.access_events;
+  const events = fact && (fact.label === "confirmed" || fact.label === "claimant_only") ? (fact.value as AccessEvent[] | null) ?? [] : [];
+  const ips = ipsInAccessEvents(events);
+  if (!ips.length) return [];
+  const { data: stored, error: storedErr } = await supabase
+    .from("case_ip_locations")
+    .select("ip, country, region, city, accuracy_radius_km, asn, organisation, flags, database, database_edition, institution_stated_location")
+    .eq("case_id", caseId);
+  if (storedErr) throw new Error(`ip locations read failed (${storedErr.code ?? "unknown"})`);
+  const have = ((stored ?? []) as Array<Record<string, unknown>>).map(ipLocationFromRow);
+  const missing = ips.filter((ip) => !have.some((l) => l.ip === ip));
+  let found: IpLocation[] = [];
+  if (missing.length) {
+    const name = DBIP_LITE.databaseName;
+    const { data: latest, error: editionErr } = await supabase
+      .from("ip_location_ranges")
+      .select("database_edition")
+      .eq("database", name)
+      .order("database_edition", { ascending: false })
+      .limit(1)
+      .maybeSingle();
+    if (editionErr) throw new Error(`ip database read failed (${editionErr.code ?? "unknown"})`);
+    const edition = typeof latest?.database_edition === "string" ? latest.database_edition.slice(0, 10) : null;
+    if (edition) {
+      found = await lookupIpLocations(missing, {
+        name,
+        edition,
+        async lookup(ip) {
+          const { data, error } = await supabase.rpc("lookup_ip_location_v1", { p_ip: ip.text, p_database: name, p_database_edition: edition });
+          if (error) throw new Error(`ip lookup failed (${error.code ?? "unknown"})`);
+          const row = (Array.isArray(data) ? data[0] : data) as Record<string, unknown> | undefined;
+          return row ? rangeRecordFromRow(row) : null;
+        },
+      });
+      const { error: insertErr } = await supabase.from("case_ip_locations").upsert(
+        found.map((l) => ({
+          case_id: caseId,
+          ip: l.ip,
+          country: l.country,
+          region: l.region,
+          city: l.city,
+          accuracy_radius_km: l.accuracyRadiusKm,
+          asn: l.asn,
+          organisation: l.organisation,
+          flags: l.flags,
+          database: l.database,
+          database_edition: l.databaseEdition,
+          institution_stated_location: l.institutionStatedLocation,
+        })),
+        { onConflict: "case_id,ip,database,database_edition", ignoreDuplicates: true },
+      );
+      if (insertErr) throw new Error(`ip locations write failed (${insertErr.code ?? "unknown"})`);
+    }
+  }
+  const all = [...have, ...found];
+  // In the order the access record first shows each address; one row per address.
+  return ips.flatMap((ip) => {
+    const row = all.find((l) => l.ip === ip);
+    return row ? [row] : [];
+  });
 }
 
 // The old report's wording rule, kept: "disputed", never "unauthorised" (run_report_selfserve_v1).

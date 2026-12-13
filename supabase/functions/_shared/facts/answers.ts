@@ -1,6 +1,7 @@
 // Answers to candidate facts without a model (design 4.1). Structured answers map directly; free text that the
 // normalisers can't read is returned separately so the caller can extract it one answer at a time.
 
+import { isRecordsAnswer } from "./records-asked.ts";
 import type {
   BankReply,
   BankReplyOutcome,
@@ -34,6 +35,9 @@ export const JOURNEY_KEYS = {
   policeReport: "journey_police_report",
   policeReportDate: "journey_police_report_date",
   policeReportNumber: "journey_police_report_number",
+  recordsAsked: "journey_access_record_requested",
+  recordsAskedDate: "journey_access_record_requested_date",
+  recordsAnswer: "journey_access_record_answer",
   fidrecFiled: "journey_fidrec_filed",
   fidrecDate: "journey_fidrec_date",
   fidrecReference: "journey_fidrec_reference",
@@ -124,6 +128,17 @@ export function answerCandidates(rows: readonly AnswerRow[]): { candidates: Fact
   if (police) add("reported_to_police", police, [JOURNEY_KEYS.policeReport, JOURNEY_KEYS.policeReportDate, JOURNEY_KEYS.policeReportNumber]);
   const fidrec = event(JOURNEY_KEYS.fidrecFiled, JOURNEY_KEYS.fidrecDate, JOURNEY_KEYS.fidrecReference, null);
   if (fidrec) add("fidrec_filed", fidrec, [JOURNEY_KEYS.fidrecFiled, JOURNEY_KEYS.fidrecDate, JOURNEY_KEYS.fidrecReference]);
+
+  // U-4: whether the institution was asked for its records, and what came of it.
+  const records = event(JOURNEY_KEYS.recordsAsked, JOURNEY_KEYS.recordsAskedDate, null, null);
+  if (records) {
+    const answer = value(JOURNEY_KEYS.recordsAnswer);
+    add(
+      "access_record_requested",
+      records.value === "yes" && isRecordsAnswer(answer) ? { ...records, answer } : records,
+      [JOURNEY_KEYS.recordsAsked, JOURNEY_KEYS.recordsAskedDate, JOURNEY_KEYS.recordsAnswer],
+    );
+  }
 
   const status = value(JOURNEY_KEYS.bankReplyStatus) as BankReplyStatus | null;
   if (status && REPLY_STATUSES.has(status)) {
