@@ -2943,3 +2943,19 @@ The person's screen answer (R-5, R-6) stays as the third source. Who wins where 
     - "Stated in the institution's letter (E#)".
     - The screen line for a reply that arrived after filing.
 11. **Order:** after U-27, L-56 and L-57, as 15.13 sets out.
+
+#### 7. Elena's answers (13 Dec, sent to agent 2)
+
+1. **Disagreement:** agreed as proposed. Code pre-fills the screen from the documents and the person may change it; "Declined" only with the document; where the person says the records were given and the parts show gaps, the pack prints "Provided in part" with the parts.
+2. **Provided / Provided in part** come only from the parts the records hold, never from the reply's words.
+3. **The parts:** agent 2's sheet of 13 Dec lists 51 parts (not about 45). Awaiting Elena's approval, with the reviewer's notes.
+4. **A fact stated in a letter's prose** counts, shown apart from the records as "stated in the institution's letter (E#)".
+5. **The person's request letter:** a sentence counts where it clearly names that record; a general "all records" counts for nothing. Requests outside the eleven are not shown this release (backlog).
+6. **Second round's date:** a new screen question, "When did you file with FIDReC?".
+7. **A refusal that names nothing** counts as Declined for every request in that round, quoting the sentence, except where the records show the parts were given.
+8. **15.10(c):** the heading-copy step of step 3 replaces the widened records reader.
+9. **Older cases** get a register built from the person's screen answers.
+10. **New wording:** agent 2's five sentences of 13 Dec. Awaiting Elena's approval.
+11. **Order:** as already set (10 and 12 Dec): patch, U-27, U-26, the client's case; L-57 after. U-26 carries the U-27.7 refuse-only rule until L-57 (`8b9a72e5`, widened check `2f203ab1`).
+
+**Estimate (agent 2, 13 Dec):** about 15 working days, DBS only; about 1 day done. Other institutions extra.
