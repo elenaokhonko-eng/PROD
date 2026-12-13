@@ -510,7 +510,7 @@ Return STRICT JSON only: {"raw_text": "<every line of these pages>"}`;
   return { parsed, rawText, rawOutput: rawText };
 }
 /** U-27.1: each page of an alerts file on its own, to the transcription model at its lowest thinking level. */
-async function transcribeAlertFile(args: { geminiKey: string; bytes: Uint8Array; mime_type: string; onAttempt: (a: GeminiAttempt) => Promise<void> | void }) {
+async function transcribeAlertFile(args: { geminiKey: string; bytes: Uint8Array; mime_type: string; onAttempt: (a: GeminiAttempt) => Promise<void> }) {
   const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/${ALERT_TRANSCRIPTION_MODEL}:generateContent?key=${args.geminiKey}`;
   const pages = args.mime_type === "application/pdf"
     ? (await cutPdf(PDFDocument, args.bytes, (n: number) => Array.from({ length: n }, (_, i) => [i]))).parts.map((p: { bytes: Uint8Array }) => toBase64(p.bytes))
@@ -616,7 +616,7 @@ async function processOneDocument(args) {
         file_name: fileName,
         onAttempt: recordAttempt(model),
       });
-      parsed = gem.parsed;
+      parsed = gem.parsed as typeof gem.parsed & Record<string, unknown>; // a type only: the read also carries the model's own fields
       rawText = gem.rawText;
       // U-27 (15.13): a file of alert screenshots is also copied page by page, one call each, into a fixed schema. Code
       // reads the copies when the facts are read (alerts/file.ts); nothing here decides what they mean.
