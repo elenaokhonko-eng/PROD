@@ -2978,3 +2978,36 @@ The person's screen answer (R-5, R-6) stays as the third source. Who wins where 
 All four fixes need Elena's approval of any new screen wording; W-2 to W-4 align the three result pages to one standard.
 
 **Next release (Elena, 13 Dec, 20:52): "U-27 goes out next in the patch release after this".** The patch release after `31340f7d` carries the patch, U-27 (from `feat/u27-alert-transcription`, which holds the whole patch) and W-1 to W-4. It needs its own staging gate. U-26 stays in the backlog (PB-012).
+
+### 15.17 Production release of `31340f7d`, route R2, switch off (13 Dec; record by agent 2, counts and IDs only)
+
+**Decision (Elena, 13 Dec):** "release 31340f7d alone tonight, route R2, switch off; not the combined release. I sign off step 10. Restore point: today's backup plus point-in-time recovery is accepted." Runbook: `docs/release/fidrec-update-production-runbook-2026-12-09.md`. Agent 1 ran every production step, each on Elena's go given at the time in agent 1's session; agent 2 checked each result from the saved files. Step files: `C:\guidebuoy-backups\release-2026-12-13\` (outside the repo). Times are SGT.
+
+**Result: released.** Production web and worker run merge commit `0b6c61c7422cdfa13e006d5f4bbf99f98afd78bc`; the five functions run `31340f7d`; `FIDREC_UPDATE_SECTIONS_ENABLED` is off everywhere. No purchase was made for this release (Elena, 10 Dec). Step 8 (the switch on) did not run: it waits for the patch (route R2).
+
+| Step | Time | Result |
+|---|---|---|
+| 0 | 20:58 to 20:59 | `check:env-set`: 0 failed, 0 pending, 7 known warnings. Elena: both price settings start `price_`; the switch missing or `false` on `guidebuoy-prod-web` and `guidebuoy-prod-worker`. |
+| 1 (read only) | 21:04 to 21:06 | 46 migrations, newest `20261128120000`; corpus tables as the runbook (10 documents, 175 clauses); functions as on 8 Dec, copies of the five kept; 13 Edge secrets, switch absent; web and worker live on `af196a3`; 0 packs in progress, 0 sold in 24 hours. Edge settings recorded by name and short hash only. |
+| 2 | 21:28 | PR #180 merged as a merge commit: `0b6c61c7`, parents `1cbaf198` and `31340f7d`, tree equal to `31340f7d`. Run 49115063968: all eight checks passed (the two public UI runs finished after the merge). No deploy. |
+| 2a | 22:02 | Latest scheduled backup 13 Dec 07:13:59; point-in-time recovery on (Elena; earliest restore time not stated). |
+| 3 | 22:02 | The eight migrations, hashes equal to staging's both ways, dry run listing exactly the eight, one push, no error. 54 migrations, newest `20261206120000`; health 200. |
+| 4 | 22:08 to 22:09 | 44 corpus files, each hash-checked against staging's list first, 45 runs, each its own transaction, all exit 0. 42 verified versions, 45 approved statements, 6 confirmed term requests, 0 legacy not draft, 0 FSM-N13/N14 verified; 27 rows by document, equal to staging's list; check 4a `{12}`. |
+| 5 | 22:47 | U-13 coverage, read only, rolled back: `(0 rows)`. File generated from `check-coverage.ts` at `31340f7d` on 13 Dec (sha256 `447cec47…4123`); it differs from staging's 10 Dec file only in the run date. |
+| 6 | 23:04 to 23:07 | `deno check` (`denoland/deno:2.1.4`) at `31340f7d`: 0, 0, 0, 24, 55 errors, the accepted counts. 0 packs being made. Deployed one at a time, `verify_jwt` kept: `run_fidrec_pack_v1` v3 (on), `run_bank_pack_v1` v3 (on), `evidence_processed_v2` v4 (off), `bright-function` v6 (off), `run_case_decision_v1` v5 (off). The other five unchanged; all ACTIVE. Start-up logs read by Elena in the dashboard: her line left the time and the choice "no entries yet / no errors" unfilled; either means no start-up error. |
+| 7 | 23:14 to 23:19 | Both live on `af196a3` before each deploy. Worker `dep-dcfbchegekts73ahe6sg` live 23:15:10; web `dep-dcfbd2lg1s2s73a2mt00` live 23:18:16. One minute after: `/api/health/live` 200; home, `/pricing`, `/faq` 200; `/pricing` and `/faq` show `PACK_PROBLEMS_LINE`, the old refunds line absent; both packs offered at unchanged prices; crawl files fresh, no purge needed. Render logs: 0 error lines (worker 19 lines, web 100). Checked separately by agents 1 and 2. |
+| 9 (read only) | 23:26 to 23:27 | 9a as step 4, the 27 rows identical; 9b `(0 rows)`; 9c switch absent from Edge secrets, `check:env-set` identical to step 0, Elena: unset on both Render services at 23:26; 9d the function list identical to step 6's. |
+| 10 | 23:48 | IndexNow dry run (see below). |
+
+**Differences from the runbook, each reported to Elena at the time:**
+- **Step 6 `deno check`:** two attempts ran no check (the container was given `check` without `deno`, then a read-only mount where Deno could not write its lock file; `31340f7d` holds no `deno.lock`). The third, on a writable scratch checkout, is the check counted.
+- **Step 9c, Render:** the Render API key is refused (403) on env-vars, so the switch on Render rests on Elena's dashboard reading. Agent 1's check script printed "unset" on the 403; fixed (Elena, 13 Dec) to print "NOT READ" on any refused or failed read (`C:\guidebuoy-backups\ops\render-switch-check.cjs`, outside the repo).
+- **Step 10, IndexNow:** the release's `scripts/indexnow-submit.ts --from af196a3 --to 0b6c61c7` lists 25 pages, because it counts any change under `lib/` or `components/` as touching every public page. Only `/faq` and `/pricing` changed wording. A one-off script using the release's own `submission()` and `indexNowKey()` lists those two (sha256 `46503d0d…69c1`, kept with the step files). Send: on Elena's go, result to be added.
+- **Step 10, Cloudflare purge:** not needed; step 7 found the pages and crawl files current.
+
+**Follow-ups (none blocks this release):**
+- `robots.txt` is served with `max-age=14400` by Cloudflare, even on a cache miss, against the 14 Nov rule (1 hour). The app sets 1 hour for it as for `sitemap.xml` and `llms.txt`, which arrive with 1 hour; unchanged between `af196a3` and `0b6c61c7`, so older than this release. To check in Cloudflare's settings (Elena).
+- The Render API key cannot read env-vars; a second reading of the switch needs read access (Elena's decision).
+- `scripts/indexnow-submit.ts`: a way to submit named pages, or a narrower rule for shared code, before the next release.
+
+**Next:** the patch release carries the patch, U-27 and W-1 to W-4 (15.16), from `release/u27-w14-<date>`, which agent 1 cuts after this release; it needs its own staging gate. Step 8 runs with it.
