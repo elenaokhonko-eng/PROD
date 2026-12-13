@@ -3011,3 +3011,9 @@ All four fixes need Elena's approval of any new screen wording; W-2 to W-4 align
 - `scripts/indexnow-submit.ts`: a way to submit named pages, or a narrower rule for shared code, before the next release.
 
 **Next:** the patch release carries the patch, U-27 and W-1 to W-4 (15.16), from `release/u27-w14-<date>`, which agent 1 cuts after this release; it needs its own staging gate. Step 8 runs with it.
+
+### 15.18 Next release: U-27 with W-2 to W-4; W-1 moves later (Elena, 14 Dec, 00:03)
+
+- **Changed by Elena:** W-1 (the back button, and the browser's back going to sign-in) moves to a later release: "push return button to another release i dont want to wait. it is not critical". The next release carries the patch, U-27 and W-2 to W-4 only (W-2 to W-4 built on `fix/walkthrough-w1-w4` at `3af4ce2b`).
+- **Elena's aim:** release as soon as possible, then generate the FIDReC pack for her client's case on production, with the client's own documents, to check that the pack is generated correctly. That needs the switch on in production (step 8 of the production runbook), so this release's staging gate and walkthrough run with the switch on.
+- The rules stand: a staging gate of three counted runs, no retry; Elena's walkthrough on staging; Elena's go for each production step.
