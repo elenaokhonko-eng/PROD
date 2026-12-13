@@ -1,6 +1,6 @@
 // U-26 until L-57 (Elena, 13 Dec): refuse only, no masking. Every row and printed line is checked with the U-27.7
-// check (leftoverSensitive). A deciding sentence that fails is dropped, the row falls back to its approved default and
-// names the document; every drop is counted. Made-up values only.
+// check (leftoverSensitive). A deciding sentence that fails loses only its quotation: the row keeps the answer code
+// decided and still names the document (Elena, 13 Dec, second ruling). Every drop is counted. Made-up values only.
 
 import assert from 'node:assert/strict'
 import test from 'node:test'
@@ -28,26 +28,29 @@ test('a clean deciding sentence is kept, and nothing is counted', () => {
   assert.deepEqual(tally, emptyRefusals())
 })
 
-test('a deciding sentence holding an identity or card number is dropped; the row takes its default and names the document', () => {
-  for (const sentence of [
-    'For NRIC S0000001A we are unable to provide the login records.',
-    'Passport No: X0000001 — we are unable to provide the login records.',
-    'Card 4000 0000 0000 0002: we do not hold a record of the logins.',
-  ]) {
+test('a deciding sentence holding a card number, an identity number or a code loses only its quotation (Elena, 13 Dec)', () => {
+  for (const [answer, sentence] of [
+    ['declined', 'For NRIC S0000001A we are unable to provide the login records.'],
+    ['declined', 'Passport No: X0000001 — we are unable to provide the login records.'],
+    ['no_record', 'Card 4000 0000 0000 0002: we do not hold a record of the logins.'],
+    ['declined', 'We sent OTP 000123 and cannot share the login records.'],
+  ] as const) {
     const tally = emptyRefusals()
-    const row = guardRow(declined(sentence), tally)
+    const row = guardRow({ ...declined(sentence), answer }, tally)
     assert.ok(row, sentence)
-    assert.equal(row.answer, RECORD_ROW_DEFAULT)
-    assert.equal(row.decidedBy, undefined)
-    assert.deepEqual(row.fellBackFrom, { documentId: 'doc-made-up-1' })
+    assert.equal(row.answer, answer, 'the answer code decided is kept')
+    assert.deepEqual(row.decidedBy, { documentId: 'doc-made-up-1' }, 'the document is still named')
+    assert.equal(row.quoteWithheld, true)
     assert.equal(tally.quotesDropped, 1)
     assert.deepEqual(tally.documentIds, ['doc-made-up-1'])
-    assert.ok(!JSON.stringify(row).includes(sentence), 'the sentence is gone from the row')
+    assert.ok(!JSON.stringify(row).includes(sentence.slice(0, 12)), 'the sentence is gone from the row')
   }
 })
 
-test('the default is Not provided', () => {
+test('the default is Not provided, and a dropped quotation no longer falls back to it', () => {
   assert.equal(RECORD_ROW_DEFAULT, 'not_provided')
+  const row = guardRow(declined('For NRIC S0000001A we cannot provide this.'), emptyRefusals())
+  assert.notEqual(row?.answer, RECORD_ROW_DEFAULT)
 })
 
 test('a row whose own printed cells still hold a number is refused whole, and counted', () => {
