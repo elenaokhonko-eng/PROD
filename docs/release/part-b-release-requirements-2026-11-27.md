@@ -2976,3 +2976,5 @@ The person's screen answer (R-5, R-6) stays as the third source. Who wins where 
 - **Noted, step 8:** a technical records file got the screen line "has lines that look like payments. We did not read them as payments …". With the switch off no document is typed as an access record, so this is expected tonight; to be checked again when the switch goes on.
 
 All four fixes need Elena's approval of any new screen wording; W-2 to W-4 align the three result pages to one standard.
+
+**Next release (Elena, 13 Dec, 20:52): "U-27 goes out next in the patch release after this".** The patch release after `31340f7d` carries the patch, U-27 (from `feat/u27-alert-transcription`, which holds the whole patch) and W-1 to W-4. It needs its own staging gate. U-26 stays in the backlog (PB-012).
