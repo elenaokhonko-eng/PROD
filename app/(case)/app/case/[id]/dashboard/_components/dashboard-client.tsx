@@ -18,6 +18,7 @@ import { DecisionProgress } from '@/components/state-machine/layer2/decision-pro
 import { ReportDrafting } from '@/components/state-machine/layer2/report-drafting'
 import { ReportFailed } from '@/components/state-machine/layer2/report-failed'
 import { ReportView } from '@/components/state-machine/layer2/report-view'
+import { BankPackDownloads, bankSectionOnPage, PackFactsLink } from '@/components/state-machine/facts/pack-page-actions'
 import { StateMachineErrorCard } from '@/components/state-machine/error-card'
 import { useStateMachine } from '@/hooks/state-machine/use-state-machine'
 import { useCaseFacts } from '@/hooks/state-machine/facts/use-case-facts'
@@ -476,6 +477,10 @@ export default function DashboardClient({ caseId, initialCaseSnapshot, priceLabe
     ) : null
   // Offered wherever packs can be bought, once paid stages are on and the case doesn't own it.
   const showFidrecOffer = fidrecCapability?.entitled !== true && capabilityBilling?.access.paidStagesEnabled === true
+  const bankPackShows = bankSectionOnPage({
+    fidrecMade: Boolean(fidrecReport),
+    bankMade: reportQuery.data?.status === 'COMPLETED' && reportQuery.data.report_type === 'bank_pack_v1',
+  })
   const renderLayer3 = () => (
     <div className="space-y-6">
       {waitingPanel}
@@ -486,6 +491,7 @@ export default function DashboardClient({ caseId, initialCaseSnapshot, priceLabe
           <p id="pack-label-fidrec" className="text-sm font-semibold text-primary">
             {PACK_NAMES.fidrec}
           </p>
+          <PackFactsLink caseId={caseId} stage="fidrec" snapshotId={fidrecReport.fact_snapshot_id ?? null} packCreatedAt={fidrecReport.created_at} />
           <FidrecPackView
             pack={(fidrecReport.report_json ?? {}) as FidrecPackJson}
             createdAt={fidrecReport.created_at}
@@ -494,7 +500,16 @@ export default function DashboardClient({ caseId, initialCaseSnapshot, priceLabe
           />
         </section>
       ) : null}
-      {reportQuery.data?.status === 'COMPLETED' ? (
+      {/* W-4 (walkthrough, 13 Dec): with the FIDReC pack made, the Bank dispute pack already made is offered as its
+          downloads only, not shown again. */}
+      {bankPackShows === 'downloads' ? (
+        <section className="space-y-3 border-t pt-8" aria-labelledby="pack-label-bank" data-pack-section="bank">
+          <BankPackDownloads
+            onDownload={() => window.location.assign(`/api/cases/${caseId}/bank-pack/pdf`)}
+            onDownloadWord={() => window.location.assign(`/api/cases/${caseId}/bank-pack/docx`)}
+          />
+        </section>
+      ) : reportQuery.data?.status === 'COMPLETED' ? (
         <section
           className={fidrecReport ? 'space-y-3 border-t pt-8' : 'space-y-3'}
           aria-labelledby={reportQuery.data.report_type === 'bank_pack_v1' ? 'pack-label-bank' : undefined}
@@ -504,6 +519,9 @@ export default function DashboardClient({ caseId, initialCaseSnapshot, priceLabe
             <p id="pack-label-bank" className="text-sm font-semibold text-primary">
               {PACK_NAMES.bank}
             </p>
+          ) : null}
+          {reportQuery.data.report_type === 'bank_pack_v1' ? (
+            <PackFactsLink caseId={caseId} stage="bank" snapshotId={reportQuery.data.fact_snapshot_id ?? null} packCreatedAt={reportQuery.data.created_at} />
           ) : null}
           <ReportView
             report={reportQuery.data}

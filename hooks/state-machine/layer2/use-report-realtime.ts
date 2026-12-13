@@ -43,7 +43,7 @@ export function useReportRealtime(caseId: string | null | undefined, options?: U
       const { data, error } = await supabase
         .from('reports')
         .select(
-          'id, user_id, case_id, status, report_json, created_at, updated_at, report_type, source_decision_run_id, inputs_hash',
+          'id, user_id, case_id, status, report_json, created_at, updated_at, report_type, source_decision_run_id, inputs_hash, fact_snapshot_id',
         )
         .eq('case_id', caseId as string)
         [kind === 'fidrec' ? 'eq' : 'neq']('report_type', FIDREC_REPORT_TYPE)
