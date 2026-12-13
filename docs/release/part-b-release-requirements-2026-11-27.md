@@ -2963,3 +2963,16 @@ The person's screen answer (R-5, R-6) stays as the third source. Who wins where 
 **Later on 13 Dec (Elena):** sentence 1 approved as written; the parts are 53 (5.1 split into alerts, one-time codes and approval requests; 9.1 and 9.2 reworded); when a deciding sentence is dropped by the refuse-only check, the row keeps the answer code decided and names the document, and only the quotation goes (built on `feat/u26-records-table` at `347f01fe`).
 
 **Changed by Elena, 13 Dec, 18:16: U-26 moves to the product backlog.** It is not part of this release or the next one. The order is now: this release (`31340f7d`, route R2, switch off), then the patch, then the backlog. Elena's client's case does not wait for U-26: she prepares the comparison of records requested against records provided herself, outside the platform, for the client's adjudication submission. The branch `feat/u26-records-table` is kept as it is; the answers and approvals above stand.
+
+### 15.16 Step 10 walkthrough of `31340f7d`, switch off (Elena, 13 Dec, 20:48)
+
+**Result: pass.** 18 of 19 steps passed, none failed, one blocked (step 3, by W-1 below), none not run. Elena's words: "in general its a pass". The FIDReC packs carry none of the update's sections, as route R2 requires. Cases checked by ID only: `b6086175`, `f74ce979`, `9f0b27dc` (made-up data on staging).
+
+**Defects found, none blocking; to be fixed in the next patch release (Elena):**
+- **W-1. No way back from "Upload supporting evidence".** There is no back button in the app, and the browser's back button sends the person to the sign-in page, then to My cases, then back to the upload screen. So the person cannot check their answers once on the upload screen. Fix: a back button in the app, and the browser's back button returns to the last signed-in screen, never to sign-in. (Reviewer's note: being sent to sign-in on back may be a redirect bug; it matters most on phones, PB-011.)
+- **W-2. "Check or change your facts" is missing after a paid pack.** The free evaluation has it; the Bank dispute pack and FIDReC pack pages do not, so after the bank pack the person found no way to change or update the facts. Fix: the same button on all three.
+- **W-3. The free evaluation has no Word (.docx) download.** The two packs have one. Fix: the same downloads on all three.
+- **W-4. The FIDReC pack page also shows the Bank dispute pack section further down,** which invites generating the bank pack again. Fix: remove it from the FIDReC pack page, so it is not generated again. (The agent checks whether it is a new generation or only a link to the pack already made.)
+- **Noted, step 8:** a technical records file got the screen line "has lines that look like payments. We did not read them as payments …". With the switch off no document is typed as an access record, so this is expected tonight; to be checked again when the switch goes on.
+
+All four fixes need Elena's approval of any new screen wording; W-2 to W-4 align the three result pages to one standard.
