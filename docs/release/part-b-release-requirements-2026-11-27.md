@@ -3017,3 +3017,21 @@ All four fixes need Elena's approval of any new screen wording; W-2 to W-4 align
 - **Changed by Elena:** W-1 (the back button, and the browser's back going to sign-in) moves to a later release: "push return button to another release i dont want to wait. it is not critical". The next release carries the patch, U-27 and W-2 to W-4 only (W-2 to W-4 built on `fix/walkthrough-w1-w4` at `3af4ce2b`).
 - **Elena's aim:** release as soon as possible, then generate the FIDReC pack for her client's case on production, with the client's own documents, to check that the pack is generated correctly. That needs the switch on in production (step 8 of the production runbook), so this release's staging gate and walkthrough run with the switch on.
 - The rules stand: a staging gate of three counted runs, no retry; Elena's walkthrough on staging; Elena's go for each production step.
+
+### 15.19 The type check of the U-27 release (Elena, 14 Dec)
+
+`deno check` (Docker, `denoland/deno:2.1.4`, `--node-modules-dir=none`) at `a8579559`, run by agent 1 and again by
+agent 2 with the same results: `run_fidrec_pack_v1` 0, `run_bank_pack_v1` 0, `bright-function` 0,
+`run_case_decision_v1` 55 (accepted defect 7), `evidence_processed_v2` **27**. Its 24 accepted errors are unchanged;
+the three new ones are in U-27's code (`index.ts` lines 623 and 624, TS2339; the `onAttempt` callback type, TS2322).
+`run_case_extract_v4` has **104** errors, the same 104 lines at `31340f7d` and at `a8579559`. It is not deployed by
+this release: the only change it sees, two new exports in `_shared/model-usage.ts`, is code it does not import.
+
+**Decided (Elena, 14 Dec):**
+- Fix the three new errors only if the fix is type-only and changes no behaviour. Agent 2 confirms that from the diff;
+  all tests must pass, and the ten saved run-3 readings are replayed. Then a new frozen release branch from the fixed
+  commit, and staging and the gate run on it. If they cannot be fixed without a behaviour change, 27 is accepted and
+  staging runs on `a8579559`.
+- **`run_case_extract_v4`'s 104 errors are accepted** as its known count. Follow-up: clear them, or check them, when
+  that function is next changed.
+- Replay baseline at `a8579559` (agent 2): the ten run-3 readings give 10 of 10 the same as saved, verdict pass.
