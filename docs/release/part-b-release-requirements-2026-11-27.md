@@ -2981,7 +2981,7 @@ All four fixes need Elena's approval of any new screen wording; W-2 to W-4 align
 
 ### 15.17 Production release of `31340f7d`, route R2, switch off (13 Dec; record by agent 2, counts and IDs only)
 
-**Decision (Elena, 13 Dec):** "release 31340f7d alone tonight, route R2, switch off; not the combined release. I sign off step 10. Restore point: today's backup plus point-in-time recovery is accepted." Runbook: `docs/release/fidrec-update-production-runbook-2026-12-09.md`. Agent 1 ran every production step, each on Elena's go given at the time in agent 1's session; agent 2 checked each result from the saved files. Step files: `C:\guidebuoy-backups\release-2026-12-13\` (outside the repo). Times are SGT.
+**Decision (Elena, 13 Dec):** "release 31340f7d alone tonight, route R2, switch off; not the combined release. I sign off step 10 (the staging walkthrough). Restore point: today's backup plus point-in-time recovery is accepted." Runbook: `docs/release/fidrec-update-production-runbook-2026-12-09.md`. Agent 1 ran every production step, each on Elena's go given at the time in agent 1's session; agent 2 checked each result from the saved files. Step files: `C:\guidebuoy-backups\release-2026-12-13\` (outside the repo). Times are SGT.
 
 **Result: released.** Production web and worker run merge commit `0b6c61c7422cdfa13e006d5f4bbf99f98afd78bc`; the five functions run `31340f7d`; `FIDREC_UPDATE_SECTIONS_ENABLED` is off everywhere. No purchase was made for this release (Elena, 10 Dec). Step 8 (the switch on) did not run: it waits for the patch (route R2).
 
