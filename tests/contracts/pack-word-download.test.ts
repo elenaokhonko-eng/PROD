@@ -1,6 +1,7 @@
 // Elena, 30 Nov 2026: a Word download for the Bank dispute pack and the FIDReC pack, beside the PDF. Both formats come
 // from the same pack content, so a Word file and a PDF of one pack hold the same sections, the same payment rows and
-// the same total. The free evaluation stays PDF only. Synthetic values only.
+// the same total. W-3 (walkthrough, 13 Dec): the free evaluation has a Word download too (walkthrough-w2-w4.test.ts).
+// Synthetic values only.
 
 import assert from 'node:assert/strict'
 import { existsSync, readFileSync } from 'node:fs'
@@ -125,7 +126,7 @@ for (const pack of packs) {
   })
 }
 
-test('the notice and the button use the approved words, and only the two paid packs offer Word', () => {
+test('the notice and the button use the approved words, on both packs and the free evaluation', () => {
   assert.equal(EDITABLE_COPY_NOTICE, 'This is an editable copy. Its text can be changed after GuideBuoy AI generated it.')
   for (const file of ['components/state-machine/layer2/report-view.tsx', 'components/state-machine/layer3/fidrec-pack-view.tsx']) {
     assert.match(readFileSync(file, 'utf8'), /Download Word/, file)
@@ -134,7 +135,7 @@ test('the notice and the button use the approved words, and only the two paid pa
   assert.ok(existsSync('app/api/cases/[caseId]/fidrec-pack/docx/route.ts'))
   const dashboard = readFileSync('app/(case)/app/case/[id]/dashboard/_components/dashboard-client.tsx', 'utf8')
   assert.match(dashboard, /report_type === 'bank_pack_v1'\s*\?[^:]*bank-pack\/docx/)
-  assert.doesNotMatch(readFileSync('lib/server/facts/free-evaluation-pdf.ts', 'utf8'), /docx/i)
+  assert.match(readFileSync('components/state-machine/layer1/tier0-draft-view.tsx', 'utf8'), /Download Word/)
 })
 
 test('each Word route reads the pack with the same access check as its PDF', () => {

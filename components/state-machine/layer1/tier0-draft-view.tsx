@@ -58,12 +58,20 @@ export function Tier0DraftView({
         </div>
         <div className="flex flex-wrap gap-2">
           {caseId ? (
-            // Finding C5: the same evaluation as a PDF.
-            <Button asChild variant="outline">
-              <a href={`/api/cases/${caseId}/free-evaluation/pdf`} download>
-                <Download className="h-4 w-4" aria-hidden /> Download your free evaluation (PDF)
-              </a>
-            </Button>
+            // Finding C5: the same evaluation as a PDF; W-3 (walkthrough, 13 Dec): and as Word, the buttons named as
+            // on the packs (Elena, 13 Dec).
+            <>
+              <Button asChild variant="outline">
+                <a href={`/api/cases/${caseId}/free-evaluation/pdf`} download>
+                  <Download className="h-4 w-4" aria-hidden /> Download PDF
+                </a>
+              </Button>
+              <Button asChild variant="outline">
+                <a href={`/api/cases/${caseId}/free-evaluation/docx`} download>
+                  <Download className="h-4 w-4" aria-hidden /> Download Word
+                </a>
+              </Button>
+            </>
           ) : null}
           {factsHref ? (
             <Button asChild variant="outline">
