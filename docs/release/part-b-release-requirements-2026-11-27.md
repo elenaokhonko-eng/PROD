@@ -3097,3 +3097,24 @@ Until the fix, a FIDReC pack made with the switch on from a case holding DBS ale
 - **The production switch stays on after the client's pack (Elena, 14 Dec, 13:34):** "i will keep it on - no new customers or too many visitors yet to worry too much". The reviewer had recommended turning it off again until the fix. Agent 1 watches each sale as from 13 Dec; a FIDReC pack sold before the fix for a case holding alert screenshots is reported to Elena by case ID.
 - **Cause of the step 6 defect, as agent 1 read it on both cases (14 Dec, read only; not yet checked by agent 2):** the alert events were written in every fact run, and neither case holds an alert-events fact afterwards. That fits the "context" label set in `alerts/facts.ts` keeping them out of the facts, and rules out another document's account being chosen. Left open by agent 2 when the fix stopped: inside reconcile, dropping the label would merge the alert events into the institution's own record without a question to the person, and add no device question; the other readers of those events (the bank pack, the free evaluation, the decision function, the facts screen) are not yet checked. The fix starts from these points.
 - **Step 13 failed (Elena, 14 Dec, 14:06; case `987c0093`, userB).** Story with no payment date, naming only the discovery date, 5 October 2026. Both payments print dated 5 Oct 2026, so Fix A's line does not print. Elena had uploaded the made-up bank and card statements and removed them, because the FIDReC pack's checklist asks for a statement; she then put other files in those slots. The removed statements cannot be the source of the date: they date their payments 2 and 3 October, for other amounts. The story-date reading appears to take the discovery date as a payment date. Parked with the other items for the next patch. Also noted: the FIDReC checklist asking for a statement means a story-only FIDReC case (the one Fix A is for) needs other files in that slot.
+
+### 15.22 Walkthrough of `d35fbbcb` signed off with accepted defects; the fix list for the next patch (Elena, 14 Dec, 14:20)
+
+**Result:** 13 of 18 steps passed, 3 failed (6, 12, 13), 0 blocked, 2 not run (17, switch-off, not needed since the switch stays on; 18). Cases by ID only: `37b9922e`, `4ebcc6b5`, `a29a6bb5`, `987c0093`. Elena accepts the failures for this release and signs the walkthrough off; production follows the runbook, with her go at each step, the switch on at step 8 and kept on.
+
+**Fix list for the next patch release, in the reviewer's order of harm:**
+
+| # | Defect | Found | Effect on a customer |
+|---|---|---|---|
+| P-1 | U-27: the timed alert events from screenshots do not reach the pack ("context" label, agent 1's reading); the pack prints the count-only line for the untimed alerts alone and no cut-off line | Step 6, `4ebcc6b5`, `a29a6bb5` | The FIDReC pack states the alerts carry no time when they do, and that the records do not show a token activated |
+| P-2 | A discovery date is taken as the payment date when the story gives none (v3.1 story-date line) | Step 12, 13, `987c0093` | Payments dated the day the scam was found; Fix A's line never prints |
+| P-3 | W-5: the upload panel drops a file added while another upload is running, with no message | Step 1, `37b9922e` | A statement can vanish unseen; the case then has no payments |
+| P-4 | The alerts file gets the notice "has lines that look like payments. We did not read them as payments because it does not look like a bank or card statement…" | Step 2 | A customer is told to upload the alerts as a statement |
+| P-5 | The FIDReC pack's checklist demands a statement, so a story-only case (the one Fix A is for) needs other files in that slot | Step 13, `987c0093` | Customers without statements cannot reach the pack honestly |
+| P-6 | The Complainant's points name "the sequence section", a heading never printed. Approved wording (Elena, 14 Dec): "the Chronology" and "What each framework says about customer fault" | Step 5 | A dangling reference in every FIDReC pack |
+| P-7 | The gate never uploads an alerts file through the real provider | Agent 1 | P-1 was not caught before the walkthrough |
+| P-8 | W-1: no in-app back from the upload screen; the browser's back goes to sign-in | 13 Dec | |
+| P-9 | Two downloads of one free evaluation carry differently worded summaries | 14 Dec, `37b9922e` | The person's copies differ |
+| P-10 | The made-up statement and alerts file disagree on payee, method and time | Agent 2 | Test data only |
+
+**Until the fix, for the client's case (Elena's own steps):** upload one file at a time and wait for each to be ready; do not upload the alert screenshots to the case (they go in Elena's own alerts addendum); check every payment date on the confirm screen against the statements; in the Word file, change "the sequence section" to "the Chronology". The records comparison and the alerts table are Elena's own addenda, outside the platform.
