@@ -3068,3 +3068,12 @@ locked. Step files: `C:\guidebuoy-backups\release-2026-12-14-staging\` (outside 
 **Result: the gate passed, three counted runs in three of six attempts.** Staging is ready for Elena's walkthrough
 (`u27-w24-staging-walkthrough-2026-12-14.md`). The 0 px window appeared this time on the free evaluation page, which
 W-3 changed; it was seen on this test before W-3 (8 Dec) and passed in attempts 1 and 3, so noted only (L-33, L-34).
+
+### 15.21 Walkthrough of `d35fbbcb`, switch on: stopped at step 2, then restarted (Elena, 14 Dec; reviewer's record)
+
+- **What Elena saw (11:54):** staging case `37b9922e` (userA). After uploading the made-up statement and the made-up alerts file, the facts listed no payments and the free evaluation said "No document supports a confirmed fact yet".
+- **Agent 1's finding (read only, staging):** only the alerts file reached the server (`d45d3c03`, read as payment alert screenshots, no error). The statement left no stored file, no record and no processing job. The fact run completed and set the alerts file aside with reason `no_year`, as built: no statement in the case gives the year. No model call failed.
+- **W-5 (new defect, existing code, not brought in by this release).** `components/state-machine/layer1/evidence-upload-panel.tsx`, `handleFiles`: `if (!fileList || isUploading) return`. A file added while another upload is running is dropped with no message and no log. The reviewer read the line at `d35fbbcb`; the upload code is unchanged since `31340f7d`, so production behaves the same today. Candidate cause of the missing statement; to be confirmed by how Elena added the files. Fix and its release: Elena to decide. Any message shown needs her approval.
+- **Gate gap (agent 1):** the gate uploads real files through `evidence_processed_v2` with the real provider (40 documents in the three runs), but never an alerts file. The walkthrough is so far the only end-to-end test of U-27 with the real provider. To add to the gate.
+- **Also found by the reviewer, from the files Elena downloaded:** two PDF downloads of that case's free evaluation carry differently worded summaries, and the Word file matches only the first (agent 2 to find out whether a download rewrites the summary); the made-up statement and the made-up alerts disagree on payee, method and time for the same two amounts (agent 2 to correct the files).
+- **Walkthrough:** restarts on a new case, one file at a time, each waited for until ready. Production stays on hold.
