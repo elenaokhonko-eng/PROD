@@ -3000,6 +3000,13 @@ All four fixes need Elena's approval of any new screen wording; W-2 to W-4 align
 | 10 | 23:48 to 23:58 | IndexNow for `/faq` and `/pricing` only: hash checked, repeat dry run listing the same two pages, sent once at 23:58:18, HTTP 200. |
 
 **Differences from the runbook, each reported to Elena at the time:**
+- **Step 2, the run the merge started on `main`:** run 49115472286 (push to `main` at `0b6c61c7`, 21:28 to 21:37) failed
+  at one step only: "Verify authenticated preview release SHA" in the job "Playwright preview handshakes" ("Deployed
+  preview commit SHA does not match HARBOR_RELEASE_SHA"). That step checks that staging serves the commit under test;
+  staging then ran `31340f7d`, whose tree is the same as `0b6c61c7`'s (`7f94e490`), so no code differed. The other six
+  jobs passed. The preview tests after that step and the job "Playwright authenticated and provider-delivered" depend
+  on it and were skipped, not failed. The release's gate was run on `31340f7d` on staging (10 Dec, three counted runs).
+  (Added 14 Dec on Elena's request; checked by agent 2 from the run's jobs and log.)
 - **Step 6 `deno check`:** two attempts ran no check (the container was given `check` without `deno`, then a read-only mount where Deno could not write its lock file; `31340f7d` holds no `deno.lock`). The third, on a writable scratch checkout, is the check counted.
 - **Step 9c, Render:** the Render API key is refused (403) on env-vars, so the switch on Render rests on Elena's dashboard reading. Agent 1's check script printed "unset" on the 403; fixed (Elena, 13 Dec) to print "NOT READ" on any refused or failed read (`C:\guidebuoy-backups\ops\render-switch-check.cjs`, outside the repo).
 - **Step 10, IndexNow:** the release's `scripts/indexnow-submit.ts --from af196a3 --to 0b6c61c7` lists 25 pages, because it counts any change under `lib/` or `components/` as touching every public page. Only `/faq` and `/pricing` changed wording. A one-off script using the release's own `submission()` and `indexNowKey()` lists those two (sha256 `46503d0d…69c1`, kept with the step files). Sent on Elena's go: HTTP 200.
