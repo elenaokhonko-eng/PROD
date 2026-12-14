@@ -126,6 +126,17 @@ export const syntheticNarrative =
   'bank app. The next day I realised it was a scam and reported it to the bank and the police. The bank refused to ' +
   'refund me, saying I authorised the payment. I want the bank to refund the S$2,400.'
 
+// The patch's story-only gate case (Elena, 11 Dec, decision 6): the date is in an earlier sentence than the payment, as
+// in staging step 7.1, where the update's prompt (v4) dropped it. Synthetic.
+export const storyOnlyNarrative =
+  'On 3 October 2026 I received an SMS that appeared to come from Synthetic Bank saying my account was suspended. I ' +
+  'clicked the link and entered my login details and OTP. Minutes later S$2,400 was transferred out of my savings ' +
+  'account. I reported it to the bank that evening and to the police the next day. The bank refused to refund me, ' +
+  'saying I gave away my OTP. I want the bank to refund the S$2,400.'
+
+// With the story-only case, no typed answer gives the payment a date: the story's earlier sentence is the only one.
+export const storyOnlyAnswers: Record<string, string> = { financial_impact: 'I lost S$2,400 in one transfer.' }
+
 export const intakeAnswers: Record<string, string> = {
   institution_name: 'Synthetic Bank',
   account_details: 'Savings account ending 0000 (synthetic)',
@@ -135,9 +146,9 @@ export const intakeAnswers: Record<string, string> = {
 }
 
 // "What happened" repeats the story told at onboarding, so the only deliberate conflict is "previous contact: No".
-export async function fillIntake(page: Page, narrative: string) {
+export async function fillIntake(page: Page, narrative: string, answers: Record<string, string> = {}) {
   await expect(page.getByText('Tell us about your complaint')).toBeVisible({ timeout: 120_000 })
-  for (const [key, value] of Object.entries({ ...intakeAnswers, incident_summary: narrative })) {
+  for (const [key, value] of Object.entries({ ...intakeAnswers, ...answers, incident_summary: narrative })) {
     await page.locator(`#intake-${key}`).fill(value)
   }
   await page.locator('#intake-previous_contact-No').check()

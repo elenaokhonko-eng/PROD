@@ -24,6 +24,7 @@ import type { FactCandidate } from "./reconcile.ts";
 import { type EvidenceItem, isEvidenceItem } from "../evidence-minimums.ts";
 import { issuerInHeading, normaliseInstitution } from "./institutions.ts";
 import { normaliseDate, normaliseMoney, normaliseYesNo } from "./normalise.ts";
+import { storySentenceWithAmount } from "./story-amount.ts";
 import { DATE_PATTERN } from "./validate-output.ts";
 import {
   ACCESS_EVENT_KINDS,
@@ -375,6 +376,8 @@ export function buildFactExtractionPrompt(sourceType: SourceType, sourceText: st
     "- Every value needs \"quote\": the exact words from the source (at most 25 words) that state it.",
     "- If the source does not clearly state a fact, set it to null (or an empty list). Never guess.",
     "- Dates as YYYY-MM-DD; amounts as numbers without currency symbols; enum fields use only the listed values.",
+    "- A card payment's date: use the date the card was charged, not the posting date.",
+    "- A payment's date: where the payment's own sentence gives no date, use the date an earlier sentence gives for these events.",
     "- instrument: sg_card for a credit, debit or charge card issued in Singapore; account_transfer for bank transfers",
     "  (including PayNow/FAST); ewallet for payments from an e-wallet such as GrabPay or PayLah!.",
     "- credentials: entered_on_fake_site_or_app when details were typed into a fake website or app; given_directly when",
@@ -508,8 +511,9 @@ export function parseFactExtraction(
   const transactionQuotes: string[] = [];
   for (const item of list(out.transactions)) {
     const t = item as Record<string, unknown>;
-    const quote = quoted(sourceText, t);
     const amount = normaliseMoney(typeof t.amount === "number" ? t.amount : String(t.amount ?? ""), typeof t.currency === "string" ? t.currency.toUpperCase() : "SGD");
+    // Fix (a) (Elena, 12 Dec): in the story, a reworded quote is kept by the sentence that holds the payment's amount.
+    const quote = quoted(sourceText, t) ?? (source.sourceType === "story" && amount ? storySentenceWithAmount(sourceText, amount.amount) : null);
     if (!quote || !amount || amount.amount <= 0) continue;
     // A total of several payments is the amount lost, never a payment (Part B walk-through, 25 Nov, PB-26: "three card
     // payments totalling S$2,549" in a police report replaced the statement's three payments).

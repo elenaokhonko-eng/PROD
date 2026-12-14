@@ -120,9 +120,9 @@ test("(a) switch off: none of the update's facts reaches a paid stage, so the pa
   }
 })
 
-test("(a) switch off: fact extraction stays on main's fact-extract-v3, so no case is re-extracted and no document is read as a record", () => {
+test("(a) switch off: fact extraction stays on main's prompt, labelled fact-extract-v3.1 since the card line (Elena, 11 Dec), and no document is read as a record", () => {
   const off = factExtraction({})
-  assert.equal(off.version, 'fact-extract-v3')
+  assert.equal(off.version, 'fact-extract-v3.1')
   assert.equal(off.version, extractionV3.FACT_EXTRACTION_PROMPT_VERSION)
   const prompt = off.buildPrompt('document', 'Synthetic document text.')
   assert.equal(prompt, extractionV3.buildFactExtractionPrompt('document', 'Synthetic document text.'))

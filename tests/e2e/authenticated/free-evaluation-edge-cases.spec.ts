@@ -273,6 +273,7 @@ async function expectCrossUserDenied(browser: Browser, caseId: string) {
       ['POST finding', () => context.request.post(`/api/cases/${caseId}/facts/findings/${unknown}`, { data: { resolution: { kind: 'not_sure' } } })],
       ['POST tier0', () => context.request.post('/api/edge/tier0', { data: { case_id: caseId, fact_snapshot_id: unknown } })],
       ['GET free-evaluation pdf', () => context.request.get(`/api/cases/${caseId}/free-evaluation/pdf`)],
+      ['GET free-evaluation docx', () => context.request.get(`/api/cases/${caseId}/free-evaluation/docx`)],
       ['GET recommendation', () => context.request.get(`/api/cases/${caseId}/recommendation`)],
       ['GET details', () => context.request.get(`/api/cases/${caseId}/details`)],
       ['GET capabilities', () => context.request.get(`/api/cases/${caseId}/capabilities`)],

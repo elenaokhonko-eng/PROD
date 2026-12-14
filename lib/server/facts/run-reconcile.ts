@@ -31,11 +31,16 @@ const log = logger.withContext({ module: "facts-reconcile" })
 
 import { DISPUTED_PAYMENTS_KEY, METHOD_ANSWER_KEY, type MethodAnswers, methodAnswers, rowCandidate, textWithoutRows, tickedPayments, withMethods, withTickedPayments } from "./statement-payments"
 import type { RowPayment } from "../../../supabase/functions/_shared/statement-rows"
+import { ALERT_FILE_MARKER, alertFileCandidates, statementPayments } from "../../../supabase/functions/_shared/facts/alerts/facts"
+import { isDbsAlertFile, readAlertFile } from "../../../supabase/functions/_shared/facts/alerts/file"
+import type { PageReading } from "../../../supabase/functions/_shared/facts/alerts/types"
+import { completeRecordOnly, RECORD_UNREAD_MARKER } from "./record-lines"
 import { completeAlertsOnly, documentTypeFromParts, inBatches, limitLines, mergeDocumentParts, paymentRows, PaymentsMissingError, readDocumentParts } from "./document-parts"
 
 // The extraction prompt follows the FIDReC update's switch (FIDREC_UPDATE_SECTIONS_ENABLED, the setting the pack functions
-// read; Elena, 24 Nov 2026). Off: exactly main's fact-extract-v3, so no case is re-extracted and no document is read as a
-// technical record. On: fact-extract-v4, and every case is extracted once more on its next read (model cost).
+// read; Elena, 24 Nov 2026). Off: main's fact-extract-v3 plus the card line, labelled v3.1 (Elena, 11 Dec), so every case is
+// read once more after the patch; no document is read as a technical record. On: fact-extract-v4, and every case is
+// extracted once more on its next read (model cost).
 export function factExtraction(env: Record<string, string | undefined> = process.env) {
   return fidrecUpdateSectionsEnabled((name) => env[name])
     ? { version: FACT_EXTRACTION_PROMPT_VERSION_V4, buildPrompt: buildFactExtractionPromptV4, parse: parseFactExtractionV4, documentTypeOf: documentTypeOfV4 }
@@ -105,6 +110,8 @@ interface Source {
   sourceRef: Record<string, unknown>
   // Payment rows ordinary code read from the file's own columns, when it could.
   rows?: RowPayment[]
+  /** U-27: an alerts file's page-by-page copy, made by the upload check; read by code, never sent to the model. */
+  alertPages?: PageReading[]
   /** What the upload check read the document as (case_documents.verified_document_type). */
   evidenceType?: string | null
 }
@@ -165,6 +172,7 @@ async function loadSources(service: SupabaseClient, caseId: string) {
   if (contents.error) throw new FactsUnavailableError("Failed to load document text")
   const contentText = new Map((contents.data ?? []).map((c) => [c.id as string, (c.text_content as string | null) ?? ""]))
   const contentRows = new Map((contents.data ?? []).map((c) => [c.id as string, (c.content_json as { statement_rows?: RowPayment[] } | null)?.statement_rows]))
+  const contentAlerts = new Map((contents.data ?? []).map((c) => [c.id as string, (c.content_json as { alert_transcription?: PageReading[] } | null)?.alert_transcription]))
 
   const answers: AnswerRow[] = (responses.data ?? []).map((r) => ({
     questionKey: r.question_key as string,
@@ -205,11 +213,14 @@ async function loadSources(service: SupabaseClient, caseId: string) {
     const complainantItem = isEvidenceItem(doc.complainant_item) ? doc.complainant_item : null
     const sourceKey = `${parsed ? `document:content:${contentId}` : `document:${extraction!.id}`}${complainantItem ? `:marked:${complainantItem}` : ""}`
     const rows = parsed && contentId ? contentRows.get(contentId) : null
+    const alertPages = parsed && contentId ? contentAlerts.get(contentId) : null
+    const dbsAlerts = Array.isArray(alertPages) && alertPages.length > 0 && doc.verified_document_type === "PAYMENT_ALERT_SCREENSHOTS" && isDbsAlertFile(alertPages)
     sources.push({
       sourceKey,
       sourceType: "document",
       text,
       ...(rows?.length ? { rows } : {}),
+      ...(dbsAlerts ? { alertPages: alertPages! } : {}),
       evidenceType: (doc.verified_document_type as string | null) ?? null,
       sourceRef: {
         sourceKey,
@@ -415,6 +426,9 @@ export async function ensureReconciled(
     }))
 
     const extracted = await inBatches(sources, MODEL_CONCURRENCY, async (source) => {
+      // U-27: read after the others, by code, once the statements' dates are known. Never reused: a statement added
+      // later can give the year.
+      if (source.alertPages) return []
       const cached = reusable.get(source.sourceKey)
       if (cached) return cached
       const keys = new Map<string, string>()
@@ -462,14 +476,20 @@ export async function ensureReconciled(
       const kind = alerts ? "payment_alerts" : documentTypeFromParts(answers.map((a) => a?.document_type), source.text)
       const merged = mergeDocumentParts(answers.map((raw, i) =>
         extraction.parse({ ...raw, document_type: kind }, parts[i], { sourceType: source.sourceType, sourceRef: source.sourceRef })))
-      const parsed = completeAlertsOnly(merged, kind, source.text)
+      // L-56: the institution's record is used whole or not at all, and a record not read in full is marked for the pack.
+      const record = completeRecordOnly(completeAlertsOnly(merged, kind, source.text), kind, source.text)
+      const parsed = record.candidates
+      const unread = record.unread ? [{ factKey: RECORD_UNREAD_MARKER, value: {}, sourceType: source.sourceType, sourceRef: { ...source.sourceRef, documentType: kind } } as unknown as FactCandidate] : []
       // A source with no facts records a marker so it is not sent to the model again.
       // With the kind the document was read as, so that a file with payment lines can still be named to the person.
       const read_as = source.sourceType === "document" ? { documentType: extraction.documentTypeOf(kind, source.text) } : {}
-      return parsed.length ? parsed : [{ factKey: SCANNED_MARKER, value: {}, sourceType: source.sourceType, sourceRef: { ...source.sourceRef, ...read_as } } as unknown as FactCandidate]
+      return [...(parsed.length ? parsed : [{ factKey: SCANNED_MARKER, value: {}, sourceType: source.sourceType, sourceRef: { ...source.sourceRef, ...read_as } } as unknown as FactCandidate]), ...unread]
     })
-    const stored = [...answerFacts, ...extracted.flat()]
-    const candidates = stored.filter((c) => (c.factKey as string) !== SCANNED_MARKER)
+    const payments = statementPayments(extracted.flat())
+    const alertFacts = sources.filter((s) => s.alertPages).flatMap((s) =>
+      alertFileCandidates(readAlertFile({ institution: "dbs", pages: s.alertPages!, statementPayments: payments }), s.sourceRef) as unknown as FactCandidate[])
+    const stored = [...answerFacts, ...extracted.flat(), ...alertFacts]
+    const candidates = stored.filter((c) => (c.factKey as string) !== SCANNED_MARKER && (c.factKey as string) !== RECORD_UNREAD_MARKER && (c.factKey as string) !== ALERT_FILE_MARKER)
 
     if (stored.length) {
       const { error } = await service.from("case_fact_candidates").insert(

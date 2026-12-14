@@ -56,6 +56,8 @@ import { createDbClauseProvider, createDbTermRequestSource } from "../_shared/fa
 import { verdictFailures } from "../_shared/facts/update/model-guard.ts";
 import { ipLocationFromRow } from "../_shared/facts/update/section-input.ts";
 import { fidrecUpdateSectionsEnabled } from "../_shared/facts/update/switch.ts";
+import { institutionRecordUnreadFrom, RECORD_UNREAD_MARKER } from "../_shared/facts/update/record-unread.ts";
+import { ALERT_FILE_MARKER, paymentAlertsWithoutTimeFrom } from "../_shared/facts/alerts/facts.ts";
 import { ipsInAccessEvents, lookupIpLocations } from "../_shared/ip-location/lookup.ts";
 import { DBIP_LITE } from "../_shared/ip-location/providers.ts";
 import { rangeRecordFromRow } from "../_shared/ip-location/sql-database.ts";
@@ -119,7 +121,7 @@ Deno.serve(async (req) => {
     if (!fact_snapshot_id) return json({ ok: false, reason: "facts_unconfirmed", error: "Confirm your facts first" }, 409);
     const { data: snapshot, error: snapshotErr } = await supabase
       .from("case_fact_snapshots")
-      .select("id, facts")
+      .select("id, facts, run_id")
       .eq("case_id", case_id)
       .eq("stage", "fidrec")
       .order("created_at", { ascending: false })
@@ -255,6 +257,20 @@ Deno.serve(async (req) => {
     // failure stops the pack rather than leaving a section out: one pack per case.
     let update: FidrecUpdate | null = null;
     if (UPDATE_SECTIONS) {
+      // L-56: a ready document whose reading, in the run behind the confirmed facts, marked the institution's record as
+      // not read in full.
+      const runId = (snapshot as { run_id?: string | null }).run_id ?? null;
+      const { data: unreadRows, error: unreadErr } = runId
+        ? await supabase.from("case_fact_candidates").select("source_ref").eq("run_id", runId).eq("fact_key", RECORD_UNREAD_MARKER)
+        : { data: [], error: null };
+      if (unreadErr) return json({ ok: false, error: "facts_unavailable", code: unreadErr.code ?? null }, 500);
+      const institutionRecordUnread = institutionRecordUnreadFrom(unreadRows ?? [], caseDocuments.map((d) => d.id));
+      // U-27.7: the alerts file's counts, from the same run: payment alerts with no time of their own, for E-1.
+      const { data: alertRows, error: alertErr } = runId
+        ? await supabase.from("case_fact_candidates").select("value, source_ref").eq("run_id", runId).eq("fact_key", ALERT_FILE_MARKER)
+        : { data: [], error: null };
+      if (alertErr) return json({ ok: false, error: "facts_unavailable", code: alertErr.code ?? null }, 500);
+      const paymentAlertsWithoutTime = paymentAlertsWithoutTimeFrom(alertRows ?? [], caseDocuments.map((d) => d.id));
       try {
         update = await buildFidrecUpdate({
           facts,
@@ -264,6 +280,8 @@ Deno.serve(async (req) => {
           documents: evidenceIndex.map((e) => ({ id: e.id, text: caseDocuments.find((d) => d.id === e.documentId)?.text ?? null })),
           policeReplyEvidenceIds: policeReplyIds,
           alertFileUploaded: caseDocuments.some((d) => d.evidenceType === PAYMENT_ALERTS_EVIDENCE_TYPE),
+          institutionRecordUnread,
+          paymentAlertsWithoutTime,
           institutionCode: await institutionCode(supabase, facts),
           ipLocations: await caseIpLocations(supabase, case_id, facts),
           provider: createDbClauseProvider(async (fn, args) => await supabase.rpc(fn, args)),

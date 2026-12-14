@@ -73,6 +73,8 @@ export interface ReportRow {
   report_type: string
   source_decision_run_id: string | null
   inputs_hash: string | null
+  /** The confirmed facts the pack was made from (W-2, 13 Dec: the date shown under "Check or change your facts"). */
+  fact_snapshot_id?: string | null
 }
 
 /** Payload for `POST /api/edge/report`. The `simulation_key` is injected

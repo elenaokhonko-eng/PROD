@@ -11,10 +11,13 @@ import {
   fillIntake,
   payWithTestCard,
   startFreshCase,
+  storyOnlyAnswers,
+  storyOnlyNarrative,
   syntheticNarrative,
 } from '../helpers/fresh-account'
 import { PAID_STAGES_DEFERRED, paidStagesEnabled } from '../helpers/paid-stages'
 import { answerTimeline, FINAL_REPLY_TEN_DAYS_AGO } from '../helpers/fidrec-timeline'
+import { SYNTHETIC_PAYMENT_DATE } from '../helpers/synthetic-dates'
 
 // Stage 2 (Elena, 20 Nov 2026): each pack works on its own and after the free evaluation. Fresh accounts, Stripe test
 // mode, synthetic content only; each Clerk test user is deleted afterwards.
@@ -62,14 +65,14 @@ test.describe('paid pack journeys', () => {
 
   // After payment: back in My cases, then "Add a new case" (for FIDReC the questionnaire first), the story, the same
   // questions as the free evaluation (28 Nov), and the pack's documents.
-  async function addStoryAfterPaying(page: Page, caseId: string, pack: 'bank' | 'fidrec') {
+  async function addStoryAfterPaying(page: Page, caseId: string, pack: 'bank' | 'fidrec', story = syntheticNarrative, answers: Record<string, string> = {}) {
     await page.getByRole('link', { name: 'Add a new case' }).first().click()
     if (pack === 'fidrec') await answerTimeline(page, FINAL_REPLY_TEN_DAYS_AGO)
-    await page.locator('#story').fill(syntheticNarrative)
+    await page.locator('#story').fill(story)
     await page.getByRole('button', { name: 'Submit the story' }).click()
     await page.waitForURL(new RegExp(`/app/case/${caseId}/dashboard$`), { timeout: 120_000 })
     await answerJourney(page, { afterTimeline: pack === 'fidrec' })
-    await fillIntake(page, syntheticNarrative)
+    await fillIntake(page, story, answers)
     await expect(page.locator(`[data-pack-evidence="${pack}"]`)).toBeVisible({ timeout: 120_000 })
   }
 
@@ -181,6 +184,43 @@ Button at the failure: ${JSON.stringify(where)}`)
       await expect(page.getByText('Points for the institution', { exact: true })).toBeVisible({ timeout: 5 * 60_000 })
       const { data: purchases } = await supabase.from('case_purchases').select('product_code').eq('case_id', caseId)
       expect(purchases, 'no bank pack was needed').toEqual([{ product_code: 'escalation_pack' }])
+    } finally {
+      await deleteClerkUser(clerkUserId)
+    }
+  })
+  // The patch's story-only gate test (Elena, 11 Dec, decision 6; staging step 7.1). The payment's date is only in an
+  // earlier sentence of the story, no typed answer dates it, and the statement's rows are not ticked: the payment's date
+  // comes from the story alone. With the switch on, the update's rules are then read on that date, so no rule is read
+  // without one; with it off, the pack has no update and only the date is checked.
+  test('a story-only FIDReC pack: the story dates the payment, and no rule is read without a date', async ({ page }) => {
+    const supabase = createServiceClientFromEnvironment()
+    const { clerkUserId, email, profileId } = await createLinkedAccount(page, supabase)
+    try {
+      await page.goto('/app/pack/fidrec')
+      const buy = await fidrecBuyButton(page)
+      const caseId = await waitingCaseId(supabase, profileId)
+      await buy.click()
+      await payAndReturn(page, email, caseId, 'escalation_pack', 188, 'my cases')
+      await addStoryAfterPaying(page, caseId, 'fidrec', storyOnlyNarrative, storyOnlyAnswers)
+      await addPackEvidence(page, 'fidrec')
+      await confirmFactsInDashboard(page, caseId, 'fidrec')
+      await expect(page.getByText('Points for the institution', { exact: true })).toBeVisible({ timeout: 5 * 60_000 })
+
+      const { data: snapshots } = await supabase.from('case_fact_snapshots').select('facts').eq('case_id', caseId).eq('stage', 'fidrec').order('created_at', { ascending: false }).limit(1)
+      const payments = ((snapshots?.[0]?.facts as { transactions?: { value?: Array<{ date: string | null }> } } | undefined)?.transactions?.value ?? [])
+      expect(payments.length, "the story's payment is among the confirmed facts").toBeGreaterThan(0)
+      expect(payments.map((p) => p.date?.slice(0, 10) ?? null), 'each payment dated from the story').toEqual(payments.map(() => SYNTHETIC_PAYMENT_DATE))
+
+      const { data: reports } = await supabase.from('reports').select('report_json').eq('case_id', caseId).eq('report_type', 'fidrec_pack_v1')
+      expect(reports, 'one FIDReC pack').toHaveLength(1)
+      const pack = reports![0].report_json as { update_sections?: unknown[]; update_flags?: Array<{ code: string; key: string; onDate: string | null }>; rules_date_line?: string }
+      if (pack.update_sections) {
+        const undated = (pack.update_flags ?? []).filter((f) => !f.onDate)
+        expect(undated, 'no rule read without a date').toEqual([])
+        expect(pack.rules_date_line, 'the payment is dated, so the rules are not read on the discovery date').toBeUndefined()
+      } else {
+        expect(pack.update_flags, 'switch off: no update').toBeUndefined()
+      }
     } finally {
       await deleteClerkUser(clerkUserId)
     }

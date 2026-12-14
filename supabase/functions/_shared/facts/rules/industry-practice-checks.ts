@@ -36,6 +36,7 @@ import {
   type WalletProvisioningAuthentication,
   type WalletProvisioningPractice,
 } from "../update/contract.ts";
+import { rulesDate } from "../update/rules-date.ts";
 import { formatDate, formatDateTime as formatTime, formatGap } from "../update/section-writer.ts";
 import { eventWords } from "./duty-time-checks.ts";
 import {
@@ -275,7 +276,7 @@ export function createIndustryPracticeChecks(options: IndustryPracticeCheckOptio
     if (!input.payments.length) return w.result();
     const access = factValue(input.facts, "access_events");
     const cards = factValue(input.facts, "card_auth_events");
-    const firstDate = earliestDate(input.payments.map((p) => p.date));
+    const firstDate = rulesDate(input, input.payments.map((p) => p.date));
 
     /** Only a measure in force on the event's date prints; a check with no key yet records that it is waiting. */
     const inForce = async (name: keyof IndustryPracticeClauseKeys, onDate: IsoDate | null): Promise<string | null> => {
@@ -442,7 +443,7 @@ export function createIndustryPracticeChecks(options: IndustryPracticeCheckOptio
 
     // Part D: pointers.
     w.text(WALLET_DEFINITIONS_POINTER);
-    await w.statementOn(BRIDGE_STATEMENT_KEYS.cardLossSharing, earliestDate(card.map((p) => p.date)), cardEv);
+    await w.statementOn(BRIDGE_STATEMENT_KEYS.cardLossSharing, rulesDate(input, card.map((p) => p.date)), cardEv);
     return w.result();
   };
 }
