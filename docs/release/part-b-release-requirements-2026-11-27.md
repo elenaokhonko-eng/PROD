@@ -3085,3 +3085,11 @@ W-3 changed; it was seen on this test before W-3 (8 Dec) and passed in attempts 
 - In both packs the record section holds no row from the screenshots, and the chronology says the records do not show a digital token activated, though the screenshots show token, limit, payee and wallet messages with times.
 - **Reviewer's note, from the code at `d35fbbcb`, not confirmed:** the count of 1 comes from the alerts file marker (`payment_alerts_no_time`), so the file was read and used; the timed events (`access_events` from `payment_alerts`, `fromAlerts`) did not reach the pack's input, or the staging transcription held no message time. Agent 1 to establish from the case's records, read only.
 - The sentence printed is untrue for this file. Steps 5, 7, 8 and 11 passed on both cases. **Production stays on hold** until the cause is known and Elena decides.
+
+**Accepted for this release by Elena (14 Dec, 13:24):** "we will have to accept this bug in PROD. and record the fixing for the next patch release". The release of `d35fbbcb` goes ahead once she finishes the walkthrough. Parked for the next patch release, none built into this one:
+- **U-27 defect (step 6):** the timed alert events from screenshots do not reach the pack; the pack prints the count-only sentence for the untimed alerts alone, and no cut-off line. Cause not yet settled between the "context" label and another document's account being chosen (agents 1 and 2).
+- **W-5:** the upload panel drops a file added during another upload.
+- **The Complainant's points name "the sequence section"**, a heading that is never printed. Approved wording for the fix (Elena, 14 Dec): the points refer to "the Chronology" and "What each framework says about customer fault".
+- **The gate** gets a test that uploads an alerts file with a statement through the real provider.
+- W-1 as before.
+Until the fix, a FIDReC pack made with the switch on from a case holding DBS alert screenshots can state that the alerts carry no time when they do. Elena prepares the alert times for her client's case herself, outside the platform, as an addendum, together with the records comparison (15.15).
