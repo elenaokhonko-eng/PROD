@@ -3093,3 +3093,4 @@ W-3 changed; it was seen on this test before W-3 (8 Dec) and passed in attempts 
 - **The gate** gets a test that uploads an alerts file with a statement through the real provider.
 - W-1 as before.
 Until the fix, a FIDReC pack made with the switch on from a case holding DBS alert screenshots can state that the alerts carry no time when they do. Elena prepares the alert times for her client's case herself, outside the platform, as an addendum, together with the records comparison (15.15).
+- **The production switch stays on after the client's pack (Elena, 14 Dec, 13:34):** "i will keep it on - no new customers or too many visitors yet to worry too much". The reviewer had recommended turning it off again until the fix. Agent 1 watches each sale as from 13 Dec; a FIDReC pack sold before the fix for a case holding alert screenshots is reported to Elena by case ID.
