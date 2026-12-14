@@ -3147,3 +3147,25 @@ Until the fix, a FIDReC pack made with the switch on from a case holding DBS ale
 - **Render values:** the Render API key is refused (403) on env-vars, so the switch on Render rests on Elena's dashboard reading, as on 13 Dec.
 
 **After the release:** agent 1's daily read-only alerts check runs under Elena's standing go (14 Dec) until the fix release is live, from 15:14:21 on: sales since the last check and, for each FIDReC pack sold, whether its case holds alert screenshots; case IDs and counts only, reported the same day only when there is such a case. The defects accepted in 15.22 (P-1 to P-10) are live with this release and go to the next patch.
+
+### 15.24 First FIDReC pack made on production with the switch on: defects seen (reviewer, 14 Dec; no case content)
+
+Production case `581d74e9`. The reviewer read the pack Elena downloaded. Nothing of the case is recorded here: no names, amounts, dates, references or quotations. Counts only. These add to the fix list in 15.22.
+
+| # | Defect | Effect |
+|---|---|---|
+| P-11 | The duties section prints one alert-threshold entry per payment and per framework: 268 entries for 136 payments, each quoting the whole paragraph. About 110 of the pack's 131 pages are this one entry repeated | The pack is unreadable as filed. One entry per framework should cover a run of payments ("payments 1 to n") |
+| P-12 | The institution's login record prints with no date or time on any row, though the record gives one for every row | The sequence is lost. To check: the record's year differs from the year of the statements |
+| P-13 | The alerts file gave E-2 ("could not be read in full") on a file of 29 screenshots, out of order, with messages cut at page edges | One page or message refused loses the whole file (all-or-nothing, 15.13) |
+| P-14 | Two loss totals print: the person's typed loss and the sum of the ticked payments, which differ | The summary and the remedy disagree |
+| P-15 | A statement's printed warning of a late-payment charge was read as a charge made, and added to the remedy | A wrong remedy total |
+| P-16 | "The records do not show that the Complainant asked the institution to dispute these payments" prints beside the institution's own reply to that request | The pack contradicts its own evidence |
+| P-17 | A quotation from the institution's letter is cut mid-word at a length limit | A quotation is altered (rule: quotations are never altered) |
+| P-18 | The card scheme is "not shown" though the card statement names the card's scheme | No scheme rules are set beside the card payments |
+| P-19 | "No login from a device the Complainant states is not theirs" prints for a record with several device IDs | To check: whether the device question was asked and answered on the confirm screen, and whether its answers reach the pack |
+| P-20 | "The records provided do not show the balance immediately before the first disputed payment" though the bank statement prints a running balance | The fraud-surveillance entry cannot be read against the framework's threshold |
+| P-21 | Image-only uploads (app screenshots, a notice) are indexed as "an uploaded document" and not read | Their facts are missing from the pack |
+| P-22 | To verify against the corpus: the conduct section says the E-Payments User Protection Guidelines "do not refer to reporting to the police" | Possible wrong statement about a guideline |
+| P-23 | The pack has no place for the stage of the case (mediation done, adjudication) | "Filing with FIDReC" reads as if the case were not yet filed |
+
+P-6 (the "sequence section" wording) and P-1 (alert times) were seen in this pack as well.
