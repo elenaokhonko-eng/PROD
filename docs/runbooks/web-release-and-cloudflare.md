@@ -25,6 +25,10 @@ reaches crawlers within the hour. Icons may keep long caches; give them a new fi
 
 ## Release steps
 
+0. **Before any release (Elena, 8 Dec 2026):** on `guidebuoy-prod-web`, `STRIPE_PRICE_ID_SELF_SERVE_REPORT_SGD` and
+   `STRIPE_PRICE_ID_FIDREC_TIER2_PACK_SGD` each start with `price_` (a Stripe price ID, not the amount and not a
+   `prod_` product ID). On 8 Dec the setting held `18` and every checkout was refused. A changed setting reaches the
+   app only after a deploy or restart.
 1. Merge the PR (Elena).
 2. Deploy the merge commit to staging web (`srv-dabtf78jo6nc738snvh0`), Render `POST /services/{id}/deploys` with
    `commitId`.
